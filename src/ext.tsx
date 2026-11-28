@@ -299,12 +299,16 @@ export function RecordingBar() {
       initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
       className="absolute left-5 top-1/2 -translate-y-1/2 z-50 flex items-center gap-2 cursor-grab active:cursor-grabbing"
       onMouseEnter={() => setHover(true)} onMouseLeave={() => { setHover(false); setHoverBtn(null) }}>
-      <motion.div layout transition={{ type: 'spring', stiffness: 600, damping: 40 }}
-        className="bg-inverse rounded-[26px] pt-2.5 pb-1.5 px-1.5 flex flex-col items-center gap-1.5 shadow-[0_12px_16px_rgba(15,18,26,0.14)] relative">
+      <div className="bg-inverse rounded-[26px] pt-2.5 pb-1.5 px-1.5 flex flex-col items-center gap-1.5 shadow-[0_12px_16px_rgba(15,18,26,0.14)] relative">
+        {/* Chapters button floats above the bar so nothing below it moves */}
         <AnimatePresence initial={false}>
           {showChapters && (
-            <motion.div key="ch" initial={{ height: 0, opacity: 0 }} animate={{ height: 32, opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.16 }} className="overflow-hidden">
-              <BarBtn small onClick={openChapters} {...tipFor('chapters', <>Chapters <Kbd dark>E</Kbd></>)} label="Chapters"><ChaptersIcon /></BarBtn>
+            <motion.div key="ch" initial={{ opacity: 0, y: 8, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.9 }}
+              transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+              className="absolute bottom-full left-1/2 -translate-x-1/2 pb-1.5 origin-bottom">
+              <div className="bg-inverse rounded-full p-1 shadow-[0_8px_16px_rgba(15,18,26,0.14)]">
+                <BarBtn small onClick={openChapters} {...tipFor('chapters', <>Chapters <Kbd dark>E</Kbd></>)} label="Chapters"><ChaptersIcon /></BarBtn>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -326,11 +330,11 @@ export function RecordingBar() {
         <BarBtn onClick={stop} disabled={saving} label={counting ? 'Cancel' : 'Stop and save'} {...tipFor('stop', counting ? <>Cancel <Kbd dark>Esc</Kbd></> : 'Stop and save')}>
           <StopIcon />
         </BarBtn>
-      </motion.div>
+      </div>
       <AnimatePresence>
         {tip && (
           <motion.div key={String(tip.at) + String(tip.error)} initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
-            className="absolute left-[60px] pointer-events-none" style={{ top: tipTop(tip.at, showChapters) }}>
+            className="absolute left-[60px] pointer-events-none" style={{ top: tipTop(tip.at) }}>
             {tip.error ? (
               <div className="bg-danger-subtle border border-danger rounded-[8px] px-3 py-2.5 text-[13px] shadow-tip whitespace-nowrap">{tip.node}</div>
             ) : <TipBox>{tip.node}</TipBox>}
@@ -341,9 +345,8 @@ export function RecordingBar() {
   )
 }
 
-const tipTop = (at: string, ch: boolean) => {
-  const off = ch ? 38 : 0
-  return { chapters: 10, status: off + 4, pause: off + 33, chapter: off + 79, stop: off + 125 }[at] ?? 0
+const tipTop = (at: string) => {
+  return { chapters: -42, status: 4, pause: 33, chapter: 79, stop: 125 }[at] ?? 0
 }
 
 function BarBtn({ children, rec, small, disabled, onClick, label, onMouseEnter, onMouseLeave }: {
