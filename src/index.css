@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@theme {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+
+  --color-canvas: #ffffff;
+  --color-subtle: #f8f7f7;
+  --color-muted: #f1f0f0;
+  --color-muted-hover: #eae9e9;
+  --color-inverse: #191818;
+  --color-inverse-hover: #2b2929;
+  --color-inv-control: #383636;
+  --color-inv-control-hover: #3d3b3b;
+  --color-inv-control-pressed: #4d4a4a;
+
+  --color-ink: #191818;
+  --color-secondary: #6b6868;
+  --color-disabled: #b9b7b7;
+  --color-danger: #c8281d;
+  --color-danger-secondary: #d35047;
+  --color-danger-on-inverse: #f0675c;
+  --color-danger-subtle: #fef0ef;
+  --color-link: #2e5bff;
+
+  --color-rec: #cf432d;
+  --color-rec-hover: #b53a26;
+  --color-rec-pressed: #9e3220;
+  --color-rec-subtle: #fcedea;
+  --color-rec-bright: #e0503a;
+
+  --color-accent: #2e5bff;
+  --color-accent-hover: #1f47e0;
+  --color-accent-pressed: #1a3bbf;
+  --color-accent-subtle: #eef2ff;
+
+  --color-line: #e8e7e7;
+  --color-line-strong: #dcdbdb;
+  --color-line-hover: #b9b7b7;
+  --color-divider: #eae9e9;
+
+  --color-success: #166534;
+  --color-success-subtle: #e8f5ec;
+  --color-warning: #a14a06;
+  --color-warning-subtle: #fef3e2;
+  --color-pro: #5b3a9e;
+  --color-pro-subtle: #f1edfa;
+  --color-guide: #0f7b6c;
+  --color-guide-subtle: #e3f3f0;
+
+  --color-n50: #f8f7f7;
+  --color-n100: #f1f0f0;
+  --color-n150: #eae9e9;
+  --color-n200: #e8e7e7;
+  --color-n300: #dcdbdb;
+  --color-n400: #b9b7b7;
+  --color-n500: #908d8d;
+  --color-n600: #6b6868;
+  --color-n800: #2b2929;
+
+  --shadow-popup: 0 12px 32px -4px rgb(15 18 26 / 0.14);
+  --shadow-menu: 0 8px 24px -4px rgb(15 18 26 / 0.12), 0 1px 2px 0 rgb(15 18 26 / 0.06);
+  --shadow-knob: 0 0 1px 0 rgb(3 2 42 / 0.12), 0 2px 2px 0 rgb(3 2 42 / 0.09), 0 4px 2px 0 rgb(3 2 42 / 0.05), 0 7px 3px 0 rgb(3 2 42 / 0.01);
+  --shadow-segment: 0 0 1px 0 rgb(3 2 42 / 0.12), 0 2px 4px 0 rgb(3 2 42 / 0.06), 0 4px 4px 0 rgb(3 2 42 / 0.04);
+  --shadow-tip: 0 1px 1px rgb(15 18 26 / 0.06), 0 8px 12px rgb(15 18 26 / 0.12);
+}
+
+@layer base {
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: #e9e8e8;
+  -webkit-font-smoothing: antialiased;
+  font-size: 14px;
+  overflow: hidden;
+}
+button { cursor: pointer; font: inherit; color: inherit; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--color-rec-bright); outline-offset: 2px; border-radius: 8px; }
+input, textarea { font: inherit; color: inherit; }
+}
+.tnum { font-variant-numeric: tabular-nums; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+.thin-scroll { scrollbar-width: thin; scrollbar-color: #dcdbdb transparent; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+.skeleton { background: linear-gradient(90deg, #f1f0f0 0%, #f8f7f7 40%, #f1f0f0 80%); background-size: 800px 100%; animation: shimmer 1.3s linear infinite; }

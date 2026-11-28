@@ -1,0 +1,266 @@
+import { AnimatePresence, motion } from 'motion/react'
+import type { LucideIcon } from 'lucide-react'
+import { Check, Loader2 } from 'lucide-react'
+import {
+  createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState,
+  type ButtonHTMLAttributes, type CSSProperties, type ReactNode,
+} from 'react'
+
+export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
+
+/* Lucide line icon at a true 1.75px stroke */
+export function Ic({ icon: Icon, size = 16, className, style }: { icon: LucideIcon; size?: number; className?: string; style?: CSSProperties }) {
+  return <Icon size={size} strokeWidth={1.75} absoluteStrokeWidth className={cx('shrink-0', className)} style={style} />
+}
+
+/* ---------- Brand ---------- */
+export function Quote({ size = 22 }: { size?: number }) {
+  return (
+    <svg width={size} height={(size * 16.95) / 21.48} viewBox="0 0 21.48 16.95" fill="none">
+      <path d="M9.4247 4.90549C9.4247 10.6674 6.28184 14.8579 1.56755 16.9531L0.729458 15.3817C3.66279 13.6007 4.91993 11.5055 5.12946 9.41026C4.17492 9.49465 3.21733 9.28614 2.38429 8.81253C1.55125 8.33892 0.882327 7.62269 0.466646 6.75928C0.0509649 5.89588 -0.091728 4.9263 0.0575816 3.97974C0.206891 3.03318 0.641113 2.1546 1.30238 1.46108C1.96366 0.767547 2.82057 0.292005 3.75895 0.0978156C4.69733 -0.0963734 5.6726 1.33037e-05 6.55481 0.374132C7.43703 0.74825 8.18428 1.38233 8.697 2.19189C9.20972 3.00144 9.46356 3.94802 9.4247 4.90549Z" fill="#E0503A" />
+      <path d="M21.4723 4.90549C21.4723 10.6674 18.3295 14.8579 13.6152 16.9531L12.7771 15.3817C15.7104 13.6007 16.9676 11.5055 17.1771 9.41026C16.2225 9.49465 15.265 9.28614 14.4319 8.81253C13.5989 8.33892 12.9299 7.62269 12.5143 6.75928C12.0986 5.89588 11.9559 4.9263 12.1052 3.97974C12.2545 3.03318 12.6887 2.1546 13.35 1.46108C14.0113 0.767547 14.8682 0.292005 15.8066 0.0978156C16.7449 -0.0963734 17.7202 1.33037e-05 18.6024 0.374132C19.4846 0.74825 20.2319 1.38233 20.7446 2.19189C21.2573 3.00144 21.5112 3.94802 21.4723 4.90549Z" fill="#191918" />
+    </svg>
+  )
+}
+
+export function Logo({ height = 23 }: { height?: number }) {
+  return <img src="./logo.svg" alt="snaplore" style={{ height, width: (height * 115.525) / 23 }} className="shrink-0 select-none" draggable={false} />
+}
+
+/* ---------- Solid recording-control icons ---------- */
+export const PauseIcon = ({ size = 16, color = 'white' }: { size?: number; color?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16"><rect x="3.75" y="2.13" width="3.5" height="11.75" rx="1" fill={color} /><rect x="8.75" y="2.13" width="3.5" height="11.75" rx="1" fill={color} /></svg>
+)
+export const StopIcon = ({ size = 16, color = '#E0503A' }: { size?: number; color?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="3" fill={color} /></svg>
+)
+export const PlayIcon = ({ size = 16, color = 'white' }: { size?: number; color?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16"><path d="M4.5 2.9c0-.8.9-1.3 1.6-.9l7.4 4.6c.6.4.6 1.4 0 1.8L6.1 13c-.7.4-1.6-.1-1.6-.9V2.9Z" fill={color} /></svg>
+)
+export const BookmarkIcon = ({ size = 16, color = 'white' }: { size?: number; color?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16"><path d="M12.57 14.13 8 11.51l-4.57 2.62V3.68c0-.35.14-.68.38-.92.25-.25.58-.38.93-.38h6.53c.34 0 .67.13.92.38.24.24.38.57.38.92v10.45Z" fill={color} stroke={color} strokeWidth="1.5" strokeLinejoin="round" /></svg>
+)
+export const ChaptersIcon = ({ size = 16, color = 'white' }: { size?: number; color?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16" fill="none"><path d="M2 11.33h12M5 9.33v4M11 9.33v4M6 3.33h4L8 6 6 3.33Z" stroke={color} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg>
+)
+export const RecDot = ({ size = 18, color = 'white' }: { size?: number; color?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 18 18"><circle cx="9" cy="9" r="3.5" fill={color} /></svg>
+)
+
+/* ---------- Buttons ---------- */
+type BtnKind = 'primary' | 'accent' | 'neutral' | 'secondary' | 'ghost' | 'danger'
+type BtnSize = 'lg' | 'md' | 'sm'
+const kindCls: Record<BtnKind, string> = {
+  primary: 'bg-rec text-white hover:bg-rec-hover active:bg-rec-pressed disabled:bg-[#e9a497]',
+  accent: 'bg-accent text-white hover:bg-accent-hover active:bg-accent-pressed',
+  neutral: 'bg-inverse text-white hover:bg-inverse-hover active:bg-n800',
+  secondary: 'bg-canvas text-ink border border-line-strong hover:bg-subtle hover:border-line-hover active:bg-muted disabled:text-disabled disabled:border-line',
+  ghost: 'text-ink hover:bg-muted active:bg-muted-hover',
+  danger: 'bg-danger text-white hover:bg-[#ad2218]',
+}
+const sizeCls: Record<BtnSize, string> = {
+  lg: 'h-[52px] px-4 rounded-[12px] text-[15px] font-semibold gap-2',
+  md: 'h-10 px-[14px] rounded-[8px] text-[14px] font-medium gap-2',
+  sm: 'h-8 px-[10px] rounded-[6px] text-[13px] font-medium gap-1.5',
+}
+export function Btn({ kind = 'secondary', size = 'md', icon, loading, className, children, ...rest }:
+  ButtonHTMLAttributes<HTMLButtonElement> & { kind?: BtnKind; size?: BtnSize; icon?: LucideIcon; loading?: boolean }) {
+  const is = size === 'lg' ? 18 : 16
+  return (
+    <button {...rest} className={cx('inline-flex items-center justify-center whitespace-nowrap transition-colors select-none', kindCls[kind], sizeCls[size], className)}>
+      {loading ? <Loader2 size={is} strokeWidth={1.75} absoluteStrokeWidth className="spin" /> : icon && <Ic icon={icon} size={is} />}
+      {children}
+    </button>
+  )
+}
+
+export function IconBtn({ icon, label, onClick, size = 32, className, active, outline }: { icon: LucideIcon; label: string; onClick?: (e: React.MouseEvent) => void; size?: number; className?: string; active?: boolean; outline?: boolean }) {
+  return (
+    <button aria-label={label} title={label} onClick={onClick}
+      className={cx('inline-flex items-center justify-center rounded-[8px] transition-colors text-ink shrink-0',
+        outline ? 'border border-line-strong bg-canvas hover:bg-subtle hover:border-line-hover' : 'hover:bg-muted',
+        active && 'bg-muted', className)}
+      style={{ width: size, height: size }}>
+      <Ic icon={icon} size={16} />
+    </button>
+  )
+}
+
+export function Kbd({ children, dark }: { children: ReactNode; dark?: boolean }) {
+  return <span className={cx('inline-flex items-center rounded-[4px] text-[11px] font-medium leading-none', dark ? 'bg-white/16 text-white px-[5px] py-[3px]' : 'bg-muted text-ink px-1.5 py-[3px]')}>{children}</span>
+}
+
+export function Toggle({ on, onChange, disabled }: { on: boolean; onChange?: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <button role="switch" aria-checked={on} disabled={disabled} onClick={(e) => { e.stopPropagation(); onChange?.(!on) }}
+      className={cx('relative w-9 h-5 rounded-full shrink-0 transition-colors', on ? 'bg-rec-bright' : 'bg-line-strong', disabled && 'opacity-50')}>
+      <motion.span layout transition={{ type: 'spring', stiffness: 700, damping: 40 }}
+        className="absolute top-0.5 size-4 rounded-full bg-white shadow-knob" style={{ left: on ? 18 : 2 }} />
+    </button>
+  )
+}
+
+export function Checkbox({ state, onClick }: { state: 'off' | 'on' | 'mixed'; onClick?: (e: React.MouseEvent) => void }) {
+  return (
+    <button onClick={onClick} aria-label="Select"
+      className={cx('size-4 rounded-[4px] flex items-center justify-center shrink-0 transition-colors',
+        state === 'off' ? 'bg-white border-[1.5px] border-line-hover hover:border-n500' : 'bg-accent text-white')}>
+      {state === 'on' && <Check size={12} strokeWidth={2.5} />}
+      {state === 'mixed' && <span className="w-2 h-[2px] bg-white rounded" />}
+    </button>
+  )
+}
+
+const avatarColors: Record<string, [string, string]> = {
+  purple: ['#e7e0fa', '#5b3a9e'], green: ['#d6efdd', '#166534'], amber: ['#fbe9c6', '#a14a06'],
+  coral: ['#f8d5cf', '#9e3220'], teal: ['#d1eeea', '#0f7b6c'], blue: ['#dce3ff', '#1a3bbf'], pink: ['#fadce8', '#a8355f'], grey: ['#eae9e9', '#3d3b3b'],
+}
+export function Avatar({ person, size = 20 }: { person: { initials: string; color: string; photo?: string }; size?: number }) {
+  const [bg, fg] = avatarColors[person.color] ?? avatarColors.grey
+  return (
+    <span className="inline-flex items-center justify-center shrink-0 font-medium overflow-hidden"
+      style={{ width: size, height: size, borderRadius: size <= 20 ? 5 : 8, background: person.photo ? `url(${person.photo}) center/cover` : bg, color: fg, fontSize: size <= 20 ? 11 : 13 }}>
+      {!person.photo && person.initials}
+    </span>
+  )
+}
+
+export function Spinner({ size = 16, className }: { size?: number; className?: string }) {
+  return <Loader2 size={size} strokeWidth={1.75} absoluteStrokeWidth className={cx('spin', className)} />
+}
+
+/* ---------- Tooltip (dark) ---------- */
+export function TipBox({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cx('bg-inverse text-white rounded-[8px] px-2.5 py-[7px] text-[13px] font-medium leading-none flex items-center gap-2 whitespace-nowrap shadow-tip', className)}>{children}</div>
+}
+
+/* ---------- Popover menu ---------- */
+export type MenuItem = { label: string; icon?: LucideIcon; danger?: boolean; checked?: boolean; sub?: string; onClick?: () => void; divider?: boolean; disabled?: boolean }
+
+export function Menu({ items, className, style, onClose, width = 240 }: { items: MenuItem[]; className?: string; style?: CSSProperties; onClose: () => void; width?: number }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useOutside(ref, onClose)
+  return (
+    <motion.div ref={ref} initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }}
+      transition={{ duration: 0.12 }}
+      className={cx('absolute z-50 bg-white rounded-[12px] shadow-menu border border-line p-1', className)} style={{ width, ...style }}
+      onClick={(e) => e.stopPropagation()}>
+      {items.map((it, i) => it.divider ? <div key={i} className="h-px bg-line my-1 mx-1" /> : (
+        <button key={i} disabled={it.disabled}
+          onClick={() => { it.onClick?.(); onClose() }}
+          className={cx('w-full flex items-center gap-2.5 px-2.5 h-9 rounded-[8px] text-left text-[14px] font-medium hover:bg-muted disabled:text-disabled disabled:hover:bg-transparent',
+            it.danger ? 'text-danger' : 'text-ink', it.sub && 'h-auto py-2')}>
+          {it.icon && <Ic icon={it.icon} size={16} />}
+          <span className="flex-1 min-w-0">
+            <span className="block truncate">{it.label}</span>
+            {it.sub && <span className="block text-[11px] text-secondary font-normal mt-0.5">{it.sub}</span>}
+          </span>
+          {it.checked && <Ic icon={Check} size={16} className="text-rec-bright" />}
+        </button>
+      ))}
+    </motion.div>
+  )
+}
+
+export function useOutside(ref: React.RefObject<HTMLElement | null>, fn: () => void) {
+  const f = useRef(fn); f.current = fn
+  useEffect(() => {
+    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) f.current() }
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') f.current() }
+    const t = setTimeout(() => { document.addEventListener('mousedown', h); document.addEventListener('keydown', k) })
+    return () => { clearTimeout(t); document.removeEventListener('mousedown', h); document.removeEventListener('keydown', k) }
+  }, [ref])
+}
+
+/* ---------- Toasts ---------- */
+type Toast = { id: number; text: ReactNode; action?: { label: string; onClick: () => void }; icon?: ReactNode }
+const ToastCtx = createContext<(t: Omit<Toast, 'id'>) => void>(() => {})
+export const useToast = () => useContext(ToastCtx)
+
+export function ToastHost({ children, className }: { children: ReactNode; className?: string }) {
+  const [toasts, setToasts] = useState<Toast[]>([])
+  const push = useCallback((t: Omit<Toast, 'id'>) => {
+    const id = Date.now() + Math.random()
+    setToasts((ts) => [...ts.slice(-2), { ...t, id }])
+    setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), 4200)
+  }, [])
+  return (
+    <ToastCtx.Provider value={push}>
+      {children}
+      <div className={cx('absolute bottom-6 left-1/2 -translate-x-1/2 z-[80] flex flex-col items-center gap-2 pointer-events-none', className)}>
+        <AnimatePresence>
+          {toasts.map((t) => (
+            <motion.div key={t.id} layout initial={{ opacity: 0, y: 12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.96 }}
+              className="pointer-events-auto bg-inverse text-white rounded-[10px] pl-3.5 pr-2 h-10 flex items-center gap-3 text-[14px] shadow-tip">
+              {t.icon}
+              <span className="whitespace-nowrap">{t.text}</span>
+              {t.action ? (
+                <button onClick={() => { t.action!.onClick(); setToasts((ts) => ts.filter((x) => x.id !== t.id)) }}
+                  className="h-7 px-2 rounded-[6px] font-medium hover:bg-white/10">{t.action.label}</button>
+              ) : <span className="w-1.5" />}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+    </ToastCtx.Provider>
+  )
+}
+
+/* ---------- Misc hooks ---------- */
+export function useInterval(fn: () => void, ms: number | null) {
+  const f = useRef(fn); f.current = fn
+  useEffect(() => { if (ms == null) return; const t = setInterval(() => f.current(), ms); return () => clearInterval(t) }, [ms])
+}
+
+export function useKey(handler: (e: KeyboardEvent) => void, active = true) {
+  const h = useRef(handler); h.current = handler
+  useEffect(() => {
+    if (!active) return
+    const fn = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      h.current(e)
+    }
+    window.addEventListener('keydown', fn)
+    return () => window.removeEventListener('keydown', fn)
+  }, [active])
+}
+
+export function useSize<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  useLayoutEffect(() => {
+    if (!ref.current) return
+    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }))
+    ro.observe(ref.current)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, size] as const
+}
+
+export const fmt = (s: number) => {
+  s = Math.max(0, Math.floor(s))
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`
+}
+
+export function Badge({ children, tone = 'success' }: { children: ReactNode; tone?: 'success' | 'pro' | 'guide' | 'neutral' | 'warning' }) {
+  const t = { success: 'bg-success-subtle text-success', pro: 'bg-pro-subtle text-pro', guide: 'bg-guide-subtle text-guide', neutral: 'bg-muted text-secondary', warning: 'bg-warning-subtle text-warning' }[tone]
+  return <span className={cx('inline-flex items-center h-5 px-1.5 rounded-[4px] text-[12px] font-medium leading-none', t)}>{children}</span>
+}
+
+export function Dialog({ open, onClose, children, width = 420 }: { open: boolean; onClose: () => void; children: ReactNode; width?: number }) {
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div className="absolute inset-0 z-[70] flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <div className="absolute inset-0 bg-[#19181873]" onClick={onClose} />
+          <motion.div initial={{ scale: 0.96, y: 8 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.97, y: 4 }} transition={{ type: 'spring', stiffness: 500, damping: 36 }}
+            className="relative bg-white rounded-[16px] shadow-popup p-6" style={{ width }}>
+            {children}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}

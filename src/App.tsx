@@ -1,0 +1,173 @@
+import { AnimatePresence, motion } from 'motion/react'
+import { ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react'
+import { BrowserWindow, HostPage } from './browser'
+import { ChromePicker, Countdown, RecordingBar, StartPopup } from './ext'
+import { ChapterManager } from './ChapterManager'
+import { Finish, Library } from './Library'
+import { Watch } from './Watch'
+import { IMG } from './data'
+import { chaptersFromMarkers, get, go, reset, set, setSim, useStore, type State } from './store'
+import { Ic, Toggle, ToastHost, cx, useKey, useToast } from './ui'
+
+export default function App() {
+  return (
+    <div className="absolute inset-0 p-3 bg-[#d9d8d8]">
+      <div className="relative size-full rounded-[12px] overflow-hidden shadow-[0_0_0_1px_rgba(0,0,0,0.12),0_20px_60px_rgba(0,0,0,0.18)]">
+        <ToastHost>
+          <BrowserWindow hostContent={<Host />}>
+            <AppTab />
+          </BrowserWindow>
+          <Overlays />
+        </ToastHost>
+      </div>
+      <ReviewPanel />
+    </div>
+  )
+}
+
+function Host() {
+  const phase = useStore((s) => s.phase)
+  const activeTab = useStore((s) => s.activeTab)
+  const showBar = ['countdown', 'recording', 'paused', 'saving'].includes(phase) && activeTab === 'host'
+  return (
+    <>
+      <HostPage />
+      <AnimatePresence>{phase === 'countdown' && <Countdown key="cd" />}</AnimatePresence>
+      <AnimatePresence>{showBar && <RecordingBar key="bar" />}</AnimatePresence>
+      <RecChapterWindow />
+    </>
+  )
+}
+
+function RecChapterWindow() {
+  const open = useStore((s) => s.chapterWindow)
+  const toast = useToast()
+  return (
+    <AnimatePresence>
+      {open && (() => {
+        const s = get()
+        const chapters = chaptersFromMarkers(s.markers).map((c, i) => ({ ...c, title: s.titles[i] || c.title }))
+        return (
+          <ChapterManager key={`cm-${s.markers.join("-")}-${s.time}`} title="Billing settings walkthrough" duration={Math.max(2, s.time)} chapters={chapters}
+            images={[IMG.stripeFull, IMG.stripeReporting, IMG.stripeInvoicing, IMG.stripeCheckout, IMG.desktop]}
+            onClose={() => set({ chapterWindow: false })}
+            onSave={(r) => {
+              set({ chapterWindow: false, time: r.duration, markers: r.chapters.slice(1).map((c) => c.start), titles: r.chapters.map((c) => c.title) })
+              toast({ text: 'Chapters saved. Press resume to keep recording.' })
+            }}
+            onRerecord={(i) => set({ chapterWindow: false, rerecord: i, phase: 'countdown', countdown: 3 })} />
+        )
+      })()}
+    </AnimatePresence>
+  )
+}
+
+function Overlays() {
+  const popup = useStore((s) => s.popup)
+  const phase = useStore((s) => s.phase)
+  return (
+    <>
+      <AnimatePresence>{popup && <StartPopup key="pop" />}</AnimatePresence>
+      <AnimatePresence>{phase === 'picker' && <ChromePicker key="pick" />}</AnimatePresence>
+    </>
+  )
+}
+
+function AppTab() {
+  const route = useStore((s) => s.route)
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div key={route.name + ('id' in route ? route.id : '') + ('folder' in route ? route.folder ?? '' : '') + ('view' in route ? route.view ?? '' : '')}
+        className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+        {route.name === 'finish' ? <Finish /> : route.name === 'watch' ? <Watch /> : <Library />}
+      </motion.div>
+    </AnimatePresence>
+  )
+}
+
+/* ============ Review panel: jump to any state, simulate edge cases ============ */
+const jumps: { group: string; items: [string, () => void][] }[] = [
+  {
+    group: 'Extension', items: [
+      ['Start: page before recording', () => reset()],
+      ['Popup open', () => { reset(); set({ popup: true }) }],
+      ['Chrome share picker', () => { reset(); set({ phase: 'picker' }) }],
+      ['Countdown', () => { reset(); set({ phase: 'countdown', countdown: 3 }) }],
+      ['Recording, 3 chapters marked', () => { reset(); set({ phase: 'recording', time: 78, markers: [21, 44, 63] }) }],
+      ['Paused', () => { reset(); set({ phase: 'paused', time: 78, markers: [21, 44, 63] }) }],
+      ['Chapters window · 4 chapters', () => { reset(); set({ phase: 'paused', time: 167, markers: [41, 78, 125], titles: ['Open billing settings', 'Chapter 2', 'Chapter 3', 'Download invoices'], chapterWindow: true }) }],
+      ['Chapters window · no chapters', () => { reset(); set({ phase: 'paused', time: 167, markers: [], chapterWindow: true }) }],
+    ],
+  },
+  {
+    group: 'After recording', items: [
+      ['Saving, then ready', () => { reset(); set({ time: 167, markers: [41, 78, 125], titles: ['Open billing settings', 'Pick the plan', 'Update the card', 'Download invoices'] }); import('./store').then((m) => m.finishRecording()) }],
+      ['Library', () => { set({ phase: 'idle', popup: false }); go({ name: 'library' }) }],
+      ['Folder (nested)', () => go({ name: 'library', folder: 'onboarding' })],
+      ['Trash', () => go({ name: 'library', view: 'trash' })],
+    ],
+  },
+  {
+    group: 'Watch page', items: [
+      ['Video · 4 chapters', () => go({ name: 'watch', id: 'r-export' })],
+      ['Video · 20 chapters', () => go({ name: 'watch', id: 'r-close' })],
+      ['Video · no chapters', () => go({ name: 'watch', id: 'r-billing' })],
+      ['Article · 4 chapters', () => go({ name: 'watch', id: 'r-export', format: 'article' })],
+      ['Guide · 4 chapters', () => go({ name: 'watch', id: 'r-export', format: 'guide' })],
+      ['Guide · no chapters', () => go({ name: 'watch', id: 'r-billing', format: 'guide' })],
+    ],
+  },
+]
+
+const sims: [keyof State['sim'], string][] = [
+  ['fast', 'Fast recording clock (5×)'],
+  ['cameraBlocked', 'Camera blocked'], ['noMic', 'No microphone found'], ['offline', 'Offline (upload pauses)'],
+  ['viewer', 'View as someone else'], ['empty', 'Empty library'], ['loading', 'Library keeps loading'],
+]
+
+function ReviewPanel() {
+  const open = useStore((s) => s.review)
+  const sim = useStore((s) => s.sim)
+  const phase = useStore((s) => s.phase)
+  useKey((e) => { if (e.key === '`') set({ review: !get().review }) })
+  return (
+    <div className="absolute right-6 bottom-6 z-[100]">
+      <AnimatePresence initial={false} mode="popLayout">
+        {open ? (
+          <motion.div data-review key="open" initial={{ opacity: 0, y: 10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.97 }}
+            className="w-[300px] max-h-[calc(100vh-140px)] overflow-y-auto thin-scroll bg-[#191818f2] text-white rounded-[14px] shadow-[0_12px_40px_rgba(0,0,0,0.35)] p-3 backdrop-blur text-[13px]">
+            <div className="flex items-center gap-2 px-1 pb-2">
+              <Ic icon={SlidersHorizontal} size={15} /><span className="font-semibold flex-1">Prototype review</span>
+              <button onClick={() => reset()} className="h-6 px-1.5 rounded-[6px] hover:bg-white/10 flex items-center gap-1 text-white/70 text-[12px]"><Ic icon={RotateCcw} size={12} />Restart</button>
+              <button onClick={() => set({ review: false })} className="size-6 rounded-[6px] hover:bg-white/10 flex items-center justify-center" title="Hide ( ` )"><Ic icon={ChevronDown} size={15} /></button>
+            </div>
+            {jumps.map((g) => (
+              <div key={g.group} className="mt-1.5">
+                <div className="px-1 text-[11px] uppercase tracking-[0.6px] text-white/45 mb-0.5">{g.group}</div>
+                {g.items.map(([l, fn]) => (
+                  <button key={l} onClick={fn} className="w-full text-left h-7 px-2 rounded-[6px] hover:bg-white/10 text-white/90 truncate">{l}</button>
+                ))}
+              </div>
+            ))}
+            <div className="mt-2 pt-2 border-t border-white/10">
+              <div className="px-1 text-[11px] uppercase tracking-[0.6px] text-white/45 mb-1">Simulate</div>
+              {sims.map(([k, l]) => (
+                <label key={k} className="flex items-center h-7 px-2 rounded-[6px] hover:bg-white/5 cursor-pointer">
+                  <span className="flex-1 text-white/90">{l}</span><Toggle on={sim[k]} onChange={(v) => setSim(k, v)} />
+                </label>
+              ))}
+              <button disabled={!['recording', 'paused'].includes(phase)} onClick={() => set({ phase: 'paused', micLost: true })}
+                className={cx('w-full text-left h-7 px-2 rounded-[6px] text-white/90', ['recording', 'paused'].includes(phase) ? 'hover:bg-white/10' : 'opacity-40')}>Microphone disconnects (while recording)</button>
+            </div>
+            <div className="px-1 pt-2 text-[11px] text-white/45 leading-[15px]">Shortcuts: ⌥ ⇧ S start · S mark chapter · E chapters · Esc cancel countdown · Space play. Press ` to hide this panel.</div>
+          </motion.div>
+        ) : (
+          <motion.button key="closed" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
+            data-review-pill onClick={() => set({ review: true })} className="h-9 px-3 rounded-full bg-[#191818f2] text-white text-[13px] font-medium flex items-center gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+            <Ic icon={SlidersHorizontal} size={15} />Review
+          </motion.button>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}

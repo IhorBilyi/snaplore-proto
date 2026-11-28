@@ -1,0 +1,101 @@
+export type Person = { id: string; name: string; initials: string; color: string; photo?: string; email: string }
+
+export const people: Record<string, Person> = {
+  marta: { id: 'marta', name: 'Marta Kovač', initials: 'M', color: 'purple', email: 'marta@acme.com' },
+  daniel: { id: 'daniel', name: 'Daniel Okafor', initials: 'D', color: 'green', email: 'daniel@acme.com' },
+  priya: { id: 'priya', name: 'Priya Shah', initials: 'P', color: 'amber', email: 'priya@acme.com' },
+  tom: { id: 'tom', name: 'Tom Becker', initials: 'T', color: 'blue', email: 'tom@acme.com' },
+  oleh: { id: 'oleh', name: 'Oleh Bondar', initials: 'O', color: 'teal', email: 'oleh@acme.com' },
+  sofia: { id: 'sofia', name: 'Sofia Lind', initials: 'S', color: 'pink', email: 'sofia@acme.com' },
+  dana: { id: 'dana', name: 'Dana Whitfield', initials: 'D', color: 'teal', email: 'dana@acme.com' },
+  adam: { id: 'adam', name: 'Adam Davies', initials: 'A', color: 'coral', email: 'adam.davies@acme.com' },
+}
+export const me = people.marta
+
+export const IMG = {
+  desktop: './img/desktop.jpg',
+  stripeFull: './img/stripe-full.jpg',
+  stripeReporting: './img/stripe-reporting.jpg',
+  stripeCheckout: './img/stripe-checkout.jpg',
+  stripeInvoicing: './img/stripe-invoicing.jpg',
+  slack: './img/slack.jpg',
+  okta: './img/okta.jpg',
+  auth0: './img/auth0.jpg',
+  slackPlatform: './img/slack-platform.jpg',
+  linear: './img/linear.jpg',
+}
+const cycle = [IMG.stripeReporting, IMG.stripeFull, IMG.stripeInvoicing, IMG.stripeCheckout]
+
+export type Chapter = { id: string; title: string; start: number; img: string; desc?: string }
+export type Comment = { id: string; who: string; at: number; text: string; ago: string }
+export type Item = {
+  id: string
+  kind: 'recording' | 'article' | 'folder'
+  title: string
+  owner: string
+  duration: number
+  img: string
+  chapters: Chapter[]
+  views: number
+  comments: Comment[]
+  commentCount: number
+  date: string
+  group: 'This week' | 'Earlier'
+  folder?: string
+  count?: number
+  previews?: string[]
+  readTime?: number
+  intro?: string
+  slug: string
+  fresh?: boolean
+  trashed?: boolean
+}
+
+let cid = 0
+export const mkChapters = (list: [string, number, string?][], imgs = cycle): Chapter[] =>
+  list.map(([title, start, desc], i) => ({ id: `c${++cid}`, title, start, img: imgs[i % imgs.length], desc }))
+
+const exportChapters = mkChapters([
+  ['Open Reports', 0, 'In the sidebar, open Reports and choose Financial reports. You’ll see every report your plan includes.'],
+  ['Pick the date range', 38, 'Click the date filter and choose Last month. Type exact dates if you need a custom period, then click Apply.'],
+  ['Choose the columns', 72, 'Open Columns and tick Fees and Payout ID. Untick anything you don’t need so the file stays small.'],
+  ['Download the CSV', 125, 'Click Export, then Download CSV. The file lands in Downloads as report-2026-10.csv.'],
+])
+
+const octTitles = ['Open the close checklist', 'Reconcile Stripe payouts', 'Send payment reminders', 'Match bank transactions', 'Flag missing receipts', 'Approve team expenses', 'Review card spend', 'Fix currency rounding', 'Lock October entries', 'Run the P&L report', 'Compare with September', 'Add notes for the board', 'Export the balance sheet', 'Check deferred revenue', 'Accrue open invoices', 'Book payroll', 'Review VAT return', 'Archive receipts', 'Share the close pack', 'Close the period']
+const octStarts = [0, 61, 122, 159, 203, 259, 319, 354, 436, 501, 555, 602, 679, 748, 801, 866, 930, 991, 1043, 1080]
+const octChapters = mkChapters(octTitles.map((t, i) => [t, octStarts[i]] as [string, number]))
+
+const ssoChapters = mkChapters([
+  ['Open the Okta admin', 0], ['Create a SAML app', 41], ['Paste the ACS URL', 88], ['Map user attributes', 140], ['Assign people', 201], ['Test sign-in', 250],
+], [IMG.okta, IMG.okta, IMG.auth0, IMG.okta, IMG.auth0, IMG.okta])
+
+export const comments: Comment[] = [
+  { id: 'k1', who: 'daniel', at: 42, text: 'Where do I find the CSV if my plan is Starter?', ago: '2h' },
+  { id: 'k2', who: 'sofia', at: 125, text: 'Exports land in Downloads as report-2026-10.csv.', ago: '1h' },
+  { id: 'k3', who: 'priya', at: 0, text: 'This saved me a ticket, thanks!', ago: '30m' },
+]
+
+export const initialItems: Item[] = [
+  { id: 'f-onb', kind: 'folder', title: 'Onboarding', owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: 'Today', group: 'This week', count: 174, previews: [IMG.stripeReporting, IMG.okta, IMG.stripeCheckout, IMG.auth0, IMG.slackPlatform], slug: 'onboarding' },
+  { id: 'f-desk', kind: 'folder', title: 'Desktop test', owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: 'Nov 21', group: 'This week', count: 3, previews: [IMG.desktop, IMG.slack, IMG.stripeReporting], slug: 'desktop-test' },
+  { id: 'r-billing', kind: 'recording', title: 'Billing settings walkthrough', owner: 'marta', duration: 167, img: IMG.desktop, chapters: [], views: 24, comments: [], commentCount: 3, date: '2 days ago', group: 'This week', slug: 'billing-8f2k' },
+  { id: 'r-onboard', kind: 'recording', title: 'Onboard a new teammate', owner: 'tom', duration: 252, img: IMG.slack, chapters: [], views: 118, comments: [], commentCount: 12, date: 'Yesterday', group: 'This week', slug: 'onboard-a91c' },
+  { id: 'r-export', kind: 'recording', title: 'Export the monthly report', owner: 'oleh', duration: 167, img: IMG.stripeReporting, chapters: exportChapters, views: 128, comments, commentCount: 3, date: '2 days ago', group: 'This week', folder: undefined, slug: 'export-3d7e', intro: 'Get last month’s financial report out of Stripe as a CSV. Each chapter has its own clip if you’d rather watch it.' },
+  { id: 'r-sso', kind: 'recording', title: 'Set up SSO with Okta', owner: 'marta', duration: 291, img: IMG.okta, chapters: ssoChapters, views: 342, comments: [], commentCount: 27, date: 'Nov 18', group: 'Earlier', slug: 'sso-77b0' },
+  { id: 'a-billing', kind: 'article', title: 'How billing works', owner: 'sofia', duration: 180, img: '', chapters: [], views: 56, comments: [], commentCount: 4, date: 'Nov 17', group: 'Earlier', readTime: 3, slug: 'how-billing-works' },
+  { id: 'r-reset', kind: 'recording', title: 'Reset a customer’s password', owner: 'priya', duration: 72, img: IMG.auth0, chapters: [], views: 7, comments: [], commentCount: 1, date: 'Nov 15', group: 'Earlier', slug: 'reset-1a2b' },
+  { id: 'r-slack', kind: 'recording', title: 'Connect the Slack integration', owner: 'daniel', duration: 210, img: IMG.slackPlatform, chapters: [], views: 1200, comments: [], commentCount: 38, date: 'Nov 12', group: 'Earlier', slug: 'slack-55e1' },
+  { id: 'r-close', kind: 'recording', title: 'Close the books for October', owner: 'marta', duration: 1120, img: IMG.stripeFull, chapters: octChapters, views: 128, comments: [], commentCount: 0, date: 'Nov 11', group: 'Earlier', slug: 'close-oct-19', intro: 'The whole October close, start to finish. Jump to the chapter you need.' },
+  { id: 'r-welcome', kind: 'recording', title: 'Welcome to Acme', owner: 'daniel', duration: 95, img: IMG.slackPlatform, chapters: [], views: 410, comments: [], commentCount: 9, date: 'Nov 8', group: 'Earlier', folder: 'onboarding', slug: 'welcome-2b1a' },
+  { id: 'r-tools', kind: 'recording', title: 'Set up your tools on day one', owner: 'tom', duration: 214, img: IMG.okta, chapters: [], views: 233, comments: [], commentCount: 4, date: 'Nov 6', group: 'Earlier', folder: 'onboarding', slug: 'tools-9c0d' },
+  { id: 'r-desk1', kind: 'recording', title: 'Desktop – November 21', owner: 'marta', duration: 37, img: IMG.desktop, chapters: [], views: 2, comments: [], commentCount: 0, date: 'Nov 21', group: 'Earlier', folder: 'desktop-test', slug: 'desk-21aa' },
+  { id: 'r-archive', kind: 'recording', title: 'Archive old projects', owner: 'marta', duration: 58, img: IMG.linear, chapters: [], views: 81, comments: [], commentCount: 6, date: 'Nov 10', group: 'Earlier', slug: 'archive-0c3f' },
+]
+
+export const thumbFor = (it: Item, t = 0) => {
+  if (!it.chapters.length) return it.img
+  let c = it.chapters[0]
+  for (const ch of it.chapters) if (ch.start <= t) c = ch
+  return c.img
+}

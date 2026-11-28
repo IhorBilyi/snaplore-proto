@@ -1,0 +1,88 @@
+import { useSyncExternalStore } from 'react'
+import { initialItems, IMG, mkChapters, type Item } from './data'
+
+export type Phase = 'idle' | 'starting' | 'picker' | 'countdown' | 'recording' | 'paused' | 'saving'
+export type Route =
+  | { name: 'finish' }
+  | { name: 'library'; folder?: string; view?: 'trash' | 'shared' }
+  | { name: 'watch'; id: string; format?: 'video' | 'article' | 'guide' }
+
+export type State = {
+  activeTab: 'host' | 'app'
+  appTab: boolean
+  route: Route
+  popup: boolean
+  phase: Phase
+  time: number
+  markers: number[]
+  countdown: number
+  micLost: boolean
+  chapterWindow: boolean
+  rerecord: number | null
+  source: 'Full screen' | 'Window' | 'Current tab'
+  camera: boolean
+  mic: boolean
+  cameraName: string
+  micName: string
+  sim: { cameraBlocked: boolean; noMic: boolean; offline: boolean; viewer: boolean; empty: boolean; loading: boolean; fast: boolean }
+  items: Item[]
+  lastId: string | null
+  titles: string[]
+  review: boolean
+}
+
+const init = (): State => ({
+  activeTab: 'host', appTab: false, route: { name: 'library' },
+  popup: false, phase: 'idle', time: 0, markers: [], countdown: 3, micLost: false,
+  chapterWindow: false, rerecord: null,
+  source: 'Full screen', camera: true, mic: true, cameraName: 'FaceTime HD Camera', micName: 'MacBook Air Microphone',
+  sim: { cameraBlocked: false, noMic: false, offline: false, viewer: false, empty: false, loading: false, fast: false },
+  items: initialItems, lastId: null, titles: [], review: false,
+})
+
+let state = init()
+const subs = new Set<() => void>()
+export const get = () => state
+export const set = (p: Partial<State> | ((s: State) => Partial<State>)) => {
+  state = { ...state, ...(typeof p === 'function' ? p(state) : p) }
+  subs.forEach((f) => f())
+}
+export const reset = () => { state = { ...init(), review: state.review }; subs.forEach((f) => f()) }
+export function useStore<T>(sel: (s: State) => T): T {
+  return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => sel(state))
+}
+export const setSim = (k: keyof State['sim'], v: boolean) => set((s) => ({ sim: { ...s.sim, [k]: v } }))
+
+export const updateItem = (id: string, p: Partial<Item>) =>
+  set((s) => ({ items: s.items.map((i) => (i.id === id ? { ...i, ...p } : i)) }))
+
+/* Chapters from markers made while recording. No markers = no chapters. */
+export const chaptersFromMarkers = (markers: number[]) => {
+  if (!markers.length) return []
+  const starts = [0, ...[...markers].sort((a, b) => a - b).filter((m) => m > 0.5)]
+  return starts.map((start, i) => ({ title: `Chapter ${i + 1}`, start }))
+}
+
+const imgs = [IMG.stripeFull, IMG.stripeReporting, IMG.stripeInvoicing, IMG.stripeCheckout, IMG.desktop]
+
+/* Called when the user stops recording: creates the new library item */
+export function finishRecording() {
+  const s = get()
+  const duration = Math.max(1, Math.round(s.time))
+  const draft = chaptersFromMarkers(s.markers).map((c, i) => ({ ...c, title: s.titles[i] || c.title }))
+  const id = `r-new-${Date.now()}`
+  const item: Item = {
+    id, kind: 'recording', title: 'Billing settings walkthrough', owner: 'marta', duration,
+    img: IMG.stripeFull,
+    chapters: mkChapters(draft.map((c) => [c.title, Math.min(c.start, duration - 0.5)] as [string, number]), imgs),
+    views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week', slug: 'billing-8f2k', fresh: true,
+    intro: 'A quick walkthrough of the billing settings in Acme.',
+  }
+  set((st) => ({
+    items: [item, ...st.items.filter((i) => !i.fresh)],
+    lastId: id, phase: 'idle', appTab: true, activeTab: 'app', route: { name: 'finish' },
+    chapterWindow: false, popup: false,
+  }))
+}
+
+export const go = (route: Route) => set({ route, activeTab: 'app', appTab: true })
