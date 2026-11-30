@@ -95,7 +95,9 @@ export function StartPopup() {
       <div className="pt-2 pb-4 px-4 flex flex-col items-center gap-2.5 rounded-b-[16px]">
         <button onClick={start}
           className={cx('w-full h-[52px] rounded-[12px] flex items-center justify-center gap-2 text-white text-[15px] font-semibold transition-colors',
-            starting ? 'bg-rec' : 'bg-rec hover:bg-rec-hover active:bg-rec-pressed')}>
+            starting ? 'bg-rec' : 'bg-rec hover:bg-rec-hover active:bg-rec-pressed')}
+          /* Ignore the icon's empty padding when centring: dot box has 5px each side, spinner 2px (Figma RR01/RR09) */
+          style={{ paddingRight: starting ? 4 : 10 }}>
           {starting ? <Spinner size={18} /> : <RecDot />}
           {starting ? 'Starting…' : 'Start recording'}
         </button>
