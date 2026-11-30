@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  ArrowDownUp, BookOpen, ChevronDown, ChevronRight, Clock, Copy, CopyPlus, Download, Eye, FileText, Folder, FolderInput, FolderPlus,
+  ArrowDownUp, ChevronDown, ChevronRight, Clock, Copy, CopyPlus, Download, Eye, FileText, Folder, FolderInput, FolderPlus,
   Globe, LayoutGrid, Link2, List, MessageSquare, MoreHorizontal, Pencil, Play, Plus, Scissors, Search, Share, Sparkles, Trash2, Upload, Users, Video, X, Bell, RotateCcw,
 } from 'lucide-react'
 import { AlertTriangle as TriangleIcon, Check as CheckIcon } from 'lucide-react'
@@ -27,8 +27,7 @@ export function AppShell({ children, active }: { children: React.ReactNode; acti
           <AnimatePresence>{create && (
             <Menu className="left-[176px] top-0" width={220} onClose={() => setCreate(false)} items={[
               { label: 'Upload video', icon: Upload, onClick: () => toast({ text: 'Upload started · Desktop.mov', action: { label: 'View', onClick: () => {} } }) },
-              { label: 'New guide', icon: BookOpen, onClick: () => toast({ text: 'Guides are made from a recording. Open one and pick Guide.' }) },
-              { label: 'New article', icon: FileText, onClick: () => toast({ text: 'Articles are made from a recording. Open one and pick Article.' }) },
+              { label: 'New article', icon: FileText, onClick: () => toast({ text: 'Articles are made from a recording. Open one and switch to the article.' }) },
               { divider: true, label: '' },
               { label: 'New folder', icon: Folder, onClick: () => setNewFolder(true) },
             ]} />
@@ -284,7 +283,7 @@ function useItemMenu(it: Item, onTrash: () => void, onMove: () => void, openShar
   ]
   return [
     { label: 'Open', icon: Play, onClick: open }, { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) }, { label: 'Share…', icon: Share, onClick: openShare },
-    { label: 'Turn into guide', icon: BookOpen, onClick: () => go({ name: 'watch', id: it.id, format: 'guide' }) },
+    { label: 'Open as article', icon: FileText, onClick: () => go({ name: 'watch', id: it.id, format: 'article' }) },
     { divider: true, label: '' }, { label: 'Rename', icon: Pencil }, { label: 'Move to folder', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”` }) },
     { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started' }) },
     { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },

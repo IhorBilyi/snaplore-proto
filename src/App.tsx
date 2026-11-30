@@ -6,7 +6,7 @@ import { ChapterManager } from './ChapterManager'
 import { Finish, Library } from './Library'
 import { Watch } from './Watch'
 import { IMG } from './data'
-import { chaptersFromMarkers, get, go, reset, set, setSim, useStore, type State } from './store'
+import { chaptersFromMarkers, get, go, reset, set, setSim, useStore, type Gate, type State } from './store'
 import { Ic, Toggle, ToastHost, cx, useKey, useToast } from './ui'
 
 export default function App() {
@@ -109,20 +109,40 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
   },
   {
     group: 'Watch page', items: [
-      ['Video · 4 chapters', () => go({ name: 'watch', id: 'r-export' })],
-      ['Video · 20 chapters', () => go({ name: 'watch', id: 'r-close' })],
-      ['Video · no chapters', () => go({ name: 'watch', id: 'r-billing' })],
-      ['Article · 4 chapters', () => go({ name: 'watch', id: 'r-export', format: 'article' })],
-      ['Guide · 4 chapters', () => go({ name: 'watch', id: 'r-export', format: 'guide' })],
-      ['Guide · no chapters', () => go({ name: 'watch', id: 'r-billing', format: 'guide' })],
+      ['Video · 4 chapters', () => watchAs('r-export')],
+      ['Video · 20 chapters', () => watchAs('r-close')],
+      ['Video · no chapters', () => watchAs('r-billing')],
+      ['Article · 4 chapters', () => watchAs('r-export', { format: 'article' })],
+      ['Article · no chapters', () => watchAs('r-billing', { format: 'article' })],
+    ],
+  },
+  {
+    group: 'Shared link · recipient', items: [
+      ['Video and article shared', () => watchAs('r-export', { viewer: true, share: { video: true, article: true } })],
+      ['Video only shared', () => watchAs('r-export', { viewer: true, share: { video: true, article: false } })],
+      ['Article only shared', () => watchAs('r-export', { viewer: true, share: { video: false, article: true }, format: 'article' })],
+      ['Signed out', () => watchAs('r-export', { signedOut: true, share: { video: true, article: true } })],
+      ['Sign in to view (Acme only)', () => watchAs('r-export', { gate: 'signin' })],
+      ['No access (invited only)', () => watchAs('r-export', { gate: 'noaccess' })],
+      ['Link no longer works', () => watchAs('r-export', { gate: 'off' })],
     ],
   },
 ]
 
+/* Open a watch page as owner, recipient or signed-out visitor */
+function watchAs(id: string, o: { format?: 'video' | 'article'; viewer?: boolean; signedOut?: boolean; gate?: Gate; share?: { video: boolean; article: boolean } } = {}) {
+  set((s) => ({
+    gate: o.gate ?? null,
+    sim: { ...s.sim, viewer: !!o.viewer || !!o.gate, signedOut: !!o.signedOut },
+    items: o.share ? s.items.map((i) => (i.id === id ? { ...i, share: o.share } : i)) : s.items,
+  }))
+  go({ name: 'watch', id, format: o.format })
+}
+
 const sims: [keyof State['sim'], string][] = [
   ['fast', 'Fast recording clock (5×)'],
   ['cameraBlocked', 'Camera blocked'], ['noMic', 'No microphone found'], ['offline', 'Offline (upload pauses)'],
-  ['viewer', 'View as someone else'], ['empty', 'Empty library'], ['loading', 'Library keeps loading'],
+  ['viewer', 'View as someone else'], ['signedOut', 'Signed out visitor'], ['empty', 'Empty library'], ['loading', 'Library keeps loading'],
 ]
 
 function ReviewPanel() {

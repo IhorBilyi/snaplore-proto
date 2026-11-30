@@ -5,7 +5,10 @@ export type Phase = 'idle' | 'starting' | 'picker' | 'countdown' | 'recording' |
 export type Route =
   | { name: 'finish' }
   | { name: 'library'; folder?: string; view?: 'trash' | 'shared' }
-  | { name: 'watch'; id: string; format?: 'video' | 'article' | 'guide' }
+  | { name: 'watch'; id: string; format?: 'video' | 'article' }
+
+/* What a recipient hits when the link is limited or off */
+export type Gate = null | 'signin' | 'noaccess' | 'off'
 
 export type State = {
   activeTab: 'host' | 'app'
@@ -24,7 +27,8 @@ export type State = {
   mic: boolean
   cameraName: string
   micName: string
-  sim: { cameraBlocked: boolean; noMic: boolean; offline: boolean; viewer: boolean; empty: boolean; loading: boolean; fast: boolean }
+  sim: { cameraBlocked: boolean; noMic: boolean; offline: boolean; viewer: boolean; signedOut: boolean; empty: boolean; loading: boolean; fast: boolean }
+  gate: Gate
   items: Item[]
   lastId: string | null
   titles: string[]
@@ -36,7 +40,8 @@ const init = (): State => ({
   popup: false, phase: 'idle', time: 0, markers: [], countdown: 3, micLost: false,
   chapterWindow: false, rerecord: null,
   source: 'Full screen', camera: true, mic: true, cameraName: 'FaceTime HD Camera', micName: 'MacBook Air Microphone',
-  sim: { cameraBlocked: false, noMic: false, offline: false, viewer: false, empty: false, loading: false, fast: false },
+  sim: { cameraBlocked: false, noMic: false, offline: false, viewer: false, signedOut: false, empty: false, loading: false, fast: false },
+  gate: null,
   items: initialItems, lastId: null, titles: [], review: false,
 })
 

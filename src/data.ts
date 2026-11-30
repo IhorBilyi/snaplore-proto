@@ -26,7 +26,7 @@ export const IMG = {
 }
 const cycle = [IMG.stripeReporting, IMG.stripeFull, IMG.stripeInvoicing, IMG.stripeCheckout]
 
-export type Chapter = { id: string; title: string; start: number; img: string; desc?: string }
+export type Chapter = { id: string; title: string; start: number; img: string; desc?: string; copy?: { label: string; value: string } }
 export type Comment = { id: string; who: string; at: number; text: string; ago: string }
 export type Item = {
   id: string
@@ -47,6 +47,12 @@ export type Item = {
   readTime?: number
   intro?: string
   slug: string
+  /* what the owner shares: picked with the format chips in the Share popover */
+  share?: { video: boolean; article: boolean }
+  before?: string
+  clipNote?: string
+  articleNote?: string
+  transcript?: { t: number; text: string }[]
   fresh?: boolean
   trashed?: boolean
 }
@@ -61,6 +67,14 @@ const exportChapters = mkChapters([
   ['Choose the columns', 72, 'Open Columns and tick Fees and Payout ID. Untick anything you don’t need so the file stays small.'],
   ['Download the CSV', 125, 'Click Export, then Download CSV. The file lands in Downloads as report-2026-10.csv.'],
 ])
+exportChapters[1].copy = { label: 'Paste this into the search field to filter the same range:', value: 'created:2026-10-01..2026-10-31' }
+
+const exportTranscript = [
+  [0, 'Let’s get last month’s financial report out of Stripe.'], [6, 'Start in the sidebar and open Reports.'], [14, 'Under Reports, choose Financial reports.'], [24, 'You’ll see every report your plan includes.'],
+  [38, 'Now pick the date range.'], [44, 'Click the date filter at the top and choose Last month.'], [52, 'Need a custom period? Type the exact dates instead.'], [63, 'Then click Apply.'],
+  [72, 'Next, choose the columns.'], [80, 'Open Columns and tick Fees and Payout ID.'], [96, 'Untick anything you don’t need.'], [110, 'That keeps the file small.'],
+  [125, 'Finally, download the CSV.'], [132, 'Click Export, then Download CSV.'], [145, 'The file lands in Downloads as report-2026-10.csv.'], [158, 'That’s it, you’re done.'],
+].map(([t, text]) => ({ t: t as number, text: text as string }))
 
 const octTitles = ['Open the close checklist', 'Reconcile Stripe payouts', 'Send payment reminders', 'Match bank transactions', 'Flag missing receipts', 'Approve team expenses', 'Review card spend', 'Fix currency rounding', 'Lock October entries', 'Run the P&L report', 'Compare with September', 'Add notes for the board', 'Export the balance sheet', 'Check deferred revenue', 'Accrue open invoices', 'Book payroll', 'Review VAT return', 'Archive receipts', 'Share the close pack', 'Close the period']
 const octStarts = [0, 61, 122, 159, 203, 259, 319, 354, 436, 501, 555, 602, 679, 748, 801, 866, 930, 991, 1043, 1080]
@@ -81,7 +95,7 @@ export const initialItems: Item[] = [
   { id: 'f-desk', kind: 'folder', title: 'Desktop test', owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: 'Nov 21', group: 'This week', count: 3, previews: [IMG.desktop, IMG.slack, IMG.stripeReporting], slug: 'desktop-test' },
   { id: 'r-billing', kind: 'recording', title: 'Billing settings walkthrough', owner: 'marta', duration: 167, img: IMG.desktop, chapters: [], views: 24, comments: [], commentCount: 3, date: '2 days ago', group: 'This week', slug: 'billing-8f2k' },
   { id: 'r-onboard', kind: 'recording', title: 'Onboard a new teammate', owner: 'tom', duration: 252, img: IMG.slack, chapters: [], views: 118, comments: [], commentCount: 12, date: 'Yesterday', group: 'This week', slug: 'onboard-a91c' },
-  { id: 'r-export', kind: 'recording', title: 'Export the monthly report', owner: 'oleh', duration: 167, img: IMG.stripeReporting, chapters: exportChapters, views: 128, comments, commentCount: 3, date: '2 days ago', group: 'This week', folder: undefined, slug: 'export-3d7e', intro: 'Get last month’s financial report out of Stripe as a CSV. Each chapter has its own clip if you’d rather watch it.' },
+  { id: 'r-export', kind: 'recording', title: 'Export the monthly report', owner: 'oleh', duration: 167, img: IMG.stripeReporting, chapters: exportChapters, views: 128, comments, commentCount: 3, date: '2 days ago', group: 'This week', folder: undefined, slug: 'export-3d7e', readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
   { id: 'r-sso', kind: 'recording', title: 'Set up SSO with Okta', owner: 'marta', duration: 291, img: IMG.okta, chapters: ssoChapters, views: 342, comments: [], commentCount: 27, date: 'Nov 18', group: 'Earlier', slug: 'sso-77b0' },
   { id: 'a-billing', kind: 'article', title: 'How billing works', owner: 'sofia', duration: 180, img: '', chapters: [], views: 56, comments: [], commentCount: 4, date: 'Nov 17', group: 'Earlier', readTime: 3, slug: 'how-billing-works' },
   { id: 'r-reset', kind: 'recording', title: 'Reset a customer’s password', owner: 'priya', duration: 72, img: IMG.auth0, chapters: [], views: 7, comments: [], commentCount: 1, date: 'Nov 15', group: 'Earlier', slug: 'reset-1a2b' },
@@ -92,6 +106,17 @@ export const initialItems: Item[] = [
   { id: 'r-desk1', kind: 'recording', title: 'Desktop – November 21', owner: 'marta', duration: 37, img: IMG.desktop, chapters: [], views: 2, comments: [], commentCount: 0, date: 'Nov 21', group: 'Earlier', folder: 'desktop-test', slug: 'desk-21aa' },
   { id: 'r-archive', kind: 'recording', title: 'Archive old projects', owner: 'marta', duration: 58, img: IMG.linear, chapters: [], views: 81, comments: [], commentCount: 6, date: 'Nov 10', group: 'Earlier', slug: 'archive-0c3f' },
 ]
+
+/* Spoken lines for the transcript. Items without their own get a simple one built from chapters. */
+export const transcriptFor = (it: Item): { t: number; text: string }[] => {
+  if (it.transcript) return it.transcript
+  if (it.chapters.length) return it.chapters.flatMap((c, i) => {
+    const end = i < it.chapters.length - 1 ? it.chapters[i + 1].start : it.duration
+    return [{ t: c.start, text: `${c.title}.` }, { t: c.start + Math.max(1, (end - c.start) / 2), text: 'Follow along on screen, then move on to the next part.' }]
+  })
+  const lines = ['Here’s a quick walkthrough.', 'Open the page from the sidebar.', 'Check the settings at the top.', 'Change what you need and save.', 'That’s all there is to it.']
+  return lines.map((text, i) => ({ t: Math.round((it.duration / lines.length) * i), text }))
+}
 
 export const thumbFor = (it: Item, t = 0) => {
   if (!it.chapters.length) return it.img
