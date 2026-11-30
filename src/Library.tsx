@@ -264,7 +264,7 @@ const Chip = ({ children }: { children: React.ReactNode }) => <span className="h
 function MoreBtn({ items, className, bordered }: { items: MenuItem[]; className?: string; bordered?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className={cx('relative', className)} onClick={(e) => e.stopPropagation()}>
+    <div className={className?.includes('absolute') ? className : cx('relative', className)} onClick={(e) => e.stopPropagation()}>
       <button onClick={() => setOpen(!open)} aria-label="More"
         className={cx('size-8 rounded-[8px] flex items-center justify-center', bordered ? 'bg-white border border-line-strong hover:bg-subtle' : 'hover:bg-muted', open && 'bg-muted')}>
         <Ic icon={MoreHorizontal} />
