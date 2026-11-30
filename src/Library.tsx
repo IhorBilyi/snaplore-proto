@@ -317,7 +317,7 @@ function ItemCard({ it, selected, selecting, onToggle, onTrash, onMove }: { it: 
         {(hover || selected || selecting) && <div className="absolute left-2 top-2" onClick={(e) => { e.stopPropagation(); onToggle() }}><Checkbox state={selected ? 'on' : 'off'} /></div>}
         {hover && !selecting && <MoreBtn items={menu} bordered className="absolute right-2 top-2" />}
       </div>
-      <div className="px-3 pt-2.5 pb-3 border border-t-0 border-[#19181828] rounded-b-[16px]">
+      <div className="px-3 pt-2.5 pb-3">
         <div className="text-[15px] font-semibold truncate">{it.title}</div>
         <div className="flex items-center gap-2 mt-2 text-[13px] text-secondary">
           <Avatar person={owner} size={20} /><span className="flex-1 truncate">{it.date}</span>
@@ -325,6 +325,8 @@ function ItemCard({ it, selected, selecting, onToggle, onTrash, onMove }: { it: 
           <span className="flex items-center gap-1 ml-1.5"><Ic icon={MessageSquare} size={15} />{it.commentCount}</span>
         </div>
       </div>
+      {/* stroke sits on top of the thumbnail so the image never covers it */}
+      {!selected && <div className="absolute inset-0 rounded-[16px] border border-[#19181828] pointer-events-none" />}
       <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className="right-0 top-12" />}</AnimatePresence>
     </div>
   )
