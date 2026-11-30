@@ -176,9 +176,9 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
   const previewImg = segs[curSeg]?.img ?? images[0]
 
   return (
-    <motion.div className="absolute inset-0 z-[55] flex items-center justify-center p-[42px_60px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div className="absolute inset-0 z-[55] flex items-center justify-center p-[42px_60px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
       <div className="absolute inset-0 bg-[#19181873]" />
-      <motion.div initial={{ scale: 0.97, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.98, y: 6 }} transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+      <motion.div initial={{ scale: 0.97, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.98, y: 6 }} transition={{ type: 'spring', duration: 0.34, bounce: 0 }}
         className="relative w-full max-w-[1320px] h-full max-h-[820px] bg-white rounded-[16px] shadow-popup flex flex-col overflow-hidden">
         {/* Header */}
         <div className="h-16 px-6 flex items-center justify-between border-b border-divider shrink-0">
@@ -189,7 +189,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
           {/* Chapter list */}
           <AnimatePresence initial={false}>
             {!noCh && (
-              <motion.div initial={{ width: 0, opacity: 0 }} animate={{ width: 348, opacity: 1 }} exit={{ width: 0, opacity: 0 }}
+              <motion.div initial={{ width: 0, opacity: 0 }} animate={{ width: 348, opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={{ duration: 0.26, ease: [0.77, 0, 0.175, 1] }}
                 className="border-r border-divider overflow-y-auto overflow-x-hidden thin-scroll shrink-0">
                 <div className="p-4 w-[348px]">
                   <Reorder.Group axis="y" values={segs} onReorder={(v) => { setSegsRaw(v) }} className="flex flex-col gap-1">
@@ -216,7 +216,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
             <div className="flex-1 flex items-center justify-center p-6 min-h-0 border-b border-divider">
               <div className="relative h-full max-h-[440px] aspect-[680/440] max-w-full rounded-[12px] overflow-hidden bg-inverse">
                 <AnimatePresence mode="popLayout">
-                  <motion.img key={previewImg} src={previewImg} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 size-full object-cover object-top" />
+                  <motion.img key={previewImg} src={previewImg} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }} className="absolute inset-0 size-full object-cover object-top" />
                 </AnimatePresence>
                 <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent" />
                 <div className="absolute inset-x-4 bottom-3 flex items-center gap-3 text-white">
@@ -298,7 +298,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
         <div className="h-[68px] px-6 border-t border-divider flex items-center gap-2 shrink-0">
           <AnimatePresence>
             {footToast && (
-              <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+              <motion.div initial={{ opacity: 0, y: 6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 4, scale: 0.98, transition: { duration: 0.12 } }} transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
                 className="h-[34px] bg-inverse text-white rounded-[8px] pl-3.5 pr-1.5 flex items-center gap-3 text-[13px]">
                 {footToast.text}
                 {footToast.undo && <button onClick={undo} className="h-6 px-2 rounded-[6px] font-medium hover:bg-white/10">Undo</button>}
@@ -312,9 +312,9 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
         {/* Discard confirm */}
         <AnimatePresence>
           {confirm && (
-            <motion.div className="absolute inset-0 z-10 flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div className="absolute inset-0 z-10 flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
               <div className="absolute inset-0 bg-white/50" onClick={() => setConfirm(false)} />
-              <motion.div initial={{ scale: 0.96 }} animate={{ scale: 1 }} className="relative w-[420px] bg-white rounded-[16px] shadow-popup p-6 border border-line">
+              <motion.div initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', duration: 0.32, bounce: 0 }} className="relative w-[420px] bg-white rounded-[16px] shadow-popup p-6 border border-line">
                 <div className="text-[14px] font-medium">Discard changes?</div>
                 <div className="text-[13px] text-secondary mt-2.5">Your trims, splits and chapter edits will be lost.</div>
                 <div className="flex gap-2 mt-5">

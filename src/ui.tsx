@@ -142,8 +142,23 @@ export function Spinner({ size = 16, className }: { size?: number; className?: s
 }
 
 /* ---------- Tooltip (dark) ---------- */
+/* Cross-fades a small icon/label when its state changes (copy → copied). Blur hides the overlap. */
+export function Swap({ k, children, className }: { k: string; children: ReactNode; className?: string }) {
+  return (
+    <span className={cx('inline-flex', className)}>
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span key={k} className="inline-flex items-center gap-[inherit]"
+          initial={{ opacity: 0, scale: 0.9, filter: 'blur(2px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+          exit={{ opacity: 0, scale: 0.9, filter: 'blur(2px)', transition: { duration: 0.1 } }} transition={{ duration: 0.16, ease: EASE_OUT }}>
+          {children}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  )
+}
+
 export function TipBox({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx('bg-inverse text-white rounded-[8px] px-2.5 py-[7px] text-[13px] font-medium leading-none flex items-center gap-2 whitespace-nowrap shadow-tip', className)}>{children}</div>
+  return <div className={cx('tip-in bg-inverse text-white rounded-[8px] px-2.5 py-[7px] text-[13px] font-medium leading-none flex items-center gap-2 whitespace-nowrap shadow-tip', className)}>{children}</div>
 }
 
 /* ---------- Popover menu ---------- */

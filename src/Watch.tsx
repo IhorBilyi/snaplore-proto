@@ -218,8 +218,8 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
         {cc && line && <div className="absolute left-1/2 -translate-x-1/2 bottom-5 max-w-[80%] px-3 py-1.5 rounded-[6px] bg-[#191818d9] text-white text-[15px] leading-[22px] text-center pointer-events-none">{line.text}</div>}
         <AnimatePresence>
           {wait != null ? (
-            <motion.div key="end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-[#19181866] flex items-center justify-center cursor-default" onClick={(e) => e.stopPropagation()}>
-              <motion.div initial={{ scale: 0.96, y: 6 }} animate={{ scale: 1, y: 0 }} className="w-[360px] bg-white rounded-[16px] shadow-popup p-6 text-center">
+            <motion.div key="end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} className="absolute inset-0 bg-[#19181866] flex items-center justify-center cursor-default" onClick={(e) => e.stopPropagation()}>
+              <motion.div initial={{ scale: 0.96, y: 6, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={{ type: 'spring', duration: 0.32, bounce: 0 }} className="w-[360px] bg-white rounded-[16px] shadow-popup p-6 text-center">
                 <span className="mx-auto size-10 rounded-full bg-rec-bright text-white flex items-center justify-center"><Ic icon={Check} size={20} /></span>
                 <div className="text-[17px] font-semibold mt-3">Chapter {wait + 1} done</div>
                 <div className="text-[14px] text-secondary mt-1">Next: {it.chapters[wait + 1]?.title}</div>
@@ -231,7 +231,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
               </motion.div>
             </motion.div>
           ) : ended ? (
-            <motion.div key="replay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-[#19181866] flex items-center justify-center">
+            <motion.div key="replay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} className="absolute inset-0 bg-[#19181866] flex items-center justify-center">
               <span className="h-11 px-4 rounded-full bg-white text-ink text-[14px] font-medium flex items-center gap-2 shadow-popup"><Ic icon={RotateCcw} />Replay from start</span>
             </motion.div>
           ) : !pl.playing && (
@@ -320,7 +320,7 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
 
       <AnimatePresence initial={false}>
         {finished && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.24, ease: [0.77, 0, 0.175, 1] }} className="overflow-hidden">
             <div className="mt-4 rounded-[12px] bg-success-subtle p-4">
               <div className="flex items-center gap-2 text-[15px] font-semibold text-success"><span className="size-5 rounded-full bg-success text-white flex items-center justify-center"><Ic icon={Check} size={13} /></span>You finished all {n} chapters</div>
               {hasArticle && <div className="text-[13px] text-ink mt-1.5">{it.articleNote ? `Want the details? The article ${it.articleNote}.` : 'Want it in writing? The article has every step.'}</div>}
@@ -527,7 +527,7 @@ function Comments({ it, t, seek, signedOut, article }: { it: Item; t: number; se
         <div className="mt-5 flex flex-col gap-5">
           <AnimatePresence initial={false}>
             {it.comments.map((c) => (
-              <motion.div key={c.id} layout initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="flex gap-3">
+              <motion.div key={c.id} layout initial={{ opacity: 0, y: -6, filter: 'blur(2px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }} className="flex gap-3">
                 <Avatar person={people[c.who]} size={32} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -683,7 +683,7 @@ function GateScreen({ gate, it }: { gate: NonNullable<Gate>; it: Item }) {
     <div className="absolute inset-0 flex flex-col bg-subtle">
       <div className="h-16 px-6 flex items-center bg-white border-b border-divider shrink-0"><Logo height={22} /></div>
       <div className="flex-1 flex items-center justify-center p-6">
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="w-[420px] bg-white rounded-[16px] border border-line shadow-menu p-8 text-center">
+        <motion.div initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }} className="w-[420px] bg-white rounded-[16px] border border-line shadow-menu p-8 text-center">
           <span className="mx-auto size-11 rounded-[12px] bg-muted flex items-center justify-center"><Ic icon={copy.icon} size={20} /></span>
           <div className="text-[20px] font-semibold mt-4">{copy.title}</div>
           <p className="text-[14px] text-secondary leading-[21px] mt-2">{copy.body}</p>

@@ -157,7 +157,7 @@ function ReviewPanel() {
     <div className="absolute right-6 bottom-6 z-[100]">
       <AnimatePresence initial={false} mode="popLayout">
         {open ? (
-          <motion.div data-review key="open" initial={{ opacity: 0, y: 10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.97 }}
+          <motion.div data-review key="open" initial={{ opacity: 0, y: 10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98, transition: { duration: 0.12 } }} style={{ transformOrigin: 'bottom right' }}
             className="w-[300px] max-h-[calc(100vh-140px)] overflow-y-auto thin-scroll bg-[#191818f2] text-white rounded-[14px] shadow-[0_12px_40px_rgba(0,0,0,0.35)] p-3 backdrop-blur text-[13px]">
             <div className="flex items-center gap-2 px-1 pb-2">
               <Ic icon={SlidersHorizontal} size={15} /><span className="font-semibold flex-1">Prototype review</span>
@@ -185,7 +185,7 @@ function ReviewPanel() {
             <div className="px-1 pt-2 text-[11px] text-white/45 leading-[15px]">Shortcuts: ⌥ ⇧ S start · S mark chapter · E chapters · Esc cancel countdown · Space play. Press ` to hide this panel.</div>
           </motion.div>
         ) : (
-          <motion.button key="closed" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
+          <motion.button key="closed" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.1 } }}
             data-review-pill onClick={() => set({ review: true })} className="h-9 px-3 rounded-full bg-[#191818f2] text-white text-[13px] font-medium flex items-center gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
             <Ic icon={SlidersHorizontal} size={15} />Review
           </motion.button>

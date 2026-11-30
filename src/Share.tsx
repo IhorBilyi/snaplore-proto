@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { AlertTriangle, AppWindow, ArrowLeft, Check, ChevronDown, ChevronRight, Download, ExternalLink, FileText, Globe, Link2, Lock, Play, Printer, QrCode, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { people, type Item } from './data'
-import { Avatar, Btn, EASE_OUT, Ic, T, Logo, PlayIcon, Quote, Spinner, Toggle, cx, useOutside, useToast } from './ui'
+import { Avatar, Btn, EASE_OUT, Ic, Swap, T, Logo, PlayIcon, Quote, Spinner, Toggle, cx, useOutside, useToast } from './ui'
 import { updateItem, useStore } from './store'
 
 /* Share popover v2 (Figma: Share states SH01–SH18). Format chips pick what the link opens. */
@@ -67,7 +67,7 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
                 <button disabled={none || link === 'creating' || link === 'error'} onClick={copy}
                   className={cx('h-9 px-3 rounded-[8px] flex items-center gap-1.5 text-[13px] font-medium text-white transition-colors shrink-0',
                     none || link === 'error' ? 'bg-[#a9bcff] cursor-not-allowed' : link === 'creating' ? 'bg-accent opacity-70' : link === 'copied' ? 'bg-rec' : 'bg-accent hover:bg-accent-hover')}>
-                  {link === 'creating' ? <Spinner size={15} /> : <Ic icon={link === 'copied' ? Check : Link2} size={15} />}
+                  <Swap k={link === 'creating' ? 'c' : link === 'copied' ? 'ok' : 'l'}>{link === 'creating' ? <Spinner size={15} /> : <Ic icon={link === 'copied' ? Check : Link2} size={15} />}</Swap>
                   {link === 'copied' ? 'Copied' : link === 'creating' ? 'Creating link…' : 'Copy link'}
                 </button>
               </div>
@@ -230,7 +230,7 @@ function EmbedView({ item, fm, pro, onBack, onClose }: { item: Item; fm: { video
         <div className="flex-1 flex items-center px-3 font-mono text-[12px] truncate min-w-0 text-secondary">{code}</div>
         <button onClick={() => { navigator.clipboard?.writeText(code).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 2000) }}
           className={cx('px-3 flex items-center gap-1.5 text-[13px] font-medium text-white transition-colors', copied ? 'bg-rec' : 'bg-accent hover:bg-accent-hover')}>
-          <Ic icon={copied ? Check : Link2} size={15} />{copied ? 'Copied' : 'Copy code'}
+          <Swap k={copied ? 'y' : 'n'} className="gap-1.5"><Ic icon={copied ? Check : Link2} size={15} />{copied ? 'Copied' : 'Copy code'}</Swap>
         </button>
       </div>
       <div className="flex flex-col gap-3">

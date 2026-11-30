@@ -170,9 +170,9 @@ export function ChromePicker() {
     [{ t: 'Built-in Retina Display', img: './img/desktop.jpg' }, { t: 'Studio Display', img: './img/stripe-invoicing.jpg' }],
   ][tab]
   return (
-    <motion.div className="absolute inset-0 z-[65] flex justify-center items-start pt-[90px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div className="absolute inset-0 z-[65] flex justify-center items-start pt-[90px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
       <div className="absolute inset-0 bg-black/20" />
-      <motion.div initial={{ y: -8, scale: 0.98 }} animate={{ y: 0, scale: 1 }} className="relative w-[620px] bg-white rounded-[10px] shadow-[0_12px_40px_rgba(0,0,0,0.28)] p-6 font-[system-ui] text-[#1f1f1f]">
+      <motion.div initial={{ y: -8, scale: 0.98 }} animate={{ y: 0, scale: 1 }} transition={{ type: 'spring', duration: 0.32, bounce: 0 }} style={{ transformOrigin: 'top center' }} className="relative w-[620px] bg-white rounded-[10px] shadow-[0_12px_40px_rgba(0,0,0,0.28)] p-6 font-[system-ui] text-[#1f1f1f]">
         <div className="text-[17px] font-medium">Choose what to share with Snaplore</div>
         <div className="text-[13px] text-[#474747] mt-1">The site will be able to see the contents of your screen</div>
         <div className="flex gap-6 mt-4 border-b border-[#e3e3e3] text-[13px]">

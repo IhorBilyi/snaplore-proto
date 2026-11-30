@@ -23,7 +23,7 @@ export function BrowserWindow({ children, hostContent }: { children: ReactNode; 
         <Tab active={s.activeTab === 'host'} onClick={() => set({ activeTab: 'host' })} icon={<AcmeFav />} title="Billing · Acme" rec={recording} />
         <AnimatePresence>
           {s.appTab && (
-            <motion.div initial={{ width: 0, opacity: 0 }} animate={{ width: 'auto', opacity: 1 }} exit={{ width: 0, opacity: 0 }} className="overflow-hidden">
+            <motion.div initial={{ width: 0, opacity: 0 }} animate={{ width: 'auto', opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={{ duration: 0.24, ease: [0.77, 0, 0.175, 1] }} className="overflow-hidden">
               <Tab active={s.activeTab === 'app'} onClick={() => set({ activeTab: 'app' })} icon={<Quote size={14} />} title={appTitle(s)}
                 onClose={() => set({ appTab: false, activeTab: 'host' })} />
             </motion.div>
