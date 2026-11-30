@@ -90,27 +90,25 @@ export function Watch() {
       {/* Header */}
       <div className="h-16 px-6 flex items-center gap-3 border-b border-divider shrink-0">
         <button onClick={() => go({ name: 'library' })} title="Library"><Logo height={22} /></button>
-        {!signedOut && <>
+        {/* Recipients (H1): logo only, no breadcrumb or actions */}
+        {!recipient && <>
           <span className="text-disabled ml-1">/</span>
           <button onClick={() => go({ name: 'library', folder: it.folder })} className="text-[14px] text-secondary hover:text-ink">{it.folder ? it.folder.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) : 'Finance'}</button>
-        </>}
         <span className="text-disabled">/</span>
         {renaming ? (
           <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
             className="h-8 px-2 -mx-2 rounded-[6px] border border-rec-bright text-[14px] font-medium outline-none w-[320px]" />
         ) : (
-          <button onClick={() => !recipient && setRenaming(true)} className={cx('text-[14px] font-medium truncate max-w-[360px] rounded-[6px] px-1 -mx-1', !recipient && 'hover:bg-muted')}>{it.title}</button>
+          <button onClick={() => setRenaming(true)} className="text-[14px] font-medium truncate max-w-[360px] rounded-[6px] px-1 -mx-1 hover:bg-muted">{it.title}</button>
         )}
+        </>}
         {!recipient && <Badge>Published</Badge>}
         <span className="flex-1" />
         {signedOut ? (
-          <Btn icon={LogIn} onClick={() => { set((s) => ({ sim: { ...s.sim, signedOut: false } })); toast({ text: 'Signed in' }) }}>Sign in</Btn>
+          <Btn onClick={() => { set((s) => ({ sim: { ...s.sim, signedOut: false } })); toast({ text: 'Signed in' }) }}>Sign in</Btn>
         ) : viewer ? (
-          <>
-            {hasVideo && <button onClick={() => toast({ text: 'Download started' })} className="size-9 rounded-[8px] hover:bg-muted flex items-center justify-center" title="Download"><Ic icon={Download} size={18} /></button>}
-            <Btn icon={Link2} onClick={() => toast({ text: 'Link copied' })}>Copy link</Btn>
-          </>
+          <span title="Signed in as Dana Whitfield"><Avatar person={{ initials: 'D', color: 'blue' }} size={32} /></span>
         ) : (
           <>
             <span className="flex items-center gap-1.5 text-[14px] text-secondary mr-2"><Ic icon={BarChart3} />{it.views} views</span>
