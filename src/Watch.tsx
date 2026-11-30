@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  BarChart3, Captions, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Download, Edit3, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
-  LogIn, Maximize, Minimize, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Settings, Share, Trash2, Volume2, VolumeX, X,
+  BarChart3, Captions, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
+  LogIn, Maximize, Minimize, MoreHorizontal, Pencil, Plus, RotateCcw, Scissors, Search, Settings, Share, Trash2, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
@@ -119,7 +119,7 @@ export function Watch() {
               <AnimatePresence>{more && (
                 <Menu className="right-0 top-11" width={230} onClose={() => setMore(false)} items={[
                   { label: 'Rename', icon: Pencil, onClick: () => setRenaming(true) },
-                  { label: 'Edit chapters and trim', icon: Edit3, onClick: () => setEdit(true) },
+                  { label: 'Edit chapters and trim', icon: Scissors, onClick: () => setEdit(true) },
                   { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
                   { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started' }) },
                   { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”` }) },

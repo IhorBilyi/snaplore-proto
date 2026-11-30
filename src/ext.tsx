@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  AlertTriangle, AppWindow, ChevronDown, ChevronUp, Mic, MicOff, Monitor, PanelTop, Video, VideoOff, X, Check,
+  AlertTriangle, AppWindow, ChevronDown, ChevronUp, Mic, MicOff, Monitor, PanelTop, Scissors, Video, VideoOff, X, Check,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  BookmarkIcon, ChaptersIcon, Ic, Kbd, Logo, PauseIcon, PlayIcon, RecDot, Spinner, StopIcon, TipBox, Toggle, cx, fmt, useInterval, useKey, useOutside,
+  BookmarkIcon, Ic, Kbd, Logo, PauseIcon, PlayIcon, RecDot, Spinner, StopIcon, TipBox, Toggle, cx, fmt, useInterval, useKey, useOutside,
 } from './ui'
 import { finishRecording, get, set, useStore, type State } from './store'
 
@@ -305,7 +305,7 @@ export function RecordingBar() {
           {showChapters && (
             <motion.div key="ch" initial={{ height: 0, opacity: 0 }} animate={{ height: 38, opacity: 1 }} exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }} style={{ marginBottom: -6 }} className="overflow-hidden shrink-0">
-              <BarBtn small onClick={openChapters} {...tipFor('chapters', <>Chapters <Kbd dark>E</Kbd></>)} label="Chapters"><ChaptersIcon /></BarBtn>
+              <BarBtn small onClick={openChapters} {...tipFor('chapters', <>Chapters <Kbd dark>E</Kbd></>)} label="Chapters"><Ic icon={Scissors} className="text-white" /></BarBtn>
             </motion.div>
           )}
         </AnimatePresence>
