@@ -10,8 +10,11 @@ export function BrowserWindow({ children, hostContent }: { children: ReactNode; 
   const s = useStore((s) => s)
   const recording = ['countdown', 'recording', 'paused', 'saving'].includes(s.phase)
   const url = s.activeTab === 'host' ? 'app.acme.com/settings/billing' : appUrl(s)
+  // The Snaplore app itself is shown as the real product, without browser chrome
+  const chrome = s.activeTab === 'host'
   return (
     <div className="absolute inset-0 flex flex-col bg-white overflow-hidden">
+      {chrome && <>
       {/* Tab strip */}
       <div className="h-[38px] bg-[#e3e2e2] flex items-end pl-[78px] pr-2 relative select-none shrink-0">
         <div className="absolute left-3.5 top-[13px] flex gap-2">
@@ -58,6 +61,7 @@ export function BrowserWindow({ children, hostContent }: { children: ReactNode; 
         </button>
         <div className="size-7 ml-1 rounded-full bg-[#e7e0fa] text-[#5b3a9e] text-[12px] font-medium flex items-center justify-center">M</div>
       </div>
+      </>}
       <div className="flex-1 relative min-h-0">
         <div className={cx('absolute inset-0', s.activeTab !== 'host' && 'invisible')}>{hostContent}</div>
         {s.activeTab === 'app' && <div className="absolute inset-0">{children}</div>}
