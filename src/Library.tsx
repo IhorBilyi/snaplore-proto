@@ -142,7 +142,7 @@ export function Library() {
     return items.indexOf(a) - items.indexOf(b)
   })
   const loading = booting || sim.loading
-  const selectable = list.filter((i) => i.kind !== 'folder')
+  const selectable = list
 
   const toggleSel = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
   const moveTo = (ids: string[], f: Item) => {
@@ -227,7 +227,8 @@ export function Library() {
                           <motion.div key={it.id} layout initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: 0.2 }}>
                             {it.kind === 'folder'
                               ? <FolderCard it={it} drop={dropOn === it.id} onDragOver={() => setDropOn(it.id)} onDragLeave={() => setDropOn(null)}
-                                onDrop={(id) => { setDropOn(null); moveTo(selected.includes(id) ? selected : [id], it) }} onTrash={() => trashItems([it.id])} />
+                                onDrop={(id) => { setDropOn(null); moveTo((selected.includes(id) ? selected : [id]).filter((x) => x !== it.id), it) }} onTrash={() => trashItems([it.id])}
+                                selected={selected.includes(it.id)} selecting={selected.length > 0} onToggle={() => toggleSel(it.id)} />
                               : <ItemCard it={it} selected={selected.includes(it.id)} selecting={selected.length > 0} onToggle={() => toggleSel(it.id)} onTrash={() => trashItems([it.id])} onMove={() => setMoveDlg([it.id])} />}
                           </motion.div>
                         ))}
@@ -276,6 +277,10 @@ function MoreBtn({ items, className, bordered }: { items: MenuItem[]; className?
 function useItemMenu(it: Item, onTrash: () => void, onMove: () => void, openShare: () => void): MenuItem[] {
   const toast = useToast()
   const open = () => go({ name: 'watch', id: it.id })
+  if (it.kind === 'folder') return [
+    { label: 'Open', icon: Folder, onClick: () => go({ name: 'library', folder: it.slug }) }, { label: 'Rename', icon: Pencil }, { label: 'Share…', icon: Share, onClick: openShare },
+    { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
+  ]
   if (it.kind === 'article') return [
     { label: 'Open', icon: FileText, onClick: open }, { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) }, { label: 'Share…', icon: Share, onClick: openShare },
     { divider: true, label: '' }, { label: 'Rename', icon: Pencil }, { label: 'Move to folder', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus },
@@ -339,13 +344,16 @@ function ArticleThumb({ it }: { it: Item }) {
   )
 }
 
-function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash }: { it: Item; drop: boolean; onDragOver: () => void; onDragLeave: () => void; onDrop: (id: string) => void; onTrash: () => void }) {
+function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, selected, selecting, onToggle }: { it: Item; drop: boolean; onDragOver: () => void; onDragLeave: () => void; onDrop: (id: string) => void; onTrash: () => void; selected: boolean; selecting: boolean; onToggle: () => void }) {
   const p = it.previews ?? []
   const n = it.count ?? 0
+  const [hover, setHover] = useState(false)
   return (
-    <div onClick={(e) => { e.stopPropagation(); go({ name: 'library', folder: it.slug }) }}
+    <div onClick={(e) => { e.stopPropagation(); selecting ? onToggle() : go({ name: 'library', folder: it.slug }) }}
+      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       onDragOver={(e) => { e.preventDefault(); onDragOver() }} onDragLeave={onDragLeave} onDrop={(e) => { e.preventDefault(); onDrop(e.dataTransfer.getData('text/plain')) }}
-      className={cx('rounded-[16px] border p-3 pb-2.5 cursor-pointer transition-all bg-white hover:shadow-menu', drop ? 'border-accent ring-2 ring-accent bg-accent-subtle scale-[1.02]' : 'border-[#19181828]')}>
+      className={cx('relative rounded-[16px] border p-3 pb-2.5 cursor-pointer transition-all bg-white hover:shadow-menu', drop ? 'border-accent ring-2 ring-accent bg-accent-subtle scale-[1.02]' : selected ? 'border-accent ring-2 ring-accent' : 'border-[#19181828]')}>
+      {(hover || selected || selecting) && <div className="absolute left-5 top-5 z-10" onClick={(e) => { e.stopPropagation(); onToggle() }}><Checkbox state={selected ? 'on' : 'off'} /></div>}
       <div className="h-[122px] rounded-[8px] overflow-hidden">
         {n === 0 || !p.length ? (
           <div className="h-full rounded-[8px] border-[1.5px] border-dashed border-line-strong flex items-center justify-center text-[12px] text-secondary">Drop recordings here</div>
@@ -380,7 +388,7 @@ function ListView({ list, selected, toggle, setSelected, onTrash, onMove }: { li
   const folders = list.filter((i) => i.kind === 'folder')
   if (folders.length) groups.push(['Folders', folders])
   for (const g of ['This week', 'Earlier'] as const) { const l = list.filter((i) => i.kind !== 'folder' && i.group === g); if (l.length) groups.push([g, l]) }
-  const all = list.filter((i) => i.kind !== 'folder')
+  const all = list
   return (
     <div onClick={(e) => e.stopPropagation()}>
       <div className="h-10 flex items-center text-[13px] text-secondary border-b border-line px-0">
@@ -407,7 +415,7 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
     <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       onClick={() => (folder ? go({ name: 'library', folder: it.slug }) : go({ name: 'watch', id: it.id }))}
       className={cx('relative h-12 -mx-3 px-3 rounded-[10px] flex items-center text-[14px] cursor-pointer', selected ? 'bg-accent-subtle' : hover && 'bg-subtle')}>
-      <span className="w-8" onClick={(e) => { e.stopPropagation(); if (!folder) toggle() }}>{!folder && <Checkbox state={selected ? 'on' : 'off'} />}</span>
+      <span className="w-8" onClick={(e) => { e.stopPropagation(); toggle() }}><Checkbox state={selected ? 'on' : 'off'} /></span>
       <span className="w-[440px] flex items-center gap-3 min-w-0 pr-4">
         <span className="w-12 h-7 rounded-[4px] overflow-hidden bg-muted shrink-0 flex items-center justify-center border border-line">
           {folder ? <Ic icon={Folder} size={16} className="text-secondary" /> : it.kind === 'article' ? <Ic icon={FileText} size={14} className="text-pro" /> : <img src={it.img} className="size-full object-cover object-top" />}
@@ -421,7 +429,7 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
       <span className="w-[100px] text-[13px] text-secondary flex items-center gap-1">{!folder && <><Ic icon={MessageSquare} size={15} />{it.commentCount}</>}</span>
       <span className="w-[180px] flex items-center gap-2 text-[13px] text-secondary"><Avatar person={owner} size={20} />{owner.name}</span>
       <span className="flex-1 text-[13px] text-secondary">{it.date}</span>
-      {(hover || selected) && !folder && <MoreBtn items={menu} />}
+      {(hover || selected) && <MoreBtn items={menu} />}
       <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className="right-0 top-12" />}</AnimatePresence>
     </div>
   )
@@ -429,7 +437,7 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
 
 function MoveDialog({ ids, onClose, onMove }: { ids: string[] | null; onClose: () => void; onMove: (f: Item) => void }) {
   const all = useStore((s) => s.items)
-  const folders = all.filter((i) => i.kind === 'folder' && !i.trashed)
+  const folders = all.filter((i) => i.kind === 'folder' && !i.trashed && !(ids ?? []).includes(i.id))
   return (
     <Dialog open={!!ids} onClose={onClose} width={400}>
       <div className="text-[16px] font-semibold">Move {ids && ids.length > 1 ? `${ids.length} items` : 'to folder'}</div>
