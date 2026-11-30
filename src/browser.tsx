@@ -57,7 +57,6 @@ export function BrowserWindow({ children, hostContent }: { children: ReactNode; 
               {s.phase === 'countdown' ? s.countdown : fmt(s.time)}
             </span>
           )}
-          {!recording && !s.popup && s.phase === 'idle' && !s.appTab && <Hint />}
         </button>
         <div className="size-7 ml-1 rounded-full bg-[#e7e0fa] text-[#5b3a9e] text-[12px] font-medium flex items-center justify-center">M</div>
       </div>
@@ -67,16 +66,6 @@ export function BrowserWindow({ children, hostContent }: { children: ReactNode; 
         {s.activeTab === 'app' && <div className="absolute inset-0">{children}</div>}
       </div>
     </div>
-  )
-}
-
-function Hint() {
-  return (
-    <motion.span initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }}
-      className="absolute top-[42px] right-[-6px] whitespace-nowrap bg-inverse text-white text-[12px] font-medium rounded-[8px] px-2.5 py-1.5 shadow-tip pointer-events-none">
-      <span className="absolute -top-1 right-4 size-2 bg-inverse rotate-45" />
-      Start here: click Snaplore
-    </motion.span>
   )
 }
 
