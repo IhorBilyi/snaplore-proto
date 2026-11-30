@@ -361,14 +361,14 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
           <div className="mt-3 flex flex-col gap-1">
             {list.map(({ c, i }) => i === ci && !q ? (
               <div key={c.id} ref={activeRef} className="rounded-[12px] border border-line-strong bg-white">
-                <div className="flex items-center gap-3 p-3 pb-2">
+                <div className={`flex items-center gap-3 p-3 ${c.desc || c.copy || (!auto && !finished) ? 'pb-2' : ''}`}>
                   <Thumb it={it} c={c} i={i} done={done.includes(i)} active />
                   <div className="min-w-0">
                     <div className="text-[15px] font-medium line-clamp-2">{c.title}</div>
                     <div className="text-[13px] mt-1 tnum text-rec">{pl.playing ? 'Playing' : 'Paused'} · {fmt(c.start)}</div>
                   </div>
                 </div>
-                <div className="px-3 pb-3">
+                {(c.desc || c.copy || (!auto && !finished)) && <div className="px-3 pb-3">
                   {c.desc && <p className="text-[14px] leading-[21px] text-ink mt-1">{c.desc}</p>}
                   {c.copy && (
                     <div className="mt-3">
@@ -385,7 +385,7 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
                       <Btn icon={RotateCcw} onClick={() => onReplay(i)}>Replay</Btn>
                     </div>
                   )}
-                </div>
+                </div>}
               </div>
             ) : (
               <button key={c.id} onClick={() => seek(c.start)} className="group flex items-center gap-3 p-3 rounded-[12px] text-left hover:bg-subtle transition-colors">
