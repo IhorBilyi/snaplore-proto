@@ -1,10 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  ArrowDownUp, ChevronDown, ChevronRight, Clock, Copy, CopyPlus, Download, Eye, FileText, Folder, FolderInput, FolderPlus,
+  ArrowDownUp, ChevronDown, ChevronRight, Clock, CopyPlus, Download, Eye, FileText, Folder, FolderInput, FolderPlus,
   Globe, LayoutGrid, Link2, List, MessageSquare, MoreHorizontal, Pencil, Play, Plus, Scissors, Search, Share, Sparkles, Trash2, Upload, Users, Video, X, Bell, RotateCcw,
 } from 'lucide-react'
-import { AlertTriangle as TriangleIcon, Check as CheckIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { me, people, type Item } from './data'
 import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Kbd, Logo, Menu, cx, fmt, useToast, type MenuItem } from './ui'
 import { get, go, set, updateItem, useStore } from './store'
@@ -521,87 +520,6 @@ function TrashList({ list }: { list: Item[] }) {
         <div className="text-[13px] text-secondary mt-2">“{confirm?.title}” and its comments will be gone. This can’t be undone.</div>
         <div className="flex justify-end gap-2 mt-5"><Btn onClick={() => setConfirm(null)}>Cancel</Btn><Btn kind="danger" onClick={() => { set((s) => ({ items: s.items.filter((x) => x.id !== confirm!.id) })); setConfirm(null) }}>Delete forever</Btn></div>
       </Dialog>
-    </div>
-  )
-}
-
-/* ============ Finish page (F1–F3) ============ */
-export function Finish() {
-  const id = useStore((s) => s.lastId)
-  const it = useStore((s) => s.items.find((i) => i.id === id))
-  const offline = useStore((s) => s.sim.offline)
-  const [pct, setPct] = useState(0)
-  const [paused, setPaused] = useState(false)
-  const [copied, setCopied] = useState(false)
-  const toast = useToast()
-  const auto = useRef(false)
-  useEffect(() => {
-    if (paused) return
-    const t = setInterval(() => setPct((p) => {
-      const n = Math.min(100, p + 3 + Math.random() * 4)
-      if (offline && p < 62 && n >= 62) { setPaused(true); return 62 }
-      return n
-    }), 120)
-    return () => clearInterval(t)
-  }, [paused, offline])
-  const ready = pct >= 100
-  useEffect(() => { if (ready && !auto.current) { auto.current = true; setCopied(true) } }, [ready])
-  if (!it) return null
-  const chapters = it.chapters.length
-  const meta = `${fmt(it.duration)}${chapters ? ` · ${chapters} chapters` : ''}`
-  return (
-    <div className="absolute inset-0 bg-white overflow-auto">
-      <div className="h-16 px-6 flex items-center"><Logo height={20} /></div>
-      <div className="max-w-[560px] mx-auto pt-16">
-        <div className="relative h-[230px] rounded-[16px] bg-subtle overflow-hidden border border-line">
-          <img src={it.img} className={cx('absolute inset-0 size-full object-cover object-top transition-all duration-500', ready ? 'opacity-100' : paused ? 'opacity-25 grayscale' : 'opacity-35 blur-[2px]')} />
-          <div className="absolute inset-0 flex items-center justify-center">
-            {ready ? <button onClick={() => go({ name: 'watch', id: it.id })} className="size-14 rounded-full bg-inverse/90 flex items-center justify-center hover:scale-105 transition-transform"><Play size={22} fill="white" stroke="none" /></button>
-              : paused ? <Ic icon={TriangleIcon} size={24} className="text-danger" /> : <span className="size-6 rounded-full border-2 border-n400 border-t-transparent spin" />}
-          </div>
-          {ready && <span className="absolute right-3 bottom-3"><Chip>{fmt(it.duration)}</Chip></span>}
-        </div>
-        <div className="mt-5">
-          {ready ? (
-            <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
-              <div className="flex items-center gap-2.5"><div className="text-[20px] font-semibold">{it.title}</div><Badge>Ready</Badge></div>
-              <div className="text-[14px] text-secondary mt-1">{meta} · Just now</div>
-              <div className="flex gap-2 mt-5">
-                <Btn kind="primary" onClick={() => go({ name: 'watch', id: it.id })}>Open recording</Btn>
-                <Btn icon={copied ? CheckIcon : Copy} onClick={() => { setCopied(true); toast({ text: 'Link copied' }) }}>{copied ? 'Link copied' : 'Copy link'}</Btn>
-                <span className="flex-1" />
-                <Btn kind="ghost" onClick={() => go({ name: 'library' })}>Go to library</Btn>
-              </div>
-            </motion.div>
-          ) : (
-            <>
-              <div className="text-[20px] font-semibold">{paused ? it.title : 'Saving your recording'}</div>
-              <div className="text-[14px] text-secondary mt-1">{paused ? meta : `${fmt(it.duration)} · ${it.title}`}</div>
-              {paused ? (
-                <>
-                  <div className="mt-5 rounded-[10px] border border-danger bg-danger-subtle p-3.5 text-danger">
-                    <div className="flex items-center gap-2 font-semibold text-[14px]"><Ic icon={TriangleIcon} size={15} />Upload paused, you’re offline</div>
-                    <div className="text-[13px] text-danger-secondary mt-1 ml-[23px]">Your recording is saved on this device. It continues when you’re back online.</div>
-                  </div>
-                  <div className="flex gap-2 mt-5">
-                    <Btn kind="neutral" onClick={() => { set((s) => ({ sim: { ...s.sim, offline: false } })); setPaused(false) }}>Try again</Btn>
-                    <Btn icon={Download}>Download copy</Btn>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="mt-5 h-1.5 rounded-full bg-muted overflow-hidden"><motion.div className="h-full bg-rec rounded-full" animate={{ width: `${pct}%` }} transition={{ ease: 'linear', duration: 0.12 }} /></div>
-                  <div className="flex justify-between text-[12px] text-secondary mt-2.5 tnum"><span>{Math.round(pct)}% uploaded</span><span>About {Math.max(1, Math.round((100 - pct) / 25))} s left</span></div>
-                  <div className="flex gap-2 mt-5">
-                    <Btn kind="primary" icon={copied ? CheckIcon : undefined} onClick={() => { setCopied(true); toast({ text: 'Link copied. It works as soon as the upload finishes.' }) }}>{copied ? 'Link copied' : 'Copy link'}</Btn>
-                    <Btn disabled>Open recording</Btn>
-                  </div>
-                </>
-              )}
-            </>
-          )}
-        </div>
-      </div>
     </div>
   )
 }

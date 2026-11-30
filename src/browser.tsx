@@ -82,15 +82,14 @@ function Hint() {
 
 const appTitle = (s: ReturnType<typeof useStore<any>>) => {
   const r = s.route
-  if (r.name === 'finish') return 'Saving · Snaplore'
   if (r.name === 'watch') return (s.items.find((i: any) => i.id === r.id)?.title ?? 'Snaplore')
   return 'Library · Snaplore'
 }
 const appUrl = (s: any) => {
   const r = s.route
-  if (r.name === 'watch' || r.name === 'finish') {
-    const it = s.items.find((i: any) => i.id === (r.name === 'watch' ? r.id : s.lastId))
-    return `snaplore.com/r/${it?.slug ?? 'new'}${r.name === 'watch' && r.format && r.format !== 'video' ? `?view=${r.format}` : ''}`
+  if (r.name === 'watch') {
+    const it = s.items.find((i: any) => i.id === r.id)
+    return `snaplore.com/r/${it?.slug ?? 'new'}${r.format && r.format !== 'video' ? `?view=${r.format}` : ''}`
   }
   return r.view === 'trash' ? 'snaplore.com/trash' : r.folder ? `snaplore.com/library/${r.folder}` : 'snaplore.com/library'
 }

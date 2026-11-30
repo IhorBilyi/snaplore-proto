@@ -3,7 +3,7 @@ import { ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { BrowserWindow, HostPage } from './browser'
 import { ChromePicker, Countdown, RecordingBar, StartPopup } from './ext'
 import { ChapterManager } from './ChapterManager'
-import { Finish, Library } from './Library'
+import { Library } from './Library'
 import { Watch } from './Watch'
 import { IMG } from './data'
 import { chaptersFromMarkers, get, go, reset, set, setSim, useStore, type Gate, type State } from './store'
@@ -80,7 +80,7 @@ function AppTab() {
     <AnimatePresence mode="wait">
       <motion.div key={route.name + ('id' in route ? route.id : '') + ('folder' in route ? route.folder ?? '' : '') + ('view' in route ? route.view ?? '' : '')}
         className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-        {route.name === 'finish' ? <Finish /> : route.name === 'watch' ? <Watch /> : <Library />}
+        {route.name === 'watch' ? <Watch /> : <Library />}
       </motion.div>
     </AnimatePresence>
   )
@@ -102,7 +102,7 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
   },
   {
     group: 'After recording', items: [
-      ['Saving, then ready', () => { reset(); set({ time: 167, markers: [41, 78, 125], titles: ['Open billing settings', 'Pick the plan', 'Update the card', 'Download invoices'] }); import('./store').then((m) => m.finishRecording()) }],
+      ['Stop → video page', () => { reset(); set({ time: 167, markers: [41, 78, 125], titles: ['Open billing settings', 'Pick the plan', 'Update the card', 'Download invoices'] }); import('./store').then((m) => m.finishRecording()) }],
       ['Library', () => { set({ phase: 'idle', popup: false }); go({ name: 'library' }) }],
       ['Folder (nested)', () => go({ name: 'library', folder: 'onboarding' })],
       ['Trash', () => go({ name: 'library', view: 'trash' })],

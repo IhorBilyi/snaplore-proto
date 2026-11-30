@@ -3,7 +3,6 @@ import { initialItems, IMG, mkChapters, type Item } from './data'
 
 export type Phase = 'idle' | 'starting' | 'picker' | 'countdown' | 'recording' | 'paused' | 'saving'
 export type Route =
-  | { name: 'finish' }
   | { name: 'library'; folder?: string; view?: 'trash' | 'shared' }
   | { name: 'watch'; id: string; format?: 'video' | 'article' }
 
@@ -85,7 +84,7 @@ export function finishRecording() {
   }
   set((st) => ({
     items: [item, ...st.items.filter((i) => !i.fresh)],
-    lastId: id, phase: 'idle', appTab: true, activeTab: 'app', route: { name: 'finish' },
+    lastId: id, phase: 'idle', appTab: true, activeTab: 'app', route: { name: 'watch', id, format: 'video' },
     chapterWindow: false, popup: false,
   }))
 }
