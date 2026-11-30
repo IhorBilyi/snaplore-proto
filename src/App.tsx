@@ -56,7 +56,7 @@ function RecChapterWindow() {
             onClose={() => set({ chapterWindow: false })}
             onSave={(r) => {
               set({ chapterWindow: false, time: r.duration, markers: r.chapters.slice(1).map((c) => c.start), titles: r.chapters.map((c) => c.title) })
-              toast({ text: 'Chapters saved. Press resume to keep recording.' })
+              toast({ text: 'Changes saved. Press play to continue recording.' })
             }}
             onRerecord={(i) => set({ chapterWindow: false, rerecord: i, phase: 'countdown', countdown: 3 })} />
         )
