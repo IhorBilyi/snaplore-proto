@@ -223,7 +223,7 @@ export function Library() {
                     <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))' }}>
                       <AnimatePresence initial={false}>
                         {list.map((it) => (
-                          <motion.div key={it.id} layout className="h-full" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: 0.2 }}>
+                          <motion.div key={it.id} layout className="h-full" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.14 } }} transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}>
                             {it.kind === 'folder'
                               ? <FolderCard it={it} drop={dropOn === it.id} onDragOver={() => setDropOn(it.id)} onDragLeave={() => setDropOn(null)}
                                 onDrop={(id) => { setDropOn(null); moveTo((selected.includes(id) ? selected : [id]).filter((x) => x !== it.id), it) }} onTrash={() => trashItems([it.id])}
@@ -265,7 +265,7 @@ function MoreBtn({ items, className, bordered }: { items: MenuItem[]; className?
   return (
     <div className={className?.includes('absolute') ? className : cx('relative', className)} onClick={(e) => e.stopPropagation()}>
       <button onClick={() => setOpen(!open)} aria-label="More"
-        className={cx('size-8 rounded-[8px] flex items-center justify-center', bordered ? 'bg-white border border-line-strong hover:bg-subtle' : 'hover:bg-muted', open && 'bg-muted')}>
+        className={cx('press size-8 rounded-[8px] flex items-center justify-center', bordered ? 'bg-white border border-line-strong hover:bg-subtle' : 'hover:bg-muted', open && 'bg-muted')}>
         <Ic icon={MoreHorizontal} />
       </button>
       <AnimatePresence>{open && <Menu className="right-0 top-10" width={240} onClose={() => setOpen(false)} items={items} />}</AnimatePresence>

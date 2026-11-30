@@ -8,6 +8,18 @@ import {
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
+/* Motion tokens (Emil Kowalski): strong ease-out for enter/exit, ease-in-out for on-screen moves.
+   UI stays under 300 ms; exits are faster than enters. */
+export const EASE_OUT = [0.23, 1, 0.32, 1] as const
+export const EASE_IN_OUT = [0.77, 0, 0.175, 1] as const
+export const T = {
+  ui: { duration: 0.2, ease: EASE_OUT },
+  pop: { duration: 0.16, ease: EASE_OUT },
+  exit: { duration: 0.1, ease: EASE_OUT },
+  move: { duration: 0.24, ease: EASE_IN_OUT },
+  modal: { type: 'spring', duration: 0.32, bounce: 0 },
+} as const
+
 /* Lucide line icon at a true 1.75px stroke */
 export function Ic({ icon: Icon, size = 16, className, style }: { icon: LucideIcon; size?: number; className?: string; style?: CSSProperties }) {
   return <Icon size={size} strokeWidth={1.75} absoluteStrokeWidth className={cx('shrink-0', className)} style={style} />
@@ -67,7 +79,7 @@ export function Btn({ kind = 'secondary', size = 'md', icon, loading, className,
   ButtonHTMLAttributes<HTMLButtonElement> & { kind?: BtnKind; size?: BtnSize; icon?: LucideIcon; loading?: boolean }) {
   const is = size === 'lg' ? 18 : 16
   return (
-    <button {...rest} className={cx('inline-flex items-center justify-center whitespace-nowrap transition-colors select-none', kindCls[kind], sizeCls[size], className)}>
+    <button {...rest} className={cx('press inline-flex items-center justify-center whitespace-nowrap select-none', kindCls[kind], sizeCls[size], className)}>
       {loading ? <Loader2 size={is} strokeWidth={1.75} absoluteStrokeWidth className="spin" /> : icon && <Ic icon={icon} size={is} />}
       {children}
     </button>
@@ -77,7 +89,7 @@ export function Btn({ kind = 'secondary', size = 'md', icon, loading, className,
 export function IconBtn({ icon, label, onClick, size = 32, className, active, outline }: { icon: LucideIcon; label: string; onClick?: (e: React.MouseEvent) => void; size?: number; className?: string; active?: boolean; outline?: boolean }) {
   return (
     <button aria-label={label} title={label} onClick={onClick}
-      className={cx('inline-flex items-center justify-center rounded-[8px] transition-colors text-ink shrink-0',
+      className={cx('press inline-flex items-center justify-center rounded-[8px] text-ink shrink-0',
         outline ? 'border border-line-strong bg-canvas hover:bg-subtle hover:border-line-hover' : 'hover:bg-muted',
         active && 'bg-muted', className)}
       style={{ width: size, height: size }}>
@@ -141,9 +153,10 @@ export function Menu({ items, className, style, onClose, width = 240 }: { items:
   const ref = useRef<HTMLDivElement>(null)
   useOutside(ref, onClose)
   return (
-    <motion.div ref={ref} initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }}
-      transition={{ duration: 0.12 }}
-      className={cx('absolute z-50 bg-white rounded-[12px] shadow-menu border border-line p-1', className)} style={{ width, ...style }}
+    <motion.div ref={ref} initial={{ opacity: 0, y: -4, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -2, scale: 0.98, transition: T.exit }}
+      transition={T.pop}
+      className={cx('absolute z-50 bg-white rounded-[12px] shadow-menu border border-line p-1', className)}
+      style={{ width, transformOrigin: `${className?.includes('bottom-') ? 'bottom' : 'top'} ${className?.includes('right-') ? 'right' : 'left'}`, ...style }}
       onClick={(e) => e.stopPropagation()}>
       {items.map((it, i) => it.divider ? <div key={i} className="h-px bg-line my-1 mx-1" /> : (
         <button key={i} disabled={it.disabled}
@@ -200,7 +213,7 @@ export function ToastHost({ children, className }: { children: ReactNode; classN
       <div className={cx('absolute bottom-6 left-1/2 -translate-x-1/2 z-[80] flex flex-col items-center gap-2 pointer-events-none', className)}>
         <AnimatePresence>
           {toasts.map((t) => (
-            <motion.div key={t.id} layout initial={{ opacity: 0, y: 12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.96 }}
+            <motion.div key={t.id} layout initial={{ opacity: 0, y: 12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.97, transition: { duration: 0.14, ease: EASE_OUT } }} transition={{ duration: 0.28, ease: EASE_OUT }}
               className="pointer-events-auto bg-inverse text-white rounded-[10px] pl-3.5 pr-2 h-10 flex items-center gap-3 text-[14px] shadow-tip">
               {t.icon}
               <span className="whitespace-nowrap">{t.text}</span>
@@ -263,9 +276,9 @@ export function Dialog({ open, onClose, children, width = 420 }: { open: boolean
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="absolute inset-0 z-[70] flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+        <motion.div className="absolute inset-0 z-[70] flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={T.ui}>
           <div className="absolute inset-0 bg-[#19181873]" onClick={onClose} />
-          <motion.div initial={{ scale: 0.96, y: 8 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.97, y: 4 }} transition={{ type: 'spring', stiffness: 500, damping: 36 }}
+          <motion.div initial={{ scale: 0.96, y: 8, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.98, opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } }} transition={T.modal}
             className="relative bg-white rounded-[16px] shadow-popup p-6" style={{ width }}>
             {children}
           </motion.div>

@@ -91,3 +91,19 @@ input, textarea { font: inherit; color: inherit; }
 .spin { animation: spin 0.9s linear infinite; }
 @keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
 .skeleton { background: linear-gradient(90deg, #f1f0f0 0%, #f8f7f7 40%, #f1f0f0 80%); background-size: 800px 100%; animation: shimmer 1.3s linear infinite; }
+
+/* ---------- Motion (Emil Kowalski) ---------- */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+/* Pressable: instant feedback on press, colour changes use plain ease */
+.press {
+  transition: transform 160ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+.press:not(:disabled):active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+  .press:not(:disabled):active { transform: none; }
+  .skeleton { animation: none; }
+  .spin { animation-duration: 1.6s; }
+}

@@ -4,7 +4,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  BookmarkIcon, Ic, Kbd, Logo, PauseIcon, PlayIcon, RecDot, Spinner, StopIcon, TipBox, Toggle, cx, fmt, useInterval, useKey, useOutside,
+  BookmarkIcon, EASE_OUT, Ic, Kbd, T, Logo, PauseIcon, PlayIcon, RecDot, Spinner, StopIcon, TipBox, Toggle, cx, fmt, useInterval, useKey, useOutside,
 } from './ui'
 import { finishRecording, get, set, useStore, type State } from './store'
 
@@ -31,8 +31,8 @@ export function StartPopup() {
   const noMic = s.sim.noMic
 
   return (
-    <motion.div ref={ref} initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }}
-      transition={{ duration: 0.14 }} style={{ transformOrigin: 'top right' }}
+    <motion.div ref={ref} initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -3, scale: 0.98, transition: T.exit }}
+      transition={T.ui} style={{ transformOrigin: 'top right' }}
       className="absolute right-[52px] top-[78px] z-[60] w-[380px] bg-white rounded-[16px] shadow-[0_12px_16px_rgba(15,18,26,0.14),0_0_0_1px_rgba(25,24,24,0.06)] select-none">
       <div className="p-4 flex flex-col gap-2">
         <div className="h-9 px-1 flex items-center justify-between">
@@ -139,7 +139,7 @@ function PopMenu({ items, className, onClose, up }: { items: { label: string; ic
   const ref = useRef<HTMLDivElement>(null)
   useOutside(ref, onClose)
   return (
-    <motion.div ref={ref} initial={{ opacity: 0, y: up ? 4 : -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: up ? 4 : -4 }} transition={{ duration: 0.12 }}
+    <motion.div ref={ref} initial={{ opacity: 0, y: up ? 4 : -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.99, transition: T.exit }} transition={T.pop} style={{ transformOrigin: up ? 'bottom center' : 'top center' }}
       className={cx('absolute left-0 right-0 z-10 bg-white rounded-[12px] p-1 shadow-menu border border-line', className)}>
       {items.map((it) => (
         <button key={it.label} onClick={() => { it.onClick(); onClose() }}
@@ -208,7 +208,7 @@ export function Countdown() {
   }, 1000)
   const r = 52, C = 2 * Math.PI * r
   return (
-    <motion.div className="absolute inset-0 z-40 flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.35 } }}>
+    <motion.div className="absolute inset-0 z-40 flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.24, ease: EASE_OUT } }} transition={T.ui}>
       <div className="absolute inset-0 bg-[#19181866]" />
       <div className="relative flex flex-col items-center gap-5">
         <div className="relative size-[120px] rounded-full bg-inverse flex items-center justify-center shadow-popup">
@@ -218,7 +218,7 @@ export function Countdown() {
               strokeDasharray={C} initial={{ strokeDashoffset: C }} animate={{ strokeDashoffset: 0 }} transition={{ duration: 1, ease: 'linear' }} />
           </svg>
           <AnimatePresence mode="popLayout">
-            <motion.span key={n} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.3 }} transition={{ duration: 0.25 }}
+            <motion.span key={n} initial={{ opacity: 0, scale: 0.8, filter: 'blur(4px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }} exit={{ opacity: 0, scale: 1.15, filter: 'blur(4px)', transition: { duration: 0.16, ease: EASE_OUT } }} transition={{ duration: 0.3, ease: EASE_OUT }}
               className="text-white text-[52px] font-medium tnum leading-none">{n}</motion.span>
           </AnimatePresence>
         </div>
@@ -312,7 +312,7 @@ export function RecordingBar() {
         <AnimatePresence initial={false}>
           {showChapters && (
             <motion.div key="ch" initial={{ height: 0, opacity: 0 }} animate={{ height: 38, opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }} style={{ marginBottom: -6 }} className="overflow-hidden shrink-0">
+              transition={T.move} style={{ marginBottom: -6 }} className="overflow-hidden shrink-0">
               <BarBtn small onClick={openChapters} {...tipFor('chapters', <>Chapters <Kbd dark>E</Kbd></>)} label="Chapters"><Ic icon={Scissors} className="text-white" /></BarBtn>
             </motion.div>
           )}
@@ -340,9 +340,9 @@ export function RecordingBar() {
       <div className="absolute left-0 bottom-0 h-[169px] pointer-events-none">
       <AnimatePresence>
         {tip && (
-          <motion.div key={String(tip.at) + String(tip.error) + String(tip.marked ?? "")} initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
+          <motion.div key={String(tip.at) + String(tip.error) + String(tip.marked ?? "")} initial={{ opacity: 0, x: -4, scale: 0.97 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={T.pop}
             className={cx('absolute left-[60px]', tip.marked ? 'pointer-events-auto' : 'pointer-events-none')}
-            style={{ top: tipTop(tip.at) - (tip.at === 'status' && s.micLost && paused ? 20 : 0) - (tip.marked ? 4 : 0) }}
+            style={{ transformOrigin: 'left center', top: tipTop(tip.at) - (tip.at === 'status' && s.micLost && paused ? 20 : 0) - (tip.marked ? 4 : 0) }}
             onPointerDownCapture={(e) => e.stopPropagation()}>
             {tip.marked ? (
               <div className="bg-inverse text-white rounded-[8px] pl-2.5 pr-1.5 py-[5px] text-[13px] font-medium leading-none flex items-center gap-2 whitespace-nowrap shadow-tip">
@@ -373,7 +373,7 @@ function BarBtn({ children, rec, small, disabled, onClick, label, onMouseEnter, 
   return (
     <button aria-label={label} disabled={disabled} onClick={onClick} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}
       onPointerDownCapture={(e) => e.stopPropagation()}
-      className={cx('flex items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-rec-bright',
+      className={cx('press flex items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-rec-bright',
         small ? 'size-8' : 'size-10',
         rec ? 'bg-rec hover:bg-rec-hover active:bg-rec-pressed disabled:bg-[#5e2a22]' : 'bg-inv-control hover:bg-inv-control-hover active:bg-inv-control-pressed',
         disabled && 'opacity-60 cursor-default hover:bg-inv-control')}

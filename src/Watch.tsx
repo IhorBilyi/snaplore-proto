@@ -209,7 +209,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
     <div className={cx('bg-black select-none flex flex-col', full && 'absolute inset-0 z-[55]')}>
       <div className={cx('relative w-full cursor-pointer overflow-hidden', full ? 'flex-1' : 'aspect-video max-h-[calc(100vh-290px)] min-h-[360px]')} onClick={() => wait == null && toggle()}>
         <AnimatePresence mode="popLayout">
-          <motion.img key={img} src={img} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="absolute inset-0 size-full object-cover object-top" />
+          <motion.img key={img} src={img} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} className="absolute inset-0 size-full object-cover object-top" />
         </AnimatePresence>
         {/* fake cursor so it reads like a screen recording */}
         <motion.div className="absolute pointer-events-none" animate={{ left: `${30 + 40 * Math.abs(Math.sin(pl.t / 4))}%`, top: `${25 + 45 * Math.abs(Math.cos(pl.t / 5))}%` }} transition={{ ease: 'linear', duration: 0.1 }}>
@@ -235,7 +235,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
               <span className="h-11 px-4 rounded-full bg-white text-ink text-[14px] font-medium flex items-center gap-2 shadow-popup"><Ic icon={RotateCcw} />Replay from start</span>
             </motion.div>
           ) : !pl.playing && (
-            <motion.div key="play" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.1 }} className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <motion.div key="play" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.08, transition: { duration: 0.14 } }} transition={{ duration: 0.16 }} className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <span className="size-16 rounded-full bg-[#191818cc] flex items-center justify-center"><PlayIcon size={26} /></span>
             </motion.div>
           )}

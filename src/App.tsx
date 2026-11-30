@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { BrowserWindow, HostPage } from './browser'
 import { ChromePicker, Countdown, RecordingBar, StartPopup } from './ext'
@@ -7,11 +7,12 @@ import { Library } from './Library'
 import { Watch } from './Watch'
 import { IMG } from './data'
 import { chaptersFromMarkers, get, go, reset, set, setSim, useStore, type Gate, type State } from './store'
-import { Ic, Toggle, ToastHost, cx, useKey, useToast } from './ui'
+import { Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
 
 export default function App() {
   const app = useStore((s) => s.activeTab === 'app')
   return (
+    <MotionConfig transition={T.ui} reducedMotion="user">
     <div className={cx('absolute inset-0 bg-[#d9d8d8]', !app && 'p-3')}>
       <div className={cx('relative size-full overflow-hidden', !app && 'rounded-[12px] shadow-[0_0_0_1px_rgba(0,0,0,0.12),0_20px_60px_rgba(0,0,0,0.18)]')}>
         <ToastHost>
@@ -23,6 +24,7 @@ export default function App() {
       </div>
       <ReviewPanel />
     </div>
+    </MotionConfig>
   )
 }
 
@@ -79,7 +81,7 @@ function AppTab() {
   return (
     <AnimatePresence mode="wait">
       <motion.div key={route.name + ('id' in route ? route.id : '') + ('folder' in route ? route.folder ?? '' : '') + ('view' in route ? route.view ?? '' : '')}
-        className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+        className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.06 } }} transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}>
         {route.name === 'watch' ? <Watch /> : <Library />}
       </motion.div>
     </AnimatePresence>

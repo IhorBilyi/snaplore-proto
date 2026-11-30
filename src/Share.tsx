@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { AlertTriangle, AppWindow, ArrowLeft, Check, ChevronDown, ChevronRight, Download, ExternalLink, FileText, Globe, Link2, Lock, Play, Printer, QrCode, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { people, type Item } from './data'
-import { Avatar, Btn, Ic, Logo, PlayIcon, Quote, Spinner, Toggle, cx, useOutside, useToast } from './ui'
+import { Avatar, Btn, EASE_OUT, Ic, T, Logo, PlayIcon, Quote, Spinner, Toggle, cx, useOutside, useToast } from './ui'
 import { updateItem, useStore } from './store'
 
 /* Share popover v2 (Figma: Share states SH01–SH18). Format chips pick what the link opens. */
@@ -37,12 +37,12 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
   const AccIcon = access.find((x) => x.a === acc)!.icon
 
   return (
-    <motion.div ref={ref} initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} transition={{ duration: 0.14 }}
+    <motion.div ref={ref} initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -3, scale: 0.98, transition: T.exit }} transition={T.ui}
       style={{ transformOrigin: 'top right' }} onClick={(e) => e.stopPropagation()}
       className={cx('absolute z-[60] w-[400px] bg-white rounded-[16px] shadow-popup border border-line text-left', className)}>
       <AnimatePresence mode="wait" initial={false}>
         {view === 'main' ? (
-          <motion.div key="main" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.14 }} className="p-5 flex flex-col gap-4">
+          <motion.div key="main" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.18, ease: EASE_OUT }} className="p-5 flex flex-col gap-4">
             <div className="h-6 flex items-center justify-between">
               <div className="text-[16px] font-semibold">Share</div>
               <CloseBtn onClick={onClose} />
@@ -108,11 +108,11 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
             <WatermarkLine pro={pro} onUpgrade={() => { setPro(true); toast({ text: 'You’re on Pro. Watermark removed.' }) }} />
           </motion.div>
         ) : view === 'embed' ? (
-          <motion.div key="embed" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.14 }}>
+          <motion.div key="embed" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.18, ease: EASE_OUT }}>
             <EmbedView item={item} fm={fm} pro={pro} onBack={() => setView('main')} onClose={onClose} />
           </motion.div>
         ) : (
-          <motion.div key="qr" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.14 }}>
+          <motion.div key="qr" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.18, ease: EASE_OUT }}>
             <QrView item={item} url={url} fm={fm} onBack={() => setView('main')} onClose={onClose} />
           </motion.div>
         )}
@@ -153,7 +153,7 @@ function AccessMenu({ value, onPick, onClose }: { value: Access; onPick: (a: Acc
   const ref = useRef<HTMLDivElement>(null)
   useOutside(ref, onClose)
   return (
-    <motion.div ref={ref} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.12 }}
+    <motion.div ref={ref} initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.99, transition: T.exit }} transition={T.pop} style={{ transformOrigin: 'top left' }}
       className="absolute left-0 top-11 z-10 w-[300px] bg-white rounded-[12px] shadow-menu border border-line p-1">
       {access.map((x) => (
         <button key={x.a} onClick={() => onPick(x.a)} className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-[8px] hover:bg-muted text-left">
