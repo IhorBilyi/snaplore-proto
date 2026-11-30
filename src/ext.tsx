@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  AlertTriangle, AppWindow, ChevronDown, ChevronUp, Mic, MicOff, Monitor, PanelTop, Scissors, Video, VideoOff, X, Check,
+  AlertTriangle, AppWindow, ChevronDown, ChevronUp, Mic, MicOff, Monitor, PanelTop, Scissors, Undo2, Video, VideoOff, X, Check,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -231,7 +231,7 @@ export function Countdown() {
 }
 
 /* ============ Recording bar (RB01–RB12) ============ */
-type Tip = { at: 'chapters' | 'pause' | 'chapter' | 'stop' | 'status'; node: ReactNode; error?: boolean } | null
+type Tip = { at: 'chapters' | 'pause' | 'chapter' | 'stop' | 'status'; node: ReactNode; error?: boolean; marked?: number } | null
 
 export function RecordingBar() {
   const s = useStore((s) => s)
@@ -263,8 +263,15 @@ export function RecordingBar() {
     const t = get().time
     set((st) => ({ markers: [...st.markers, t] }))
     setPulse((p) => p + 1)
-    setFlash({ at: 'chapter', node: 'Chapter marked' })
-    setTimeout(() => setFlash((f) => (f?.node === 'Chapter marked' ? null : f)), 1100)
+    // F3: chapter number + Undo, shown for 3 s. Chapter N = markers + 1 (the recording start is chapter 1).
+    const n = get().markers.length + 1
+    const id = Date.now()
+    setFlash({ at: 'chapter', node: `Chapter ${n} marked`, marked: id })
+    setTimeout(() => setFlash((f) => (f?.marked === id ? null : f)), 3000)
+  }
+  const undoMark = () => {
+    set((st) => ({ markers: st.markers.slice(0, -1) }))
+    setFlash(null)
   }
   const togglePause = () => {
     if (saving || counting) return
@@ -284,10 +291,11 @@ export function RecordingBar() {
     if (get().chapterWindow) return
     if (e.key === 'Escape' && counting) stop()
     if (e.key.toLowerCase() === 's') mark()
+    if (e.key === 'Backspace' && flash?.marked) undoMark()
     if (e.key.toLowerCase() === 'e') openChapters()
   })
 
-  const tip = s.micLost && paused
+  const tip: Tip = s.micLost && paused
     ? { at: 'status' as const, error: true, node: <div><div className="flex items-center gap-1.5 text-danger font-semibold"><Ic icon={AlertTriangle} size={14} /> Microphone disconnected</div><div className="text-danger-secondary text-[12px] mt-1 font-normal">Recording paused</div></div> }
     : saving ? { at: 'status' as const, node: 'Saving…' } : flash ?? hoverBtn
 
@@ -332,9 +340,19 @@ export function RecordingBar() {
       <div className="absolute left-0 bottom-0 h-[169px] pointer-events-none">
       <AnimatePresence>
         {tip && (
-          <motion.div key={String(tip.at) + String(tip.error)} initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
-            className="absolute left-[60px] pointer-events-none" style={{ top: tipTop(tip.at) - (tip.at === 'status' && s.micLost && paused ? 20 : 0) }}>
-            {tip.error ? (
+          <motion.div key={String(tip.at) + String(tip.error) + String(tip.marked ?? "")} initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
+            className={cx('absolute left-[60px]', tip.marked ? 'pointer-events-auto' : 'pointer-events-none')}
+            style={{ top: tipTop(tip.at) - (tip.at === 'status' && s.micLost && paused ? 20 : 0) - (tip.marked ? 4 : 0) }}
+            onPointerDownCapture={(e) => e.stopPropagation()}>
+            {tip.marked ? (
+              <div className="bg-inverse text-white rounded-[8px] pl-2.5 pr-1.5 py-[5px] text-[13px] font-medium leading-none flex items-center gap-2 whitespace-nowrap shadow-tip">
+                {tip.node}
+                <span className="w-px h-4 bg-[#3d3b3b]" />
+                <button onClick={undoMark} className="h-[26px] px-2 rounded-[6px] bg-inv-control hover:bg-inv-control-hover active:bg-inv-control-pressed flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-rec-bright">
+                  <Ic icon={Undo2} size={16} />Undo
+                </button>
+              </div>
+            ) : tip.error ? (
               <div className="bg-danger-subtle border border-danger rounded-[8px] px-3 py-2.5 text-[13px] shadow-tip whitespace-nowrap">{tip.node}</div>
             ) : <TipBox>{tip.node}</TipBox>}
           </motion.div>
