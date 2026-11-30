@@ -224,7 +224,7 @@ export function Library() {
                     <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))' }}>
                       <AnimatePresence initial={false}>
                         {list.map((it) => (
-                          <motion.div key={it.id} layout initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: 0.2 }}>
+                          <motion.div key={it.id} layout className="h-full" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: 0.2 }}>
                             {it.kind === 'folder'
                               ? <FolderCard it={it} drop={dropOn === it.id} onDragOver={() => setDropOn(it.id)} onDragLeave={() => setDropOn(null)}
                                 onDrop={(id) => { setDropOn(null); moveTo((selected.includes(id) ? selected : [id]).filter((x) => x !== it.id), it) }} onTrash={() => trashItems([it.id])}
@@ -304,7 +304,7 @@ function ItemCard({ it, selected, selecting, onToggle, onTrash, onMove }: { it: 
     <div draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', it.id); e.dataTransfer.effectAllowed = 'move' }}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       onClick={(e) => { e.stopPropagation(); selecting ? onToggle() : go({ name: 'watch', id: it.id }) }}
-      className={cx('relative rounded-[16px] cursor-pointer transition-shadow bg-white', hover && 'shadow-menu', selected && 'ring-2 ring-accent')}>
+      className={cx('relative h-full rounded-[16px] cursor-pointer transition-shadow bg-white', hover && 'shadow-menu', selected && 'ring-2 ring-accent')}>
       <div className="relative h-[146px] rounded-t-[16px] overflow-hidden bg-muted">
         {it.kind === 'article' ? <ArticleThumb it={it} /> : <img src={it.img} className="absolute inset-0 size-full object-cover object-top" draggable={false} />}
         {selected && <div className="absolute inset-0 bg-[#2e5bff1a]" />}
@@ -354,9 +354,9 @@ function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, select
     <div onClick={(e) => { e.stopPropagation(); selecting ? onToggle() : go({ name: 'library', folder: it.slug }) }}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       onDragOver={(e) => { e.preventDefault(); onDragOver() }} onDragLeave={onDragLeave} onDrop={(e) => { e.preventDefault(); onDrop(e.dataTransfer.getData('text/plain')) }}
-      className={cx('relative rounded-[16px] border p-3 pb-2.5 cursor-pointer transition-all bg-white hover:shadow-menu', drop ? 'border-accent ring-2 ring-accent bg-accent-subtle scale-[1.02]' : selected ? 'border-accent ring-2 ring-accent' : 'border-[#19181828]')}>
+      className={cx('relative h-full flex flex-col rounded-[16px] border p-3 pb-2.5 cursor-pointer transition-all bg-white hover:shadow-menu', drop ? 'border-accent ring-2 ring-accent bg-accent-subtle scale-[1.02]' : selected ? 'border-accent ring-2 ring-accent' : 'border-[#19181828]')}>
       {(hover || selected || selecting) && <div className="absolute left-5 top-5 z-10" onClick={(e) => { e.stopPropagation(); onToggle() }}><Checkbox state={selected ? 'on' : 'off'} /></div>}
-      <div className="h-[122px] rounded-[8px] overflow-hidden">
+      <div className="flex-1 min-h-[122px] rounded-[8px] overflow-hidden">
         {n === 0 || !p.length ? (
           <div className="h-full rounded-[8px] border-[1.5px] border-dashed border-line-strong flex items-center justify-center text-[12px] text-secondary">Drop recordings here</div>
         ) : p.length >= 5 ? (
