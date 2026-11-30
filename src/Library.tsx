@@ -25,7 +25,7 @@ export function AppShell({ children, active }: { children: React.ReactNode; acti
           <Btn kind="primary" className="flex-1" onClick={record}>Record a video</Btn>
           <button onClick={() => setCreate(!create)} className={cx('size-10 rounded-[8px] border border-line-strong flex items-center justify-center hover:bg-subtle', create && 'bg-muted')} aria-label="Create"><Ic icon={Plus} /></button>
           <AnimatePresence>{create && (
-            <Menu className="left-[176px] top-0" width={220} onClose={() => setCreate(false)} items={[
+            <Menu className="right-0 top-12" width={220} onClose={() => setCreate(false)} items={[
               { label: 'Upload video', icon: Upload, onClick: () => toast({ text: 'Upload started · Desktop.mov', action: { label: 'View', onClick: () => {} } }) },
               { label: 'New article', icon: FileText, onClick: () => toast({ text: 'Articles are made from a recording. Open one and switch to the article.' }) },
               { divider: true, label: '' },

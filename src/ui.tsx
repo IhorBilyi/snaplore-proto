@@ -165,7 +165,17 @@ export function Menu({ items, className, style, onClose, width = 240 }: { items:
 export function useOutside(ref: React.RefObject<HTMLElement | null>, fn: () => void) {
   const f = useRef(fn); f.current = fn
   useEffect(() => {
-    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) f.current() }
+    const h = (e: MouseEvent) => {
+      const el = ref.current, t = e.target as Node
+      if (!el || el.contains(t)) return
+      f.current()
+      // Pressing the trigger that opened this popover closes it; swallow that click so it doesn't reopen.
+      if (el.parentElement?.contains(t) && (t as Element).closest?.('button')) {
+        const swallow = (ev: MouseEvent) => { ev.stopPropagation(); ev.preventDefault() }
+        window.addEventListener('click', swallow, { capture: true, once: true })
+        setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 400)
+      }
+    }
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') f.current() }
     const t = setTimeout(() => { document.addEventListener('mousedown', h); document.addEventListener('keydown', k) })
     return () => { clearTimeout(t); document.removeEventListener('mousedown', h); document.removeEventListener('keydown', k) }
