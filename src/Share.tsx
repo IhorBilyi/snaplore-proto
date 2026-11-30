@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { AlertTriangle, AppWindow, ArrowLeft, Check, ChevronDown, ChevronRight, Download, ExternalLink, FileText, Globe, Link2, Lock, Play, Printer, QrCode, Users, X } from 'lucide-react'
+import { AlertTriangle, AppWindow, ArrowLeft, Check, ChevronDown, ChevronRight, Download, ExternalLink, FileText, Globe, Link2, Lock, Play, Printer, QrCode, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { people, type Item } from './data'
 import { Avatar, Btn, EASE_OUT, Ic, Swap, T, Logo, PlayIcon, Quote, Spinner, Toggle, cx, useOutside, useToast } from './ui'
@@ -105,7 +105,7 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
               <WayRow icon={AppWindow} label="Embed on a website" disabled={none} onClick={() => setView('embed')} />
               <WayRow icon={QrCode} label="Print a QR code" disabled={none} onClick={() => setView('qr')} />
             </div>
-            <WatermarkLine pro={pro} onUpgrade={() => { setPro(true); toast({ text: 'You’re on Pro. Watermark removed.' }) }} />
+            <WatermarkLine pro={pro} onUpgrade={() => { setPro(true); toast({ text: 'You’re on Pro. Watermark removed.', icon: Sparkles }) }} />
           </motion.div>
         ) : view === 'embed' ? (
           <motion.div key="embed" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.18, ease: EASE_OUT }}>
@@ -259,8 +259,8 @@ function QrView({ item, url, fm, onBack, onClose }: { item: Item; url: string; f
       </div>
       <div className="text-[12px] text-secondary -mt-1">The code opens {opens}. A4 poster, ready to print.</div>
       <div className="grid grid-cols-2 gap-2">
-        <Btn icon={Printer} onClick={() => toast({ text: 'Opening print dialog' })}>Print</Btn>
-        <Btn kind="accent" icon={Download} onClick={() => toast({ text: 'Downloaded qr-poster.pdf' })}>Download PDF</Btn>
+        <Btn icon={Printer} onClick={() => toast({ text: 'Opening print dialog', icon: Printer })}>Print</Btn>
+        <Btn kind="accent" icon={Download} onClick={() => toast({ text: 'Downloaded qr-poster.pdf', icon: Download })}>Download PDF</Btn>
       </div>
     </div>
   )

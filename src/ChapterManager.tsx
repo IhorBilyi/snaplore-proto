@@ -1,9 +1,10 @@
 import { AnimatePresence, Reorder, motion, useDragControls } from 'motion/react'
 import {
-  GripVertical, MoreHorizontal, Pencil, Plus, Redo2, RotateCcw, Scissors, Trash2, Undo2, Volume2, Maximize, X,
+  Bookmark, GripVertical, MoreHorizontal, Pencil, Plus, Redo2, RotateCcw, Scissors, Trash2, Undo2, Volume2, Maximize, X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Btn, Ic, Kbd, Menu, PauseIcon, PlayIcon, TipBox, cx, fmt, useInterval, useKey, useSize } from './ui'
+import type { LucideIcon } from 'lucide-react'
+import { Btn, Ic, Kbd, Menu, ToastCard, PauseIcon, PlayIcon, TipBox, cx, fmt, useInterval, useKey, useSize } from './ui'
 
 export type Seg = { id: string; title: string; src0: number; src1: number; t0: number; t1: number; img: string }
 export type CMResult = { chapters: { title: string; start: number; img: string }[]; duration: number }
@@ -44,7 +45,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
   const [renaming, setRenaming] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [footToast, setFootToast] = useState<{ text: string; undo: boolean } | null>(null)
+  const [footToast, setFootToast] = useState<{ text: string; undo: boolean; icon?: LucideIcon; id: number } | null>(null)
   const [splitHover, setSplitHover] = useState(false)
   const [hoverX, setHoverX] = useState<number | null>(null)
   const [drag, setDrag] = useState<{ side: 'l' | 'r'; id: string } | null>(null)
@@ -66,8 +67,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
     setSegsRaw(nx.segs); setNoCh(nx.noCh)
     return { past: [...h.past, { segs, noCh }], future: h.future.slice(1) }
   })
-  const toast = (text: string, undoable = true) => { setFootToast({ text, undo: undoable }); }
-  useEffect(() => { if (!footToast) return; const t = setTimeout(() => setFootToast(null), 4000); return () => clearTimeout(t) }, [footToast])
+  const toast = (text: string, icon?: LucideIcon, undoable = true) => { setFootToast({ text, icon, undo: undoable, id: Date.now() }) }
 
   /* layout on the full timeline (untrimmed lengths, in list order) */
   const lens = segs.map((s) => s.src1 - s.src0)
@@ -115,7 +115,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
     const b: Seg = { ...s, id: nid(), src0: at, t0: Math.max(s.t0, at), title: wasNo ? 'Chapter 2' : `Chapter ${segs.length + 1}`, img: images[(i + 1) % images.length] }
     commit([...segs.slice(0, i), a, b, ...segs.slice(i + 1)], false)
     setSel(i + 1)
-    toast(wasNo ? `Chapter added at ${fmt(at)}` : `Split at ${fmt(at)}`)
+    toast(wasNo ? `Chapter added at ${fmt(at)}` : `Split at ${fmt(at)}`, wasNo ? Bookmark : Scissors)
   }
   const doDelete = (i = sel) => {
     if (segs.length <= 1) return
@@ -123,7 +123,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
     const next = segs.filter((_, j) => j !== i)
     commit(next, next.length <= 1 && noCh)
     setSel(Math.max(0, Math.min(i, next.length - 1)))
-    toast(`${t || 'Chapter'} deleted`)
+    toast(`${t || 'Chapter'} deleted`, Trash2)
   }
   const rename = (id: string, v: string) => { commit(segs.map((s) => (s.id === id ? { ...s, title: v || s.title } : s))); setRenaming(null) }
   const addChapter = () => doSplit()
@@ -295,16 +295,17 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
           </div>
         </div>
         {/* Footer */}
-        <div className="h-[68px] px-6 border-t border-divider flex items-center gap-2 shrink-0">
-          <AnimatePresence>
-            {footToast && (
-              <motion.div initial={{ opacity: 0, y: 6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 4, scale: 0.98, transition: { duration: 0.12 } }} transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
-                className="h-[34px] bg-inverse text-white rounded-[8px] pl-3.5 pr-1.5 flex items-center gap-3 text-[13px]">
-                {footToast.text}
-                {footToast.undo && <button onClick={undo} className="h-6 px-2 rounded-[6px] font-medium hover:bg-white/10">Undo</button>}
-              </motion.div>
-            )}
-          </AnimatePresence>
+        <div className="relative h-[68px] px-6 border-t border-divider flex items-center gap-2 shrink-0">
+          <div className="absolute left-1/2 -translate-x-1/2 bottom-3 z-10 pointer-events-none">
+            <AnimatePresence>
+              {footToast && (
+                <motion.div key={footToast.id} initial={{ opacity: 0, y: 8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 4, scale: 0.97, transition: { duration: 0.12 } }} transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}>
+                  <ToastCard t={{ text: footToast.text, icon: footToast.icon, action: footToast.undo ? { label: 'Undo', onClick: undo } : undefined }}
+                    onAction={undo} onDone={() => setFootToast((f) => (f?.id === footToast.id ? null : f))} />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
           <span className="flex-1" />
           <Btn onClick={tryClose} disabled={saving}>Discard changes</Btn>
           <Btn kind="primary" onClick={save} loading={saving}>{saving ? 'Saving…' : 'Save'}</Btn>

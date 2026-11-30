@@ -119,11 +119,11 @@ export function Watch() {
                   { label: 'Rename', icon: Pencil, onClick: () => setRenaming(true) },
                   { label: 'Edit chapters and trim', icon: Scissors, onClick: () => setEdit(true) },
                   { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
-                  { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started' }) },
-                  { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”` }) },
+                  { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started', icon: Download }) },
+                  { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus }) },
                   { label: 'Move to folder', icon: FolderInput },
                   { divider: true, label: '' },
-                  { label: 'Move to trash', icon: Trash2, danger: true, onClick: () => { updateItem(it.id, { trashed: true }); go({ name: 'library' }); toast({ text: 'Moved to trash', action: { label: 'Undo', onClick: () => updateItem(it.id, { trashed: false }) } }) } },
+                  { label: 'Move to trash', icon: Trash2, danger: true, onClick: () => { updateItem(it.id, { trashed: true }); go({ name: 'library' }); toast({ text: 'Moved to trash', icon: Trash2, action: { label: 'Undo', onClick: () => updateItem(it.id, { trashed: false }) } }) } },
                 ]} />
               )}</AnimatePresence>
             </div>
@@ -166,11 +166,11 @@ export function Watch() {
         {edit && (
           <ChapterManager title={it.title} duration={it.duration} chapters={it.chapters} images={it.chapters.length ? it.chapters.map((c) => c.img) : [it.img, IMG.stripeReporting, IMG.stripeInvoicing, IMG.stripeCheckout]}
             onClose={() => setEdit(false)}
-            onRerecord={() => { setEdit(false); set({ activeTab: 'host', popup: true }); toast({ text: 'Re-record from the extension. Your other chapters stay.' }) }}
+            onRerecord={() => { setEdit(false); set({ activeTab: 'host', popup: true }); toast({ text: 'Re-record from the extension. Your other chapters stay.', icon: RotateCcw }) }}
             onSave={(r) => {
               updateItem(it.id, { duration: Math.round(r.duration), chapters: r.chapters.map((c, i) => { const old = it.chapters.find((x) => x.title === c.title); return { id: `e${Date.now()}${i}`, title: c.title, start: c.start, img: c.img, desc: old?.desc, copy: old?.copy } }) })
               setEdit(false); setPl((p) => ({ ...p, t: 0, playing: false })); setDone([]); setWait(null)
-              toast({ text: 'Changes saved', icon: <Ic icon={Check} size={15} /> })
+              toast({ text: 'Changes saved' })
             }} />
         )}
       </AnimatePresence>
@@ -375,7 +375,7 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
                       <div className="text-[13px] text-secondary">{c.copy.label}</div>
                       <div className="mt-1.5 h-9 rounded-[8px] bg-subtle border border-line flex items-center pl-3 pr-1 gap-2">
                         <span className="flex-1 font-mono text-[12px] truncate">{c.copy.value}</span>
-                        <button onClick={() => { navigator.clipboard?.writeText(c.copy!.value).catch(() => {}); toast({ text: 'Copied', icon: <Ic icon={Check} size={15} /> }) }} className="size-7 rounded-[6px] hover:bg-muted flex items-center justify-center" title="Copy"><Ic icon={Copy} size={15} /></button>
+                        <button onClick={() => { navigator.clipboard?.writeText(c.copy!.value).catch(() => {}); toast({ text: 'Copied' }) }} className="size-7 rounded-[6px] hover:bg-muted flex items-center justify-center" title="Copy"><Ic icon={Copy} size={15} /></button>
                       </div>
                     </div>
                   )}
@@ -459,7 +459,7 @@ function Transcript({ it, t, seek }: { it: Item; t: number; seek: (t: number) =>
           </button>
           <AnimatePresence>{langMenu && <Menu className="right-0 top-9" width={200} onClose={() => setLangMenu(false)} items={languages.map((l) => ({ label: l, checked: l === lang, onClick: () => pick(l) }))} />}</AnimatePresence>
         </div>
-        <button onClick={() => { navigator.clipboard?.writeText(lines.map((l) => `${fmt(l.t)} ${l.text}`).join('\n')).catch(() => {}); toast({ text: 'Transcript copied', icon: <Ic icon={Check} size={15} /> }) }} className="size-8 rounded-[8px] hover:bg-muted flex items-center justify-center" title="Copy transcript"><Ic icon={Copy} /></button>
+        <button onClick={() => { navigator.clipboard?.writeText(lines.map((l) => `${fmt(l.t)} ${l.text}`).join('\n')).catch(() => {}); toast({ text: 'Transcript copied' }) }} className="size-8 rounded-[8px] hover:bg-muted flex items-center justify-center" title="Copy transcript"><Ic icon={Copy} /></button>
       </div>
       {lang !== languages[0] && (
         <div className="mt-2 text-[12px] text-secondary flex items-center gap-1.5">
@@ -541,7 +541,7 @@ function Comments({ it, t, seek, signedOut, article }: { it: Item; t: number; se
                         <AnimatePresence>{menu === c.id && (
                           <Menu className="right-0 top-8" width={160} onClose={() => setMenu(null)} items={[
                             { label: 'Edit', icon: Pencil, onClick: () => { setText(c.text); updateItem(it.id, { comments: it.comments.filter((x) => x.id !== c.id) }) } },
-                            { label: 'Delete', icon: Trash2, danger: true, onClick: () => { updateItem(it.id, { comments: it.comments.filter((x) => x.id !== c.id), commentCount: Math.max(0, it.commentCount - 1) }); toast({ text: 'Comment deleted' }) } },
+                            { label: 'Delete', icon: Trash2, danger: true, onClick: () => { const before = { comments: it.comments, commentCount: it.commentCount }; updateItem(it.id, { comments: it.comments.filter((x) => x.id !== c.id), commentCount: Math.max(0, it.commentCount - 1) }); toast({ text: 'Comment deleted', icon: Trash2, action: { label: 'Undo', onClick: () => updateItem(it.id, before) } }) } },
                           ]} />
                         )}</AnimatePresence>
                       </div>

@@ -25,8 +25,8 @@ export function AppShell({ children, active }: { children: React.ReactNode; acti
           <button onClick={() => setCreate(!create)} className={cx('size-10 rounded-[8px] border border-line-strong flex items-center justify-center hover:bg-subtle', create && 'bg-muted')} aria-label="Create"><Ic icon={Plus} /></button>
           <AnimatePresence>{create && (
             <Menu className="right-0 top-12" width={220} onClose={() => setCreate(false)} items={[
-              { label: 'Upload video', icon: Upload, onClick: () => toast({ text: 'Upload started · Desktop.mov', action: { label: 'View', onClick: () => {} } }) },
-              { label: 'New article', icon: FileText, onClick: () => toast({ text: 'Articles are made from a recording. Open one and switch to the article.' }) },
+              { label: 'Upload video', icon: Upload, onClick: () => toast({ text: 'Upload started · Desktop.mov', icon: Upload, action: { label: 'View', onClick: () => {} } }) },
+              { label: 'New article', icon: FileText, onClick: () => toast({ text: 'Articles are made from a recording. Open one and switch to the article.', icon: FileText }) },
               { divider: true, label: '' },
               { label: 'New folder', icon: Folder, onClick: () => setNewFolder(true) },
             ]} />
@@ -35,7 +35,7 @@ export function AppShell({ children, active }: { children: React.ReactNode; acti
         <nav className="mt-5 flex flex-col gap-1">
           <Nav icon={Folder} label="Library" active={active === 'library'} onClick={() => go({ name: 'library' })} />
           <Nav icon={Users} label="Shared with me" active={active === 'shared'} onClick={() => go({ name: 'library', view: 'shared' })} />
-          <Nav icon={Sparkles} label="Ask Snaplore" badge={<Badge tone="pro">Pro</Badge>} onClick={() => toast({ text: 'Ask Snaplore is on Pro' })} />
+          <Nav icon={Sparkles} label="Ask Snaplore" badge={<Badge tone="pro">Pro</Badge>} onClick={() => toast({ text: 'Ask Snaplore is on Pro', icon: Sparkles })} />
           <Nav icon={Trash2} label="Trash" active={active === 'trash'} onClick={() => go({ name: 'library', view: 'trash' })} />
         </nav>
         <span className="flex-1" />
@@ -88,7 +88,7 @@ function NewFolderDialog({ open, onClose }: { open: boolean; onClose: () => void
     const title = name.trim() || 'Untitled folder'
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-')
     set((s) => ({ items: [{ id: 'f-' + slug + Date.now(), kind: 'folder', title, owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week', count: 0, previews: [], slug }, ...s.items] }))
-    toast({ text: `Folder “${title}” created` }); setName(''); onClose()
+    toast({ text: `Folder “${title}” created`, icon: Folder }); setName(''); onClose()
   }
   return (
     <Dialog open={open} onClose={onClose} width={400}>
@@ -149,11 +149,11 @@ export function Library() {
     ids.forEach((id) => updateItem(id, { folder: f.slug }))
     updateItem(f.id, { count: (f.count ?? 0) + ids.length })
     setSelected([])
-    toast({ text: <>Moved {ids.length > 1 ? `${ids.length} items` : `“${get().items.find((i) => i.id === ids[0])?.title}”`} to <b className="font-medium">{f.title}</b></>, action: { label: 'Undo', onClick: () => { prev.forEach(([id, fo]) => updateItem(id, { folder: fo })); updateItem(f.id, { count: f.count }) } } })
+    toast({ text: <>Moved {ids.length > 1 ? `${ids.length} items` : `“${get().items.find((i) => i.id === ids[0])?.title}”`} to <b className="font-semibold">{f.title}</b></>, icon: FolderInput, action: { label: 'Undo', onClick: () => { prev.forEach(([id, fo]) => updateItem(id, { folder: fo })); updateItem(f.id, { count: f.count }) } } })
   }
   const trashItems = (ids: string[]) => {
     ids.forEach((id) => updateItem(id, { trashed: true })); setSelected([])
-    toast({ text: ids.length > 1 ? `${ids.length} items moved to trash` : 'Moved to trash', action: { label: 'Undo', onClick: () => ids.forEach((id) => updateItem(id, { trashed: false })) } })
+    toast({ text: ids.length > 1 ? `${ids.length} items moved to trash` : 'Moved to trash', icon: Trash2, action: { label: 'Undo', onClick: () => ids.forEach((id) => updateItem(id, { trashed: false })) } })
   }
 
   const title = trash ? 'Trash' : shared ? 'Shared with me' : folder ? folder.title : 'Library'
@@ -198,7 +198,7 @@ export function Library() {
                   {selected.length < selectable.length && <><span className="text-disabled">·</span><button className="text-[14px] text-link font-medium" onClick={() => setSelected(selectable.map((i) => i.id))}>Select all {selectable.length}</button></>}
                   <span className="flex-1" />
                   <Btn icon={FolderInput} onClick={() => setMoveDlg(selected)}>Move to folder</Btn>
-                  <Btn icon={Download} onClick={() => toast({ text: `Downloading ${selected.length} recordings…` })}>Download</Btn>
+                  <Btn icon={Download} onClick={() => toast({ text: `Downloading ${selected.length} recordings…`, icon: Download })}>Download</Btn>
                   <Btn icon={Trash2} className="text-danger" onClick={() => trashItems(selected)}>Move to trash</Btn>
                   <button onClick={() => setSelected([])} className="size-9 rounded-[8px] hover:bg-muted flex items-center justify-center" aria-label="Clear selection"><Ic icon={X} /></button>
                 </>
@@ -282,14 +282,14 @@ function useItemMenu(it: Item, onTrash: () => void, onMove: () => void, openShar
   ]
   if (it.kind === 'article') return [
     { label: 'Open', icon: FileText, onClick: open }, { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) }, { label: 'Share…', icon: Share, onClick: openShare },
-    { divider: true, label: '' }, { label: 'Rename', icon: Pencil }, { label: 'Move to folder', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus },
+    { divider: true, label: '' }, { label: 'Rename', icon: Pencil }, { label: 'Move to folder', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus }) },
     { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
   ]
   return [
     { label: 'Open', icon: Play, onClick: open }, { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) }, { label: 'Share…', icon: Share, onClick: openShare },
     { label: 'Open as article', icon: FileText, onClick: () => go({ name: 'watch', id: it.id, format: 'article' }) },
-    { divider: true, label: '' }, { label: 'Rename', icon: Pencil }, { label: 'Move to folder', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”` }) },
-    { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started' }) },
+    { divider: true, label: '' }, { label: 'Rename', icon: Pencil }, { label: 'Move to folder', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus }) },
+    { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started', icon: Download }) },
     { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
   ]
 }
@@ -511,14 +511,14 @@ function TrashList({ list }: { list: Item[] }) {
           <span className="w-14 h-8 rounded-[4px] bg-cover bg-top bg-muted border border-line" style={{ backgroundImage: it.img ? `url(${it.img})` : undefined }} />
           <span className="flex-1 truncate">{it.title}</span>
           <span className="text-[13px] text-secondary w-40">Deleted forever in {30 - i * 3} days</span>
-          <Btn size="sm" icon={RotateCcw} onClick={() => { updateItem(it.id, { trashed: false }); toast({ text: `Restored “${it.title}”` }) }}>Restore</Btn>
+          <Btn size="sm" icon={RotateCcw} onClick={() => { updateItem(it.id, { trashed: false }); toast({ text: `Restored “${it.title}”`, icon: RotateCcw, action: { label: 'Undo', onClick: () => updateItem(it.id, { trashed: true }) } }) }}>Restore</Btn>
           <Btn size="sm" kind="ghost" className="text-danger" onClick={() => setConfirm(it)}>Delete forever</Btn>
         </div>
       ))}
       <Dialog open={!!confirm} onClose={() => setConfirm(null)}>
         <div className="text-[16px] font-semibold">Delete forever?</div>
         <div className="text-[13px] text-secondary mt-2">“{confirm?.title}” and its comments will be gone. This can’t be undone.</div>
-        <div className="flex justify-end gap-2 mt-5"><Btn onClick={() => setConfirm(null)}>Cancel</Btn><Btn kind="danger" onClick={() => { set((s) => ({ items: s.items.filter((x) => x.id !== confirm!.id) })); setConfirm(null) }}>Delete forever</Btn></div>
+        <div className="flex justify-end gap-2 mt-5"><Btn onClick={() => setConfirm(null)}>Cancel</Btn><Btn kind="danger" onClick={() => { const t = confirm!.title; set((s) => ({ items: s.items.filter((x) => x.id !== confirm!.id) })); setConfirm(null); toast({ text: `“${t}” deleted forever`, icon: Trash2 }) }}>Delete forever</Btn></div>
       </Dialog>
     </div>
   )

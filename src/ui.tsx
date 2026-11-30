@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import type { LucideIcon } from 'lucide-react'
-import { Check, Loader2 } from 'lucide-react'
+import { AlertTriangle, Check, Loader2 } from 'lucide-react'
 import {
   createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState,
   type ButtonHTMLAttributes, type CSSProperties, type ReactNode,
@@ -210,32 +210,71 @@ export function useOutside(ref: React.RefObject<HTMLElement | null>, fn: () => v
   }, [ref])
 }
 
-/* ---------- Toasts ---------- */
-type Toast = { id: number; text: ReactNode; action?: { label: string; onClick: () => void }; icon?: ReactNode }
-const ToastCtx = createContext<(t: Omit<Toast, 'id'>) => void>(() => {})
+/* ---------- Toasts (Figma DS "Toast", T07) ----------
+   Dark pill, bottom centre. Status icon, one line, filled action.
+   Toasts with an action (or errors) show a coral bar for the time left; hover pauses it.
+   Undo also fires on ⌘Z / Ctrl+Z while the toast is up. */
+export type ToastOpts = {
+  text: ReactNode
+  kind?: 'success' | 'action' | 'error'
+  icon?: LucideIcon
+  action?: { label: string; onClick: () => void }
+  duration?: number
+}
+type Toast = ToastOpts & { id: number }
+const ToastCtx = createContext<(t: ToastOpts) => void>(() => {})
 export const useToast = () => useContext(ToastCtx)
+
+export function ToastCard({ t, onAction, onDone, className }: { t: ToastOpts; onAction?: () => void; onDone?: () => void; className?: string }) {
+  const kind = t.kind ?? (t.action ? 'action' : 'success')
+  const icon = t.icon ?? (kind === 'error' ? AlertTriangle : kind === 'success' ? Check : undefined)
+  const timed = !!t.action || kind === 'error'
+  const dur = t.duration ?? (timed ? 6000 : 3500)
+  const undo = t.action?.label === 'Undo'
+  return (
+    <div className={cx('group/toast pointer-events-auto relative overflow-hidden bg-inverse text-white rounded-[12px] shadow-toast', className)}>
+      <div className={cx('h-11 flex items-center gap-2.5 pl-3.5 text-[14px] font-medium', t.action ? 'pr-1.5' : 'pr-3.5')}>
+        {icon && <Ic icon={icon} size={16} className={kind === 'error' ? 'text-danger-on-inverse' : kind === 'success' ? 'text-white' : 'text-n400'} />}
+        <span className="whitespace-nowrap">{t.text}</span>
+        {t.action && (
+          <button onClick={onAction} className="press ml-0.5 h-[30px] px-2.5 rounded-[8px] bg-inv-control hover:bg-[#3d3b3b] text-[13px] font-medium flex items-center gap-1.5">
+            {t.action.label}{undo && <span className="font-mono text-[12px] text-n400">⌘Z</span>}
+          </button>
+        )}
+      </div>
+      {/* Time left. Its animation end also dismisses untimed toasts (bar hidden). */}
+      <div className={cx('h-0.5 bg-inv-control', !timed && 'opacity-0 absolute inset-x-0 bottom-0')}>
+        <div onAnimationEnd={onDone} className={cx('h-full origin-left toast-timer group-hover/toast:[animation-play-state:paused]', kind === 'error' ? 'bg-danger-on-inverse' : 'bg-rec-bright')}
+          style={{ animationDuration: `${dur}ms` }} />
+      </div>
+    </div>
+  )
+}
 
 export function ToastHost({ children, className }: { children: ReactNode; className?: string }) {
   const [toasts, setToasts] = useState<Toast[]>([])
-  const push = useCallback((t: Omit<Toast, 'id'>) => {
+  const drop = useCallback((id: number) => setToasts((ts) => ts.filter((x) => x.id !== id)), [])
+  const push = useCallback((t: ToastOpts) => {
     const id = Date.now() + Math.random()
     setToasts((ts) => [...ts.slice(-2), { ...t, id }])
-    setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), 4200)
   }, [])
+  const live = useRef(toasts); live.current = toasts
+  useKey((e) => {
+    if (!(e.key === 'z' || e.key === 'Z') || !(e.metaKey || e.ctrlKey) || e.shiftKey) return
+    const el = document.activeElement as HTMLElement | null
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+    const u = [...live.current].reverse().find((x) => x.action?.label === 'Undo')
+    if (!u) return
+    e.preventDefault(); u.action!.onClick(); drop(u.id)
+  })
   return (
     <ToastCtx.Provider value={push}>
       {children}
       <div className={cx('absolute bottom-6 left-1/2 -translate-x-1/2 z-[80] flex flex-col items-center gap-2 pointer-events-none', className)}>
         <AnimatePresence>
           {toasts.map((t) => (
-            <motion.div key={t.id} layout initial={{ opacity: 0, y: 12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.97, transition: { duration: 0.14, ease: EASE_OUT } }} transition={{ duration: 0.28, ease: EASE_OUT }}
-              className="pointer-events-auto bg-inverse text-white rounded-[10px] pl-3.5 pr-2 h-10 flex items-center gap-3 text-[14px] shadow-tip">
-              {t.icon}
-              <span className="whitespace-nowrap">{t.text}</span>
-              {t.action ? (
-                <button onClick={() => { t.action!.onClick(); setToasts((ts) => ts.filter((x) => x.id !== t.id)) }}
-                  className="h-7 px-2 rounded-[6px] font-medium hover:bg-white/10">{t.action.label}</button>
-              ) : <span className="w-1.5" />}
+            <motion.div key={t.id} layout initial={{ opacity: 0, y: 12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.97, transition: { duration: 0.14, ease: EASE_OUT } }} transition={{ duration: 0.28, ease: EASE_OUT }}>
+              <ToastCard t={t} onDone={() => drop(t.id)} onAction={() => { t.action!.onClick(); drop(t.id) }} />
             </motion.div>
           ))}
         </AnimatePresence>

@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
-import { ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react'
+import { ChevronDown, RotateCcw, SlidersHorizontal, Wifi } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { BrowserWindow, HostPage } from './browser'
 import { ChromePicker, Countdown, RecordingBar, StartPopup } from './ext'
 import { ChapterManager } from './ChapterManager'
@@ -68,6 +69,14 @@ function RecChapterWindow() {
 function Overlays() {
   const popup = useStore((s) => s.popup)
   const phase = useStore((s) => s.phase)
+  const offline = useStore((s) => s.sim.offline)
+  const toast = useToast()
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    if (offline) toast({ text: 'Upload paused. You’re offline.', kind: 'error', action: { label: 'Retry', onClick: () => setSim('offline', false) } })
+    else toast({ text: 'Back online. Upload resumed.', icon: Wifi })
+  }, [offline, toast])
   return (
     <>
       <AnimatePresence>{popup && <StartPopup key="pop" />}</AnimatePresence>
