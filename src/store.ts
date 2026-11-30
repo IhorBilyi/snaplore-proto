@@ -74,11 +74,12 @@ export function finishRecording() {
   const s = get()
   const duration = Math.max(1, Math.round(s.time))
   const draft = chaptersFromMarkers(s.markers).map((c, i) => ({ ...c, title: s.titles[i] || c.title }))
+  const isPlaceholder = (t: string) => /^Chapter \d+$/.test(t)
   const id = `r-new-${Date.now()}`
   const item: Item = {
     id, kind: 'recording', title: 'Billing settings walkthrough', owner: 'marta', duration,
     img: IMG.stripeFull,
-    chapters: mkChapters(draft.map((c) => [c.title, Math.min(c.start, duration - 0.5)] as [string, number]), imgs),
+    chapters: mkChapters(draft.map((c) => [c.title, Math.min(c.start, duration - 0.5)] as [string, number]), imgs).map((c) => ({ ...c, unnamed: isPlaceholder(c.title) })),
     views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week', slug: 'billing-8f2k', fresh: true,
     intro: 'A quick walkthrough of the billing settings in Acme.',
   }
@@ -87,6 +88,40 @@ export function finishRecording() {
     lastId: id, phase: 'idle', appTab: true, activeTab: 'app', route: { name: 'watch', id, format: 'video' },
     chapterWindow: false, popup: false,
   }))
+  startProcessing(id)
 }
+
+/* ---------- After stop: transcript, article and chapter names arrive on their own ---------- */
+const AI_NAMES = ['Open billing settings', 'Pick the plan', 'Update the card', 'Download invoices', 'Check the receipt', 'Save your changes', 'Invite the team', 'Review the result']
+export const aiName = (i: number) => AI_NAMES[i % AI_NAMES.length]
+const find = (id: string) => get().items.find((i) => i.id === id)
+const pace = (ms: number) => (get().sim.fast ? ms / 3 : ms)
+const runs: Record<string, number> = {}
+
+export function startProcessing(id: string) {
+  updateItem(id, { transcribing: true, writing: true })
+  setTimeout(() => updateItem(id, { transcribing: false }), pace(7000))
+  setTimeout(() => updateItem(id, { writing: false }), pace(14000))
+  autoName(id) // first time: automatic
+}
+
+/* Names unnamed chapters one by one. Stop keeps the rest as “Chapter N”; Auto-name runs it again. */
+export function autoName(id: string) {
+  if (!find(id)?.chapters.some((c) => c.unnamed)) return
+  const run = (runs[id] = (runs[id] ?? 0) + 1)
+  updateItem(id, { naming: true })
+  const step = () => {
+    const it = find(id)
+    if (!it?.naming || runs[id] !== run) return
+    const i = it.chapters.findIndex((c) => c.unnamed)
+    if (i < 0) { updateItem(id, { naming: false }); return }
+    const chapters = it.chapters.map((c, k) => (k === i ? { ...c, title: aiName(k), unnamed: false } : c))
+    const left = chapters.some((c) => c.unnamed)
+    updateItem(id, { chapters, naming: left })
+    if (left) setTimeout(step, pace(1500))
+  }
+  setTimeout(step, pace(1800))
+}
+export const stopNaming = (id: string) => { runs[id] = (runs[id] ?? 0) + 1; updateItem(id, { naming: false }) }
 
 export const go = (route: Route) => set({ route, activeTab: 'app', appTab: true })

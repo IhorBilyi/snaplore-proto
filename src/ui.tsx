@@ -141,6 +141,16 @@ export function Spinner({ size = 16, className }: { size?: number; className?: s
   return <Loader2 size={size} strokeWidth={1.75} absoluteStrokeWidth className={cx('spin', className)} />
 }
 
+/* Small ring spinner: faint track + coral arc. Used for the transcript, article and chapter-name loaders. */
+export function Ring({ size = 12, className }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 12 12" className={cx('spin shrink-0', className)} aria-hidden>
+      <circle cx="6" cy="6" r="4.75" fill="none" stroke="#19181826" strokeWidth="1.5" />
+      <path d="M6 1.25A4.75 4.75 0 0 1 10.75 6" fill="none" stroke="var(--color-rec-bright)" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 /* ---------- Tooltip (dark) ---------- */
 /* Cross-fades a small icon/label when its state changes (copy → copied). Blur hides the overlap. */
 export function Swap({ k, children, className }: { k: string; children: ReactNode; className?: string }) {

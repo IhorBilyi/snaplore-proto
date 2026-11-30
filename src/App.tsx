@@ -113,7 +113,15 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
   },
   {
     group: 'After recording', items: [
-      ['Stop → video page', () => { reset(); set({ time: 167, markers: [41, 78, 125], titles: ['Open billing settings', 'Pick the plan', 'Update the card', 'Download invoices'] }); import('./store').then((m) => m.finishRecording()) }],
+      ['Stop → video page (naming chapters)', () => { reset(); set({ time: 167, markers: [41, 78, 125], titles: ['Open billing settings'] }); import('./store').then((m) => m.finishRecording()) }],
+      ['Naming stopped → Auto-name chapters', () => {
+        reset(); set({ time: 167, markers: [41, 78, 125], titles: ['Open billing settings'] })
+        import('./store').then((m) => {
+          m.finishRecording(); const id = get().lastId!; m.stopNaming(id)
+          const it = get().items.find((i) => i.id === id)!
+          m.updateItem(id, { transcribing: false, writing: false, chapters: it.chapters.map((c, k) => (k === 1 ? { ...c, title: m.aiName(1), unnamed: false } : c)) })
+        })
+      }],
       ['Library', () => { set({ phase: 'idle', popup: false }); go({ name: 'library' }) }],
       ['Folder (nested)', () => go({ name: 'library', folder: 'onboarding' })],
       ['Trash', () => go({ name: 'library', view: 'trash' })],

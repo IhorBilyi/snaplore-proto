@@ -26,7 +26,8 @@ export const IMG = {
 }
 const cycle = [IMG.stripeReporting, IMG.stripeFull, IMG.stripeInvoicing, IMG.stripeCheckout]
 
-export type Chapter = { id: string; title: string; start: number; img: string; desc?: string; copy?: { label: string; value: string } }
+/* unnamed: the user marked it but didn't name it, so it still says “Chapter N”. AI names these. */
+export type Chapter = { id: string; title: string; start: number; img: string; desc?: string; copy?: { label: string; value: string }; unnamed?: boolean }
 export type Comment = { id: string; who: string; at: number; text: string; ago: string }
 export type Item = {
   id: string
@@ -54,6 +55,10 @@ export type Item = {
   articleNote?: string
   transcript?: { t: number; text: string }[]
   fresh?: boolean
+  /* after stop: still processing */
+  transcribing?: boolean
+  writing?: boolean
+  naming?: boolean
   trashed?: boolean
 }
 
