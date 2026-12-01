@@ -353,7 +353,9 @@ function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, select
     <div onClick={(e) => { e.stopPropagation(); selecting ? onToggle() : go({ name: 'library', folder: it.slug }) }}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       onDragOver={(e) => { e.preventDefault(); onDragOver() }} onDragLeave={onDragLeave} onDrop={(e) => { e.preventDefault(); onDrop(e.dataTransfer.getData('text/plain')) }}
-      className={cx('relative h-full flex flex-col rounded-[16px] border p-3 cursor-pointer transition-all bg-white hover:shadow-menu', hover && !drop && !selected ? 'border-b-2 pb-[9px]' : 'pb-2.5', drop ? 'border-accent ring-2 ring-accent bg-accent-subtle scale-[1.02]' : selected ? 'border-accent ring-2 ring-accent' : 'border-[#19181828]')}>
+      className={cx('relative h-full flex flex-col rounded-[16px] border p-3 cursor-pointer transition-all bg-white hover:shadow-menu', 'pb-2.5', hover && !drop && !selected && 'border-b-transparent', drop ? 'border-accent ring-2 ring-accent bg-accent-subtle scale-[1.02]' : selected ? 'border-accent ring-2 ring-accent' : 'border-[#19181828]')}>
+      {/* 2px bottom stroke drawn as an overlay so hover never changes the box size */}
+      {hover && !drop && !selected && <div className="absolute -inset-px rounded-[16px] border-b-2 border-[#19181828] pointer-events-none" />}
       {(hover || selected || selecting) && <div className="absolute left-5 top-5 z-10" onClick={(e) => { e.stopPropagation(); onToggle() }}><Checkbox state={selected ? 'on' : 'off'} /></div>}
       <div className="flex-1 min-h-[122px] rounded-[8px] overflow-hidden">
         {n === 0 || !p.length ? (

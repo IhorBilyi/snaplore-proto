@@ -605,7 +605,7 @@ function Comments({ it, t, seek, signedOut, article }: { it: Item; t: number; se
                     )}
                   </div>
                   <div className="text-[14px] mt-1 leading-[20px]">{c.text}</div>
-                  {!signedOut && <button onClick={() => { setReplyTo(replyTo === c.id ? null : c.id); setReply('') }} className="text-[12px] text-secondary mt-1.5 hover:text-ink font-medium">Reply</button>}
+                  {!signedOut && <button onClick={() => { setReplyTo(replyTo === c.id ? null : c.id); setReply('') }} className="text-[12px] text-rec mt-1.5 hover:text-rec-hover font-medium">Reply</button>}
                   {(replies[c.id] ?? []).map((r) => (
                     <div key={r.id} className="flex gap-2.5 mt-3">
                       <Avatar person={me} size={24} />
