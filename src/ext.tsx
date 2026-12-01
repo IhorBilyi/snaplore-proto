@@ -119,7 +119,7 @@ function CloseBtn({ onClick, disabled }: { onClick: () => void; disabled?: boole
 function Row({ children, active, onClick, disabled }: { children: ReactNode; active?: boolean; onClick?: () => void; disabled?: boolean }) {
   return (
     <div role="button" tabIndex={0} onClick={onClick} onKeyDown={(e) => e.key === 'Enter' && onClick?.()}
-      className={cx('h-[52px] px-[14px] rounded-[12px] flex items-center gap-3 cursor-pointer transition-colors',
+      className={cx('h-[52px] px-[14px] rounded-[12px] flex items-center gap-3 cursor-pointer',
         active ? 'bg-white ring-1 ring-inset ring-rec-bright' : 'bg-muted hover:bg-muted-hover', disabled && 'opacity-50')}>
       {children}
     </div>
@@ -144,7 +144,7 @@ function PopMenu({ items, className, onClose, up }: { items: { label: string; ic
     <motion.div ref={ref} initial={{ opacity: 0, y: up ? 4 : -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.99, transition: T.exit }} transition={T.pop} style={{ transformOrigin: up ? 'bottom center' : 'top center' }}
       className={cx('absolute left-0 right-0 z-10 bg-white rounded-[12px] p-1.5 flex flex-col gap-0.5 shadow-menu border border-line', className)}>
       {items.map((it) => (
-        <button key={it.label} onClick={() => { it.onClick(); onClose() }}
+        <button key={it.label} onClick={() => { if (ref.current) ref.current.style.visibility = 'hidden'; it.onClick(); onClose() }}
           className={cx('w-full shrink-0 flex items-center gap-2.5 px-2.5 min-h-10 rounded-[8px] hover:bg-muted text-left', it.sub && 'py-2')}>
           {it.icon && <Ic icon={it.icon} size={18} />}
           <span className="flex-1 min-w-0">
