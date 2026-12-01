@@ -308,11 +308,11 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
   useEffect(() => { activeRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [ci])
 
   return (
-    <div className="px-4 pt-4 pb-8">
-      <div className="flex items-center gap-3 px-1">
+    <div className="px-4 pt-5 pb-8">
+      <div className="flex items-center gap-3 pl-2">
         <div className="flex-1 min-w-0">
-          <div className="text-[16px] font-semibold">In this video</div>
-          <div className="text-[12px] text-secondary mt-0.5">{n ? `${n} chapters · ${fmt(it.duration)}` : `No chapters · ${fmt(it.duration)}`}</div>
+          <div className="text-[16px] leading-[21px] font-semibold">In this video</div>
+          <div className="text-[12px] leading-4 text-secondary mt-0.5">{n ? `${n} chapters · ${fmt(it.duration)}` : `No chapters · ${fmt(it.duration)}`}</div>
           {owner && <NamingLine it={it} />}
         </div>
         {n > 0 && <label className="flex items-center gap-2 text-[13px] font-medium cursor-pointer" title="Play the next chapter without stopping">Auto-continue<Toggle on={auto} onChange={setAuto} /></label>}
@@ -335,8 +335,8 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
 
       {hasArticle && !finished && (
         <button onClick={toArticle} className="mt-4 w-full flex items-center gap-3 rounded-[12px] bg-subtle hover:bg-muted p-3 text-left transition-colors">
-          <span className="size-9 rounded-[8px] bg-white border border-line flex items-center justify-center"><Ic icon={FileText} /></span>
-          <span className="flex-1 min-w-0"><span className="block text-[14px] font-semibold">Read the article</span><span className="block text-[12px] text-secondary truncate">{it.writing ? 'Being written · about a minute' : <>{readTime(it)} min read{it.articleNote ? ` · ${it.articleNote}` : ''}</>}</span></span>
+          <span className="size-10 rounded-[10px] bg-white border border-line flex items-center justify-center"><Ic icon={FileText} /></span>
+          <span className="flex-1 min-w-0"><span className="block text-[14px] font-semibold">Read the article</span><span className="block text-[12px] text-secondary truncate mt-0.5">{it.writing ? 'Being written · about a minute' : <>{readTime(it)} min read{it.articleNote ? ` · ${it.articleNote}` : ''}</>}</span></span>
           <Ic icon={ChevronRight} className="text-secondary" />
         </button>
       )}
@@ -351,36 +351,36 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
       ) : (
         <>
           {n > 8 && (
-            <div className="mt-4 h-10 rounded-[8px] border border-line-strong flex items-center gap-2.5 px-3 focus-within:border-rec-bright">
+            <div className={cx(hasArticle && !finished ? 'mt-5' : 'mt-4', 'h-10 rounded-[8px] border border-line-strong flex items-center gap-2 pl-3 pr-1 focus-within:border-rec-bright')}>
               <Ic icon={Search} className="text-secondary" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${n} chapters`} className="flex-1 outline-none text-[14px] placeholder:text-secondary" />
               {q && <button onClick={() => setQ('')}><Ic icon={X} size={14} /></button>}
             </div>
           )}
           {q && <div className="text-[13px] text-secondary px-1 mt-3">{list.length} of {n} chapters</div>}
           {q && list.length === 0 && <div className="text-[13px] text-secondary px-1 py-6 text-center">No chapter matches “{q}”.<br /><button className="text-link mt-1" onClick={() => setQ('')}>Clear search</button></div>}
-          <div className="mt-3 flex flex-col gap-1">
+          <div className={cx(n > 8 || !(hasArticle && !finished) ? 'mt-4' : 'mt-5', 'flex flex-col gap-1')}>
             {list.map(({ c, i }) => i === ci && !q ? (
               <div key={c.id} ref={activeRef} className="rounded-[12px] border border-line-strong bg-white">
-                <div className={`flex items-center gap-3 p-3 ${c.desc || c.copy || (!auto && !finished) ? 'pb-2' : ''}`}>
+                <div className={`flex items-center gap-3 ${c.desc || c.copy || (!auto && !finished) ? 'p-3 pb-2' : 'p-2'}`}>
                   <Thumb it={it} c={c} i={i} done={done.includes(i)} active />
                   <div className="min-w-0">
                     <ChapterTitle it={it} c={c} />
                     <div className="text-[12px] mt-1 tnum text-rec">{pl.playing ? 'Playing' : 'Paused'} · {fmt(c.start)}</div>
                   </div>
                 </div>
-                {(c.desc || c.copy || (!auto && !finished)) && <div className="px-3 pb-3">
-                  {c.desc && <p className="text-[14px] leading-[21px] text-ink mt-1">{c.desc}</p>}
+                {(c.desc || c.copy || (!auto && !finished)) && <div className="px-3 pt-1 pb-4 flex flex-col gap-4">
+                  {c.desc && <p className="text-[14px] leading-[21px] text-ink">{c.desc}</p>}
                   {c.copy && (
-                    <div className="mt-3">
-                      <div className="text-[13px] text-secondary">{c.copy.label}</div>
-                      <div className="mt-1.5 h-9 rounded-[8px] bg-subtle border border-line flex items-center pl-3 pr-1 gap-2">
-                        <span className="flex-1 font-mono text-[12px] truncate">{c.copy.value}</span>
-                        <button onClick={() => { navigator.clipboard?.writeText(c.copy!.value).catch(() => {}); toast({ text: 'Copied' }) }} className="size-7 rounded-[6px] hover:bg-muted flex items-center justify-center" title="Copy"><Ic icon={Copy} size={15} /></button>
+                    <div>
+                      <div className="text-[13px] leading-[19px] text-secondary">{c.copy.label}</div>
+                      <div className="mt-2 h-12 rounded-[8px] bg-subtle border border-line flex items-center pl-3 pr-2 gap-2">
+                        <span className="flex-1 font-mono text-[13px] truncate">{c.copy.value}</span>
+                        <button onClick={() => { navigator.clipboard?.writeText(c.copy!.value).catch(() => {}); toast({ text: 'Copied' }) }} className="size-8 rounded-[6px] hover:bg-muted flex items-center justify-center" title="Copy"><Ic icon={Copy} size={16} /></button>
                       </div>
                     </div>
                   )}
                   {!auto && !finished && (
-                    <div className="grid grid-cols-2 gap-2 mt-4">
+                    <div className="grid grid-cols-2 gap-2">
                       <Btn kind="primary" icon={Check} onClick={() => onNext(i)}>{i === n - 1 ? 'Done' : 'Next chapter'}</Btn>
                       <Btn icon={RotateCcw} onClick={() => onReplay(i)}>Replay</Btn>
                     </div>
@@ -388,7 +388,7 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
                 </div>}
               </div>
             ) : (
-              <button key={c.id} onClick={() => seek(c.start)} className="group flex items-center gap-3 p-3 rounded-[12px] text-left hover:bg-subtle transition-colors">
+              <button key={c.id} onClick={() => seek(c.start)} className="group flex items-center gap-3 p-2 rounded-[12px] text-left hover:bg-subtle transition-colors">
                 <Thumb it={it} c={c} i={i} done={done.includes(i)} />
                 <div className="min-w-0">
                   <ChapterTitle it={it} c={c} q={q} />
@@ -437,14 +437,14 @@ function ChapterTitle({ it, c, q = '' }: { it: Item; c: Chapter; q?: string }) {
 
 function Thumb({ it, c, i, done, active }: { it: Item; c: Chapter; i: number; done: boolean; active?: boolean }) {
   return (
-    <div className="relative w-[100px] h-[58px] rounded-[6px] overflow-hidden border border-line shrink-0">
+    <div className="relative w-[104px] h-[58px] rounded-[8px] overflow-hidden border border-line shrink-0">
       <img src={c.img} className="size-full object-cover object-top" />
       {done ? (
-        <span className="absolute left-1 top-1 size-5 rounded-full bg-rec-bright text-white flex items-center justify-center"><Ic icon={Check} size={12} /></span>
+        <span className="absolute left-1 top-1 size-5 rounded-[6px] bg-rec-bright text-white flex items-center justify-center"><Ic icon={Check} size={12} /></span>
       ) : (
-        <span className={cx('absolute left-1 top-1 min-w-5 h-5 px-1 rounded-[4px] text-[12px] font-medium flex items-center justify-center', active ? 'bg-rec text-white' : 'bg-white')}>{i + 1}</span>
+        <span className={cx('absolute left-1 top-1 min-w-5 h-5 px-1.5 rounded-[6px] text-[12px] font-medium flex items-center justify-center', active ? 'bg-rec text-white' : 'bg-white')}>{i + 1}</span>
       )}
-      <span className="absolute right-1 bottom-1 h-[18px] px-1 rounded-[4px] bg-[#191818cc] text-white text-[12px] tnum leading-[18px]">{fmt(chEnd(it, i) - c.start)}</span>
+      <span className="absolute right-1 bottom-1 h-[18px] px-[5px] rounded-[4px] bg-[#191818cc] text-white text-[12px] tnum leading-[18px]">{fmt(chEnd(it, i) - c.start)}</span>
     </div>
   )
 }
