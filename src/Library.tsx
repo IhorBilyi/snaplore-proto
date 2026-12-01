@@ -165,7 +165,7 @@ export function Library() {
         <div className="px-10 pt-7 pb-16 max-w-[1400px]">
           {folder && (
             <div className="flex items-center gap-1 text-[13px] text-secondary mb-1.5">
-              <button className="hover:text-ink" onClick={() => go({ name: 'library' })}>Library</button><Ic icon={ChevronRight} size={14} />
+              <button className="hover:text-ink" onClick={() => go({ name: 'library' })}>Library</button>
             </div>
           )}
           <div className="flex items-center gap-3 h-10">
