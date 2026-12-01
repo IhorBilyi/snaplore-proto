@@ -580,9 +580,7 @@ function Comments({ it, t, seek, signedOut, article }: { it: Item; t: number; se
           </div>
         </div>
       )}
-      {count === 0 ? (
-        <div className="text-[13px] text-secondary pt-6">No comments yet. {article ? 'Ask a question or add a tip.' : 'Pause anywhere and leave one at that moment.'}</div>
-      ) : (
+      {count > 0 && (
         <div className="mt-5 flex flex-col gap-5">
           <AnimatePresence initial={false}>
             {it.comments.map((c) => (
