@@ -135,7 +135,8 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
     const b: Seg = { ...x, id: nid(), src0: at, t0: Math.max(x.t0, at), ch: undefined }
     return { i, at, next: [...segs.slice(0, i), a, b, ...segs.slice(i + 1)] }
   }
-  const splitPos = () => (noCh && hoverX != null && !drag ? xToP(hoverX) : p)
+  /* Split / Add chapter act where the hover marker is; without a hover they use the playback position. */
+  const splitPos = () => (hoverX != null && !drag ? xToP(hoverX) : p)
   const doSplit = () => {
     const r = cutAt(splitPos())
     if (!r) { toast('Already split here. Move the playhead to split.', Scissors, false); return }
@@ -144,7 +145,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
   }
   /* Add chapter: start a new chapter at the playhead (cutting a part only if needed). */
   const addChapter = () => {
-    const pp = p, i = segAt(pp), at = segs[i].src0 + (pp - starts[i])
+    const pp = splitPos(), i = segAt(pp), at = segs[i].src0 + (pp - starts[i])
     const title = 'Chapter'
     let next: Seg[], at2 = at, ni: number
     // At (or right next to) the start of a part: the chapter starts on that part, no cut needed.
@@ -316,11 +317,21 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
               <div ref={tlRef} className="relative h-16 mt-1.5 cursor-text"
                 onMouseMove={(e) => setHoverX(e.clientX - e.currentTarget.getBoundingClientRect().left)} onMouseLeave={() => setHoverX(null)}
                 onClick={(e) => { if (justDragged.current) return; const x = e.clientX - e.currentTarget.getBoundingClientRect().left; const np = xToP(x); setP(np); setSel(segAt(np)) }}>
-                {segs.map((s, i) => (
-                  <div key={s.id} className="absolute top-0 h-full rounded-[8px] bg-subtle border border-line overflow-hidden" style={{ left: segLeft(i), width: px(lens[i]) }}>
-                    <Wave seg={s} w={px(lens[i])} />
-                  </div>
-                ))}
+                {segs.map((s, i) => {
+                  /* Kept range is its own rounded block; cut-out ranges collapse to a thin strip (C5). */
+                  const l = segLeft(i), k0 = l + px(s.t0 - s.src0), k1 = l + px(s.t1 - s.src0), end = l + px(lens[i])
+                  const played = i < curSeg ? s.t1 - s.t0 : i === curSeg ? Math.max(0, Math.min(s.t1, srcAt(p)) - s.t0) : 0
+                  return (
+                    <div key={s.id}>
+                      {k0 - l > 6 && <div className="absolute top-1/2 -translate-y-1/2 h-2.5 rounded-full bg-n200" style={{ left: l, width: k0 - l - 4 }} />}
+                      <div className="absolute top-0 h-full rounded-[8px] bg-subtle border border-line overflow-hidden" style={{ left: k0, width: Math.max(2, k1 - k0) }}>
+                        {played > 0 && <div className="absolute inset-y-0 left-0 bg-n150" style={{ width: px(played) }} />}
+                        <Wave seg={{ ...s, src0: s.t0, src1: s.t1 }} w={Math.max(2, k1 - k0)} />
+                      </div>
+                      {end - k1 > 6 && <div className="absolute top-1/2 -translate-y-1/2 h-2.5 rounded-full bg-n200" style={{ left: k1 + 4, width: end - k1 - 4 }} />}
+                    </div>
+                  )
+                })}
                 {/* Trim bracket on selected */}
                 {selSeg && tl.w > 0 && (() => {
                   const i = sel, s = segs[i]
@@ -333,29 +344,31 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
                     </div>
                   )
                 })()}
-                {/* Playhead */}
-                <div className="absolute -top-1.5 -bottom-1.5 z-[5] pointer-events-none" style={{ left: pToX(p) }}>
-                  <div className="absolute inset-y-0 -left-px w-[2px] bg-ink" />
-                  <div className="absolute bottom-full left-0 -translate-x-1/2 flex flex-col items-center">
-                    <span className="bg-ink text-white font-mono font-medium text-[11px] leading-[14px] px-1.5 py-0.5 rounded-full tnum whitespace-nowrap">{fmt(p)}</span>
-                    <svg width="8" height="5" viewBox="0 0 8 5" className="-mt-px text-ink" aria-hidden><path d="M0 0H8L4.8 4.4C4.4 4.9 3.6 4.9 3.2 4.4L0 0Z" fill="currentColor" /></svg>
+                {/* Playback position (V1): plain ink line, the played part is washed grey above */}
+                <div className="absolute -top-1.5 -bottom-1.5 -ml-px w-[2px] rounded-full bg-ink z-[4] pointer-events-none" style={{ left: pToX(p) }} />
+                {/* Split preview while hovering the Split button */}
+                {splitHover && !drag && (
+                  <div className="absolute -top-1.5 -bottom-1.5 pointer-events-none" style={{ left: pToX(p) }}>
+                    <div className="h-full border-l border-dashed border-rec-bright" />
+                    <div className="absolute top-full z-10 -translate-x-1/2"><TipBox><>Split at {fmt(p)} <Kbd dark>S</Kbd></></TipBox></div>
                   </div>
-                </div>
-                {/* Split / add preview */}
-                {(splitHover || (noCh && hoverX != null)) && !drag && (() => {
-                  const x = splitHover ? pToX(p) : hoverX!
-                  const at = splitHover ? srcAt(p) : srcAt(xToP(hoverX!))
+                )}
+                {/* Hover marker (P09): follows the mouse, or the trim handle while dragging */}
+                {(() => {
+                  let x: number | null = null, t = 0
+                  if (drag) { const i = segs.findIndex((x2) => x2.id === drag.id), s = segs[i], tt = drag.side === 'l' ? s.t0 : s.t1; x = segLeft(i) + px(tt - s.src0); t = starts[i] + (tt - s.src0) }
+                  else if (hoverX != null && !splitHover) { x = Math.max(0, Math.min(tl.w, hoverX)); t = xToP(x) }
+                  if (x == null) return null
                   return (
-                    <div className="absolute -top-1.5 -bottom-1.5 pointer-events-none" style={{ left: x }}>
-                      <div className={cx('h-full', splitHover ? 'border-l border-dashed border-rec-bright' : 'w-px bg-ink')} />
-                      <div className="absolute top-full z-10 -translate-x-1/2"><TipBox><>Split at {fmt(at)} <Kbd dark>S</Kbd></></TipBox></div>
+                    <div className="absolute -top-1.5 -bottom-1.5 z-[6] pointer-events-none" style={{ left: x }}>
+                      <div className="absolute inset-y-0 -left-px w-[2px] bg-ink" />
+                      <div className="absolute bottom-full left-0 -translate-x-1/2 flex flex-col items-center">
+                        <span className="bg-ink text-white font-mono font-medium text-[11px] leading-[14px] px-1.5 py-0.5 rounded-full tnum whitespace-nowrap">{fmt(t)}</span>
+                        <svg width="8" height="5" viewBox="0 0 8 5" className="-mt-px text-ink" aria-hidden><path d="M0 0H8L4.8 4.4C4.4 4.9 3.6 4.9 3.2 4.4L0 0Z" fill="currentColor" /></svg>
+                      </div>
+                      {noCh && !drag && <div className="absolute top-full z-10 -translate-x-1/2"><TipBox><>Split at {fmt(t)} <Kbd dark>S</Kbd></></TipBox></div>}
                     </div>
                   )
-                })()}
-                {drag && (() => {
-                  const i = segs.findIndex((s) => s.id === drag.id), s = segs[i]
-                  const t = drag.side === 'l' ? s.t0 : s.t1
-                  return <div className="absolute top-full mt-2 -translate-x-1/2 pointer-events-none" style={{ left: segLeft(i) + px(t - s.src0) }}><TipBox>{fmt(t)}</TipBox></div>
                 })()}
               </div>
             </div>
