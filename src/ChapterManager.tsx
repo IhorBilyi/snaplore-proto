@@ -300,7 +300,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
                   </div>
                 ))}
               </div>
-              <div className="relative h-[18px] mt-1">
+              <div className="relative h-[18px] mt-2">
                 {ticks.map((t) => <span key={t} className="absolute font-mono text-[11px] text-disabled tnum" style={{ left: Math.min(pToX(t), tl.w - 28) }}>{fmt(t)}</span>)}
               </div>
               <div ref={tlRef} className="relative h-16 mt-1.5 cursor-text"
@@ -324,7 +324,13 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
                   )
                 })()}
                 {/* Playhead */}
-                <div className="absolute -top-1.5 -bottom-1.5 w-px bg-ink pointer-events-none" style={{ left: pToX(p) }} />
+                <div className="absolute -top-1.5 -bottom-1.5 z-[5] pointer-events-none" style={{ left: pToX(p) }}>
+                  <div className="absolute inset-y-0 -left-px w-[2px] bg-ink" />
+                  <div className="absolute bottom-full left-0 -translate-x-1/2 flex flex-col items-center">
+                    <span className="bg-ink text-white font-mono font-medium text-[11px] leading-[14px] px-1.5 py-0.5 rounded-full tnum whitespace-nowrap">{fmt(p)}</span>
+                    <svg width="8" height="5" viewBox="0 0 8 5" className="-mt-px text-ink" aria-hidden><path d="M0 0H8L4.8 4.4C4.4 4.9 3.6 4.9 3.2 4.4L0 0Z" fill="currentColor" /></svg>
+                  </div>
+                </div>
                 {/* Split / add preview */}
                 {(splitHover || (noCh && hoverX != null)) && !drag && (() => {
                   const x = splitHover ? pToX(p) : hoverX!
