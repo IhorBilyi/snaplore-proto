@@ -67,8 +67,8 @@ export function StartPopup() {
               </Row>
             )}
             <AnimatePresence>{menu === 'camera' && (
-              <PopMenu className="top-[60px]" onClose={() => setMenu(null)} items={[
-                { label: 'FaceTime HD Camera' }, { label: 'iPhone Camera', sub: 'Continuity' }, { label: 'OBS Virtual Camera' },
+              <PopMenu className="top-[56px]" onClose={() => setMenu(null)} items={[
+                { label: 'FaceTime HD Camera' }, { label: 'iPhone Continuity Camera' }, { label: 'OBS Virtual Camera' },
               ].map((o) => ({ ...o, checked: s.cameraName === o.label, onClick: () => set({ cameraName: o.label, camera: true }) }))} />
             )}</AnimatePresence>
           </div>
