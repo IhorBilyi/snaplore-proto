@@ -53,6 +53,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
   const [hoverX, setHoverX] = useState<number | null>(null)
   const [drag, setDrag] = useState<{ side: 'l' | 'r'; id: string } | null>(null)
   const dirty = hist.past.length > 0
+  const justDragged = useRef(false)
 
   /* Keep the model valid: if any chapter exists, the first part must start one. */
   const fix = (next: Seg[], fallback?: Seg['ch']) => {
@@ -141,7 +142,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
   /* Add chapter: start a new chapter at the playhead (cutting a part only if needed). */
   const addChapter = () => {
     const pp = p, i = segAt(pp), at = segs[i].src0 + (pp - starts[i])
-    const title = `Chapter ${chaptersV.length ? chaptersV.length + 1 : 2}`
+    const title = !noCh ? 'New chapter' : at - segs[i].src0 < 1 && i === 0 ? 'Chapter 1' : 'Chapter 2'
     let next: Seg[], at2 = at, ni: number
     if (at - segs[i].src0 < 1) {
       if (segs[i].ch) return
@@ -207,7 +208,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
         ? { ...x, t0: Math.max(x.src0, Math.min(local, x.t1 - 1)) }
         : { ...x, t1: Math.min(x.src1, Math.max(local, x.t0 + 1)) }))
     }
-    const up = () => setDrag(null)
+    const up = () => { justDragged.current = true; setTimeout(() => { justDragged.current = false }, 0); setDrag(null) }
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up)
     return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }
   }, [drag, segs, tl.w]) // eslint-disable-line
@@ -221,6 +222,10 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
   const tickStep = full > 900 ? 120 : full > 400 ? 60 : full > 160 ? 20 : full > 60 ? 10 : 5
   const ticks: number[] = []; for (let t = 0; t <= full; t += tickStep) ticks.push(t)
 
+  useEffect(() => {
+    if (sel > segs.length - 1) setSel(segs.length - 1)
+    if (p > full) setP(full)
+  }, [segs]) // eslint-disable-line
   const selSeg = segs[sel] ?? segs[0]
   const previewImg = segs[curSeg]?.img ?? images[0]
 
@@ -256,7 +261,6 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
                   <button onClick={addChapter} className="mt-3 w-full h-10 rounded-[8px] border border-line-strong flex items-center justify-center gap-2 text-[14px] font-medium hover:bg-subtle hover:border-line-hover">
                     <Ic icon={Plus} /> Add chapter
                   </button>
-                  <div className="text-[12px] text-secondary mt-2 text-center">Adds a chapter at the playhead · <Kbd>C</Kbd></div>
                 </div>
               </motion.div>
             )}
@@ -305,7 +309,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
               </div>
               <div ref={tlRef} className="relative h-16 mt-1.5 cursor-text"
                 onMouseMove={(e) => setHoverX(e.clientX - e.currentTarget.getBoundingClientRect().left)} onMouseLeave={() => setHoverX(null)}
-                onClick={(e) => { const x = e.clientX - e.currentTarget.getBoundingClientRect().left; const np = xToP(x); setP(np); setSel(segAt(np)) }}>
+                onClick={(e) => { if (justDragged.current) return; const x = e.clientX - e.currentTarget.getBoundingClientRect().left; const np = xToP(x); setP(np); setSel(segAt(np)) }}>
                 {segs.map((s, i) => (
                   <div key={s.id} className="absolute top-0 h-full rounded-[8px] bg-subtle border border-line overflow-hidden" style={{ left: segLeft(i), width: px(lens[i]) }}>
                     <Wave seg={s} w={px(lens[i])} />
@@ -429,7 +433,7 @@ function ChapterRow({ seg, index, start, dur, selected, playing, menuOpen, renam
   const controls = useDragControls()
   const [hover, setHover] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  useEffect(() => { if (renaming) setTimeout(() => inputRef.current?.select(), 0) }, [renaming])
+  useEffect(() => { if (renaming) setTimeout(() => { inputRef.current?.focus(); inputRef.current?.select() }, 0) }, [renaming])
   return (
     <Reorder.Item value={seg} dragListener={false} dragControls={controls} onDragStart={onDragStart}
       whileDrag={{ scale: 1.02, boxShadow: '0 8px 24px -4px rgba(15,18,26,0.18)', zIndex: 5 }}
@@ -442,7 +446,7 @@ function ChapterRow({ seg, index, start, dur, selected, playing, menuOpen, renam
         <div className="w-16 h-10 rounded-[6px] border border-line bg-cover bg-top shrink-0" style={{ backgroundImage: `url(${seg.img})` }} />
         <div className="flex-1 min-w-0 pl-1">
           {renaming ? (
-            <input ref={inputRef} defaultValue={seg.title} onClick={(e) => e.stopPropagation()}
+            <input ref={inputRef} autoFocus defaultValue={seg.title} onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => { if (e.key === 'Enter') onRenamed((e.target as HTMLInputElement).value); if (e.key === 'Escape') onCancelRename() }}
               onBlur={(e) => onRenamed(e.target.value)}
               className="w-full h-7 px-2 -ml-2 rounded-[6px] border border-rec text-[14px] outline-none" />
