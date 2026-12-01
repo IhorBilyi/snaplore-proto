@@ -243,7 +243,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
         className="relative w-full max-w-[1320px] h-full max-h-[820px] bg-white rounded-[16px] shadow-popup flex flex-col overflow-hidden">
         {/* Header */}
         <div className="h-16 px-6 flex items-center justify-between border-b border-divider shrink-0">
-          <div className="text-[15px] font-semibold">{title}</div>
+          <div className="text-[14px] font-semibold">{title}</div>
           <button onClick={tryClose} aria-label="Close" className="size-8 rounded-[8px] border border-line-strong flex items-center justify-center hover:bg-subtle hover:border-line-hover"><Ic icon={X} /></button>
         </div>
         <div className="flex-1 flex min-h-0">
@@ -282,10 +282,10 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
                 <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent" />
                 <div className="absolute inset-x-4 bottom-3 flex items-center gap-3 text-white">
                   <button onClick={() => setPlaying(!playing)} className="size-7 flex items-center justify-center">{playing ? <PauseIcon /> : <PlayIcon />}</button>
-                  <span className="font-mono text-[12px] tnum">{fmt(playedSoFar)} / {fmt(kept)}</span>
+                  <span className="font-mono text-[12px] font-medium tnum">{fmt(playedSoFar)} / {fmt(kept)}</span>
                   <span className="flex-1" />
                   <Ic icon={Volume2} size={16} /><span className="w-10 h-[3px] rounded bg-white/90" />
-                  <span className="text-[11px] font-semibold bg-white text-ink rounded-[4px] px-1 leading-[16px]">1×</span>
+                  <span className="font-mono text-[12px] font-medium bg-white text-ink rounded-[4px] px-1 leading-[16px]">1×</span>
                   <Ic icon={Maximize} size={16} />
                 </div>
               </div>
@@ -295,7 +295,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
               <ToolBtn icon={Undo2} label="Undo" onClick={undo} disabled={!hist.past.length} />
               <ToolBtn icon={Redo2} label="Redo" onClick={redo} disabled={!hist.future.length} />
               <span className="flex-1" />
-              {noCh && <span className="text-[13px] text-secondary font-mono mr-2 tnum">{fmt(selSeg.t0)} – {fmt(selSeg.t1)}</span>}
+              {noCh && <span className="text-[12px] text-secondary mr-2 tnum">{fmt(selSeg.t0)} – {fmt(selSeg.t1)}</span>}
               {noCh && <Btn size="sm" icon={Plus} onClick={addChapter}>Add chapter</Btn>}
               <Btn size="sm" icon={Scissors} onClick={doSplit} onMouseEnter={() => setSplitHover(true)} onMouseLeave={() => setSplitHover(false)} className={splitHover ? 'bg-muted' : ''}>Split</Btn>
               <Btn size="sm" icon={RotateCcw} onClick={() => onRerecord?.(noCh ? 0 : Math.max(0, chapterOf(sel)))}>Re-record</Btn>
@@ -305,14 +305,14 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
             <div className="px-4 pt-4 pb-[54px] shrink-0 select-none">
               <div className="relative h-[18px] text-[12px]">
                 {!noCh && chaptersV.map((c, i) => (
-                  <div key={c.id} className={cx('absolute top-0 truncate pr-2', chapterOf(sel) === i ? 'text-ink font-medium' : 'text-secondary')}
+                  <div key={c.id} className={cx('absolute top-0 truncate pr-2 font-medium', chapterOf(sel) === i ? 'text-ink' : 'text-secondary')}
                     style={{ left: segLeft(c.first), width: segLeft(c.last) + px(lens[c.last]) - segLeft(c.first) }}>
                     {i + 1} · {c.title}
                   </div>
                 ))}
               </div>
               <div className="relative h-[18px] mt-2">
-                {ticks.map((t) => <span key={t} className="absolute font-mono text-[11px] text-disabled tnum" style={{ left: Math.min(pToX(t), tl.w - 28) }}>{fmt(t)}</span>)}
+                {ticks.map((t) => <span key={t} className="absolute font-mono text-[12px] text-disabled tnum" style={{ left: Math.min(pToX(t), tl.w - 28) }}>{fmt(t)}</span>)}
               </div>
               <div ref={tlRef} className="relative h-16 mt-1.5 cursor-text"
                 onMouseMove={(e) => setHoverX(e.clientX - e.currentTarget.getBoundingClientRect().left)} onMouseLeave={() => setHoverX(null)}

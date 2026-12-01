@@ -142,7 +142,7 @@ export function Watch() {
             <div className="px-6 pt-6 pb-16 max-w-[900px]">
               <h1 className="text-[24px] font-semibold tracking-[-0.3px] leading-tight">{it.title}</h1>
               <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
-              {it.intro && <p className="text-[15px] text-secondary leading-[24px] mt-4">{it.intro}</p>}
+              {it.intro && <p className="text-[14px] text-secondary leading-[22px] mt-4">{it.intro}</p>}
               <div className="h-px bg-divider my-6" />
               {it.transcribing ? <TranscriptLoading /> : <Transcript it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} />}
               <div className="h-px bg-divider my-6" />
@@ -182,7 +182,7 @@ function Byline({ it, meta }: { it: Item; meta: string }) {
   return (
     <div className="flex items-center gap-2.5 mt-3">
       <Avatar person={author} size={32} />
-      <div><div className="text-[13px] font-medium">{author.name}</div><div className="text-[12px] text-secondary">{meta}</div></div>
+      <div><div className="text-[14px] font-semibold">{author.name}</div><div className="text-[12px] text-secondary">{meta}</div></div>
     </div>
   )
 }
@@ -277,7 +277,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
         <button onClick={toggle} aria-label={pl.playing ? 'Pause' : 'Play'}>{pl.playing ? <PauseIcon /> : <PlayIcon />}</button>
         <button onClick={() => seek(Math.max(0, pl.t - 10), pl.playing)} title="Back 10 s"><Ic icon={RotateCcw} size={17} /></button>
         <button onClick={() => setPl((p) => ({ ...p, muted: !p.muted }))} title={pl.muted ? 'Unmute' : 'Mute'}><Ic icon={pl.muted ? VolumeX : Volume2} size={17} /></button>
-        <span className="font-mono text-[13px] tnum whitespace-nowrap">{fmt(pl.t)} <span className="text-white/60">/ {fmt(it.duration)}</span></span>
+        <span className="font-mono text-[12px] tnum whitespace-nowrap">{fmt(pl.t)} <span className="text-white/60">/ {fmt(it.duration)}</span></span>
         {n > 0 && (
           <button className="text-[14px] font-medium flex items-center gap-1 min-w-0" onClick={() => ci < n - 1 && seek(it.chapters[ci + 1].start, pl.playing)} title="Next chapter">
             <span className="text-white/60">·</span> {ci + 1} · <span className="truncate">{it.chapters[ci].title}</span><Ic icon={ChevronRight} size={15} />
@@ -285,7 +285,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
         )}
         <span className="flex-1" />
         <button onClick={() => setCc(!cc)} title="Captions" className={cx('relative', cc && 'after:absolute after:left-0.5 after:right-0.5 after:-bottom-1.5 after:h-[2px] after:bg-rec-bright after:rounded')}><Ic icon={Captions} size={18} /></button>
-        <button onClick={() => setPl((p) => ({ ...p, speed: p.speed === 2 ? 0.5 : p.speed === 0.5 ? 1 : p.speed + 0.5 }))} className="text-[13px] font-semibold w-8 tnum" title="Speed">{pl.speed}×</button>
+        <button onClick={() => setPl((p) => ({ ...p, speed: p.speed === 2 ? 0.5 : p.speed === 0.5 ? 1 : p.speed + 0.5 }))} className="text-[13px] font-medium w-8 tnum" title="Speed">{pl.speed}×</button>
         <button title="Translate"><Ic icon={Languages} size={17} /></button>
         <button title="Settings"><Ic icon={Settings} size={17} /></button>
         <button onClick={() => setFull(!full)} title={full ? 'Exit full screen' : 'Full screen'}><Ic icon={full ? Minimize : Maximize} size={17} /></button>
@@ -312,7 +312,7 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
       <div className="flex items-center gap-3 px-1">
         <div className="flex-1 min-w-0">
           <div className="text-[16px] font-semibold">In this video</div>
-          <div className="text-[13px] text-secondary mt-0.5">{n ? `${n} chapters · ${fmt(it.duration)}` : `No chapters · ${fmt(it.duration)}`}</div>
+          <div className="text-[12px] text-secondary mt-0.5">{n ? `${n} chapters · ${fmt(it.duration)}` : `No chapters · ${fmt(it.duration)}`}</div>
           {owner && <NamingLine it={it} />}
         </div>
         {n > 0 && <label className="flex items-center gap-2 text-[13px] font-medium cursor-pointer" title="Play the next chapter without stopping">Auto-continue<Toggle on={auto} onChange={setAuto} /></label>}
@@ -336,7 +336,7 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
       {hasArticle && !finished && (
         <button onClick={toArticle} className="mt-4 w-full flex items-center gap-3 rounded-[12px] bg-subtle hover:bg-muted p-3 text-left transition-colors">
           <span className="size-9 rounded-[8px] bg-white border border-line flex items-center justify-center"><Ic icon={FileText} /></span>
-          <span className="flex-1 min-w-0"><span className="block text-[14px] font-medium">Read the article</span><span className="block text-[12px] text-secondary truncate">{it.writing ? 'Being written · about a minute' : <>{readTime(it)} min read{it.articleNote ? ` · ${it.articleNote}` : ''}</>}</span></span>
+          <span className="flex-1 min-w-0"><span className="block text-[14px] font-semibold">Read the article</span><span className="block text-[12px] text-secondary truncate">{it.writing ? 'Being written · about a minute' : <>{readTime(it)} min read{it.articleNote ? ` · ${it.articleNote}` : ''}</>}</span></span>
           <Ic icon={ChevronRight} className="text-secondary" />
         </button>
       )}
@@ -365,7 +365,7 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
                   <Thumb it={it} c={c} i={i} done={done.includes(i)} active />
                   <div className="min-w-0">
                     <ChapterTitle it={it} c={c} />
-                    <div className="text-[13px] mt-1 tnum text-rec">{pl.playing ? 'Playing' : 'Paused'} · {fmt(c.start)}</div>
+                    <div className="text-[12px] mt-1 tnum text-rec">{pl.playing ? 'Playing' : 'Paused'} · {fmt(c.start)}</div>
                   </div>
                 </div>
                 {(c.desc || c.copy || (!auto && !finished)) && <div className="px-3 pb-3">
@@ -392,7 +392,7 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
                 <Thumb it={it} c={c} i={i} done={done.includes(i)} />
                 <div className="min-w-0">
                   <ChapterTitle it={it} c={c} q={q} />
-                  <div className="text-[13px] mt-1 tnum text-secondary">{fmt(c.start)}</div>
+                  <div className="text-[12px] mt-1 tnum text-secondary">{fmt(c.start)}</div>
                 </div>
               </button>
             ))}
@@ -429,7 +429,7 @@ function NamingLine({ it, className }: { it: Item; className?: string }) {
 
 function ChapterTitle({ it, c, q = '' }: { it: Item; c: Chapter; q?: string }) {
   return (
-    <div className={cx('text-[15px] font-medium line-clamp-2', c.unnamed && 'text-secondary')}>
+    <div className={cx('text-[14px] font-medium line-clamp-2', c.unnamed && 'text-secondary')}>
       <Hl text={c.title} q={q} />{c.unnamed && it.naming && <Ring className="inline-block ml-1.5 -mt-0.5 align-middle" />}
     </div>
   )
@@ -442,9 +442,9 @@ function Thumb({ it, c, i, done, active }: { it: Item; c: Chapter; i: number; do
       {done ? (
         <span className="absolute left-1 top-1 size-5 rounded-full bg-rec-bright text-white flex items-center justify-center"><Ic icon={Check} size={12} /></span>
       ) : (
-        <span className={cx('absolute left-1 top-1 min-w-5 h-5 px-1 rounded-[4px] text-[11px] font-medium flex items-center justify-center', active ? 'bg-rec text-white' : 'bg-white')}>{i + 1}</span>
+        <span className={cx('absolute left-1 top-1 min-w-5 h-5 px-1 rounded-[4px] text-[12px] font-medium flex items-center justify-center', active ? 'bg-rec text-white' : 'bg-white')}>{i + 1}</span>
       )}
-      <span className="absolute right-1 bottom-1 h-[18px] px-1 rounded-[4px] bg-[#191818cc] text-white font-mono text-[11px] leading-[18px]">{fmt(chEnd(it, i) - c.start)}</span>
+      <span className="absolute right-1 bottom-1 h-[18px] px-1 rounded-[4px] bg-[#191818cc] text-white text-[12px] tnum leading-[18px]">{fmt(chEnd(it, i) - c.start)}</span>
     </div>
   )
 }
@@ -484,7 +484,7 @@ function Transcript({ it, t, seek }: { it: Item; t: number; seek: (t: number) =>
   return (
     <section>
       <div className="flex items-center gap-1">
-        <h2 className="text-[17px] font-semibold flex-1">Transcript</h2>
+        <h2 className="text-[18px] font-semibold flex-1">Transcript</h2>
         <div className="relative">
           <button onClick={() => setLangMenu(!langMenu)} className={cx('h-8 px-2 rounded-[8px] hover:bg-muted flex items-center gap-1.5 text-[13px]', langMenu && 'bg-muted')} title="Translate">
             <Ic icon={Languages} />{lang !== languages[0] && <span className="font-medium">{lang}</span>}
@@ -501,12 +501,12 @@ function Transcript({ it, t, seek }: { it: Item; t: number; seek: (t: number) =>
       <div className={cx('mt-3 -mx-2 transition-opacity', translating && 'opacity-40')}>
         {open && n ? it.chapters.map((c, i) => (
           <div key={c.id} className="mb-3">
-            <div className={cx('text-[13px] font-medium px-2 mb-1', i === ci ? 'text-rec' : 'text-secondary')}>{i + 1}. {c.title}</div>
+            <div className={cx('text-[12px] font-medium px-2 mb-1', i === ci ? 'text-rec' : 'text-secondary')}>{i + 1}. {c.title}</div>
             {lines.filter((l) => inChapter(l, i)).map(row)}
           </div>
         )) : (
           <>
-            {n > 0 && <div className="text-[13px] font-medium px-2 mb-1 text-rec">{ci + 1}. {it.chapters[ci].title}</div>}
+            {n > 0 && <div className="text-[12px] font-medium px-2 mb-1 text-rec">{ci + 1}. {it.chapters[ci].title}</div>}
             {shown.map(row)}
           </>
         )}
@@ -535,7 +535,7 @@ function TranscriptLoading() {
   return (
     <section>
       <div className="flex items-center gap-1">
-        <h2 className="text-[17px] font-semibold flex-1">Transcript</h2>
+        <h2 className="text-[18px] font-semibold flex-1">Transcript</h2>
         <span className="size-8 flex items-center justify-center text-disabled" title="Available when the transcript is ready"><Ic icon={Languages} /></span>
         <span className="size-8 flex items-center justify-center text-disabled" title="Available when the transcript is ready"><Ic icon={Copy} /></span>
       </div>
@@ -563,7 +563,7 @@ function Comments({ it, t, seek, signedOut, article }: { it: Item; t: number; se
   const count = it.comments.length
   return (
     <section>
-      <h2 className="text-[17px] font-semibold">Comments <span className="text-secondary font-normal">{count}</span></h2>
+      <h2 className="text-[18px] font-semibold">Comments <span className="text-secondary font-normal">{count}</span></h2>
       {signedOut ? (
         <div className="mt-3 rounded-[12px] bg-subtle p-4 flex items-center gap-3">
           <span className="flex-1 text-[14px] text-secondary">Sign in to leave a comment.</span>
@@ -661,7 +661,7 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
               const c = it.chapters[i - off]
               return (
                 <button key={i} onClick={() => refs.current[i]?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                  className={cx('flex items-center gap-1.5 w-full text-left text-[13px] py-1.5 pl-3 border-l-2', i === cur ? 'border-rec-bright text-ink font-medium' : 'border-line text-secondary hover:text-ink')}>
+                  className={cx('flex items-center gap-1.5 w-full text-left text-[14px] py-1.5 pl-3 border-l-2', i === cur ? 'border-rec-bright text-ink font-medium' : 'border-line text-secondary hover:text-ink')}>
                   <span className="truncate">{s}</span>{c?.unnamed && it.naming && <Ring />}
                 </button>
               )
@@ -670,13 +670,13 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
         </nav>
       )}
       <article className="flex-1 max-w-[720px] pt-10 pb-24 min-w-0">
-        <h1 className="text-[34px] font-semibold tracking-[-0.5px] leading-tight">{it.title}</h1>
+        <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{it.title}</h1>
         <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
-        <p className="text-[17px] text-secondary leading-[28px] mt-5">{intro || 'A written version of the recording.'}</p>
+        <p className="text-[16px] text-secondary leading-[26px] mt-5">{intro || 'A written version of the recording.'}</p>
         {it.before && (
           <section ref={reg(0)} className="mt-8 rounded-[12px] bg-subtle p-5 scroll-mt-6">
-            <div className="text-[15px] font-semibold">Before you start</div>
-            <p className="text-[15px] leading-[24px] mt-1.5">{it.before}</p>
+            <div className="text-[14px] font-semibold">Before you start</div>
+            <p className="text-[14px] leading-[22px] mt-1.5">{it.before}</p>
           </section>
         )}
         {it.writing ? (
@@ -686,8 +686,8 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
           </div>
         ) : (n ? it.chapters : [{ id: 'all', title: '', start: 0, img: it.img } as Chapter]).map((c, i) => (
           <section key={c.id} ref={n ? reg(off + i) : undefined} className="mt-10 scroll-mt-6">
-            {n > 0 && <h2 className="text-[20px] font-semibold flex items-center gap-3"><span className="size-7 rounded-[6px] bg-rec-subtle text-rec text-[13px] flex items-center justify-center">{i + 1}</span>{c.title}</h2>}
-            <p className="text-[16px] leading-[26px] mt-3">{c.desc ?? (n ? 'Follow along on screen, then move on to the next part.' : 'This recording has no chapters, so the article is one section.')}</p>
+            {n > 0 && <h2 className="text-[22px] leading-[30px] tracking-[-0.11px] font-semibold flex items-center gap-3"><span className="size-7 rounded-[6px] bg-rec-subtle text-rec text-[14px] flex items-center justify-center">{i + 1}</span>{c.title}</h2>}
+            <p className="text-[17px] leading-[28px] mt-3">{c.desc ?? (n ? 'Follow along on screen, then move on to the next part.' : 'This recording has no chapters, so the article is one section.')}</p>
             {c.copy && (
               <div className="mt-3 rounded-[8px] bg-subtle border border-line px-3 py-2.5">
                 <div className="text-[13px] text-secondary">{c.copy.label}</div>
@@ -729,11 +729,11 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
 function ArticleOnly({ it, signedOut }: { it: Item; signedOut: boolean }) {
   return (
     <article className="max-w-[720px] mx-auto px-6 pt-10 pb-24">
-      <h1 className="text-[34px] font-semibold tracking-[-0.5px]">{it.title}</h1>
+      <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{it.title}</h1>
       <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
       {['How plans are billed', 'Changing seats mid-cycle', 'Invoices and receipts'].map((h, i) => (
-        <div key={h} className="mt-8"><h2 className="text-[20px] font-semibold">{h}</h2>
-          <p className="text-[16px] leading-[26px] mt-3">{['Every plan is billed per seat, monthly or yearly. The first invoice covers the seats you start with; later changes are prorated to the day.', 'Add a seat and you pay for the rest of the cycle right away. Remove one and the credit shows up on your next invoice.', 'Invoices are emailed to the billing contact and stay in Settings › Billing as PDFs.'][i]}</p></div>
+        <div key={h} className="mt-8"><h2 className="text-[22px] leading-[30px] font-semibold">{h}</h2>
+          <p className="text-[17px] leading-[28px] mt-3">{['Every plan is billed per seat, monthly or yearly. The first invoice covers the seats you start with; later changes are prorated to the day.', 'Add a seat and you pay for the rest of the cycle right away. Remove one and the credit shows up on your next invoice.', 'Invoices are emailed to the billing contact and stay in Settings › Billing as PDFs.'][i]}</p></div>
       ))}
       <div className="h-px bg-divider my-10" />
       <Comments it={it} t={0} signedOut={signedOut} article />

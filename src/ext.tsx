@@ -221,10 +221,10 @@ export function Countdown() {
           </svg>
           <AnimatePresence mode="popLayout">
             <motion.span key={n} initial={{ opacity: 0, scale: 0.8, filter: 'blur(4px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }} exit={{ opacity: 0, scale: 1.15, filter: 'blur(4px)', transition: { duration: 0.16, ease: EASE_OUT } }} transition={{ duration: 0.3, ease: EASE_OUT }}
-              className="text-white text-[52px] font-medium tnum leading-none">{n}</motion.span>
+              className="text-white font-mono text-[52px] font-semibold tnum leading-none">{n}</motion.span>
           </AnimatePresence>
         </div>
-        <TipBox className="gap-2.5 py-2">
+        <TipBox className="gap-2.5 py-2 font-normal">
           <Kbd dark>S</Kbd> Mark chapter <span className="w-px h-3.5 bg-white/25" /> <Kbd dark>Esc</Kbd> Cancel
         </TipBox>
       </div>

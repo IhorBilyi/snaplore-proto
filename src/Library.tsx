@@ -50,7 +50,7 @@ export function AppShell({ children, active }: { children: React.ReactNode; acti
         </div>
         <div className="flex items-center gap-2.5 mt-4">
           <Avatar person={me} size={32} />
-          <div className="leading-tight"><div className="text-[13px] font-medium">{me.name}</div><div className="text-[12px] text-secondary">Personal</div></div>
+          <div className="leading-tight"><div className="text-[13px] font-semibold">{me.name}</div><div className="text-[12px] text-secondary">Personal</div></div>
         </div>
       </aside>
       <div className="flex-1 min-w-0 flex flex-col">{children}</div>
@@ -169,12 +169,12 @@ export function Library() {
             </div>
           )}
           <div className="flex items-center gap-3 h-10">
-            <h1 className="text-[30px] font-semibold tracking-[-0.4px]">{q ? <>Results for “{search}”</> : title}</h1>
+            <h1 className="text-[28px] font-bold tracking-[-0.28px]">{q ? <>Results for “{search}”</> : title}</h1>
             {folder && <MoreBtn items={[{ label: 'Rename', icon: Pencil }, { label: 'Share…', icon: Share }, { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true }]} />}
             <span className="flex-1" />
             {!sim.empty && !trash && (
               <div className="relative" onClick={(e) => e.stopPropagation()}>
-                <button onClick={() => setSortOpen(!sortOpen)} className={cx('h-10 px-3.5 rounded-[12px] bg-muted flex items-center gap-2.5 text-[14px] font-medium hover:bg-muted-hover', sortOpen && 'ring-1 ring-rec-bright bg-white')}>
+                <button onClick={() => setSortOpen(!sortOpen)} className={cx('h-10 px-3.5 rounded-[12px] bg-muted flex items-center gap-2.5 text-[14px] font-semibold hover:bg-muted-hover', sortOpen && 'ring-1 ring-rec-bright bg-white')}>
                   <Ic icon={ArrowDownUp} size={16} />{sort}<Ic icon={ChevronDown} size={16} className="ml-4" />
                 </button>
                 <AnimatePresence>{sortOpen && <Menu className="right-0 top-12" width={200} onClose={() => setSortOpen(false)} items={sorts.map((s) => ({ label: s, checked: s === sort, onClick: () => setSort(s) }))} />}</AnimatePresence>
@@ -247,7 +247,7 @@ function FilterChip({ icon, label, options, value, onChange }: { icon: typeof Vi
   return (
     <div className="relative">
       <button onClick={() => setOpen(!open)}
-        className={cx('h-8 pl-2.5 pr-2 rounded-[8px] flex items-center gap-1.5 text-[14px] font-medium transition-colors', value ? 'bg-accent-subtle text-accent' : 'bg-muted hover:bg-muted-hover', open && 'ring-1 ring-rec-bright')}>
+        className={cx('h-8 pl-2.5 pr-2 rounded-[8px] flex items-center gap-1.5 text-[13px] font-medium transition-colors', value ? 'bg-accent-subtle text-accent' : 'bg-muted hover:bg-muted-hover', open && 'ring-1 ring-rec-bright')}>
         <Ic icon={icon} />{value ?? label}<Ic icon={ChevronDown} size={15} />
       </button>
       <AnimatePresence>{open && (
@@ -317,11 +317,11 @@ function ItemCard({ it, selected, selecting, onToggle, onTrash, onMove }: { it: 
         {hover && !selecting && <MoreBtn items={menu} bordered className="absolute right-2 top-2" />}
       </div>
       <div className="px-3 pt-2.5 pb-3">
-        <div className="text-[15px] font-semibold truncate">{it.title}</div>
+        <div className="text-[14px] font-semibold truncate">{it.title}</div>
         <div className="flex items-center gap-2 mt-2 text-[13px] text-secondary">
           <Avatar person={owner} size={20} /><span className="flex-1 truncate">{it.date}</span>
-          <span className="flex items-center gap-1"><Ic icon={Eye} size={15} />{compact(it.views)}</span>
-          <span className="flex items-center gap-1 ml-1.5"><Ic icon={MessageSquare} size={15} />{it.commentCount}</span>
+          <span className="flex items-center gap-1 text-[12px]"><Ic icon={Eye} size={15} />{compact(it.views)}</span>
+          <span className="flex items-center gap-1 ml-1.5 text-[12px]"><Ic icon={MessageSquare} size={15} />{it.commentCount}</span>
         </div>
       </div>
       {/* stroke sits on top of the thumbnail so the image never covers it */}
@@ -362,7 +362,7 @@ function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, select
           <div className="grid grid-cols-3 grid-rows-2 gap-1 h-full">
             {p.slice(0, 5).map((src, i) => <Tile key={i} src={src} />)}
             <div className="rounded-[4px] bg-white border border-line flex flex-col items-center justify-center shadow-[2px_2px_0_#eae9e9,4px_4px_0_#f1f0f0]">
-              <span className="text-[15px] font-semibold">{Math.max(1, n - 5)}</span><span className="text-[10px] text-secondary">more</span>
+              <span className="text-[15px] font-semibold">{Math.max(1, n - 5)}</span><span className="text-[11px] text-secondary">more</span>
             </div>
           </div>
         ) : p.length === 4 ? (
@@ -375,7 +375,7 @@ function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, select
       </div>
       <div className="flex items-center gap-2.5 mt-2.5">
         <svg width="28" height="24" viewBox="0 0 28 24"><path d="M2 5a3 3 0 0 1 3-3h5.6c.8 0 1.5.3 2.1.9L14.3 4.5H23a3 3 0 0 1 3 3V19a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5Z" fill="#908d8d" /></svg>
-        <div className="flex-1 min-w-0"><div className="text-[15px] font-semibold truncate">{it.title}</div><div className="text-[13px] text-secondary">{n} items</div></div>
+        <div className="flex-1 min-w-0"><div className="text-[14px] font-semibold truncate">{it.title}</div><div className="text-[13px] text-secondary">{n} items</div></div>
         <MoreBtn bordered items={[{ label: 'Open', icon: Folder, onClick: () => go({ name: 'library', folder: it.slug }) }, { label: 'Rename', icon: Pencil }, { label: 'Share…', icon: Share }, { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash }]} />
       </div>
     </div>
