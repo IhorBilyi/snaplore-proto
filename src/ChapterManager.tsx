@@ -6,7 +6,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Btn, Ic, Kbd, Menu, ToastCard, PauseIcon, PlayIcon, TipBox, cx, fmt, useInterval, useKey, useSize } from './ui'
 
-export type Seg = { id: string; title: string; src0: number; src1: number; t0: number; t1: number; img: string }
+/** A part is a piece of the timeline with its own trim handles. Split makes parts.
+ *  A chapter is a label that starts on a part (`ch`) and runs until the next part that starts a chapter. */
+export type Seg = { id: string; title: string; src0: number; src1: number; t0: number; t1: number; img: string; ch?: { id: string; title: string } }
+type ChapterView = Seg & { first: number; last: number }
 export type CMResult = { chapters: { title: string; start: number; img: string }[]; duration: number }
 
 let sid = 0
@@ -32,12 +35,12 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
     if (!chapters.length) return [{ id: nid(), title: '', src0: 0, src1: duration, t0: 0, t1: duration, img: images[0] }]
     return chapters.map((c, i) => {
       const end = i < chapters.length - 1 ? chapters[i + 1].start : duration
-      return { id: nid(), title: c.title, src0: c.start, src1: end, t0: c.start, t1: end, img: images[i % images.length] }
+      return { id: nid(), title: c.title, src0: c.start, src1: end, t0: c.start, t1: end, img: images[i % images.length], ch: { id: nid(), title: c.title } }
     })
   }, []) // eslint-disable-line
-  const [noCh, setNoCh] = useState(!chapters.length)
   const [segs, setSegsRaw] = useState<Seg[]>(init)
-  const [hist, setHist] = useState<{ past: { segs: Seg[]; noCh: boolean }[]; future: { segs: Seg[]; noCh: boolean }[] }>({ past: [], future: [] })
+  const noCh = !segs.some((x) => x.ch)
+  const [hist, setHist] = useState<{ past: Seg[][]; future: Seg[][] }>({ past: [], future: [] })
   const [sel, setSel] = useState(Math.min(1, init.length - 1))
   const [p, setP] = useState(() => (init[Math.min(1, init.length - 1)].src0 + 12 - init[0].src0) || 0) // playhead on full timeline
   const [playing, setPlaying] = useState(false)
@@ -51,21 +54,26 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
   const [drag, setDrag] = useState<{ side: 'l' | 'r'; id: string } | null>(null)
   const dirty = hist.past.length > 0
 
-  const commit = (next: Seg[], nextNoCh = noCh) => {
-    setHist((h) => ({ past: [...h.past, { segs, noCh }], future: [] }))
-    setSegsRaw(next); setNoCh(nextNoCh)
+  /* Keep the model valid: if any chapter exists, the first part must start one. */
+  const fix = (next: Seg[], fallback?: Seg['ch']) => {
+    if (next.length && !next[0].ch && next.some((x) => x.ch)) next = [{ ...next[0], ch: fallback ?? { id: nid(), title: 'Chapter 1' } }, ...next.slice(1)]
+    return next
+  }
+  const commit = (next: Seg[]) => {
+    setHist((h) => ({ past: [...h.past, segs], future: [] }))
+    setSegsRaw(next)
   }
   const undo = () => setHist((h) => {
     if (!h.past.length) return h
     const prev = h.past[h.past.length - 1]
-    setSegsRaw(prev.segs); setNoCh(prev.noCh); setFootToast(null)
-    return { past: h.past.slice(0, -1), future: [{ segs, noCh }, ...h.future] }
+    setSegsRaw(prev); setFootToast(null)
+    return { past: h.past.slice(0, -1), future: [segs, ...h.future] }
   })
   const redo = () => setHist((h) => {
     if (!h.future.length) return h
     const nx = h.future[0]
-    setSegsRaw(nx.segs); setNoCh(nx.noCh)
-    return { past: [...h.past, { segs, noCh }], future: h.future.slice(1) }
+    setSegsRaw(nx)
+    return { past: [...h.past, segs], future: h.future.slice(1) }
   })
   const toast = (text: string, icon?: LucideIcon, undoable = true) => { setFootToast({ text, icon, undo: undoable, id: Date.now() }) }
 
@@ -107,30 +115,70 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
   const playedSoFar = (() => { let a = 0; for (let i = 0; i < curSeg; i++) a += segs[i].t1 - segs[i].t0; return a + Math.max(0, Math.min(segs[curSeg].t1, srcAt(p)) - segs[curSeg].t0) })()
 
   /* actions */
+  /* chapters derived from parts */
+  const chaptersV: ChapterView[] = []
+  segs.forEach((x, i) => {
+    if (x.ch) chaptersV.push({ ...x, id: x.ch.id, title: x.ch.title, first: i, last: i })
+    else if (chaptersV.length) chaptersV[chaptersV.length - 1].last = i
+  })
+  const keptBefore = (i: number) => segs.slice(0, i).reduce((a, x) => a + (x.t1 - x.t0), 0)
+  const chapterOf = (i: number) => chaptersV.findIndex((c) => i >= c.first && i <= c.last)
+
+  /* Split: cut the part under the playhead in two. Never creates a chapter. */
+  const cutAt = (pp: number) => {
+    const i = segAt(pp), x = segs[i], at = segs[i].src0 + (pp - starts[i])
+    if (at - x.src0 < 1 || x.src1 - at < 1) return null
+    const a: Seg = { ...x, src1: at, t1: Math.min(x.t1, at) }
+    const b: Seg = { ...x, id: nid(), src0: at, t0: Math.max(x.t0, at), ch: undefined }
+    return { i, at, next: [...segs.slice(0, i), a, b, ...segs.slice(i + 1)] }
+  }
+  const splitPos = () => (noCh && hoverX != null && !drag ? xToP(hoverX) : p)
   const doSplit = () => {
-    const i = curSeg, s = segs[i], at = srcAt(p)
-    if (at - s.src0 < 1 || s.src1 - at < 1) return
-    const wasNo = noCh
-    const a: Seg = { ...s, src1: at, t1: Math.min(s.t1, at), title: wasNo ? 'Chapter 1' : s.title }
-    const b: Seg = { ...s, id: nid(), src0: at, t0: Math.max(s.t0, at), title: wasNo ? 'Chapter 2' : `Chapter ${segs.length + 1}`, img: images[(i + 1) % images.length] }
-    commit([...segs.slice(0, i), a, b, ...segs.slice(i + 1)], false)
-    setSel(i + 1)
-    toast(wasNo ? `Chapter added at ${fmt(at)}` : `Split at ${fmt(at)}`, wasNo ? Bookmark : Scissors)
+    const r = cutAt(splitPos()); if (!r) return
+    commit(r.next); setSel(r.i + 1)
+    toast(`Split at ${fmt(r.at)}`, Scissors)
   }
-  const doDelete = (i = sel) => {
+  /* Add chapter: start a new chapter at the playhead (cutting a part only if needed). */
+  const addChapter = () => {
+    const pp = p, i = segAt(pp), at = segs[i].src0 + (pp - starts[i])
+    const title = `Chapter ${chaptersV.length ? chaptersV.length + 1 : 2}`
+    let next: Seg[], at2 = at, ni: number
+    if (at - segs[i].src0 < 1) {
+      if (segs[i].ch) return
+      next = segs.map((x, j) => (j === i ? { ...x, ch: { id: nid(), title } } : x)); ni = i; at2 = segs[i].src0
+    } else {
+      const r = cutAt(pp); if (!r) return
+      next = r.next.map((x, j) => (j === r.i + 1 ? { ...x, ch: { id: nid(), title }, img: images[(chaptersV.length + 1) % images.length] } : x)); ni = r.i + 1
+    }
+    commit(fix(next)); setSel(ni)
+    toast(`Chapter added at ${fmt(at2)}`, Bookmark)
+  }
+  /* Delete part (toolbar): removes that footage. A chapter label it carried moves to the next part of the same chapter. */
+  const deletePart = (i = sel) => {
     if (segs.length <= 1) return
-    const t = segs[i].title
-    const next = segs.filter((_, j) => j !== i)
-    commit(next, next.length <= 1 && noCh)
-    setSel(Math.max(0, Math.min(i, next.length - 1)))
-    toast(`${t || 'Chapter'} deleted`, Trash2)
+    const gone = segs[i]
+    let next = segs.filter((_, j) => j !== i)
+    if (gone.ch && next[i] && !next[i].ch) next = next.map((x, j) => (j === i ? { ...x, ch: gone.ch } : x))
+    commit(fix(next, gone.ch)); setSel(Math.max(0, Math.min(i, next.length - 1)))
+    toast('Part deleted', Trash2)
   }
-  const rename = (id: string, v: string) => { commit(segs.map((s) => (s.id === id ? { ...s, title: v || s.title } : s))); setRenaming(null) }
-  const addChapter = () => doSplit()
+  /* Delete chapter (list menu): removes the chapter and all its parts. */
+  const deleteChapter = (ci: number) => {
+    const c = chaptersV[ci]; if (!c || segs.length - (c.last - c.first + 1) < 1) return
+    const next = segs.filter((_, j) => j < c.first || j > c.last)
+    commit(fix(next)); setSel(Math.max(0, Math.min(c.first, next.length - 1)))
+    toast(`${c.title || 'Chapter'} deleted`, Trash2)
+  }
+  const rename = (chId: string, v: string) => { commit(segs.map((x) => (x.ch?.id === chId ? { ...x, ch: { ...x.ch, title: v || x.ch.title } } : x))); setRenaming(null) }
+  const reorderChapters = (order: ChapterView[]) => {
+    const groups = order.map((c) => { const k = chaptersV.find((v) => v.id === c.id)!; return segs.slice(k.first, k.last + 1) })
+    setSegsRaw(groups.flat())
+  }
 
   useKey((e) => {
     if (confirm) return
     if (e.key.toLowerCase() === 's' && !e.metaKey) { e.preventDefault(); doSplit() }
+    if (e.key.toLowerCase() === 'c' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); addChapter() }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo() }
     if (e.key === ' ') { e.preventDefault(); setPlaying((v) => !v) }
     if (e.key === 'Escape' && !menuFor && !renaming) tryClose()
@@ -141,7 +189,8 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
     setSaving(true); setPlaying(false)
     setTimeout(() => {
       let acc = 0
-      const ch = segs.map((s) => { const c = { title: s.title || 'Chapter', start: acc, img: s.img }; acc += s.t1 - s.t0; return c })
+      segs.forEach((x) => { acc += x.t1 - x.t0 })
+      const ch = chaptersV.map((c) => ({ title: c.title || 'Chapter', start: keptBefore(c.first), img: c.img }))
       onSave({ chapters: noCh ? [] : ch, duration: acc })
     }, 900)
   }
@@ -165,7 +214,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
 
   const startDrag = (side: 'l' | 'r', id: string) => (e: React.PointerEvent) => {
     e.stopPropagation(); e.preventDefault()
-    setHist((h) => ({ past: [...h.past, { segs, noCh }], future: [] }))
+    setHist((h) => ({ past: [...h.past, segs], future: [] }))
     setDrag({ side, id }); setSel(segs.findIndex((s) => s.id === id)); setPlaying(false)
   }
 
@@ -192,21 +241,22 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
               <motion.div initial={{ width: 0, opacity: 0 }} animate={{ width: 348, opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={{ duration: 0.26, ease: [0.77, 0, 0.175, 1] }}
                 className="border-r border-divider overflow-y-auto overflow-x-hidden thin-scroll shrink-0">
                 <div className="p-4 w-[348px]">
-                  <Reorder.Group axis="y" values={segs} onReorder={(v) => { setSegsRaw(v) }} className="flex flex-col gap-1">
-                    {segs.map((s, i) => (
-                      <ChapterRow key={s.id} seg={s} index={i} selected={i === sel} playing={i === curSeg && playing}
-                        menuOpen={menuFor === s.id} renaming={renaming === s.id}
-                        onSelect={() => { setSel(i); setP(starts[i] + (s.t0 - s.src0)) }}
-                        onMenu={() => setMenuFor(menuFor === s.id ? null : s.id)} onCloseMenu={() => setMenuFor(null)}
-                        onRename={() => setRenaming(s.id)} onRenamed={(v) => rename(s.id, v)} onCancelRename={() => setRenaming(null)}
-                        onDelete={() => doDelete(i)} onRerecord={() => onRerecord?.(i)}
-                        onDragStart={() => setHist((h) => ({ past: [...h.past, { segs, noCh }], future: [] }))} />
+                  <Reorder.Group axis="y" values={chaptersV} onReorder={reorderChapters} className="flex flex-col gap-1">
+                    {chaptersV.map((c, i) => (
+                      <ChapterRow key={c.id} seg={c} index={i} start={keptBefore(c.first)} dur={keptBefore(c.last + 1) - keptBefore(c.first)}
+                        selected={chapterOf(sel) === i} playing={chapterOf(curSeg) === i && playing}
+                        menuOpen={menuFor === c.id} renaming={renaming === c.id}
+                        onSelect={() => { setSel(c.first); setP(starts[c.first] + (segs[c.first].t0 - segs[c.first].src0)) }}
+                        onMenu={() => setMenuFor(menuFor === c.id ? null : c.id)} onCloseMenu={() => setMenuFor(null)}
+                        onRename={() => setRenaming(c.id)} onRenamed={(v) => rename(c.id, v)} onCancelRename={() => setRenaming(null)}
+                        onDelete={() => deleteChapter(i)} onRerecord={() => onRerecord?.(i)}
+                        onDragStart={() => setHist((h) => ({ past: [...h.past, segs], future: [] }))} />
                     ))}
                   </Reorder.Group>
                   <button onClick={addChapter} className="mt-3 w-full h-10 rounded-[8px] border border-line-strong flex items-center justify-center gap-2 text-[14px] font-medium hover:bg-subtle hover:border-line-hover">
                     <Ic icon={Plus} /> Add chapter
                   </button>
-                  <div className="text-[12px] text-secondary mt-2 text-center">Adds a chapter at the playhead · <Kbd>S</Kbd></div>
+                  <div className="text-[12px] text-secondary mt-2 text-center">Adds a chapter at the playhead · <Kbd>C</Kbd></div>
                 </div>
               </motion.div>
             )}
@@ -237,15 +287,16 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
               {noCh && <span className="text-[13px] text-secondary font-mono mr-2 tnum">{fmt(selSeg.t0)} – {fmt(selSeg.t1)}</span>}
               {noCh && <Btn size="sm" icon={Plus} onClick={addChapter}>Add chapter</Btn>}
               <Btn size="sm" icon={Scissors} onClick={doSplit} onMouseEnter={() => setSplitHover(true)} onMouseLeave={() => setSplitHover(false)} className={splitHover ? 'bg-muted' : ''}>Split</Btn>
-              <Btn size="sm" icon={RotateCcw} onClick={() => onRerecord?.(noCh ? 0 : sel)}>Re-record</Btn>
-              {!noCh && <Btn size="sm" icon={Trash2} onClick={() => doDelete()} disabled={segs.length <= 1}>Delete</Btn>}
+              <Btn size="sm" icon={RotateCcw} onClick={() => onRerecord?.(noCh ? 0 : Math.max(0, chapterOf(sel)))}>Re-record</Btn>
+              <Btn size="sm" icon={Trash2} onClick={() => deletePart()} disabled={segs.length <= 1}>Delete</Btn>
             </div>
             {/* Timeline */}
             <div className="px-4 pt-4 pb-[54px] shrink-0 select-none">
               <div className="relative h-[18px] text-[12px]">
-                {!noCh && segs.map((s, i) => (
-                  <div key={s.id} className={cx('absolute top-0 truncate pr-2', i === sel ? 'text-ink font-medium' : 'text-secondary')} style={{ left: segLeft(i), width: px(lens[i]) }}>
-                    {i + 1} · {s.title}
+                {!noCh && chaptersV.map((c, i) => (
+                  <div key={c.id} className={cx('absolute top-0 truncate pr-2', chapterOf(sel) === i ? 'text-ink font-medium' : 'text-secondary')}
+                    style={{ left: segLeft(c.first), width: segLeft(c.last) + px(lens[c.last]) - segLeft(c.first) }}>
+                    {i + 1} · {c.title}
                   </div>
                 ))}
               </div>
@@ -281,7 +332,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
                   return (
                     <div className="absolute -top-1.5 -bottom-1.5 pointer-events-none" style={{ left: x }}>
                       <div className={cx('h-full', splitHover ? 'border-l border-dashed border-rec-bright' : 'w-px bg-ink')} />
-                      <div className="absolute top-full z-10 -translate-x-1/2"><TipBox>{splitHover ? <>Split at {fmt(at)} <Kbd dark>S</Kbd></> : <>Add chapter <Kbd dark>S</Kbd></>}</TipBox></div>
+                      <div className="absolute top-full z-10 -translate-x-1/2"><TipBox><>Split at {fmt(at)} <Kbd dark>S</Kbd></></TipBox></div>
                     </div>
                   )
                 })()}
@@ -364,8 +415,8 @@ function ToolBtn({ icon, label, onClick, disabled }: { icon: typeof Undo2; label
   )
 }
 
-function ChapterRow({ seg, index, selected, playing, menuOpen, renaming, onSelect, onMenu, onCloseMenu, onRename, onRenamed, onCancelRename, onDelete, onRerecord, onDragStart }: {
-  seg: Seg; index: number; selected: boolean; playing: boolean; menuOpen: boolean; renaming: boolean
+function ChapterRow({ seg, index, start, dur, selected, playing, menuOpen, renaming, onSelect, onMenu, onCloseMenu, onRename, onRenamed, onCancelRename, onDelete, onRerecord, onDragStart }: {
+  seg: Seg; index: number; start: number; dur: number; selected: boolean; playing: boolean; menuOpen: boolean; renaming: boolean
   onSelect: () => void; onMenu: () => void; onCloseMenu: () => void; onRename: () => void; onRenamed: (v: string) => void; onCancelRename: () => void
   onDelete: () => void; onRerecord: () => void; onDragStart: () => void
 }) {
@@ -392,13 +443,13 @@ function ChapterRow({ seg, index, selected, playing, menuOpen, renaming, onSelec
           ) : (
             <div className="text-[14px] font-medium truncate">{index + 1}. {seg.title}</div>
           )}
-          <div className="text-[12px] text-secondary mt-0.5 tnum">{playing ? <span className="text-rec">Playing · </span> : null}{fmt(seg.t0)}</div>
+          <div className="text-[12px] text-secondary mt-0.5 tnum">{playing ? <span className="text-rec">Playing · </span> : null}{fmt(start)}</div>
         </div>
         {(hover || menuOpen) && !renaming ? (
           <button onClick={(e) => { e.stopPropagation(); onMenu() }} className={cx('size-8 rounded-[8px] flex items-center justify-center hover:bg-muted', menuOpen && 'bg-muted')} aria-label="Chapter actions">
             <Ic icon={MoreHorizontal} />
           </button>
-        ) : <span className="text-[12px] text-secondary font-mono tnum pr-2">{fmt(seg.t1 - seg.t0)}</span>}
+        ) : <span className="text-[12px] text-secondary font-mono tnum pr-2">{fmt(dur)}</span>}
       </div>
       <AnimatePresence>
         {menuOpen && (
