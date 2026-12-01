@@ -325,7 +325,7 @@ function ItemCard({ it, selected, selecting, onToggle, onTrash, onMove }: { it: 
         </div>
       </div>
       {/* stroke sits on top of the thumbnail so the image never covers it */}
-      {!selected && <div className="absolute inset-0 rounded-[16px] border border-[#19181828] pointer-events-none" />}
+      {!selected && <div className={cx('absolute inset-0 rounded-[16px] border border-[#19181828] pointer-events-none', hover && 'border-b-2')} />}
       <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className="right-0 top-12" />}</AnimatePresence>
     </div>
   )
@@ -353,7 +353,7 @@ function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, select
     <div onClick={(e) => { e.stopPropagation(); selecting ? onToggle() : go({ name: 'library', folder: it.slug }) }}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       onDragOver={(e) => { e.preventDefault(); onDragOver() }} onDragLeave={onDragLeave} onDrop={(e) => { e.preventDefault(); onDrop(e.dataTransfer.getData('text/plain')) }}
-      className={cx('relative h-full flex flex-col rounded-[16px] border p-3 pb-2.5 cursor-pointer transition-all bg-white hover:shadow-menu', drop ? 'border-accent ring-2 ring-accent bg-accent-subtle scale-[1.02]' : selected ? 'border-accent ring-2 ring-accent' : 'border-[#19181828]')}>
+      className={cx('relative h-full flex flex-col rounded-[16px] border p-3 cursor-pointer transition-all bg-white hover:shadow-menu', hover && !drop && !selected ? 'border-b-2 pb-[9px]' : 'pb-2.5', drop ? 'border-accent ring-2 ring-accent bg-accent-subtle scale-[1.02]' : selected ? 'border-accent ring-2 ring-accent' : 'border-[#19181828]')}>
       {(hover || selected || selecting) && <div className="absolute left-5 top-5 z-10" onClick={(e) => { e.stopPropagation(); onToggle() }}><Checkbox state={selected ? 'on' : 'off'} /></div>}
       <div className="flex-1 min-h-[122px] rounded-[8px] overflow-hidden">
         {n === 0 || !p.length ? (
