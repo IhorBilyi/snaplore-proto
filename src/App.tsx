@@ -131,6 +131,7 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
     group: 'Watch page', items: [
       ['Video · 4 chapters', () => watchAs('r-export')],
       ['Video · 20 chapters', () => watchAs('r-close')],
+      ['Video · long description + copy', () => watchAs('r-export-long', { t: 40 })],
       ['Video · no chapters', () => watchAs('r-billing')],
       ['Article · 4 chapters', () => watchAs('r-export', { format: 'article' })],
       ['Article · no chapters', () => watchAs('r-billing', { format: 'article' })],
@@ -150,13 +151,13 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
 ]
 
 /* Open a watch page as owner, recipient or signed-out visitor */
-function watchAs(id: string, o: { format?: 'video' | 'article'; viewer?: boolean; signedOut?: boolean; gate?: Gate; share?: { video: boolean; article: boolean } } = {}) {
+function watchAs(id: string, o: { t?: number; format?: 'video' | 'article'; viewer?: boolean; signedOut?: boolean; gate?: Gate; share?: { video: boolean; article: boolean } } = {}) {
   set((s) => ({
     gate: o.gate ?? null,
     sim: { ...s.sim, viewer: !!o.viewer || !!o.gate, signedOut: !!o.signedOut },
     items: o.share ? s.items.map((i) => (i.id === id ? { ...i, share: o.share } : i)) : s.items,
   }))
-  go({ name: 'watch', id, format: o.format })
+  go({ name: 'watch', id, format: o.format, t: o.t })
 }
 
 const sims: [keyof State['sim'], string][] = [

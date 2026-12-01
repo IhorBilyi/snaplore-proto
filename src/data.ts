@@ -27,7 +27,7 @@ export const IMG = {
 const cycle = [IMG.stripeReporting, IMG.stripeFull, IMG.stripeInvoicing, IMG.stripeCheckout]
 
 /* unnamed: the user marked it but didn't name it, so it still says “Chapter N”. AI names these. */
-export type Chapter = { id: string; title: string; start: number; img: string; desc?: string; copy?: { label: string; value: string }; unnamed?: boolean }
+export type Chapter = { id: string; title: string; start: number; img: string; desc?: string; copy?: { label: string; value: string }; copy2?: { label: string; value: string }; unnamed?: boolean }
 export type Comment = { id: string; who: string; at: number; text: string; ago: string }
 export type Item = {
   id: string
@@ -74,6 +74,14 @@ const exportChapters = mkChapters([
 ])
 exportChapters[1].copy = { label: 'Paste this into the search field to filter the same range:', value: 'created:2026-10-01..2026-10-31' }
 
+// Long description + two copy blocks (Figma V04), shown on its own review state
+const longChapters = exportChapters.map((c) => ({ ...c, id: c.id + 'L' }))
+longChapters[1] = {
+  ...longChapters[1],
+  desc: 'Click the date filter and choose Last month. If you need a custom period:\n\n1. Click Custom.\n2. Type the start date in From and the end date in To.\n3. Click Apply.\n\nThe preview updates right away. If the totals look off, check the time zone in Settings → Account: reports use your account’s time zone, not your browser’s.',
+  copy2: { label: 'Then paste this into the export file name:', value: 'stripe-report-2026-10.csv' },
+}
+
 const exportTranscript = [
   [0, 'Let’s get last month’s financial report out of Stripe.'], [6, 'Start in the sidebar and open Reports.'], [14, 'Under Reports, choose Financial reports.'], [24, 'You’ll see every report your plan includes.'],
   [38, 'Now pick the date range.'], [44, 'Click the date filter at the top and choose Last month.'], [52, 'Need a custom period? Type the exact dates instead.'], [63, 'Then click Apply.'],
@@ -101,6 +109,7 @@ export const initialItems: Item[] = [
   { id: 'r-billing', kind: 'recording', title: 'Billing settings walkthrough', owner: 'marta', duration: 167, img: IMG.desktop, chapters: [], views: 24, comments: [], commentCount: 3, date: '2 days ago', group: 'This week', slug: 'billing-8f2k' },
   { id: 'r-onboard', kind: 'recording', title: 'Onboard a new teammate', owner: 'tom', duration: 252, img: IMG.slack, chapters: [], views: 118, comments: [], commentCount: 12, date: 'Yesterday', group: 'This week', slug: 'onboard-a91c' },
   { id: 'r-export', kind: 'recording', title: 'Export the monthly report', owner: 'oleh', duration: 167, img: IMG.stripeReporting, chapters: exportChapters, views: 128, comments, commentCount: 3, date: '2 days ago', group: 'This week', folder: undefined, slug: 'export-3d7e', readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
+  { id: 'r-export-long', kind: 'recording', title: 'Export the monthly report', owner: 'marta', duration: 167, img: IMG.stripeReporting, chapters: longChapters, views: 128, comments, commentCount: 3, date: '2 days ago', group: 'This week', folder: '_states', slug: 'export-long', readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
   { id: 'r-sso', kind: 'recording', title: 'Set up SSO with Okta', owner: 'marta', duration: 291, img: IMG.okta, chapters: ssoChapters, views: 342, comments: [], commentCount: 27, date: 'Nov 18', group: 'Earlier', slug: 'sso-77b0' },
   { id: 'a-billing', kind: 'article', title: 'How billing works', owner: 'sofia', duration: 180, img: '', chapters: [], views: 56, comments: [], commentCount: 4, date: 'Nov 17', group: 'Earlier', readTime: 3, slug: 'how-billing-works' },
   { id: 'r-reset', kind: 'recording', title: 'Reset a customer’s password', owner: 'priya', duration: 72, img: IMG.auth0, chapters: [], views: 7, comments: [], commentCount: 1, date: 'Nov 15', group: 'Earlier', slug: 'reset-1a2b' },

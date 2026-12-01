@@ -4,7 +4,7 @@ import { initialItems, IMG, mkChapters, type Item } from './data'
 export type Phase = 'idle' | 'starting' | 'picker' | 'countdown' | 'recording' | 'paused' | 'saving'
 export type Route =
   | { name: 'library'; folder?: string; view?: 'trash' | 'shared' }
-  | { name: 'watch'; id: string; format?: 'video' | 'article' }
+  | { name: 'watch'; id: string; format?: 'video' | 'article'; t?: number }
 
 /* What a recipient hits when the link is limited or off */
 export type Gate = null | 'signin' | 'noaccess' | 'off'

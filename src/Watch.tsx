@@ -19,7 +19,7 @@ const chEnd = (it: Item, i: number) => (i < it.chapters.length - 1 ? it.chapters
 const readTime = (it: Item) => it.readTime ?? Math.max(1, Math.round(it.duration / 60))
 
 export function Watch() {
-  const route = useStore((s) => s.route) as { name: 'watch'; id: string; format?: Format }
+  const route = useStore((s) => s.route) as { name: 'watch'; id: string; format?: Format; t?: number }
   const it = useStore((s) => s.items.find((i) => i.id === route.id))
   const viewer = useStore((s) => s.sim.viewer)
   const signedOut = useStore((s) => s.sim.signedOut)
@@ -29,14 +29,14 @@ export function Watch() {
   const [more, setMore] = useState(false)
   const [edit, setEdit] = useState(false)
   const [renaming, setRenaming] = useState(false)
-  const [pl, setPl] = useState<Player>({ t: 0, playing: false, speed: 1, muted: false })
+  const [pl, setPl] = useState<Player>({ t: route.t ?? 0, playing: false, speed: 1, muted: false })
   const [auto, setAuto] = useState(false)
   const [done, setDone] = useState<number[]>([])
   const [wait, setWait] = useState<number | null>(null) // chapter whose end was reached, waiting for Next / Replay
   const [full, setFull] = useState(false)
   const toast = useToast()
 
-  useEffect(() => { setPl({ t: 0, playing: false, speed: 1, muted: false }); setDone([]); setWait(null); setFull(false) }, [route.id])
+  useEffect(() => { setPl({ t: route.t ?? 0, playing: false, speed: 1, muted: false }); setDone([]); setWait(null); setFull(false) }, [route.id])
   const markDone = (i: number) => setDone((d) => (d.includes(i) ? d : [...d, i]))
 
   useInterval(() => {
@@ -369,16 +369,16 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
                   </div>
                 </div>
                 {(c.desc || c.copy || (!auto && !finished)) && <div className="px-3 pt-1 pb-4 flex flex-col gap-4">
-                  {c.desc && <p className="text-[14px] leading-[21px] text-ink">{c.desc}</p>}
-                  {c.copy && (
-                    <div>
-                      <div className="text-[13px] leading-[19px] text-secondary">{c.copy.label}</div>
+                  {c.desc && <p className="text-[14px] leading-[21px] text-ink whitespace-pre-line">{c.desc}</p>}
+                  {[c.copy, c.copy2].map((cp, k) => cp && (
+                    <div key={k}>
+                      <div className="text-[13px] leading-[19px] text-secondary">{cp.label}</div>
                       <div className="mt-2 h-12 rounded-[8px] bg-subtle border border-line flex items-center pl-3 pr-2 gap-2">
-                        <span className="flex-1 font-mono text-[13px] truncate">{c.copy.value}</span>
-                        <button onClick={() => { navigator.clipboard?.writeText(c.copy!.value).catch(() => {}); toast({ text: 'Copied' }) }} className="size-8 rounded-[6px] hover:bg-muted flex items-center justify-center" title="Copy"><Ic icon={Copy} size={16} /></button>
+                        <span className="flex-1 font-mono text-[13px] truncate">{cp.value}</span>
+                        <button onClick={() => { navigator.clipboard?.writeText(cp.value).catch(() => {}); toast({ text: 'Copied' }) }} className="size-8 rounded-[6px] hover:bg-muted flex items-center justify-center" title="Copy"><Ic icon={Copy} size={16} /></button>
                       </div>
                     </div>
-                  )}
+                  ))}
                   {!auto && !finished && (
                     <div className="grid grid-cols-2 gap-2">
                       <Btn kind="primary" icon={Check} onClick={() => onNext(i)}>{i === n - 1 ? 'Done' : 'Next chapter'}</Btn>
