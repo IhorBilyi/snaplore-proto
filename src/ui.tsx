@@ -208,7 +208,7 @@ export function useOutside(ref: React.RefObject<HTMLElement | null>, fn: () => v
       if (!el || el.contains(t)) return
       f.current()
       // Pressing the trigger that opened this popover closes it; swallow that click so it doesn't reopen.
-      if (el.parentElement?.contains(t) && (t as Element).closest?.('button')) {
+      if (el.parentElement?.contains(t) && (t as Element).closest?.('button, [role="button"]')) {
         const swallow = (ev: MouseEvent) => { ev.stopPropagation(); ev.preventDefault() }
         window.addEventListener('click', swallow, { capture: true, once: true })
         setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 400)
