@@ -142,13 +142,13 @@ function PopMenu({ items, className, onClose, up }: { items: { label: string; ic
   useOutside(ref, onClose)
   return (
     <motion.div ref={ref} initial={{ opacity: 0, y: up ? 4 : -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.99, transition: T.exit }} transition={T.pop} style={{ transformOrigin: up ? 'bottom center' : 'top center' }}
-      className={cx('absolute left-0 right-0 z-10 bg-white rounded-[12px] p-1 shadow-menu border border-line', className)}>
+      className={cx('absolute left-0 right-0 z-10 bg-white rounded-[12px] p-1.5 flex flex-col gap-0.5 shadow-menu border border-line', className)}>
       {items.map((it) => (
         <button key={it.label} onClick={() => { it.onClick(); onClose() }}
-          className="w-full flex items-center gap-2.5 px-2.5 min-h-[34px] py-1.5 rounded-[8px] hover:bg-muted text-left">
-          {it.icon && <Ic icon={it.icon} size={16} />}
-          <span className="flex-1">
-            <span className="block text-[13px] font-semibold">{it.label}</span>
+          className={cx('w-full shrink-0 flex items-center gap-2.5 px-2.5 min-h-10 rounded-[8px] hover:bg-muted text-left', it.sub && 'py-2')}>
+          {it.icon && <Ic icon={it.icon} size={18} />}
+          <span className="flex-1 min-w-0">
+            <span className="block text-[14px] font-semibold leading-none">{it.label}</span>
             {it.sub && <span className="block text-[11px] text-secondary mt-0.5">{it.sub}</span>}
           </span>
           {it.checked && <Ic icon={Check} size={16} className="text-rec-bright" />}
