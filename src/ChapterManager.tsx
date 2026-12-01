@@ -99,6 +99,8 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
     for (let i = 0; i < segs.length; i++) if (pp <= starts[i] + lens[i] || i === segs.length - 1) return segLeft(i) + px(pp - starts[i])
     return 0
   }
+  /* shortest part we allow: 0.3 s, or 6 px on screen for long recordings */
+  const minT = Math.max(0.3, (6 * full) / usable)
   const segAt = (pp: number) => { for (let i = 0; i < segs.length; i++) if (pp < starts[i] + lens[i]) return i; return segs.length - 1 }
   const curSeg = segAt(p)
   const srcAt = (pp: number) => { const i = segAt(pp); return segs[i].src0 + (pp - starts[i]) }
@@ -128,14 +130,15 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
   /* Split: cut the part under the playhead in two. Never creates a chapter. */
   const cutAt = (pp: number) => {
     const i = segAt(pp), x = segs[i], at = segs[i].src0 + (pp - starts[i])
-    if (at - x.src0 < 1 || x.src1 - at < 1) return null
+    if (at - x.src0 < minT || x.src1 - at < minT) return null
     const a: Seg = { ...x, src1: at, t1: Math.min(x.t1, at) }
     const b: Seg = { ...x, id: nid(), src0: at, t0: Math.max(x.t0, at), ch: undefined }
     return { i, at, next: [...segs.slice(0, i), a, b, ...segs.slice(i + 1)] }
   }
   const splitPos = () => (noCh && hoverX != null && !drag ? xToP(hoverX) : p)
   const doSplit = () => {
-    const r = cutAt(splitPos()); if (!r) return
+    const r = cutAt(splitPos())
+    if (!r) { toast('Already split here. Move the playhead to split.', Scissors, false); return }
     commit(r.next); setSel(r.i + 1)
     toast(`Split at ${fmt(r.at)}`, Scissors)
   }
@@ -144,12 +147,15 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
     const pp = p, i = segAt(pp), at = segs[i].src0 + (pp - starts[i])
     const title = 'Chapter'
     let next: Seg[], at2 = at, ni: number
-    if (at - segs[i].src0 < 1) {
-      if (segs[i].ch) return
-      next = segs.map((x, j) => (j === i ? { ...x, ch: { id: nid(), title, auto: true } } : x)); ni = i; at2 = segs[i].src0
+    // At (or right next to) the start of a part: the chapter starts on that part, no cut needed.
+    const j = at - segs[i].src0 < minT ? i : segs[i].src1 - at < minT && i + 1 < segs.length ? i + 1 : -1
+    if (j >= 0) {
+      if (segs[j].ch) { toast('A chapter already starts here. Move the playhead first.', Bookmark, false); return }
+      next = segs.map((x, k) => (k === j ? { ...x, ch: { id: nid(), title, auto: true } } : x)); ni = j; at2 = segs[j].src0
     } else {
-      const r = cutAt(pp); if (!r) return
-      next = r.next.map((x, j) => (j === r.i + 1 ? { ...x, ch: { id: nid(), title, auto: true }, img: images[(chaptersV.length + 1) % images.length] } : x)); ni = r.i + 1
+      const r = cutAt(pp)
+      if (!r) { toast('Move the playhead to add a chapter.', Bookmark, false); return }
+      next = r.next.map((x, k) => (k === r.i + 1 ? { ...x, ch: { id: nid(), title, auto: true }, img: images[(chaptersV.length + 1) % images.length] } : x)); ni = r.i + 1
     }
     commit(fix(next)); setSel(ni)
     toast(`Chapter added at ${fmt(at2)}`, Bookmark)
