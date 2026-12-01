@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  BarChart3, Captions, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
+  Captions, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
   LogIn, Maximize, Minimize, MoreHorizontal, Pencil, Plus, RotateCcw, Scissors, Search, Settings, Share, Sparkles, Trash2, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -111,7 +111,6 @@ export function Watch() {
           <span title="Signed in as Dana Whitfield"><Avatar person={{ initials: 'D', color: 'blue' }} size={32} /></span>
         ) : (
           <>
-            <span className="flex items-center gap-1.5 text-[14px] text-secondary mr-2"><Ic icon={BarChart3} />{it.views} views</span>
             <div className="relative">
               <button onClick={() => setMore(!more)} className={cx('size-9 rounded-[8px] hover:bg-muted flex items-center justify-center', more && 'bg-muted')} aria-label="More"><Ic icon={MoreHorizontal} /></button>
               <AnimatePresence>{more && (
@@ -142,7 +141,7 @@ export function Watch() {
             <VideoPlayer it={it} pl={pl} setPl={setPl} seek={seek} full={full} setFull={setFull} wait={wait} onNext={next} onReplay={replay} />
             <div className="px-6 pt-6 pb-16 max-w-[900px]">
               <h1 className="text-[24px] font-semibold tracking-[-0.3px] leading-tight">{it.title}</h1>
-              <Byline it={it} meta={`Updated ${it.date} · ${fmt(it.duration)}${n ? ` · ${n} chapters` : ''} · ${it.comments.length} comments`} />
+              <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
               {it.intro && <p className="text-[15px] text-secondary leading-[24px] mt-4">{it.intro}</p>}
               <div className="h-px bg-divider my-6" />
               {it.transcribing ? <TranscriptLoading /> : <Transcript it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} />}
@@ -672,7 +671,7 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
       )}
       <article className="flex-1 max-w-[720px] pt-10 pb-24 min-w-0">
         <h1 className="text-[34px] font-semibold tracking-[-0.5px] leading-tight">{it.title}</h1>
-        <Byline it={it} meta={`Updated ${it.date} · ${readTime(it)} min read${n ? ` · ${n} chapters` : ''} · ${it.comments.length} comments`} />
+        <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
         <p className="text-[17px] text-secondary leading-[28px] mt-5">{intro || 'A written version of the recording.'}</p>
         {it.before && (
           <section ref={reg(0)} className="mt-8 rounded-[12px] bg-subtle p-5 scroll-mt-6">
@@ -731,7 +730,7 @@ function ArticleOnly({ it, signedOut }: { it: Item; signedOut: boolean }) {
   return (
     <article className="max-w-[720px] mx-auto px-6 pt-10 pb-24">
       <h1 className="text-[34px] font-semibold tracking-[-0.5px]">{it.title}</h1>
-      <Byline it={it} meta={`Updated ${it.date} · ${it.readTime} min read · ${it.comments.length} comments`} />
+      <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
       {['How plans are billed', 'Changing seats mid-cycle', 'Invoices and receipts'].map((h, i) => (
         <div key={h} className="mt-8"><h2 className="text-[20px] font-semibold">{h}</h2>
           <p className="text-[16px] leading-[26px] mt-3">{['Every plan is billed per seat, monthly or yearly. The first invoice covers the seats you start with; later changes are prorated to the day.', 'Add a seat and you pay for the rest of the cycle right away. Remove one and the credit shows up on your next invoice.', 'Invoices are emailed to the billing contact and stay in Settings › Billing as PDFs.'][i]}</p></div>
