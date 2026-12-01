@@ -241,7 +241,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
               {!noCh && <Btn size="sm" icon={Trash2} onClick={() => doDelete()} disabled={segs.length <= 1}>Delete</Btn>}
             </div>
             {/* Timeline */}
-            <div className="px-4 pt-4 pb-6 shrink-0 select-none">
+            <div className="px-4 pt-4 pb-[54px] shrink-0 select-none">
               <div className="relative h-[18px] text-[12px]">
                 {!noCh && segs.map((s, i) => (
                   <div key={s.id} className={cx('absolute top-0 truncate pr-2', i === sel ? 'text-ink font-medium' : 'text-secondary')} style={{ left: segLeft(i), width: px(lens[i]) }}>
@@ -281,7 +281,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
                   return (
                     <div className="absolute -top-1.5 -bottom-1.5 pointer-events-none" style={{ left: x }}>
                       <div className={cx('h-full', splitHover ? 'border-l border-dashed border-rec-bright' : 'w-px bg-ink')} />
-                      <div className="absolute top-full mt-1.5 -translate-x-1/2"><TipBox>{splitHover ? <>Split at {fmt(at)} <Kbd dark>S</Kbd></> : <>Add chapter <Kbd dark>S</Kbd></>}</TipBox></div>
+                      <div className="absolute top-full z-10 -translate-x-1/2"><TipBox>{splitHover ? <>Split at {fmt(at)} <Kbd dark>S</Kbd></> : <>Add chapter <Kbd dark>S</Kbd></>}</TipBox></div>
                     </div>
                   )
                 })()}
