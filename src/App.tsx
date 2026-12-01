@@ -170,8 +170,16 @@ function ReviewPanel() {
   const sim = useStore((s) => s.sim)
   const phase = useStore((s) => s.phase)
   useKey((e) => { if (e.key === '`') set({ review: !get().review }) })
+  const box = useRef<HTMLDivElement>(null)
+  // close on any click outside the panel
+  useEffect(() => {
+    if (!open) return
+    const down = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) set({ review: false }) }
+    document.addEventListener('pointerdown', down, true)
+    return () => document.removeEventListener('pointerdown', down, true)
+  }, [open])
   return (
-    <div className="absolute right-6 bottom-6 z-[100]">
+    <div ref={box} className="absolute right-6 bottom-6 z-[100]">
       <AnimatePresence initial={false} mode="popLayout">
         {open ? (
           <motion.div data-review key="open" initial={{ opacity: 0, y: 10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98, transition: { duration: 0.12 } }} style={{ transformOrigin: 'bottom right' }}
