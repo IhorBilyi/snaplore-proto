@@ -42,11 +42,14 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
       className={cx('absolute z-[60] w-[400px] bg-white rounded-[16px] shadow-popup border border-line text-left', className)}>
       <AnimatePresence mode="wait" initial={false}>
         {view === 'main' ? (
-          <motion.div key="main" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.18, ease: EASE_OUT }} className="p-5 flex flex-col gap-4">
+          <motion.div key="main" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.18, ease: EASE_OUT }} >
+            <div className="p-5 flex flex-col gap-4">
             <div className="h-6 flex items-center justify-between">
               <div className="text-[16px] font-semibold">Share</div>
               <CloseBtn onClick={onClose} />
             </div>
+            {/* Share options: format chips + link card, grouped tight */}
+            <div className="flex flex-col gap-2">
             {!isArticle && (
               <div className="flex gap-2">
                 <FormatChip on={fm.video} icon={Play} label={videoLabel} onClick={() => setFm({ video: !fm.video })} />
@@ -100,12 +103,14 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
                 </div>
               )}
             </div>
-            <div className="h-px bg-divider -mx-5" />
-            <div className="flex flex-col -my-1">
+            </div>
+            </div>
+            {/* More ways: grey band, set apart from the link */}
+            <div className="bg-subtle border-t border-line-strong rounded-b-[15px] px-2 pt-2 pb-3 flex flex-col">
               <WayRow icon={AppWindow} label="Embed on a website" disabled={none} onClick={() => setView('embed')} />
               <WayRow icon={QrCode} label="Print a QR code" disabled={none} onClick={() => setView('qr')} />
+              <div className="px-3 pt-2"><WatermarkLine pro={pro} onUpgrade={() => { setPro(true); toast({ text: 'You’re on Pro. Watermark removed.', icon: Sparkles }) }} /></div>
             </div>
-            <WatermarkLine pro={pro} onUpgrade={() => { setPro(true); toast({ text: 'You’re on Pro. Watermark removed.', icon: Sparkles }) }} />
           </motion.div>
         ) : view === 'embed' ? (
           <motion.div key="embed" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.18, ease: EASE_OUT }}>
@@ -140,7 +145,7 @@ function FormatChip({ on, icon, label, onClick }: { on: boolean; icon: typeof Pl
   return (
     <button onClick={onClick} role="checkbox" aria-checked={on}
       className={cx('h-9 px-3 rounded-[10px] border flex items-center gap-2 text-[14px] font-medium transition-colors',
-        on ? 'bg-subtle border-line-hover text-ink' : 'bg-white border-line-strong text-secondary hover:border-line-hover')}>
+        on ? 'bg-subtle border-transparent text-ink' : 'bg-white border-line-strong text-secondary hover:border-line-hover')}>
       <span className={cx('size-4 rounded-[4px] flex items-center justify-center shrink-0 transition-colors', on ? 'bg-accent text-white' : 'bg-white border-[1.5px] border-line-hover')}>
         {on && <Check size={12} strokeWidth={2.5} />}
       </span>
@@ -168,8 +173,8 @@ function AccessMenu({ value, onPick, onClose }: { value: Access; onPick: (a: Acc
 
 function WayRow({ icon, label, onClick, disabled }: { icon: typeof Globe; label: string; onClick: () => void; disabled?: boolean }) {
   return (
-    <button disabled={disabled} onClick={onClick} className="h-12 -mx-2 px-2 rounded-[10px] flex items-center gap-3 hover:bg-subtle disabled:opacity-45 disabled:hover:bg-transparent text-left">
-      <span className="size-8 rounded-[8px] bg-subtle flex items-center justify-center"><Ic icon={icon} /></span>
+    <button disabled={disabled} onClick={onClick} className="h-12 px-3 rounded-[10px] flex items-center gap-3 hover:bg-muted disabled:opacity-45 disabled:hover:bg-transparent text-left">
+      <span className="size-8 rounded-[8px] bg-white flex items-center justify-center"><Ic icon={icon} /></span>
       <span className="flex-1 text-[14px] font-medium">{label}</span>
       <Ic icon={ChevronRight} className="text-secondary" />
     </button>
