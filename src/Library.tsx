@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  ArrowDownUp, ChevronDown, ChevronRight, Clock, CopyPlus, Download, Eye, FileText, Folder, FolderInput, FolderPlus,
+  ArrowDownUp, ChevronDown, Clock, CopyPlus, Download, Eye, FileText, Folder, FolderInput, FolderPlus,
   Globe, LayoutGrid, Link2, List, MessageSquare, MoreHorizontal, Pencil, Play, Plus, Scissors, Search, Share, Sparkles, Trash2, Upload, Users, Video, X, Bell, RotateCcw,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
