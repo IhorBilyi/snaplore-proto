@@ -8,7 +8,7 @@ import { Btn, Ic, Kbd, Menu, ToastCard, PauseIcon, PlayIcon, TipBox, cx, fmt, us
 
 /** A part is a piece of the timeline with its own trim handles. Split makes parts.
  *  A chapter is a label that starts on a part (`ch`) and runs until the next part that starts a chapter. */
-export type Seg = { id: string; title: string; src0: number; src1: number; t0: number; t1: number; img: string; ch?: { id: string; title: string } }
+export type Seg = { id: string; title: string; src0: number; src1: number; t0: number; t1: number; img: string; ch?: { id: string; title: string; auto?: boolean } }
 type ChapterView = Seg & { first: number; last: number }
 export type CMResult = { chapters: { title: string; start: number; img: string }[]; duration: number }
 
@@ -35,7 +35,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
     if (!chapters.length) return [{ id: nid(), title: '', src0: 0, src1: duration, t0: 0, t1: duration, img: images[0] }]
     return chapters.map((c, i) => {
       const end = i < chapters.length - 1 ? chapters[i + 1].start : duration
-      return { id: nid(), title: c.title, src0: c.start, src1: end, t0: c.start, t1: end, img: images[i % images.length], ch: { id: nid(), title: c.title } }
+      return { id: nid(), title: c.title, src0: c.start, src1: end, t0: c.start, t1: end, img: images[i % images.length], ch: { id: nid(), title: c.title, auto: /^Chapter \d+$/.test(c.title) } }
     })
   }, []) // eslint-disable-line
   const [segs, setSegsRaw] = useState<Seg[]>(init)
@@ -57,7 +57,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
 
   /* Keep the model valid: if any chapter exists, the first part must start one. */
   const fix = (next: Seg[], fallback?: Seg['ch']) => {
-    if (next.length && !next[0].ch && next.some((x) => x.ch)) next = [{ ...next[0], ch: fallback ?? { id: nid(), title: 'Chapter 1' } }, ...next.slice(1)]
+    if (next.length && !next[0].ch && next.some((x) => x.ch)) next = [{ ...next[0], ch: fallback ?? { id: nid(), title: 'Chapter 1', auto: true } }, ...next.slice(1)]
     return next
   }
   const commit = (next: Seg[]) => {
@@ -119,7 +119,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
   /* chapters derived from parts */
   const chaptersV: ChapterView[] = []
   segs.forEach((x, i) => {
-    if (x.ch) chaptersV.push({ ...x, id: x.ch.id, title: x.ch.title, first: i, last: i })
+    if (x.ch) chaptersV.push({ ...x, id: x.ch.id, title: x.ch.auto ? `Chapter ${chaptersV.length + 1}` : x.ch.title, first: i, last: i })
     else if (chaptersV.length) chaptersV[chaptersV.length - 1].last = i
   })
   const keptBefore = (i: number) => segs.slice(0, i).reduce((a, x) => a + (x.t1 - x.t0), 0)
@@ -142,14 +142,14 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
   /* Add chapter: start a new chapter at the playhead (cutting a part only if needed). */
   const addChapter = () => {
     const pp = p, i = segAt(pp), at = segs[i].src0 + (pp - starts[i])
-    const title = !noCh ? 'New chapter' : at - segs[i].src0 < 1 && i === 0 ? 'Chapter 1' : 'Chapter 2'
+    const title = 'Chapter'
     let next: Seg[], at2 = at, ni: number
     if (at - segs[i].src0 < 1) {
       if (segs[i].ch) return
-      next = segs.map((x, j) => (j === i ? { ...x, ch: { id: nid(), title } } : x)); ni = i; at2 = segs[i].src0
+      next = segs.map((x, j) => (j === i ? { ...x, ch: { id: nid(), title, auto: true } } : x)); ni = i; at2 = segs[i].src0
     } else {
       const r = cutAt(pp); if (!r) return
-      next = r.next.map((x, j) => (j === r.i + 1 ? { ...x, ch: { id: nid(), title }, img: images[(chaptersV.length + 1) % images.length] } : x)); ni = r.i + 1
+      next = r.next.map((x, j) => (j === r.i + 1 ? { ...x, ch: { id: nid(), title, auto: true }, img: images[(chaptersV.length + 1) % images.length] } : x)); ni = r.i + 1
     }
     commit(fix(next)); setSel(ni)
     toast(`Chapter added at ${fmt(at2)}`, Bookmark)
@@ -170,7 +170,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
     commit(fix(next)); setSel(Math.max(0, Math.min(c.first, next.length - 1)))
     toast(`${c.title || 'Chapter'} deleted`, Trash2)
   }
-  const rename = (chId: string, v: string) => { commit(segs.map((x) => (x.ch?.id === chId ? { ...x, ch: { ...x.ch, title: v || x.ch.title } } : x))); setRenaming(null) }
+  const rename = (chId: string, v: string) => { if (!v.trim() || v.trim() === chaptersV.find((c) => c.id === chId)?.title) { setRenaming(null); return }; commit(segs.map((x) => (x.ch?.id === chId ? { ...x, ch: v.trim() ? { ...x.ch, title: v.trim(), auto: false } : x.ch } : x))); setRenaming(null) }
   const reorderChapters = (order: ChapterView[]) => {
     const groups = order.map((c) => { const k = chaptersV.find((v) => v.id === c.id)!; return segs.slice(k.first, k.last + 1) })
     setSegsRaw(groups.flat())
