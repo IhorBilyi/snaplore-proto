@@ -5,14 +5,15 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
-import { Avatar, Btn, ChaptersIcon, Ic, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, Toggle, cx, fmt, useInterval, useKey, useToast } from './ui'
+import { Avatar, Btn, ChaptersIcon, Ic, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, Toggle, cx, fmt, useInterval, useKey, useToast } from './ui'
 import { autoName, go, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
 import { AskField, Rail } from './nav'
 
-/* Two formats only: Video (chapters make it a guide) and Article. */
-type Format = 'video' | 'article'
+/* Formats: Video and Article are built. Guide and Slides are placeholders behind the header switch (Figma F02). */
+type Format = 'video' | 'article' | 'guide' | 'slides'
+const FORMATS: [Format, string][] = [['video', 'Video'], ['guide', 'Guide'], ['article', 'Article'], ['slides', 'Slides']]
 type Player = { t: number; playing: boolean; speed: number; muted: boolean }
 
 const chapterAt = (it: Item, t: number) => { let i = 0; it.chapters.forEach((c, k) => { if (c.start <= t) i = k }); return i }
@@ -94,6 +95,7 @@ export function Watch() {
       <div className="h-16 px-6 flex items-center gap-3 border-b border-divider shrink-0 relative">
         {recipient && <button onClick={() => go({ name: 'library' })} title="Library"><Logo height={22} /></button>}
         {!recipient && <AskField scope="video" key={it.id} />}
+        {!recipient && hasVideo && <FormatSwitch value={view} onChange={setFormat} />}
         <span className="flex-1" />
         {signedOut ? (
           <Btn onClick={() => { set((s) => ({ sim: { ...s.sim, signedOut: false } })); toast({ text: 'Signed in' }) }}>Sign in</Btn>
@@ -149,9 +151,11 @@ export function Watch() {
           <aside className="w-[400px] border-l border-divider overflow-y-auto thin-scroll shrink-0">
             <Panel it={it} pl={pl} ci={ci} done={done} auto={auto} setAuto={(v) => { setAuto(v); if (v && wait != null) next(wait) }} seek={seek}
               onNext={next} onReplay={replay} finished={finished} onRestart={() => { setDone([]); seek(0) }}
-              hasArticle={hasArticle} toArticle={() => setFormat('article')} onAdd={recipient ? undefined : () => setEdit(true)} owner={!recipient} />
+              hasArticle={hasArticle} articleCard={recipient} toArticle={() => setFormat('article')} onAdd={recipient ? undefined : () => setEdit(true)} owner={!recipient} />
           </aside>
         </div>
+      ) : view === 'guide' || view === 'slides' ? (
+        <div className="flex-1 min-h-0 flex items-center justify-center text-[14px] text-secondary">{view === 'guide' ? 'Guide' : 'Slides'} view is not designed yet.</div>
       ) : (
         <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
           <ArticleView it={it} hasVideo={hasVideo} onClip={toVideo} signedOut={signedOut} owner={!recipient} />
@@ -293,10 +297,10 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
 }
 
 /* ============ Side panel: In this video ============ */
-function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finished, onRestart, hasArticle, toArticle, onAdd, owner }: {
+function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finished, onRestart, hasArticle, articleCard, toArticle, onAdd, owner }: {
   it: Item; pl: Player; ci: number; done: number[]; auto: boolean; setAuto: (v: boolean) => void; seek: (t: number) => void
   onNext: (i: number) => void; onReplay: (i: number) => void; finished: boolean; onRestart: () => void
-  hasArticle: boolean; toArticle: () => void; onAdd?: () => void; owner: boolean
+  hasArticle: boolean; articleCard: boolean; toArticle: () => void; onAdd?: () => void; owner: boolean
 }) {
   const n = it.chapters.length
   const [q, setQ] = useState('')
@@ -331,7 +335,7 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
         )}
       </AnimatePresence>
 
-      {hasArticle && !finished && (
+      {hasArticle && articleCard && !finished && (
         <button onClick={toArticle} className="mt-4 w-full flex items-center gap-3 rounded-[12px] bg-subtle hover:bg-muted p-3 text-left transition-colors">
           <span className="size-10 rounded-[10px] bg-white border border-line flex items-center justify-center"><Ic icon={FileText} /></span>
           <span className="flex-1 min-w-0"><span className="block text-[14px] font-semibold">Read the article</span><span className="block text-[12px] text-secondary truncate mt-0.5">{it.writing ? 'Being written · about a minute' : <>{readTime(it)} min read{it.articleNote ? ` · ${it.articleNote}` : ''}</>}</span></span>
@@ -629,6 +633,21 @@ function Comments({ it, t, seek, signedOut, article }: { it: Item; t: number; se
 }
 
 /* ============ Article ============ */
+/* Figma F02: four-part format switch in the header left (Segmented control, 336 x 40). */
+function FormatSwitch({ value, onChange }: { value: Format; onChange: (f: Format) => void }) {
+  return (
+    <div className="w-[336px] h-10 p-[3px] rounded-[10px] bg-muted flex gap-0.5 relative z-10" role="tablist" aria-label="Format">
+      {FORMATS.map(([f, label]) => (
+        <button key={f} role="tab" aria-selected={value === f} onClick={() => onChange(f)}
+          className={cx('flex-1 relative rounded-[8px] text-[14px] font-medium flex items-center justify-center transition-colors', value === f ? 'text-ink' : 'text-secondary hover:text-ink')}>
+          {value === f && <motion.span layoutId="format-pill" transition={T.ui} className="absolute inset-0 rounded-[8px] bg-white shadow-segment" />}
+          <span className="relative">{label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; hasVideo: boolean; onClip: (t: number) => void; signedOut: boolean; owner: boolean }) {
   const n = it.chapters.length
   const [cur, setCur] = useState(0)

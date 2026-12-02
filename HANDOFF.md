@@ -41,7 +41,7 @@ Designer / owner: Ihor. Source of truth: Figma file `C3VenqQ1BEAmu9zBMB3WxU` ("[
   - `useOutside` swallows the click on a popover's own trigger, so a second click closes the popover instead of reopening it.
 
 ## Product rules (from Ihor; don't break)
-- [ ] Only two formats: **Video** (a video with chapters is a "video guide") and **Article**. No separate Guide format, no "Guide me".
+- [ ] Formats (Ihor, Dec 2): **Video**, **Guide**, **Article**, possibly **Slides**. The switch is a four-part segmented control in the header left (Figma F02 `812:52033`); a header dropdown (F06 `812:53169`) is the adaptive fallback. Guide and Slides are placeholders in the prototype. No "Guide me".
 - [ ] Recordings are split into **chapters**. Never call them "steps" or "paragraphs". Chapters exist only if the user marks them, so always design the no-chapters case. No auto chapter naming.
 - [ ] Recording controls: timer, pause, mark chapter, stop. No mic or camera toggles.
 - [ ] Watch page: no tab row and no hide-panel button (full screen instead). Auto-continue is off by default. When it's on, Next chapter and Replay are hidden.
