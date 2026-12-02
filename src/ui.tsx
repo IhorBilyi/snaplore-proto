@@ -172,7 +172,7 @@ export function TipBox({ children, className }: { children: ReactNode; className
 }
 
 /* ---------- Popover menu ---------- */
-export type MenuItem = { label: string; icon?: LucideIcon; danger?: boolean; checked?: boolean; sub?: string; onClick?: () => void; divider?: boolean; disabled?: boolean }
+export type MenuItem = { label: string; icon?: LucideIcon; iconClass?: string; danger?: boolean; checked?: boolean; sub?: string; onClick?: () => void; divider?: boolean; disabled?: boolean }
 
 export function Menu({ items, className, style, onClose, width = 240 }: { items: MenuItem[]; className?: string; style?: CSSProperties; onClose: () => void; width?: number }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -188,7 +188,7 @@ export function Menu({ items, className, style, onClose, width = 240 }: { items:
           onClick={() => { it.onClick?.(); onClose() }}
           className={cx('w-full flex items-center gap-2.5 px-2.5 h-9 rounded-[8px] text-left text-[14px] font-medium hover:bg-muted disabled:text-disabled disabled:hover:bg-transparent',
             it.danger ? 'text-danger' : 'text-ink', it.sub && 'h-auto py-2')}>
-          {it.icon && <Ic icon={it.icon} size={16} />}
+          {it.icon && <Ic icon={it.icon} size={16} className={it.iconClass} />}
           <span className="flex-1 min-w-0">
             <span className="block truncate">{it.label}</span>
             {it.sub && <span className="block text-[11px] text-secondary font-normal mt-0.5">{it.sub}</span>}

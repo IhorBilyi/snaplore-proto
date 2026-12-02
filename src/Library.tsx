@@ -15,7 +15,7 @@ export function AppShell({ children, active, folder, panel }: { children: React.
   const [newFolder, setNewFolder] = useState(false)
   return (
     <div className="absolute inset-0 flex bg-white">
-      <Rail active={active} onNewFolder={() => setNewFolder(true)} />
+      <Rail active={active} />
       {panel && <LibraryPanel folder={folder} onNewFolder={() => setNewFolder(true)} />}
       <div className="flex-1 min-w-0 flex flex-col">{children}</div>
       <NewFolderDialog open={newFolder} onClose={() => setNewFolder(false)} />

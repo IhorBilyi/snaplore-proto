@@ -1,5 +1,5 @@
 import { AnimatePresence } from 'motion/react'
-import { FileText, Folder, LayoutGrid, Plus, Sparkles, Trash2, Upload, Users, Video, X, type LucideIcon } from 'lucide-react'
+import { Circle, Folder, LayoutGrid, Plus, Sparkles, Trash2, Upload, Users, Video, X, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { me } from './data'
 import { Avatar, Ic, Menu, Quote, cx, useKey, useToast } from './ui'
@@ -23,7 +23,7 @@ export const focusAsk = () => (document.getElementById('ask-field') as HTMLInput
 
 /* ---------- Nav rail (DS Nav rail, S21) ---------- */
 export type RailActive = 'library' | 'shared' | 'trash' | null
-export function Rail({ active, onNewFolder }: { active: RailActive; onNewFolder?: () => void }) {
+export function Rail({ active }: { active: RailActive }) {
   const [create, setCreate] = useState(false)
   const toast = useToast()
   const count = useStore((s) => s.items.filter((i) => i.kind === 'recording' && !i.trashed && i.owner === 'marta').length)
@@ -31,21 +31,19 @@ export function Rail({ active, onNewFolder }: { active: RailActive; onNewFolder?
     <aside className="w-[76px] shrink-0 border-r border-divider bg-white flex flex-col items-center px-1.5 py-4 gap-0.5 relative z-20">
       <button onClick={() => go({ name: 'library' })} title="Library" className="h-5 flex items-center"><Quote size={25} /></button>
       <span className="h-4" />
-      <RailItem label="Record" strong onClick={() => set({ activeTab: 'host', popup: true })}>
-        <span className="size-8 rounded-[9px] bg-rec flex items-center justify-center"><span className="size-2.5 rounded-full bg-white" /></span>
-      </RailItem>
       <div className="relative">
-        <RailItem icon={Plus} label="Create" pressed={create} onClick={() => setCreate(!create)} />
+        <button onClick={() => setCreate(!create)} aria-label="Record or upload" title="Record or upload"
+          className={cx('size-10 rounded-[11px] bg-rec hover:bg-rec-hover flex items-center justify-center transition-colors', create && 'bg-rec-hover')}>
+          <span className="size-3 rounded-full bg-white" />
+        </button>
         <AnimatePresence>{create && (
-          <Menu className="left-[68px] top-0" width={220} onClose={() => setCreate(false)} items={[
-            { label: 'Upload video', icon: Upload, onClick: () => toast({ text: 'Upload started · Desktop.mov', icon: Upload, action: { label: 'View', onClick: () => {} } }) },
-            { label: 'New article', icon: FileText, onClick: () => toast({ text: 'Articles are made from a recording. Open one and switch to the article.', icon: FileText }) },
-            { divider: true, label: '' },
-            { label: 'New folder', icon: Folder, onClick: () => onNewFolder?.() },
+          <Menu className="left-[64px] top-0" width={220} onClose={() => setCreate(false)} items={[
+            { label: 'Record a video', icon: Circle, iconClass: 'text-rec fill-rec scale-[0.55]', onClick: () => set({ activeTab: 'host', popup: true }) },
+            { label: 'Upload a video', icon: Upload, onClick: () => toast({ text: 'Upload started · Desktop.mov', icon: Upload, action: { label: 'View', onClick: () => {} } }) },
           ]} />
         )}</AnimatePresence>
       </div>
-      <span className="h-1.5" /><span className="w-7 h-px bg-divider" /><span className="h-1.5" />
+      <span className="h-2.5" /><span className="w-7 h-px bg-divider" /><span className="h-2.5" />
       <RailItem icon={Folder} label="Library" active={active === 'library'} onClick={() => go({ name: 'library' })} />
       <RailItem icon={Users} label="Shared" active={active === 'shared'} onClick={() => go({ name: 'library', view: 'shared' })} />
       <RailItem label="Ask" onClick={focusAsk}><SearchAiIcon size={20} /></RailItem>
