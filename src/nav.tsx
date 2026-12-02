@@ -1,5 +1,5 @@
 import { AnimatePresence } from 'motion/react'
-import { Circle, Folder, LayoutGrid, Plus, Sparkles, Trash2, Upload, Users, Video, X, type LucideIcon } from 'lucide-react'
+import { Folder, LayoutGrid, Plus, Sparkles, Trash2, Upload, Users, Video, X, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { me } from './data'
 import { Avatar, Ic, Menu, Quote, cx, useKey, useToast } from './ui'
@@ -35,11 +35,11 @@ export function Rail({ active }: { active: RailActive }) {
         <button onClick={() => setCreate(!create)} aria-label="Record or upload" title="Record or upload"
           className={cx('size-10 rounded-[11px] flex items-center justify-center text-white transition-colors outline-none focus-visible:ring-2 focus-visible:ring-rec-bright focus-visible:ring-offset-1',
             create ? 'bg-rec-pressed' : 'bg-rec hover:bg-rec-hover active:bg-rec-pressed')}>
-          <Ic icon={Video} size={20} />
+          <span className="size-2.5 rounded-full bg-white" />
         </button>
         <AnimatePresence>{create && (
           <Menu className="left-[64px] top-0" width={220} onClose={() => setCreate(false)} items={[
-            { label: 'Record a video', icon: Circle, iconClass: 'text-rec fill-rec scale-[0.55]', onClick: () => set({ activeTab: 'host', popup: true }) },
+            { label: 'Record a video', icon: Video, onClick: () => set({ activeTab: 'host', popup: true }) },
             { label: 'Upload a video', icon: Upload, onClick: () => toast({ text: 'Upload started · Desktop.mov', icon: Upload, action: { label: 'View', onClick: () => {} } }) },
           ]} />
         )}</AnimatePresence>
