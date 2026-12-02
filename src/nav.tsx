@@ -33,8 +33,9 @@ export function Rail({ active }: { active: RailActive }) {
       <span className="h-4" />
       <div className="relative">
         <button onClick={() => setCreate(!create)} aria-label="Record or upload" title="Record or upload"
-          className={cx('size-10 rounded-[11px] bg-rec hover:bg-rec-hover flex items-center justify-center transition-colors', create && 'bg-rec-hover')}>
-          <span className="size-3 rounded-full bg-white" />
+          className={cx('size-10 rounded-[11px] flex items-center justify-center text-white transition-colors outline-none focus-visible:ring-2 focus-visible:ring-rec-bright focus-visible:ring-offset-1',
+            create ? 'bg-rec-pressed' : 'bg-rec hover:bg-rec-hover active:bg-rec-pressed')}>
+          <Ic icon={Video} size={20} />
         </button>
         <AnimatePresence>{create && (
           <Menu className="left-[64px] top-0" width={220} onClose={() => setCreate(false)} items={[
