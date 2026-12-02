@@ -1,14 +1,15 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Captions, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
-  LogIn, Maximize, Minimize, MoreHorizontal, Pencil, Plus, RotateCcw, Scissors, Search, Settings, Share, Sparkles, Trash2, Volume2, VolumeX, X,
+  LogIn, Maximize, Minimize, MoreHorizontal, Pencil, Plus, RotateCcw, Scissors, Search, Settings, Share, Sparkles, Trash2, Bell, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
-import { Avatar, Badge, Btn, ChaptersIcon, Ic, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, Toggle, cx, fmt, useInterval, useKey, useToast } from './ui'
+import { Avatar, Btn, ChaptersIcon, Ic, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, Toggle, cx, fmt, useInterval, useKey, useToast } from './ui'
 import { autoName, go, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
+import { AskField, Rail } from './nav'
 
 /* Two formats only: Video (chapters make it a guide) and Article. */
 type Format = 'video' | 'article'
@@ -86,24 +87,13 @@ export function Watch() {
   const toVideo = (t: number) => { setFormat('video'); seek(t) }
 
   return (
-    <div className="absolute inset-0 flex flex-col bg-white">
-      {/* Header */}
-      <div className="h-16 px-6 flex items-center gap-3 border-b border-divider shrink-0">
-        <button onClick={() => go({ name: 'library' })} title="Library"><Logo height={22} /></button>
-        {/* Recipients (H1): logo only, no breadcrumb or actions */}
-        {!recipient && <>
-          <span className="text-disabled ml-1">/</span>
-          <button onClick={() => go({ name: 'library', folder: it.folder })} className="text-[14px] text-secondary hover:text-ink">{it.folder ? it.folder.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) : 'Finance'}</button>
-        <span className="text-disabled">/</span>
-        {renaming ? (
-          <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
-            onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
-            className="h-8 px-2 -mx-2 rounded-[6px] border border-rec-bright text-[14px] font-medium outline-none w-[320px]" />
-        ) : (
-          <button onClick={() => setRenaming(true)} className="text-[14px] font-medium truncate max-w-[360px] rounded-[6px] px-1 -mx-1 hover:bg-muted">{it.title}</button>
-        )}
-        </>}
-        {!recipient && <Badge>Published</Badge>}
+    <div className="absolute inset-0 flex bg-white">
+      {!recipient && <Rail active="library" />}
+      <div className="flex-1 min-w-0 flex flex-col">
+      {/* Header: owners get the app top bar (Ask field centred, no breadcrumb); recipients (H1) see the logo only */}
+      <div className="h-16 px-6 flex items-center gap-3 border-b border-divider shrink-0 relative">
+        {recipient && <button onClick={() => go({ name: 'library' })} title="Library"><Logo height={22} /></button>}
+        {!recipient && <AskField scope="video" key={it.id} />}
         <span className="flex-1" />
         {signedOut ? (
           <Btn onClick={() => { set((s) => ({ sim: { ...s.sim, signedOut: false } })); toast({ text: 'Signed in' }) }}>Sign in</Btn>
@@ -111,6 +101,7 @@ export function Watch() {
           <span title="Signed in as Dana Whitfield"><Avatar person={{ initials: 'D', color: 'blue' }} size={32} /></span>
         ) : (
           <>
+            <button className="size-9 rounded-[8px] hover:bg-muted flex items-center justify-center" aria-label="Notifications"><Ic icon={Bell} size={20} /></button>
             <div className="relative">
               <button onClick={() => setMore(!more)} className={cx('size-9 rounded-[8px] hover:bg-muted flex items-center justify-center', more && 'bg-muted')} aria-label="More"><Ic icon={MoreHorizontal} /></button>
               <AnimatePresence>{more && (
@@ -140,7 +131,13 @@ export function Watch() {
           <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
             <VideoPlayer it={it} pl={pl} setPl={setPl} seek={seek} full={full} setFull={setFull} wait={wait} onNext={next} onReplay={replay} />
             <div className="px-6 pt-6 pb-16 max-w-[900px]">
-              <h1 className="text-[24px] font-semibold tracking-[-0.3px] leading-tight">{it.title}</h1>
+              {renaming ? (
+                <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
+                  className="w-full h-10 px-2 -mx-2 rounded-[8px] border border-rec-bright text-[24px] font-semibold tracking-[-0.3px] outline-none" />
+              ) : (
+                <h1 className="text-[24px] font-semibold tracking-[-0.3px] leading-tight">{it.title}</h1>
+              )}
               <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
               {it.intro && <p className="text-[14px] text-secondary leading-[22px] mt-4">{it.intro}</p>}
               <div className="h-px bg-divider my-6" />
@@ -173,6 +170,7 @@ export function Watch() {
             }} />
         )}
       </AnimatePresence>
+      </div>
     </div>
   )
 }

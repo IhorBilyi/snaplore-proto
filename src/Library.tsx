@@ -1,82 +1,34 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowDownUp, ChevronDown, Clock, CopyPlus, Download, Eye, FileText, Folder, FolderInput, FolderPlus,
-  Globe, LayoutGrid, Link2, List, MessageSquare, MoreHorizontal, Pencil, Play, Plus, Scissors, Search, Share, Sparkles, Trash2, Upload, Users, Video, X, Bell, RotateCcw,
+  Globe, LayoutGrid, Link2, List, MessageSquare, MoreHorizontal, Pencil, Play, Scissors, Search, Share, Trash2, Upload, Users, Video, X, Bell, RotateCcw,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { me, people, type Item } from './data'
-import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Kbd, Logo, Menu, cx, fmt, useToast, type MenuItem } from './ui'
+import { people, type Item } from './data'
+import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Menu, cx, fmt, useToast, type MenuItem } from './ui'
 import { get, go, set, updateItem, useStore } from './store'
 import { SharePopover } from './Share'
+import { AskField, LibraryPanel, Rail, type RailActive } from './nav'
 
-/* ============ App shell ============ */
-export function AppShell({ children, active }: { children: React.ReactNode; active: 'library' | 'shared' | 'trash' }) {
-  const [create, setCreate] = useState(false)
+/* ============ App shell: Nav rail + folders panel (S21) ============ */
+export function AppShell({ children, active, folder, panel }: { children: React.ReactNode; active: RailActive; folder?: string; panel?: boolean }) {
   const [newFolder, setNewFolder] = useState(false)
-  const toast = useToast()
-  const count = useStore((s) => s.items.filter((i) => i.kind === 'recording' && !i.trashed && i.owner === 'marta').length)
-  const record = () => set({ activeTab: 'host', popup: true })
   return (
     <div className="absolute inset-0 flex bg-white">
-      <aside className="w-[248px] border-r border-divider flex flex-col p-4 pt-5 shrink-0">
-        <div className="px-2 h-6 flex items-center"><Logo height={21} /></div>
-        <div className="flex gap-2 mt-5 relative">
-          <Btn kind="primary" className="flex-1" onClick={record}>Record a video</Btn>
-          <button onClick={() => setCreate(!create)} className={cx('size-10 rounded-[8px] border border-line-strong flex items-center justify-center hover:bg-subtle', create && 'bg-muted')} aria-label="Create"><Ic icon={Plus} /></button>
-          <AnimatePresence>{create && (
-            <Menu className="right-0 top-12" width={220} onClose={() => setCreate(false)} items={[
-              { label: 'Upload video', icon: Upload, onClick: () => toast({ text: 'Upload started · Desktop.mov', icon: Upload, action: { label: 'View', onClick: () => {} } }) },
-              { label: 'New article', icon: FileText, onClick: () => toast({ text: 'Articles are made from a recording. Open one and switch to the article.', icon: FileText }) },
-              { divider: true, label: '' },
-              { label: 'New folder', icon: Folder, onClick: () => setNewFolder(true) },
-            ]} />
-          )}</AnimatePresence>
-        </div>
-        <nav className="mt-5 flex flex-col gap-1">
-          <Nav icon={Folder} label="Library" active={active === 'library'} onClick={() => go({ name: 'library' })} />
-          <Nav icon={Users} label="Shared with me" active={active === 'shared'} onClick={() => go({ name: 'library', view: 'shared' })} />
-          <Nav icon={Sparkles} label="Ask Snaplore" badge={<Badge tone="pro">Pro</Badge>} onClick={() => toast({ text: 'Ask Snaplore is on Pro', icon: Sparkles })} />
-          <Nav icon={Trash2} label="Trash" active={active === 'trash'} onClick={() => go({ name: 'library', view: 'trash' })} />
-        </nav>
-        <span className="flex-1" />
-        <div className="rounded-[16px] bg-rec p-3.5 text-white">
-          <div className="flex items-center gap-3">
-            <div className="grid grid-cols-5 gap-[3px] shrink-0">
-              {Array.from({ length: 25 }, (_, i) => <span key={i} className={cx('size-[7px] rounded-full', i < count ? 'bg-white' : 'bg-white/30')} />)}
-            </div>
-            <div className="text-[14px] leading-[20px]"><b className="font-medium">{count} of 25</b><br /><span className="text-white/90 text-[13px]">recordings on Free</span></div>
-          </div>
-          <button className="mt-3 w-full h-8 rounded-[6px] bg-white text-ink text-[13px] font-medium hover:bg-white/90">Upgrade</button>
-        </div>
-        <div className="flex items-center gap-2.5 mt-4">
-          <Avatar person={me} size={32} />
-          <div className="leading-tight"><div className="text-[13px] font-semibold">{me.name}</div><div className="text-[12px] text-secondary">Personal</div></div>
-        </div>
-      </aside>
+      <Rail active={active} onNewFolder={() => setNewFolder(true)} />
+      {panel && <LibraryPanel folder={folder} onNewFolder={() => setNewFolder(true)} />}
       <div className="flex-1 min-w-0 flex flex-col">{children}</div>
       <NewFolderDialog open={newFolder} onClose={() => setNewFolder(false)} />
     </div>
   )
 }
 
-function Nav({ icon, label, active, onClick, badge }: { icon: typeof Folder; label: string; active?: boolean; onClick?: () => void; badge?: React.ReactNode }) {
-  return (
-    <button onClick={onClick} className={cx('h-9 px-2.5 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left', active ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
-      <Ic icon={icon} />{label}<span className="flex-1" />{badge}
-    </button>
-  )
-}
-
 export function TopBar({ search, setSearch }: { search?: string; setSearch?: (v: string) => void }) {
   return (
-    <div className="h-16 border-b border-divider flex items-center px-8 gap-4 shrink-0">
-      <div className="w-[460px] h-10 rounded-[8px] border border-line-strong flex items-center gap-2.5 px-3 focus-within:border-rec-bright">
-        <Ic icon={Search} />
-        <input value={search ?? ''} onChange={(e) => setSearch?.(e.target.value)} placeholder="Ask Snaplore" className="flex-1 outline-none text-[14px] placeholder:text-secondary" />
-        {search ? <button onClick={() => setSearch?.('')}><Ic icon={X} size={14} /></button> : <Kbd>⌘ K</Kbd>}
-      </div>
+    <div className="h-16 border-b border-divider flex items-center px-8 gap-4 shrink-0 relative">
+      <AskField value={search ?? ''} onChange={(v) => setSearch?.(v)} />
       <span className="flex-1" />
-      <Ic icon={Bell} size={18} />
+      <button className="size-10 rounded-[8px] flex items-center justify-center hover:bg-muted" aria-label="Notifications"><Ic icon={Bell} size={20} /></button>
     </div>
   )
 }
@@ -159,7 +111,7 @@ export function Library() {
   const title = trash ? 'Trash' : shared ? 'Shared with me' : folder ? folder.title : 'Library'
 
   return (
-    <AppShell active={trash ? 'trash' : shared ? 'shared' : 'library'}>
+    <AppShell active={trash ? 'trash' : shared ? 'shared' : 'library'} folder={route.folder} panel={!trash && !shared}>
       <TopBar search={search} setSearch={setSearch} />
       <div className="flex-1 overflow-y-auto thin-scroll" onClick={() => setSelected([])}>
         <div className="px-10 pt-7 pb-16 max-w-[1400px]">
