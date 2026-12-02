@@ -34,7 +34,7 @@ export function Rail({ active }: { active: RailActive }) {
       <div className="relative">
         <button onClick={() => setCreate(!create)} aria-label="Record or upload" title="Record or upload"
           className={cx('size-10 rounded-[11px] flex items-center justify-center text-white transition-colors outline-none focus-visible:ring-2 focus-visible:ring-rec-bright focus-visible:ring-offset-1',
-            create ? 'bg-rec-pressed' : 'bg-rec hover:bg-rec-hover active:bg-rec-pressed')}>
+            create ? 'bg-rec ring-1 ring-rec-bright ring-offset-1' : 'bg-rec hover:bg-rec-hover active:bg-rec active:ring-1 active:ring-rec-bright active:ring-offset-1')}>
           <span className="size-2.5 rounded-full bg-white" />
         </button>
         <AnimatePresence>{create && (
