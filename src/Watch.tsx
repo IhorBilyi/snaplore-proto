@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Captions, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
+  Captions, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
   LogIn, Maximize, Minimize, MoreHorizontal, Pencil, Plus, RotateCcw, Scissors, Settings, Share, Sparkles, Trash2, Volume2, VolumeX,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -36,9 +36,15 @@ export function Watch() {
   const [done, setDone] = useState<number[]>([])
   const [wait, setWait] = useState<number | null>(null) // chapter whose end was reached, waiting for Next / Replay
   const [full, setFull] = useState(false)
+  /* Player settings (Ihor Dec 3, P01): Transcript, Captions and Language live in the gear menu inside the player.
+     Transcript on = read-along strip under the player (Z02), expand = full-screen transcript (Z03). */
+  const [cc, setCc] = useState(false)
+  const [trOn, setTrOn] = useState(false)
+  const [trFull, setTrFull] = useState(false)
+  const [lang, setLang] = useState(LANGS[0])
   const toast = useToast()
 
-  useEffect(() => { setPl({ t: route.t ?? 0, playing: false, speed: 1, muted: false }); setDone([]); setWait(null); setFull(false) }, [route.id])
+  useEffect(() => { setPl({ t: route.t ?? 0, playing: false, speed: 1, muted: false }); setDone([]); setWait(null); setFull(false); setTrFull(false) }, [route.id])
   const markDone = (i: number) => setDone((d) => (d.includes(i) ? d : [...d, i]))
 
   useInterval(() => {
@@ -69,7 +75,8 @@ export function Watch() {
     if (e.key === ' ' || e.key === 'k') { e.preventDefault(); setWait(null); setPl((p) => ({ ...p, playing: !p.playing })) }
     if (e.key === 'ArrowRight') seek(Math.min(it.duration, pl.t + 5), pl.playing)
     if (e.key === 'ArrowLeft') seek(Math.max(0, pl.t - 5), pl.playing)
-    if (e.key === 'Escape' && full) setFull(false)
+    if (e.key === 'Escape' && trFull) setTrFull(false)
+    else if (e.key === 'Escape' && full) setFull(false)
     if (e.key === 'f') setFull((f) => !f)
   })
   if (!it) return <div className="p-10">Not found</div>
@@ -129,7 +136,9 @@ export function Watch() {
       {view === 'video' ? (
         <div className="flex-1 flex min-h-0 relative">
           <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
-            <VideoPlayer it={it} pl={pl} setPl={setPl} seek={seek} full={full} setFull={setFull} wait={wait} onNext={next} onReplay={replay} auto={auto} setAuto={(v) => { setAuto(v); if (v && wait != null) next(wait) }} />
+            <VideoPlayer it={it} pl={pl} setPl={setPl} seek={seek} full={full} setFull={setFull} wait={wait} onNext={next} onReplay={replay} auto={auto} setAuto={(v) => { setAuto(v); if (v && wait != null) next(wait) }}
+              cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={(l) => { setLang(l); if (l !== LANGS[0]) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} />
+            {trOn && !full && <ReadAlong it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} onExpand={() => setTrFull(true)} />}
             <div className="px-6 pt-6 max-w-[900px]">
               {renaming ? (
                 <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
@@ -173,6 +182,9 @@ export function Watch() {
       )}
 
       <AnimatePresence>
+        {trFull && view === 'video' && <TranscriptFull it={it} pl={pl} setPl={setPl} seek={seek} onClose={() => setTrFull(false)} />}
+      </AnimatePresence>
+      <AnimatePresence>
         {edit && (
           <ChapterManager title={it.title} duration={it.duration} chapters={it.chapters} images={it.chapters.length ? it.chapters.map((c) => c.img) : [it.img, IMG.stripeReporting, IMG.stripeInvoicing, IMG.stripeCheckout]}
             onClose={() => setEdit(false)}
@@ -200,16 +212,17 @@ function Byline({ it, meta }: { it: Item; meta: string }) {
 }
 
 /* ============ Player ============ */
-function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onReplay, auto, setAuto }: {
+function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onReplay, auto, setAuto, cc, setCc, trOn, setTrOn, lang, setLang }: {
   it: Item; pl: Player; setPl: React.Dispatch<React.SetStateAction<Player>>; seek: (t: number, play?: boolean) => void
   full: boolean; setFull: (v: boolean) => void; wait: number | null; onNext: (i: number) => void; onReplay: (i: number) => void
   auto: boolean; setAuto: (v: boolean) => void
+  cc: boolean; setCc: (v: boolean) => void; trOn: boolean; setTrOn: (v: boolean) => void; lang: string; setLang: (l: string) => void
 }) {
   const n = it.chapters.length
   const ci = n ? chapterAt(it, pl.t) : -1
   const img = n ? it.chapters[ci].img : it.img
   const [hover, setHover] = useState<number | null>(null)
-  const [cc, setCc] = useState(false)
+  const [menu, setMenu] = useState<null | 'main' | 'captions' | 'language'>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const pct = (t: number) => `${(t / it.duration) * 100}%`
   const tFromX = (x: number) => { const r = barRef.current!.getBoundingClientRect(); return Math.max(0, Math.min(it.duration, ((x - r.left) / r.width) * it.duration)) }
@@ -218,7 +231,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
   const toggle = () => { if (ended) seek(0); else setPl((p) => ({ ...p, playing: !p.playing })) }
 
   return (
-    <div className={cx('bg-black select-none flex flex-col', full && 'absolute inset-0 z-[55]')}>
+    <div className={cx('bg-black select-none flex flex-col relative', full && 'absolute inset-0 z-[55]')}>
       <div className={cx('relative w-full cursor-pointer overflow-hidden', full ? 'flex-1' : 'aspect-video max-h-[calc(100vh-290px)] min-h-[360px]')} onClick={() => wait == null && toggle()}>
         <AnimatePresence mode="popLayout">
           <motion.img key={img} src={img} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} className="absolute inset-0 size-full object-cover object-top" />
@@ -227,7 +240,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
         <motion.div className="absolute pointer-events-none" animate={{ left: `${30 + 40 * Math.abs(Math.sin(pl.t / 4))}%`, top: `${25 + 45 * Math.abs(Math.cos(pl.t / 5))}%` }} transition={{ ease: 'linear', duration: 0.1 }}>
           <svg width="20" height="22" viewBox="0 0 20 22"><path d="M2 1.5v16l4.3-4 2.8 6.4 2.6-1.1-2.8-6.3H15L2 1.5Z" fill="#111" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" /></svg>
         </motion.div>
-        {cc && line && <div className="absolute left-1/2 -translate-x-1/2 bottom-5 max-w-[80%] px-3 py-1.5 rounded-[6px] bg-[#191818d9] text-white text-[15px] leading-[22px] text-center pointer-events-none">{line.text}</div>}
+        {cc && !(trOn && !full) && line && <div className="absolute left-1/2 -translate-x-1/2 bottom-5 max-w-[80%] px-3 py-1.5 rounded-[6px] bg-[#191818d9] text-white text-[15px] leading-[22px] text-center pointer-events-none">{line.text}</div>}
         <AnimatePresence>
           {wait != null ? (
             <motion.div key="end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} className="absolute inset-0 bg-[#19181866] flex items-center justify-center cursor-default" onClick={(e) => e.stopPropagation()}>
@@ -298,13 +311,139 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
         )}
         <span className="flex-1" />
         {n > 0 && <AutoSwitch on={auto} onChange={setAuto} />}
-        <button onClick={() => setCc(!cc)} title="Captions" className={cx('relative', cc && 'after:absolute after:left-0.5 after:right-0.5 after:-bottom-1.5 after:h-[2px] after:bg-rec-bright after:rounded')}><Ic icon={Captions} size={18} /></button>
         <button onClick={() => setPl((p) => ({ ...p, speed: p.speed === 2 ? 0.5 : p.speed === 0.5 ? 1 : p.speed + 0.5 }))} className="text-[13px] font-medium w-8 tnum" title="Speed">{pl.speed}×</button>
-        <button title="Translate"><Ic icon={Languages} size={17} /></button>
-        <button title="Settings"><Ic icon={Settings} size={17} /></button>
+        <button onClick={() => setMenu(menu ? null : 'main')} title="Settings" aria-expanded={!!menu} className={cx('-m-2 size-8 rounded-[8px] flex items-center justify-center transition-colors', menu ? 'bg-inv-control' : 'hover:bg-inv-control')}><Ic icon={Settings} size={17} /></button>
         <button onClick={() => setFull(!full)} title={full ? 'Exit full screen' : 'Full screen'}><Ic icon={full ? Minimize : Maximize} size={17} /></button>
       </div>
+      <AnimatePresence>
+        {menu && <SettingsMenu page={menu} setPage={setMenu} cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={setLang} />}
+      </AnimatePresence>
     </div>
+  )
+}
+
+/* ============ Player settings menu (Figma DS "Player settings menu" 969:2624; Video player "Settings open") ============ */
+const LANGS = ['English (original)', 'Ukrainian', 'German', 'Spanish', 'French', 'Polish']
+function SettingsMenu({ page, setPage, cc, setCc, trOn, setTrOn, lang, setLang }: {
+  page: 'main' | 'captions' | 'language'; setPage: (p: null | 'main' | 'captions' | 'language') => void
+  cc: boolean; setCc: (v: boolean) => void; trOn: boolean; setTrOn: (v: boolean) => void; lang: string; setLang: (l: string) => void
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const down = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node) && !(e.target as HTMLElement).closest('[title="Settings"]')) setPage(null) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setPage(null) } }
+    document.addEventListener('mousedown', down); document.addEventListener('keydown', key, true)
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key, true) }
+  }, [setPage])
+  const row = 'w-full h-10 px-3 rounded-[8px] flex items-center gap-3 text-left text-[14px] hover:bg-inv-control transition-colors'
+  const sub = (title: string, items: string[], sel: string, pick: (v: string) => void, note?: string) => (<>
+    <button onClick={() => setPage('main')} className="w-full h-10 px-2 flex items-center gap-2 text-[14px] font-semibold rounded-[8px] hover:bg-inv-control"><Ic icon={ChevronLeft} size={16} />{title}</button>
+    <div className="h-px bg-inv-control my-0.5" />
+    {items.map((v) => (
+      <button key={v} onClick={() => { pick(v); setPage('main') }} className={row}>
+        <span className="w-4 flex justify-center">{v === sel && <Ic icon={Check} size={16} />}</span><span className="flex-1">{v}</span>
+      </button>
+    ))}
+    {note && <div className="pl-10 pr-3 py-1.5 text-[12px] leading-[17px] font-medium text-white/50">{note}</div>}
+  </>)
+  return (
+    <motion.div ref={ref} initial={{ opacity: 0, y: 4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+      style={{ transformOrigin: 'bottom right' }} className="absolute right-3 bottom-[56px] z-20 w-[300px] bg-inverse text-white rounded-[12px] p-1.5 shadow-menu flex flex-col gap-0.5" onClick={(e) => e.stopPropagation()}>
+      {page === 'main' ? (<>
+        <button onClick={() => setTrOn(!trOn)} className={row} role="switch" aria-checked={trOn}>
+          <Ic icon={FileText} size={16} /><span className="flex-1">Transcript</span>
+          <span className={cx('w-9 h-5 rounded-full p-0.5 transition-colors flex', trOn ? 'bg-rec-bright justify-end' : 'bg-inv-control-pressed justify-start')}><motion.span layout transition={{ duration: 0.18 }} className="size-4 rounded-full bg-white shadow-knob" /></span>
+        </button>
+        <button onClick={() => setPage('captions')} className={row}><Ic icon={Captions} size={16} /><span className="flex-1">Captions</span><span className="text-white/50">{cc ? 'On' : 'Off'}</span><Ic icon={ChevronRight} size={16} className="text-white/50" /></button>
+        <button onClick={() => setPage('language')} className={row}><Ic icon={Languages} size={16} /><span className="flex-1">Language</span><span className="text-white/50 truncate max-w-[130px]">{lang}</span><Ic icon={ChevronRight} size={16} className="text-white/50" /></button>
+      </>) : page === 'captions' ? sub('Captions', ['Off', 'On'], cc ? 'On' : 'Off', (v) => setCc(v === 'On'))
+        : sub('Language', LANGS, lang, setLang, 'Captions and the transcript are translated by Snaplore. The voice stays original.')}
+    </motion.div>
+  )
+}
+
+/* ============ Transcript read-along under the player (Figma "Transcript strip" 969:2903, Z02) ============ */
+function ReadAlong({ it, t, seek, onExpand }: { it: Item; t: number; seek: (t: number) => void; onExpand: () => void }) {
+  const lines = transcriptFor(it)
+  const n = it.chapters.length
+  let cur = 0; lines.forEach((l, i) => { if (l.t <= t) cur = i })
+  const box = useRef<HTMLDivElement>(null)
+  const curRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const b = box.current, c = curRef.current; if (!b || !c) return
+    b.scrollTo({ top: Math.max(0, c.offsetTop - 34), behavior: 'smooth' })
+  }, [cur])
+  return (
+    <div className="h-[168px] bg-subtle flex gap-2 pl-4 pr-2 pt-4">
+      <div ref={box} className="flex-1 min-w-0 overflow-y-auto no-scrollbar relative pb-6 [mask-image:linear-gradient(to_bottom,black_80%,transparent)]">
+        {(n ? it.chapters.map((c, i) => ({ title: `${i + 1}. ${c.title}`, ls: lines.filter((l) => l.t >= c.start && l.t < chEnd(it, i)) })) : [{ title: '', ls: lines }]).map((g) => (
+          <div key={g.title} className="mb-2">
+            {g.title && <div className="text-[12px] font-medium text-secondary px-2 mb-1">{g.title}</div>}
+            {g.ls.map((l) => { const on = lines.indexOf(l) === cur; return (
+              <button key={l.t} ref={on ? curRef : undefined} onClick={() => seek(l.t)} className={cx('w-full flex gap-4 px-2 py-1 rounded-[6px] text-left transition-colors', on ? 'bg-rec-subtle' : 'hover:bg-muted')}>
+                <span className={cx('font-mono text-[12px] w-10 shrink-0 pt-[2px] tnum', on ? 'text-rec' : 'text-secondary')}>{fmt(l.t)}</span>
+                <span className="text-[14px] leading-[21px]">{l.text}</span>
+              </button>) })}
+          </div>
+        ))}
+      </div>
+      <button onClick={onExpand} title="Full-screen transcript" className="size-8 shrink-0 rounded-[8px] hover:bg-muted flex items-center justify-center text-secondary"><Ic icon={Maximize} size={16} /></button>
+    </div>
+  )
+}
+
+/* ============ Full-screen transcript (Z03) ============ */
+function TranscriptFull({ it, pl, setPl, seek, onClose }: { it: Item; pl: Player; setPl: React.Dispatch<React.SetStateAction<Player>>; seek: (t: number, play?: boolean) => void; onClose: () => void }) {
+  const lines = transcriptFor(it)
+  const n = it.chapters.length
+  const ci = n ? chapterAt(it, pl.t) : -1
+  let cur = 0; lines.forEach((l, i) => { if (l.t <= pl.t) cur = i })
+  const curRef = useRef<HTMLButtonElement>(null)
+  const toast = useToast()
+  useEffect(() => { curRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, [cur])
+  const groups = n ? it.chapters.map((c, i) => ({ title: `${i + 1}. ${c.title}`, ls: lines.filter((l) => l.t >= c.start && l.t < chEnd(it, i)) })) : [{ title: '', ls: lines }]
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ duration: 0.18 }} className="absolute inset-0 z-[56] bg-canvas flex flex-col">
+      <div className="h-16 shrink-0 border-b border-divider pl-8 pr-6 flex items-center gap-2.5">
+        <span className="text-[18px] font-semibold">Transcript</span><span className="text-[14px] text-secondary truncate flex-1">{it.title}</span>
+        <button onClick={() => { navigator.clipboard?.writeText(lines.map((l) => `${fmt(l.t)} ${l.text}`).join('\n')).catch(() => {}); toast({ text: 'Transcript copied' }) }} className="size-8 rounded-[8px] hover:bg-muted flex items-center justify-center" title="Copy transcript"><Ic icon={Copy} /></button>
+        <button onClick={onClose} className="size-8 rounded-[8px] hover:bg-muted flex items-center justify-center" title="Exit full screen (Esc)"><Ic icon={Minimize} /></button>
+      </div>
+      <div className="flex-1 min-h-0 flex">
+        <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
+          <div className="max-w-[720px] mx-auto px-6 py-8">
+            {groups.map((g, gi) => (
+              <div key={g.title} className={gi ? 'mt-7' : ''}>
+                {g.title && <h3 className={cx('text-[18px] font-semibold px-2 mb-2', gi === ci ? 'text-ink' : 'text-secondary')}>{g.title}</h3>}
+                {g.ls.map((l) => { const on = lines.indexOf(l) === cur; return (
+                  <button key={l.t} ref={on ? curRef : undefined} onClick={() => seek(l.t, pl.playing)} className={cx('w-full flex gap-4 px-2 py-1.5 rounded-[6px] text-left transition-colors', on ? 'bg-rec-subtle' : 'hover:bg-subtle')}>
+                    <span className={cx('font-mono text-[12px] w-10 shrink-0 pt-[3px] tnum', on ? 'text-rec' : 'text-secondary')}>{fmt(l.t)}</span>
+                    <span className="text-[15px] leading-[23px]">{l.text}</span>
+                  </button>) })}
+              </div>
+            ))}
+          </div>
+        </div>
+        <aside className="w-[440px] shrink-0 p-6 pl-0 flex flex-col gap-4">
+          <div className="relative rounded-[12px] overflow-hidden bg-black aspect-video cursor-pointer" onClick={() => setPl((p) => ({ ...p, playing: !p.playing }))}>
+            <img src={n ? it.chapters[ci].img : it.img} className="absolute inset-0 size-full object-cover object-top" />
+            <div className="absolute inset-x-0 bottom-0 h-10 px-3 flex items-center gap-3 text-white bg-gradient-to-t from-black/70 to-transparent">
+              {pl.playing ? <PauseIcon /> : <PlayIcon />}<span className="font-mono text-[12px] tnum">{fmt(pl.t)} / {fmt(it.duration)}</span>
+            </div>
+          </div>
+          {n > 0 && (
+            <div className="flex flex-col gap-0.5">
+              <div className="text-[12px] font-medium text-secondary px-2 pt-1 pb-1">Chapters</div>
+              {it.chapters.map((c, i) => (
+                <button key={c.id} onClick={() => seek(c.start, pl.playing)} className={cx('h-9 px-2 rounded-[8px] flex items-center gap-3 text-left text-[14px]', i === ci ? 'bg-subtle font-semibold' : 'font-medium hover:bg-subtle')}>
+                  <span className="flex-1 truncate">{i + 1}. {c.title}</span><span className="text-[12px] text-secondary font-normal tnum">{fmt(c.start)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </aside>
+      </div>
+    </motion.div>
   )
 }
 
