@@ -386,7 +386,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
                 <div key={c.id} ref={on ? activeRef : undefined} data-fit={card ? 'fill' : undefined}
                   className={cx('ch-item -mx-1 rounded-[12px]', u2 ? 'border p-[3px]' : 'border-2 p-0.5',
                     /* data-fit="fill": the playing card's hover wash grows out to its stroke, no gap (Ihor Dec 3) */
-                    card ? cx('mt-0 mb-2 bg-white', u2 ? 'border-line' : 'border-rec') : '-my-1 border-transparent')}>
+                    card ? cx('mt-2 first:mt-0 mb-2 bg-white', u2 ? 'border-line' : 'border-rec') : '-my-1 border-transparent')}>
                   <button onClick={(e) => { if (!on) anchor.current = { el: e.currentTarget, top: e.currentTarget.getBoundingClientRect().top }; seek(c.start) }}
                     className="ch-row w-full flex items-center gap-[14px] p-1 text-left rounded-[var(--r)]" aria-current={on ? 'true' : undefined} title={on ? (pl.playing ? 'Playing' : 'Paused') : undefined}
                     style={{ '--tint': TILE_TINT[i % 4], '--r': card ? '8px' : '12px' } as React.CSSProperties}>
