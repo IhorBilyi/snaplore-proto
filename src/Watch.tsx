@@ -374,7 +374,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
                     <Time it={it} c={c} i={i} />
                   </div>
                 </div>
-                {(c.desc || c.copy) && <div className="px-1 pt-2 pb-4 flex flex-col gap-4">
+                {(c.desc || c.copy) && <div className="px-1 pt-2 pb-6 flex flex-col gap-4">
                   {c.desc && <p className="text-[14px] leading-[21px] text-ink whitespace-pre-line">{c.desc}</p>}
                   {[c.copy, c.copy2].map((cp, k) => cp && (
                     <div key={k}>
