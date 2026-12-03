@@ -34,12 +34,10 @@ export type State = {
   review: boolean
   /* Playing-chapter look being evaluated (Ihor Dec 3): 'u2' = coral tile outline always, details in a 1px grey card; 'card' = coral-bordered card */
   playStyle: 'u2' | 'card'
-  /* Gap between the playing card's stroke and the hover (Ihor Dec 3): 'fill' = hover grows to the stroke, 'tight' = stroke hugs the row */
-  cardFit: 'fill' | 'tight'
 }
 
 const init = (): State => ({
-  playStyle: 'u2', cardFit: 'fill', activeTab: 'host', appTab: false, route: { name: 'library' },
+  playStyle: 'u2', activeTab: 'host', appTab: false, route: { name: 'library' },
   popup: false, phase: 'idle', time: 0, markers: [], countdown: 3, micLost: false,
   chapterWindow: false, rerecord: null,
   source: 'Full screen', camera: true, mic: true, cameraName: 'FaceTime HD Camera', micName: 'MacBook Air Microphone',
