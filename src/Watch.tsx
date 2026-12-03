@@ -381,7 +381,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
         </div>
       ) : (
         <>
-          <div className={cx(hasArticle && !finished ? 'mt-5' : 'mt-4', 'flex flex-col')}>
+          <div className={cx(hasArticle && !finished ? 'mt-3' : 'mt-2', 'flex flex-col')}>
             {list.map(({ c, i }) => {
               /* One structure for every chapter so switching never remounts or shifts anything. Every item carries the
                  same border + padding (transparent unless it's the playing card) and -mx-1 so rows keep their position;
