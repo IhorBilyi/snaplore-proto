@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowDownUp, ChevronDown, Clock, CopyPlus, Download, Eye, FileText, Folder, FolderInput, FolderPlus,
-  Globe, LayoutGrid, Link2, List, MessageSquare, MoreHorizontal, Pencil, Play, Scissors, Search, Share, Trash2, Upload, Users, Video, X, Bell, RotateCcw,
+  Globe, LayoutGrid, Link2, List, MessageSquare, MoreHorizontal, Pencil, Play, Scissors, Search, Share, Trash2, Upload, Users, Video, X, RotateCcw,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { people, type Item } from './data'
@@ -27,7 +27,6 @@ export function TopBar({ search, setSearch }: { search?: string; setSearch?: (v:
     <div className="h-16 border-b border-divider flex items-center px-8 gap-4 shrink-0 relative">
       <AskField value={search ?? ''} onChange={(v) => setSearch?.(v)} />
       <span className="flex-1" />
-      <button className="size-10 rounded-[8px] flex items-center justify-center hover:bg-muted" aria-label="Notifications"><Ic icon={Bell} size={20} /></button>
     </div>
   )
 }

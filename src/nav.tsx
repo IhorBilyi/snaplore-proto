@@ -1,5 +1,5 @@
 import { AnimatePresence } from 'motion/react'
-import { Folder, LayoutGrid, Plus, Sparkles, Trash2, Upload, Users, Video, X, type LucideIcon } from 'lucide-react'
+import { Bell, Folder, LayoutGrid, Plus, Sparkles, Trash2, Upload, Users, Video, X, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { me } from './data'
 import { Avatar, Ic, Menu, Quote, cx, useKey, useToast } from './ui'
@@ -47,9 +47,9 @@ export function Rail({ active }: { active: RailActive }) {
       <span className="h-2.5" /><span className="w-7 h-px bg-divider" /><span className="h-2.5" />
       <RailItem icon={Folder} label="Library" active={active === 'library'} onClick={() => go({ name: 'library' })} />
       <RailItem icon={Users} label="Shared" active={active === 'shared'} onClick={() => go({ name: 'library', view: 'shared' })} />
-      <RailItem label="Ask" onClick={focusAsk}><SearchAiIcon size={20} /></RailItem>
-      <span className="flex-1" />
       <RailItem icon={Trash2} label="Trash" active={active === 'trash'} onClick={() => go({ name: 'library', view: 'trash' })} />
+      <span className="flex-1" />
+      <button className="size-10 rounded-[10px] flex items-center justify-center text-secondary hover:bg-subtle hover:text-ink transition-colors" aria-label="Notifications" title="Notifications"><Ic icon={Bell} size={20} /></button>
       <span className="h-2" />
       <span title={`${count} of 25 recordings on Free`} className="h-[22px] px-1.5 rounded-full bg-rec-subtle text-rec text-[12px] font-medium flex items-center">{count}/25</span>
       <span className="h-2" />

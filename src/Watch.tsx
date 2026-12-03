@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Captions, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
-  LogIn, Maximize, Minimize, MoreHorizontal, Pencil, Plus, RotateCcw, Scissors, Search, Settings, Share, Sparkles, Trash2, Bell, Volume2, VolumeX, X,
+  LogIn, Maximize, Minimize, MoreHorizontal, Pencil, Plus, RotateCcw, Scissors, Search, Settings, Share, Sparkles, Trash2, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
@@ -102,7 +102,6 @@ export function Watch() {
           <span title="Signed in as Dana Whitfield"><Avatar person={{ initials: 'D', color: 'blue' }} size={32} /></span>
         ) : (
           <>
-            <button className="size-9 rounded-[8px] hover:bg-muted flex items-center justify-center" aria-label="Notifications"><Ic icon={Bell} size={20} /></button>
             <div className="relative">
               <button onClick={() => setMore(!more)} className={cx('size-9 rounded-[8px] hover:bg-muted flex items-center justify-center', more && 'bg-muted')} aria-label="More"><Ic icon={MoreHorizontal} /></button>
               <AnimatePresence>{more && (
