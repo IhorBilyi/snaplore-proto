@@ -388,7 +388,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
                 </div>}
               </div>
             ) : (
-              <button key={c.id} onClick={() => seek(c.start)} className="group flex items-center gap-[14px] p-1 rounded-[12px] text-left hover:bg-subtle transition-colors">
+              <button key={c.id} onClick={() => seek(c.start)} className={cx('group flex items-center gap-[14px] p-1 rounded-[12px] text-left transition-colors', TILE_HOVER[i % 4])}>
                 <Thumb it={it} c={c} i={i} done={done.includes(i)} />
                 <div className="min-w-0">
                   <ChapterTitle it={it} c={c} i={i} q={q} />
@@ -438,6 +438,8 @@ function ChapterTitle({ it, c, i, q = '', active }: { it: Item; c: Chapter; i: n
 /* Chapter tile (Figma DS Chapter tile 891:8106): soft tint cycling by chapter number, screenshot at a fixed
    scale cropped by the tile. Playing = 2px coral outline. */
 const TILE = ['bg-tile-blue', 'bg-tile-amber', 'bg-tile-green', 'bg-tile-purple']
+/* Row hover uses the same tint as its tile (Ihor, Dec 3). */
+const TILE_HOVER = ['hover:bg-tile-blue', 'hover:bg-tile-amber', 'hover:bg-tile-green', 'hover:bg-tile-purple']
 function Thumb({ c, i, done, playing }: { it: Item; c: Chapter; i: number; done: boolean; playing?: boolean }) {
   return (
     <div className={cx('relative w-[104px] h-16 rounded-[8px] overflow-hidden shrink-0', TILE[i % 4])}>
