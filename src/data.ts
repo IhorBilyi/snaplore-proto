@@ -48,8 +48,8 @@ export type Item = {
   readTime?: number
   intro?: string
   slug: string
-  /* what the owner shares: picked with the format chips in the Share popover */
-  share?: { video: boolean; article: boolean }
+  /* what the owner shares: picked with the format chips in the Share popover (Video, Guide, Article, Slides) */
+  share?: ShareFormats
   before?: string
   clipNote?: string
   articleNote?: string
@@ -138,3 +138,6 @@ export const thumbFor = (it: Item, t = 0) => {
   for (const ch of it.chapters) if (ch.start <= t) c = ch
   return c.img
 }
+
+/* Formats a share link includes. Guide = the video with chapters; on the watch page it counts as video. */
+export type ShareFormats = { video: boolean; guide?: boolean; article: boolean; slides?: boolean }

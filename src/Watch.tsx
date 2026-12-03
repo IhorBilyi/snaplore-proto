@@ -59,7 +59,7 @@ export function Watch() {
 
   const format: Format = route.format ?? (it?.kind === 'article' ? 'article' : 'video')
   const shared = it?.share ?? { video: true, article: true }
-  const hasVideo = it?.kind !== 'article' && (!recipient || shared.video)
+  const hasVideo = it?.kind !== 'article' && (!recipient || shared.video || !!shared.guide)
   const hasArticle = it?.kind === 'article' || !recipient || shared.article
   const view: Format = format === 'video' && !hasVideo ? 'article' : format === 'article' && !hasArticle ? 'video' : format
 

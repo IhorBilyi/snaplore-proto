@@ -1,11 +1,19 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { AlertTriangle, AppWindow, ArrowLeft, Check, ChevronDown, ChevronRight, Download, ExternalLink, FileText, Globe, Link2, Lock, Play, Printer, QrCode, Sparkles, Users, X } from 'lucide-react'
+import { AlertTriangle, AppWindow, ArrowLeft, BookOpen, Check, ChevronDown, ChevronRight, Download, ExternalLink, FileText, Globe, Link2, Lock, Presentation, Printer, QrCode, Sparkles, Users, Video, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { people, type Item } from './data'
+import { people, type Item, type ShareFormats } from './data'
 import { Avatar, Btn, EASE_OUT, Ic, Swap, T, Logo, PlayIcon, Quote, Spinner, Toggle, cx, useOutside, useToast } from './ui'
 import { updateItem, useStore } from './store'
 
-/* Share popover v2 (Figma: Share states SH01–SH18). Format chips pick what the link opens. */
+/* Share popover v3 (Figma: Share states SH01–SH18, Dec 3 I01a). Four format chips (Video, Guide, Article, Slides) pick what the link opens. */
+type Fmt = 'video' | 'guide' | 'article' | 'slides'
+const FORMATS: { k: Fmt; label: string; icon: typeof Globe }[] = [
+  { k: 'video', label: 'Video', icon: Video },
+  { k: 'guide', label: 'Guide', icon: BookOpen },
+  { k: 'article', label: 'Article', icon: FileText },
+  { k: 'slides', label: 'Slides', icon: Presentation },
+]
+type Fm = Required<ShareFormats>
 type Access = 'Anyone with the link' | 'Only people at Acme' | 'Only invited people'
 const access: { a: Access; icon: typeof Globe; sub: string }[] = [
   { a: 'Anyone with the link', icon: Globe, sub: 'No sign-in needed' },
@@ -26,36 +34,29 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
   const [invite, setInvite] = useState('')
   const [invited, setInvited] = useState<string[]>([])
   const isArticle = item.kind === 'article'
-  const fm = isArticle ? { video: false, article: true } : item.share ?? { video: true, article: true }
-  const none = !fm.video && !fm.article
-  const setFm = (p: Partial<typeof fm>) => updateItem(item.id, { share: { ...fm, ...p } })
-  const videoLabel = item.chapters.length ? 'Video guide' : 'Video'
+  const fm: Fm = isArticle
+    ? { video: false, guide: false, article: true, slides: false }
+    : { video: true, guide: true, article: true, slides: false, ...item.share } as Fm
+  const none = !FORMATS.some((f) => fm[f.k])
+  const toggle = (k: Fmt) => updateItem(item.id, { share: { ...fm, [k]: !fm[k] } })
 
   useEffect(() => { const t = setTimeout(() => setLink(offline ? 'error' : 'ready'), 700); return () => clearTimeout(t) }, [offline])
-  const url = `snaplore.com/r/${item.slug}${fm.article && !fm.video && !isArticle ? '?view=article' : ''}`
+  const url = `snaplore.com/r/${item.slug}${fm.article && !fm.video && !fm.guide && !isArticle ? '?view=article' : ''}`
   const copy = () => { navigator.clipboard?.writeText('https://' + url).catch(() => {}); setLink('copied'); setTimeout(() => setLink('ready'), 2000) }
   const AccIcon = access.find((x) => x.a === acc)!.icon
 
   return (
     <motion.div ref={ref} initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -3, scale: 0.98, transition: T.exit }} transition={T.ui}
       style={{ transformOrigin: 'top right' }} onClick={(e) => e.stopPropagation()}
-      className={cx('absolute z-[60] w-[400px] bg-white rounded-[16px] shadow-popup border border-line text-left', className)}>
+      className={cx('absolute z-[60] bg-white rounded-[16px] shadow-popup border border-line text-left transition-[width] duration-200', view === 'embed' ? 'w-[560px]' : 'w-[400px]', className)}>
       <AnimatePresence mode="wait" initial={false}>
         {view === 'main' ? (
           <motion.div key="main" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.18, ease: EASE_OUT }} >
-            <div className="p-5 flex flex-col gap-4">
-            <div className="h-6 flex items-center justify-between">
-              <div className="text-[16px] font-semibold">Share</div>
-              <CloseBtn onClick={onClose} />
-            </div>
+            <Header title="Share" onClose={onClose} />
+            <div className="px-4 pt-3 pb-4">
             {/* Share options: format chips + link card, grouped tight */}
             <div className="flex flex-col gap-2">
-            {!isArticle && (
-              <div className="flex gap-2">
-                <FormatChip on={fm.video} icon={Play} label={videoLabel} onClick={() => setFm({ video: !fm.video })} />
-                <FormatChip on={fm.article} icon={FileText} label="Article" onClick={() => setFm({ article: !fm.article })} />
-              </div>
-            )}
+            {!isArticle && <FormatChips fm={fm} onToggle={toggle} />}
             {/* Link card */}
             <div className="rounded-[12px] bg-subtle p-3">
               <div className="flex items-center gap-3">
@@ -68,13 +69,13 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
                   <AnimatePresence>{accOpen && <AccessMenu value={acc} onPick={(a) => { setAcc(a); setAccOpen(false) }} onClose={() => setAccOpen(false)} />}</AnimatePresence>
                 </div>
                 <button disabled={none || link === 'creating' || link === 'error'} onClick={copy}
-                  className={cx('h-9 px-3 rounded-[8px] flex items-center gap-1.5 text-[13px] font-medium text-white transition-colors shrink-0',
-                    none || link === 'error' ? 'bg-[#a9bcff] cursor-not-allowed' : link === 'creating' ? 'bg-accent opacity-70' : link === 'copied' ? 'bg-rec' : 'bg-accent hover:bg-accent-hover')}>
-                  <Swap k={link === 'creating' ? 'c' : link === 'copied' ? 'ok' : 'l'}>{link === 'creating' ? <Spinner size={15} /> : <Ic icon={link === 'copied' ? Check : Link2} size={15} />}</Swap>
+                  className={cx('press h-10 px-[14px] rounded-[8px] flex items-center gap-2 text-[14px] font-medium text-white transition-colors shrink-0',
+                    none || link === 'error' ? 'bg-[#e9a497] cursor-not-allowed' : link === 'creating' ? 'bg-rec opacity-70' : 'bg-rec hover:bg-rec-hover active:bg-rec-pressed')}>
+                  <Swap k={link === 'creating' ? 'c' : link === 'copied' ? 'ok' : 'l'}>{link === 'creating' ? <Spinner size={16} /> : <Ic icon={link === 'copied' ? Check : Link2} size={16} />}</Swap>
                   {link === 'copied' ? 'Copied' : link === 'creating' ? 'Creating link…' : 'Copy link'}
                 </button>
               </div>
-              {none && <div className="text-[12px] text-secondary mt-2.5">Pick {videoLabel} or Article first.</div>}
+              {none && <div className="text-[12px] text-secondary mt-2.5">Pick at least one format first.</div>}
               {link === 'error' && !none && (
                 <div className="mt-2.5 flex items-center gap-1.5 text-[12px] text-danger">
                   <Ic icon={AlertTriangle} size={14} /><span className="flex-1">Couldn’t create a link. Check your connection.</span>
@@ -87,7 +88,7 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
                     <input value={invite} onChange={(e) => setInvite(e.target.value)} placeholder="Add people by email"
                       onKeyDown={(e) => { if (e.key === 'Enter' && invite.trim()) { setInvited([...invited, invite.trim()]); setInvite('') } }}
                       className="flex-1 h-9 rounded-[8px] border border-line-strong bg-white px-3 text-[13px] outline-none focus:border-rec-bright min-w-0" />
-                    <Btn size="sm" className="h-9" kind={invite.trim() ? 'accent' : 'secondary'} disabled={!invite.trim()} onClick={() => { setInvited([...invited, invite.trim()]); setInvite('') }}>Invite</Btn>
+                    <Btn size="sm" className="h-9" kind={invite.trim() ? 'primary' : 'secondary'} disabled={!invite.trim()} onClick={() => { setInvited([...invited, invite.trim()]); setInvite('') }}>Invite</Btn>
                   </div>
                   {invited.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mt-2">
@@ -106,7 +107,7 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
             </div>
             </div>
             {/* More ways: grey band, set apart from the link */}
-            <div className="bg-subtle border-t border-line-strong rounded-b-[15px] px-2 pt-2 pb-3 flex flex-col">
+            <div className="bg-subtle border-t border-line-strong rounded-b-[15px] px-1 pt-2 pb-3 flex flex-col">
               <WayRow icon={AppWindow} label="Embed on a website" disabled={none} onClick={() => setView('embed')} />
               <WayRow icon={QrCode} label="Print a QR code" disabled={none} onClick={() => setView('qr')} />
               <div className="px-3 pt-2"><WatermarkLine pro={pro} onUpgrade={() => { setPro(true); toast({ text: 'You’re on Pro. Watermark removed.', icon: Sparkles }) }} /></div>
@@ -114,11 +115,11 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
           </motion.div>
         ) : view === 'embed' ? (
           <motion.div key="embed" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.18, ease: EASE_OUT }}>
-            <EmbedView item={item} fm={fm} pro={pro} onBack={() => setView('main')} onClose={onClose} />
+            <EmbedView item={item} fm={fm} onToggle={isArticle ? undefined : toggle} pro={pro} onBack={() => setView('main')} onClose={onClose} />
           </motion.div>
         ) : (
           <motion.div key="qr" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.18, ease: EASE_OUT }}>
-            <QrView item={item} url={url} fm={fm} onBack={() => setView('main')} onClose={onClose} />
+            <QrView item={item} url={url} fm={fm} onToggle={isArticle ? undefined : toggle} onBack={() => setView('main')} onClose={onClose} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -126,30 +127,38 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
   )
 }
 
-const CloseBtn = ({ onClick }: { onClick: () => void }) => (
-  <button onClick={onClick} className="size-8 -mr-1.5 rounded-[8px] hover:bg-muted flex items-center justify-center" aria-label="Close"><Ic icon={X} /></button>
+/* Header (Figma Share/Popover header): full width, padding 12 / 8 / 0 / 16 (8 left with a back button),
+   small ghost buttons so the ✕ and ← line up with the 16 content edge. */
+const HdrBtn = ({ icon, label, onClick }: { icon: typeof X; label: string; onClick: () => void }) => (
+  <button onClick={onClick} className="size-8 rounded-[6px] hover:bg-muted flex items-center justify-center shrink-0" aria-label={label}><Ic icon={icon} className="text-secondary" /></button>
 )
-
-function SubHeader({ title, onBack, onClose }: { title: string; onBack: () => void; onClose: () => void }) {
+function Header({ title, onBack, onClose }: { title: string; onBack?: () => void; onClose: () => void }) {
   return (
-    <div className="h-6 flex items-center gap-2">
-      <button onClick={onBack} className="size-8 -ml-1.5 rounded-[8px] hover:bg-muted flex items-center justify-center" aria-label="Back"><Ic icon={ArrowLeft} /></button>
-      <div className="text-[16px] font-semibold flex-1">{title}</div>
-      <CloseBtn onClick={onClose} />
+    <div className={cx('pt-3 pr-2 flex items-center gap-2', onBack ? 'pl-2' : 'pl-4')}>
+      {onBack && <HdrBtn icon={ArrowLeft} label="Back" onClick={onBack} />}
+      <div className="flex-1 text-[18px] font-semibold tracking-[-0.005em] leading-8">{title}</div>
+      <HdrBtn icon={X} label="Close" onClick={onClose} />
     </div>
   )
 }
 
-/* Checkbox chip: picks which formats the link opens */
-function FormatChip({ on, icon, label, onClick }: { on: boolean; icon: typeof Play; label: string; onClick: () => void }) {
+/* Format chips (Figma Format chip 630:1452): 2 × 2 grid, or one row of 4 in the wider Embed view */
+function FormatChips({ fm, onToggle, row }: { fm: Fm; onToggle: (k: Fmt) => void; row?: boolean }) {
+  return (
+    <div className={cx('grid gap-2', row ? 'grid-cols-4' : 'grid-cols-2')}>
+      {FORMATS.map((f) => <FormatChip key={f.k} on={fm[f.k]} icon={f.icon} label={f.label} onClick={() => onToggle(f.k)} />)}
+    </div>
+  )
+}
+function FormatChip({ on, icon, label, onClick }: { on: boolean; icon: typeof Globe; label: string; onClick: () => void }) {
   return (
     <button onClick={onClick} role="checkbox" aria-checked={on}
-      className={cx('h-9 px-3 rounded-[10px] border flex items-center gap-2 text-[14px] font-medium transition-colors',
-        on ? 'bg-subtle border-transparent text-ink' : 'bg-white border-line-strong text-secondary hover:border-line-hover')}>
-      <span className={cx('size-4 rounded-[4px] flex items-center justify-center shrink-0 transition-colors', on ? 'bg-accent text-white' : 'bg-white border-[1.5px] border-line-hover')}>
+      className={cx('h-10 pl-3 pr-3.5 rounded-[10px] border flex items-center gap-2 text-[14px] font-medium text-ink transition-colors min-w-0',
+        on ? 'bg-subtle border-transparent hover:bg-muted' : 'bg-white border-line hover:bg-subtle hover:border-line-hover')}>
+      <span className={cx('size-4 rounded-[4px] flex items-center justify-center shrink-0 transition-colors', on ? 'bg-rec text-white' : 'bg-white border-[1.5px] border-line-strong')}>
         {on && <Check size={12} strokeWidth={2.5} />}
       </span>
-      <Ic icon={icon} size={15} className={on ? 'text-ink' : 'text-secondary'} />{label}
+      <Ic icon={icon} className="text-ink shrink-0" /><span className="truncate">{label}</span>
     </button>
   )
 }
@@ -184,20 +193,23 @@ function WayRow({ icon, label, onClick, disabled }: { icon: typeof Globe; label:
 function WatermarkLine({ pro, onUpgrade }: { pro: boolean; onUpgrade: () => void }) {
   return pro
     ? <div className="text-[12px] text-secondary"><span className="text-pro font-medium">Pro</span> · no watermark on shared videos</div>
-    : <div className="text-[12px] text-secondary">Watermark on · <button onClick={onUpgrade} className="text-link font-medium hover:underline">Upgrade</button> to remove it</div>
+    : <div className="text-[12px] text-secondary">Watermark on · <button onClick={onUpgrade} className="text-rec font-medium hover:underline">Upgrade</button> to remove it</div>
 }
 
 /* ---------- Embed ---------- */
-function EmbedView({ item, fm, pro, onBack, onClose }: { item: Item; fm: { video: boolean; article: boolean }; pro: boolean; onBack: () => void; onClose: () => void }) {
+function EmbedView({ item, fm, onToggle, pro, onBack, onClose }: { item: Item; fm: Fm; onToggle?: (k: Fmt) => void; pro: boolean; onBack: () => void; onClose: () => void }) {
   const [chapters, setChapters] = useState(true)
   const [fit, setFit] = useState(true)
   const [copied, setCopied] = useState(false)
-  const kind = fm.video && fm.article ? 'both' : fm.video ? 'video' : 'article'
+  const vid = fm.video || fm.guide
+  const kind = vid && fm.article ? 'both' : vid ? 'video' : 'article'
   const n = item.chapters.length
   const code = `<iframe src="https://snaplore.com/embed/${item.slug}?view=${kind}${chapters ? '' : '&chapters=0'}" ${fit ? 'width="100%"' : 'width="640"'} style="aspect-ratio:16/9" allowfullscreen></iframe>`
   return (
-    <div className="p-5 flex flex-col gap-4">
-      <SubHeader title="Embed on a website" onBack={onBack} onClose={onClose} />
+    <>
+    <Header title="Embed" onBack={onBack} onClose={onClose} />
+    <div className="px-4 pt-3 pb-4 flex flex-col gap-4">
+      {onToggle && <FormatChips fm={fm} onToggle={onToggle} row />}
       <div className="rounded-[12px] bg-subtle p-3">
         <div className={cx('mx-auto transition-all', fit ? 'w-full' : 'w-[78%]')}>
           {kind !== 'article' ? (
@@ -234,7 +246,7 @@ function EmbedView({ item, fm, pro, onBack, onClose }: { item: Item; fm: { video
       <div className="h-10 rounded-[8px] border border-line-strong flex items-stretch overflow-hidden">
         <div className="flex-1 flex items-center px-3 font-mono text-[12px] truncate min-w-0 text-secondary">{code}</div>
         <button onClick={() => { navigator.clipboard?.writeText(code).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 2000) }}
-          className={cx('px-3 flex items-center gap-1.5 text-[13px] font-medium text-white transition-colors', copied ? 'bg-rec' : 'bg-accent hover:bg-accent-hover')}>
+          className="px-3 flex items-center gap-1.5 text-[13px] font-medium text-white transition-colors bg-rec hover:bg-rec-hover active:bg-rec-pressed">
           <Swap k={copied ? 'y' : 'n'} className="gap-1.5"><Ic icon={copied ? Check : Link2} size={15} />{copied ? 'Copied' : 'Copy code'}</Swap>
         </button>
       </div>
@@ -243,16 +255,20 @@ function EmbedView({ item, fm, pro, onBack, onClose }: { item: Item; fm: { video
         <label className="flex items-center justify-between text-[14px]">Fit to page width<Toggle on={fit} onChange={setFit} /></label>
       </div>
     </div>
+    </>
   )
 }
 
 /* ---------- QR poster ---------- */
-function QrView({ item, url, fm, onBack, onClose }: { item: Item; url: string; fm: { video: boolean; article: boolean }; onBack: () => void; onClose: () => void }) {
+function QrView({ item, url, fm, onToggle, onBack, onClose }: { item: Item; url: string; fm: Fm; onToggle?: (k: Fmt) => void; onBack: () => void; onClose: () => void }) {
   const toast = useToast()
-  const opens = fm.video && fm.article ? 'the video guide and the article' : fm.video ? 'the video guide' : 'the article'
+  const picked = FORMATS.filter((f) => fm[f.k]).map((f) => f.label)
+  const opens = picked.length ? picked.join(', ').replace(/, ([^,]*)$/, ' and $1') : 'nothing yet'
   return (
-    <div className="p-5 flex flex-col gap-4">
-      <SubHeader title="Print a QR code" onBack={onBack} onClose={onClose} />
+    <>
+    <Header title="QR code" onBack={onBack} onClose={onClose} />
+    <div className="px-4 pt-3 pb-4 flex flex-col gap-4">
+      {onToggle && <FormatChips fm={fm} onToggle={onToggle} />}
       <div className="rounded-[12px] bg-subtle p-4 flex justify-center">
         <div className="w-[220px] bg-white rounded-[10px] shadow-menu px-5 pt-4 pb-5 flex flex-col items-center text-center">
           <Logo height={14} />
@@ -265,9 +281,10 @@ function QrView({ item, url, fm, onBack, onClose }: { item: Item; url: string; f
       <div className="text-[12px] text-secondary -mt-1">The code opens {opens}. A4 poster, ready to print.</div>
       <div className="grid grid-cols-2 gap-2">
         <Btn icon={Printer} onClick={() => toast({ text: 'Opening print dialog', icon: Printer })}>Print</Btn>
-        <Btn kind="accent" icon={Download} onClick={() => toast({ text: 'Downloaded qr-poster.pdf', icon: Download })}>Download PDF</Btn>
+        <Btn kind="primary" icon={Download} disabled={!picked.length} onClick={() => toast({ text: 'Downloaded qr-poster.pdf', icon: Download })}>Download PDF</Btn>
       </div>
     </div>
+    </>
   )
 }
 
