@@ -306,7 +306,6 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
   const n = it.chapters.length
   /* U2 (Ihor Dec 3, under review): coral only on the playing tile outline; details sit in a 1px grey card. */
   const u2 = useStore((s) => s.playStyle) === 'u2'
-  const tight = useStore((s) => s.cardFit) === 'tight'
   /* No chapter search in the panel: the only search is Ask in the top bar (Ihor, Dec 3). */
   const q = ''
   const toast = useToast()
@@ -392,14 +391,13 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
               const card = on && hasD
               const outlined = on && (u2 || !hasD)
               return (
-                <div key={c.id} ref={on ? activeRef : undefined} data-fit={card ? (tight ? 'tight' : 'fill') : undefined}
-                  className={cx('ch-item rounded-[12px]', u2 ? 'border' : 'border-2',
-                    /* fill: card keeps its padding, the hover grows out to the stroke. tight: no padding, the stroke hugs the row. */
-                    tight ? (u2 ? '-mx-px' : '-mx-0.5') : cx('-mx-1', u2 ? 'p-[3px]' : 'p-0.5'),
-                    card ? cx('my-0 bg-white', u2 ? 'border-line' : 'border-rec') : cx(tight ? (u2 ? '-my-px' : '-my-0.5') : '-my-1', 'border-transparent'))}>
+                <div key={c.id} ref={on ? activeRef : undefined} data-fit={card ? 'fill' : undefined}
+                  className={cx('ch-item -mx-1 rounded-[12px]', u2 ? 'border p-[3px]' : 'border-2 p-0.5',
+                    /* data-fit="fill": the playing card's hover wash grows out to its stroke, no gap (Ihor Dec 3) */
+                    card ? cx('my-0 bg-white', u2 ? 'border-line' : 'border-rec') : '-my-1 border-transparent')}>
                   <button onClick={(e) => { if (!on) anchor.current = { el: e.currentTarget, top: e.currentTarget.getBoundingClientRect().top }; seek(c.start) }}
                     className="ch-row w-full flex items-center gap-[14px] p-1 text-left rounded-[var(--r)]" aria-current={on ? 'true' : undefined} title={on ? (pl.playing ? 'Playing' : 'Paused') : undefined}
-                    style={{ '--tint': TILE_TINT[i % 4], '--r': card ? (tight ? (u2 ? '11px' : '10px') : '8px') : '12px' } as React.CSSProperties}>
+                    style={{ '--tint': TILE_TINT[i % 4], '--r': card ? '8px' : '12px' } as React.CSSProperties}>
                     {/* Hover wash doubles as a mask: it carries the rest of the screenshot down to its bottom edge (Ihor Dec 3) */}
                     <span className="ch-wash" aria-hidden="true">{!outlined && <span className="ch-bleed"><img src={c.img} alt="" className={SHOT} /></span>}</span>
                     <Thumb it={it} c={c} i={i} done={done.includes(i)} playing={outlined} />
@@ -408,7 +406,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
                       <Time it={it} c={c} i={i} swap />
                     </div>
                   </button>
-                  {hasD && <div className="ch-det" data-open={on} inert={!on}><div className="min-h-0 overflow-hidden"><div className={cx('ch-det-pad pt-2 pb-3 flex flex-col gap-4', tight ? 'px-[11px]' : 'px-2')}>
+                  {hasD && <div className="ch-det" data-open={on} inert={!on}><div className="min-h-0 overflow-hidden"><div className="ch-det-pad px-2 pt-2 pb-3 flex flex-col gap-4">
                     {c.desc && <p className="text-[14px] leading-[21px] text-ink whitespace-pre-line">{c.desc}</p>}
                     {[c.copy, c.copy2].map((cp, k) => cp && (
                       <div key={k}>
