@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Captions, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
-  LogIn, Maximize, Minimize, MoreHorizontal, Pencil, Plus, RotateCcw, Scissors, Search, Settings, Share, Sparkles, Trash2, Volume2, VolumeX, X,
+  LogIn, Maximize, Minimize, MoreHorizontal, Pencil, Plus, RotateCcw, Scissors, Settings, Share, Sparkles, Trash2, Volume2, VolumeX,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
@@ -304,7 +304,8 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
   hasArticle: boolean; articleCard: boolean; toArticle: () => void; onAdd?: () => void; owner: boolean
 }) {
   const n = it.chapters.length
-  const [q, setQ] = useState('')
+  /* No chapter search in the panel: the only search is Ask in the top bar (Ihor, Dec 3). */
+  const q = ''
   const toast = useToast()
   const list = it.chapters.map((c, i) => ({ c, i })).filter(({ c }) => c.title.toLowerCase().includes(q.toLowerCase()))
   const activeRef = useRef<HTMLDivElement>(null)
@@ -356,15 +357,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
         </div>
       ) : (
         <>
-          {n > 8 && (
-            <div className={cx(hasArticle && !finished ? 'mt-5' : 'mt-4', 'h-10 rounded-[8px] border border-line-strong flex items-center gap-2 pl-3 pr-1 focus-within:border-rec-bright')}>
-              <Ic icon={Search} className="text-secondary" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${n} chapters`} className="flex-1 outline-none text-[14px] placeholder:text-secondary" />
-              {q && <button onClick={() => setQ('')}><Ic icon={X} size={14} /></button>}
-            </div>
-          )}
-          {q && <div className="text-[13px] text-secondary px-1 mt-3">{list.length} of {n} chapters</div>}
-          {q && list.length === 0 && <div className="text-[13px] text-secondary px-1 py-6 text-center">No chapter matches “{q}”.<br /><button className="text-link mt-1" onClick={() => setQ('')}>Clear search</button></div>}
-          <div className={cx(n > 8 || !(hasArticle && !finished) ? 'mt-4' : 'mt-5', 'flex flex-col')}>
+          <div className={cx(hasArticle && !finished ? 'mt-5' : 'mt-4', 'flex flex-col')}>
             {list.map(({ c, i }) => i === ci && !q ? (
               /* Playing chapter. With a description or copy fields it becomes a white card with a 2px coral border and the
                  tile loses its outline (Figma I01, Ihor Dec 3); without details it stays a plain row with the coral tile outline. */
