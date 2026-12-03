@@ -396,8 +396,8 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
             <motion.div className="absolute inset-0 z-10 flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
               <div className="absolute inset-0 bg-white/50" onClick={() => setConfirm(false)} />
               <motion.div initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', duration: 0.32, bounce: 0 }} className="relative w-[420px] bg-white rounded-[16px] shadow-popup p-6 border border-line">
-                <div className="text-[14px] font-medium">Discard changes?</div>
-                <div className="text-[13px] text-secondary mt-2.5">Your trims, splits and chapter edits will be lost.</div>
+                <div className="text-[18px] font-semibold tracking-[-0.09px]">Discard changes?</div>
+                <div className="text-[14px] text-secondary mt-3">Your trims, splits and chapter edits will be lost.</div>
                 <div className="flex gap-2 mt-5">
                   <Btn onClick={() => setConfirm(false)}>Keep editing</Btn>
                   <Btn kind="primary" onClick={onClose}>Discard</Btn>

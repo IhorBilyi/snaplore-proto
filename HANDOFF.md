@@ -98,3 +98,10 @@ Designer / owner: Ihor. Source of truth: Figma file `C3VenqQ1BEAmu9zBMB3WxU` ("[
 - Popovers use `useOutside` (mousedown outside closes them). Put a menu inside a `relative` wrapper next to its trigger button.
 - Playback runs on `useInterval` at 100 ms. Chapter-end detection lives in the `Watch` interval.
 - Commit trailers used so far: `Co-Authored-By` plus a session link.
+
+## Design system alignment (Dec 3)
+- [ ] Tokens in `src/index.css` mirror Figma variables one to one. `@theme static` keeps every token in the CSS, so `var(--color-…)` works even when no utility uses it.
+- [ ] Disabled states use solid tokens, never opacity: `toggle-on-disabled`, `toggle-off-disabled`, `inv-control-disabled`, `on-inverse-disabled`, `rec-disabled-on-inverse`, `on-rec-disabled`.
+- [ ] Buttons: only the five Figma variants (primary, accent, neutral, secondary, ghost). Destructive confirms use primary. Disabled filled buttons are `bg-muted` + `text-disabled`.
+- [ ] Menu rows are 40 px, semibold 14, 18 px icons, 6 px menu padding (Figma Menu item). Tooltips are 31 px tall and share the menu shadow.
+- [ ] Dialog titles are Heading (18 semibold), body 14 secondary (Figma Dialog in "Screen blocks").

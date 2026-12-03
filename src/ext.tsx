@@ -101,7 +101,7 @@ export function StartPopup() {
           {starting ? <Spinner size={18} /> : <RecDot />}
           {starting ? 'Starting…' : 'Start recording'}
         </button>
-        <div className={cx('flex items-center gap-1.5 text-[12px] text-secondary', starting && 'opacity-50')}>or press <Kbd>⌥ ⇧ S</Kbd></div>
+        <div className={cx('flex items-center gap-1.5 text-[12px] text-secondary', starting && 'text-disabled')}>or press <Kbd>⌥ ⇧ S</Kbd></div>
       </div>
     </motion.div>
   )
@@ -215,8 +215,8 @@ export function Countdown() {
       <div className="relative flex flex-col items-center gap-5">
         <div className="relative size-[120px] rounded-full bg-inverse flex items-center justify-center shadow-popup">
           <svg className="absolute inset-0 -rotate-90" viewBox="0 0 120 120">
-            <circle cx="60" cy="60" r={r} stroke="#383636" strokeWidth="4" fill="none" />
-            <motion.circle key={n} cx="60" cy="60" r={r} stroke="#E0503A" strokeWidth="4" fill="none" strokeLinecap="round"
+            <circle cx="60" cy="60" r={r} stroke="var(--color-inv-control)" strokeWidth="4" fill="none" />
+            <motion.circle key={n} cx="60" cy="60" r={r} stroke="var(--color-rec-bright)" strokeWidth="4" fill="none" strokeLinecap="round"
               strokeDasharray={C} initial={{ strokeDashoffset: C }} animate={{ strokeDashoffset: 0 }} transition={{ duration: 1, ease: 'linear' }} />
           </svg>
           <AnimatePresence mode="popLayout">
@@ -347,15 +347,15 @@ export function RecordingBar() {
             style={{ transformOrigin: 'left center', top: tipTop(tip.at) - (tip.at === 'status' && s.micLost && paused ? 20 : 0) - (tip.marked ? 4 : 0) }}
             onPointerDownCapture={(e) => e.stopPropagation()}>
             {tip.marked ? (
-              <div className="bg-inverse text-white rounded-[8px] pl-2.5 pr-1.5 py-[5px] text-[13px] font-medium leading-none flex items-center gap-2 whitespace-nowrap shadow-tip">
+              <div className="bg-inverse text-white rounded-[8px] pl-2.5 pr-1.5 py-[5px] text-[13px] font-medium leading-none flex items-center gap-2 whitespace-nowrap shadow-menu">
                 {tip.node}
-                <span className="w-px h-4 bg-[#3d3b3b]" />
+                <span className="w-px h-4 bg-n700" />
                 <button onClick={undoMark} className="h-[26px] px-2 rounded-[6px] bg-inv-control hover:bg-inv-control-hover active:bg-inv-control-pressed flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-rec-bright">
                   <Ic icon={Undo2} size={16} />Undo
                 </button>
               </div>
             ) : tip.error ? (
-              <div className="bg-danger-subtle border border-danger rounded-[8px] px-3 py-2.5 text-[13px] shadow-tip whitespace-nowrap">{tip.node}</div>
+              <div className="bg-danger-subtle border border-danger rounded-[8px] px-3 py-2.5 text-[13px] shadow-menu whitespace-nowrap">{tip.node}</div>
             ) : <TipBox>{tip.node}</TipBox>}
           </motion.div>
         )}
@@ -375,10 +375,10 @@ function BarBtn({ children, rec, small, disabled, onClick, label, onMouseEnter, 
   return (
     <button aria-label={label} disabled={disabled} onClick={onClick} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}
       onPointerDownCapture={(e) => e.stopPropagation()}
-      className={cx('press flex items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-rec-bright',
+      className={cx('bar-btn press flex items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-rec-bright', rec && 'bar-rec',
         small ? 'size-8' : 'size-10',
-        rec ? 'bg-rec hover:bg-rec-hover active:bg-rec-pressed disabled:bg-[#5e2a22]' : 'bg-inv-control hover:bg-inv-control-hover active:bg-inv-control-pressed',
-        disabled && 'opacity-60 cursor-default hover:bg-inv-control')}
+        rec ? 'bg-rec hover:bg-rec-hover active:bg-rec-pressed disabled:bg-rec-disabled-on-inverse' : 'bg-inv-control hover:bg-inv-control-hover active:bg-inv-control-pressed disabled:bg-inv-control-disabled',
+        disabled && 'cursor-default')}
       style={{ borderRadius: 999 }}>
       {children}
     </button>

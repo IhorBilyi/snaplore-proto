@@ -12,9 +12,9 @@ export function SearchAiIcon({ size = 16 }: { size?: number }) {
     `M${cx} ${cy - r} Q${cx + k * r} ${cy - k * r} ${cx + r} ${cy} Q${cx + k * r} ${cy + k * r} ${cx} ${cy + r} Q${cx - k * r} ${cy + k * r} ${cx - r} ${cy} Q${cx - k * r} ${cy - k * r} ${cx} ${cy - r} Z`
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className="shrink-0">
-      <circle cx="10.5" cy="10.5" r="8.5" stroke="#191818" strokeWidth={sw} />
-      <path d="M21 21l-4.5-4.5" stroke="#191818" strokeWidth={sw} strokeLinecap="round" />
-      <path d={st(10.5, 10.5, 6)} fill="#E0503A" />
+      <circle cx="10.5" cy="10.5" r="8.5" stroke="var(--color-ink)" strokeWidth={sw} />
+      <path d="M21 21l-4.5-4.5" stroke="var(--color-ink)" strokeWidth={sw} strokeLinecap="round" />
+      <path d={st(10.5, 10.5, 6)} fill="var(--color-rec-bright)" />
     </svg>
   )
 }
