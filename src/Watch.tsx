@@ -146,11 +146,22 @@ export function Watch() {
               <Comments it={it} t={pl.t} seek={(t) => seek(t, false)} signedOut={signedOut} />
             </div>
           </div>
+          {W03 ? (
+            <aside className="w-[400px] border-l border-divider shrink-0 relative overflow-hidden flex flex-col">
+              <div className="flex-1 min-h-0 overflow-y-auto thin-scroll pb-14">
+                <Panel it={it} pl={pl} ci={ci} done={done} seek={seek}
+                  finished={finished} onRestart={() => { setDone([]); seek(0) }}
+                  hasArticle={hasArticle} toArticle={() => setFormat('article')} onAdd={recipient ? undefined : () => setEdit(true)} owner={!recipient} />
+              </div>
+              <TranscriptSheet it={it} t={pl.t} seek={(t) => seek(t, false)} />
+            </aside>
+          ) : (
           <aside className="w-[400px] border-l border-divider overflow-y-auto thin-scroll shrink-0">
             <Panel it={it} pl={pl} ci={ci} done={done} seek={seek}
               finished={finished} onRestart={() => { setDone([]); seek(0) }}
               hasArticle={hasArticle} toArticle={() => setFormat('article')} onAdd={recipient ? undefined : () => setEdit(true)} owner={!recipient} />
           </aside>
+          )}
         </div>
       ) : view === 'guide' || view === 'slides' ? (
         <div className="flex-1 min-h-0 flex items-center justify-center text-[14px] text-secondary">{view === 'guide' ? 'Guide' : 'Slides'} view is not designed yet.</div>
@@ -497,6 +508,54 @@ const Hl = ({ text, q }: { text: string; q: string }) => {
   const i = text.toLowerCase().indexOf(q.toLowerCase())
   if (i < 0) return <>{text}</>
   return <>{text.slice(0, i)}<mark className="bg-rec-subtle text-ink rounded-[2px]">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>
+}
+
+/* ============ W03 review page (?w03): transcript peek bar that opens as a sheet over the chapters (Figma 957:66359 / 957:66599) ============ */
+const W03 = typeof location !== 'undefined' && new URLSearchParams(location.search).has('w03')
+function TranscriptSheet({ it, t, seek }: { it: Item; t: number; seek: (t: number) => void }) {
+  const [open, setOpen] = useState(false)
+  const lines = transcriptFor(it)
+  const n = it.chapters.length
+  let cur = 0; lines.forEach((l, i) => { if (l.t <= t) cur = i })
+  const curRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => { if (open) curRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [cur, open])
+  const groups = n
+    ? it.chapters.map((c, i) => ({ title: `${i + 1}. ${c.title}`, lines: lines.filter((l) => l.t >= c.start && l.t < chEnd(it, i)) }))
+    : [{ title: '', lines }]
+  return (<>
+    {/* Closed: one bar, full-width divider, "Transcript" + chevron. Nothing else. */}
+    <button onClick={() => setOpen(true)} className="absolute inset-x-0 bottom-0 h-14 bg-canvas border-t border-divider px-4 flex items-center gap-3 text-left hover:bg-subtle transition-colors">
+      <span className="flex-1 pl-2 text-[14px] font-semibold">Transcript</span>
+      <span className="size-8 flex items-center justify-center text-secondary"><Ic icon={ChevronDown} className="rotate-180" /></span>
+    </button>
+    <AnimatePresence>
+      {open && (
+        <motion.div key="sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
+          className="absolute inset-x-0 bottom-0 h-1/2 bg-canvas rounded-t-[12px] border-t border-line shadow-popup flex flex-col">
+          <button onClick={() => setOpen(false)} className="h-14 shrink-0 px-4 flex items-center gap-3 text-left">
+            <span className="flex-1 pl-2 text-[14px] font-semibold">Transcript</span>
+            <span className="size-8 rounded-[8px] hover:bg-muted flex items-center justify-center text-secondary"><Ic icon={ChevronDown} /></span>
+          </button>
+          <div className="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 pb-6">
+            {groups.map((g) => (
+              <div key={g.title} className="mb-3">
+                {g.title && <div className="text-[12px] font-medium px-2 pt-1 mb-1 text-secondary">{g.title}</div>}
+                {g.lines.map((l) => {
+                  const on = lines.indexOf(l) === cur
+                  return (
+                    <button key={l.t} ref={on ? curRef : undefined} onClick={() => seek(l.t)} className={cx('w-full flex gap-4 px-2 py-1.5 rounded-[6px] text-left transition-colors', on ? 'bg-rec-subtle' : 'hover:bg-subtle')}>
+                      <span className={cx('font-mono text-[12px] w-10 shrink-0 pt-[2px] tnum', on ? 'text-rec' : 'text-secondary')}>{fmt(l.t)}</span>
+                      <span className="text-[14px] leading-[21px]">{l.text}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  </>)
 }
 
 /* ============ Transcript: not shown for now (Ihor, Dec 3), kept for when it gets a new place ============ */
