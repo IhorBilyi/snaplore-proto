@@ -383,11 +383,11 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
                 </div>}
               </div>
             ) : (
-              <button key={c.id} onClick={() => seek(c.start)} className={cx('group flex items-center gap-[14px] p-1 rounded-[12px] text-left transition-colors', TILE_HOVER[i % 4])}>
+              <button key={c.id} onClick={() => seek(c.start)} className="ch-row group flex items-center gap-[14px] p-1 rounded-[12px] text-left" style={{ '--tint': TILE_TINT[i % 4] } as React.CSSProperties}>
                 <Thumb it={it} c={c} i={i} done={done.includes(i)} />
                 <div className="min-w-0">
                   <ChapterTitle it={it} c={c} i={i} q={q} />
-                  <Time it={it} c={c} i={i} />
+                  <Time it={it} c={c} i={i} swap />
                 </div>
               </button>
             ))}
@@ -433,8 +433,8 @@ function ChapterTitle({ it, c, i, q = '', active }: { it: Item; c: Chapter; i: n
 /* Chapter tile (Figma DS Chapter tile 891:8106): soft tint cycling by chapter number, screenshot at a fixed
    scale cropped by the tile. Playing = 2px coral outline. */
 const TILE = ['bg-tile-blue', 'bg-tile-amber', 'bg-tile-green', 'bg-tile-purple']
-/* Row hover uses the same tint as its tile (Ihor, Dec 3). */
-const TILE_HOVER = ['hover:bg-tile-blue', 'hover:bg-tile-amber', 'hover:bg-tile-green', 'hover:bg-tile-purple']
+/* Row hover = its tile tint, settling in (opacity + scale .97 to 1); time line swaps to "Play from" (Ihor Dec 3, playground 03 + 18). CSS: .ch-row in index.css */
+const TILE_TINT = ['var(--color-tile-blue)', 'var(--color-tile-amber)', 'var(--color-tile-green)', 'var(--color-tile-purple)']
 function Thumb({ c, i, done, playing }: { it: Item; c: Chapter; i: number; done: boolean; playing?: boolean }) {
   return (
     <div className={cx('relative w-[104px] h-16 rounded-[8px] overflow-hidden shrink-0', TILE[i % 4])}>
@@ -446,8 +446,15 @@ function Thumb({ c, i, done, playing }: { it: Item; c: Chapter; i: number; done:
 }
 
 /* Chapter time line: start · length, plain caption text. */
-function Time({ it, c, i }: { it: Item; c: Chapter; i: number }) {
-  return <div className="mt-[5px] text-[12px] leading-4 text-secondary tnum">{fmt(c.start)} · {fmt(chEnd(it, i) - c.start)}</div>
+function Time({ it, c, i, swap }: { it: Item; c: Chapter; i: number; swap?: boolean }) {
+  const t = <>{fmt(c.start)} · {fmt(chEnd(it, i) - c.start)}</>
+  if (!swap) return <div className="mt-[5px] text-[12px] leading-4 text-secondary tnum">{t}</div>
+  return (
+    <div className="ch-time mt-[5px] text-[12px] leading-4 text-secondary tnum">
+      <span className="ch-time-a">{t}</span>
+      <span className="ch-time-b text-ink font-medium" aria-hidden="true"><PlayIcon size={11} color="currentColor" />Play from {fmt(c.start)}</span>
+    </div>
+  )
 }
 
 /* Auto-continue switch in the player control bar (YouTube style). Figma: DS Autoplay switch 872:19232. */

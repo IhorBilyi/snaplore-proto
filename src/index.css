@@ -123,3 +123,23 @@ input, textarea { font: inherit; color: inherit; }
 /* Toast time-left bar (T07): shrinks linearly, pauses on hover; its end dismisses the toast */
 @keyframes toast-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .toast-timer { animation-name: toast-timer; animation-timing-function: linear; animation-fill-mode: forwards; }
+
+/* Chapter row hover (Ihor Dec 3, playground 03 + 18): tile tint settles in (opacity + scale .97 to 1),
+   time line slides up to "Play from 0:38". Gated to real hover; keyboard focus gets the same state. */
+.ch-row { position: relative; isolation: isolate; }
+.ch-row::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; background: var(--tint);
+  opacity: 0; transform: scale(0.97); transition: opacity 180ms ease, transform 220ms var(--ease-out); }
+.ch-time { position: relative; height: 16px; overflow: hidden; }
+.ch-time > span { display: block; transition: transform 200ms var(--ease-out), opacity 200ms ease; }
+.ch-time-b { position: absolute; left: 0; top: 0; display: flex !important; align-items: center; gap: 4px; transform: translateY(100%); opacity: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .ch-row:hover::before { opacity: 1; transform: scale(1); }
+  .ch-row:hover .ch-time-a { transform: translateY(-100%); opacity: 0; }
+  .ch-row:hover .ch-time-b { transform: translateY(0); opacity: 1; }
+}
+.ch-row:focus-visible::before { opacity: 1; transform: scale(1); }
+.ch-row:focus-visible .ch-time-a { transform: translateY(-100%); opacity: 0; }
+.ch-row:focus-visible .ch-time-b { transform: translateY(0); opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .ch-row::before, .ch-time > span { transform: none !important; }
+}
