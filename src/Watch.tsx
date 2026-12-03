@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
-import { Avatar, Btn, ChaptersIcon, Ic, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, Toggle, cx, fmt, useInterval, useKey, useToast } from './ui'
+import { Avatar, Btn, ChaptersIcon, Ic, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, useInterval, useKey, useToast } from './ui'
 import { autoName, go, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
@@ -131,7 +131,7 @@ export function Watch() {
       {view === 'video' ? (
         <div className="flex-1 flex min-h-0 relative">
           <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
-            <VideoPlayer it={it} pl={pl} setPl={setPl} seek={seek} full={full} setFull={setFull} wait={wait} onNext={next} onReplay={replay} />
+            <VideoPlayer it={it} pl={pl} setPl={setPl} seek={seek} full={full} setFull={setFull} wait={wait} onNext={next} onReplay={replay} auto={auto} setAuto={(v) => { setAuto(v); if (v && wait != null) next(wait) }} />
             <div className="px-6 pt-6 pb-16 max-w-[900px]">
               {renaming ? (
                 <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
@@ -149,7 +149,7 @@ export function Watch() {
             </div>
           </div>
           <aside className="w-[400px] border-l border-divider overflow-y-auto thin-scroll shrink-0">
-            <Panel it={it} pl={pl} ci={ci} done={done} auto={auto} setAuto={(v) => { setAuto(v); if (v && wait != null) next(wait) }} seek={seek}
+            <Panel it={it} pl={pl} ci={ci} done={done} auto={auto} seek={seek}
               onNext={next} onReplay={replay} finished={finished} onRestart={() => { setDone([]); seek(0) }}
               hasArticle={hasArticle} articleCard={recipient} toArticle={() => setFormat('article')} onAdd={recipient ? undefined : () => setEdit(true)} owner={!recipient} />
           </aside>
@@ -190,9 +190,10 @@ function Byline({ it, meta }: { it: Item; meta: string }) {
 }
 
 /* ============ Player ============ */
-function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onReplay }: {
+function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onReplay, auto, setAuto }: {
   it: Item; pl: Player; setPl: React.Dispatch<React.SetStateAction<Player>>; seek: (t: number, play?: boolean) => void
   full: boolean; setFull: (v: boolean) => void; wait: number | null; onNext: (i: number) => void; onReplay: (i: number) => void
+  auto: boolean; setAuto: (v: boolean) => void
 }) {
   const n = it.chapters.length
   const ci = n ? chapterAt(it, pl.t) : -1
@@ -228,7 +229,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
                   <Btn kind="primary" icon={Check} onClick={() => onNext(wait)}>Next chapter</Btn>
                   <Btn icon={RotateCcw} onClick={() => onReplay(wait)}>Replay</Btn>
                 </div>
-                <div className="text-[12px] text-secondary mt-4">Or turn on Auto-continue in the panel to skip this.</div>
+                <div className="text-[12px] text-secondary mt-4">Or turn on Auto-continue in the player to skip this.</div>
               </motion.div>
             </motion.div>
           ) : ended ? (
@@ -286,6 +287,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
           </button>
         )}
         <span className="flex-1" />
+        {n > 0 && <AutoSwitch on={auto} onChange={setAuto} />}
         <button onClick={() => setCc(!cc)} title="Captions" className={cx('relative', cc && 'after:absolute after:left-0.5 after:right-0.5 after:-bottom-1.5 after:h-[2px] after:bg-rec-bright after:rounded')}><Ic icon={Captions} size={18} /></button>
         <button onClick={() => setPl((p) => ({ ...p, speed: p.speed === 2 ? 0.5 : p.speed === 0.5 ? 1 : p.speed + 0.5 }))} className="text-[13px] font-medium w-8 tnum" title="Speed">{pl.speed}×</button>
         <button title="Translate"><Ic icon={Languages} size={17} /></button>
@@ -297,8 +299,8 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
 }
 
 /* ============ Side panel: In this video ============ */
-function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finished, onRestart, hasArticle, articleCard, toArticle, onAdd, owner }: {
-  it: Item; pl: Player; ci: number; done: number[]; auto: boolean; setAuto: (v: boolean) => void; seek: (t: number) => void
+function Panel({ it, pl, ci, done, auto, seek, onNext, onReplay, finished, onRestart, hasArticle, articleCard, toArticle, onAdd, owner }: {
+  it: Item; pl: Player; ci: number; done: number[]; auto: boolean; seek: (t: number) => void
   onNext: (i: number) => void; onReplay: (i: number) => void; finished: boolean; onRestart: () => void
   hasArticle: boolean; articleCard: boolean; toArticle: () => void; onAdd?: () => void; owner: boolean
 }) {
@@ -313,11 +315,14 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
     <div className="px-4 pt-5 pb-8">
       <div className="flex items-center gap-3 pl-2">
         <div className="flex-1 min-w-0">
-          <div className="text-[16px] leading-[21px] font-semibold">In this video</div>
-          <div className="text-[12px] leading-4 text-secondary mt-0.5">{n ? `${n} chapters · ${fmt(it.duration)}` : `No chapters · ${fmt(it.duration)}`}</div>
+          {n ? (
+            <div className="flex items-baseline gap-2"><span className="text-[18px] leading-[23px] font-semibold">Chapters</span><span className="text-[14px] text-secondary tnum">{n}</span></div>
+          ) : (<>
+            <div className="text-[16px] leading-[21px] font-semibold">In this video</div>
+            <div className="text-[12px] leading-4 text-secondary mt-0.5">No chapters · {fmt(it.duration)}</div>
+          </>)}
           {owner && <NamingLine it={it} />}
         </div>
-        {n > 0 && <label className="flex items-center gap-2 text-[13px] font-medium cursor-pointer" title="Play the next chapter without stopping">Auto-continue<Toggle on={auto} onChange={setAuto} /></label>}
       </div>
 
       <AnimatePresence initial={false}>
@@ -362,12 +367,13 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
           {q && list.length === 0 && <div className="text-[13px] text-secondary px-1 py-6 text-center">No chapter matches “{q}”.<br /><button className="text-link mt-1" onClick={() => setQ('')}>Clear search</button></div>}
           <div className={cx(n > 8 || !(hasArticle && !finished) ? 'mt-4' : 'mt-5', 'flex flex-col gap-1')}>
             {list.map(({ c, i }) => i === ci && !q ? (
-              <div key={c.id} ref={activeRef} className="rounded-[12px] border border-line-strong bg-white">
-                <div className={`flex items-center gap-3 ${c.desc || c.copy || (!auto && !finished) ? 'p-3 pb-2' : 'p-2'}`}>
-                  <Thumb it={it} c={c} i={i} done={done.includes(i)} active />
-                  <div className="min-w-0">
-                    <ChapterTitle it={it} c={c} />
-                    <div className="text-[12px] mt-1 tnum text-rec">{pl.playing ? 'Playing' : 'Paused'} · {fmt(c.start)}</div>
+              <div key={c.id} ref={activeRef} className="rounded-[12px]">
+                <div className={`relative overflow-hidden rounded-[12px] flex items-center gap-3 ${c.desc || c.copy || (!auto && !finished) ? 'p-3 pb-2' : 'p-2'}`} aria-current="true" title={pl.playing ? 'Playing' : 'Paused'}>
+                  <span className="absolute inset-y-0 left-0 bg-subtle transition-[width] duration-200 ease-linear" style={{ width: `${Math.max(0, Math.min(1, (pl.t - c.start) / Math.max(0.01, chEnd(it, i) - c.start))) * 100}%` }} />
+                  <Thumb it={it} c={c} i={i} done={done.includes(i)} />
+                  <div className="relative min-w-0">
+                    <ChapterTitle it={it} c={c} i={i} />
+                    <Stamp t={c.start} active />
                   </div>
                 </div>
                 {(c.desc || c.copy || (!auto && !finished)) && <div className="px-3 pt-1 pb-4 flex flex-col gap-4">
@@ -393,8 +399,8 @@ function Panel({ it, pl, ci, done, auto, setAuto, seek, onNext, onReplay, finish
               <button key={c.id} onClick={() => seek(c.start)} className="group flex items-center gap-3 p-2 rounded-[12px] text-left hover:bg-subtle transition-colors">
                 <Thumb it={it} c={c} i={i} done={done.includes(i)} />
                 <div className="min-w-0">
-                  <ChapterTitle it={it} c={c} q={q} />
-                  <div className="text-[12px] mt-1 tnum text-secondary">{fmt(c.start)}</div>
+                  <ChapterTitle it={it} c={c} i={i} q={q} />
+                  <Stamp t={c.start} />
                 </div>
               </button>
             ))}
@@ -429,25 +435,37 @@ function NamingLine({ it, className }: { it: Item; className?: string }) {
   )
 }
 
-function ChapterTitle({ it, c, q = '' }: { it: Item; c: Chapter; q?: string }) {
+function ChapterTitle({ it, c, i, q = '' }: { it: Item; c: Chapter; i: number; q?: string }) {
   return (
     <div className={cx('text-[14px] font-medium line-clamp-2', c.unnamed && 'text-secondary')}>
-      <Hl text={c.title} q={q} />{c.unnamed && it.naming && <Ring className="inline-block ml-1.5 -mt-0.5 align-middle" />}
+      <span className="tnum">{i + 1}.</span> <Hl text={c.title} q={q} />{c.unnamed && it.naming && <Ring className="inline-block ml-1.5 -mt-0.5 align-middle" />}
     </div>
   )
 }
 
-function Thumb({ it, c, i, done, active }: { it: Item; c: Chapter; i: number; done: boolean; active?: boolean }) {
+function Thumb({ c, done }: { it: Item; c: Chapter; i: number; done: boolean }) {
   return (
-    <div className="relative w-[104px] h-[58px] rounded-[8px] overflow-hidden border border-line shrink-0">
+    <div className="relative w-[104px] h-[58px] rounded-[8px] overflow-hidden shrink-0">
       <img src={c.img} className="size-full object-cover object-top" />
-      {done ? (
-        <span className="absolute left-1 top-1 size-5 rounded-[6px] bg-rec-bright text-white flex items-center justify-center"><Ic icon={Check} size={12} /></span>
-      ) : (
-        <span className={cx('absolute left-1 top-1 min-w-5 h-5 px-1.5 rounded-[6px] text-[12px] font-medium flex items-center justify-center', active ? 'bg-rec text-white' : 'bg-white')}>{i + 1}</span>
-      )}
-      <span className="absolute right-1 bottom-1 h-[18px] px-[5px] rounded-[4px] bg-[#191818cc] text-white text-[12px] tnum leading-[18px]">{fmt(chEnd(it, i) - c.start)}</span>
+      {done && <span className="absolute left-1 top-1 size-5 rounded-[6px] bg-rec-bright text-white flex items-center justify-center"><Ic icon={Check} size={12} /></span>}
     </div>
+  )
+}
+
+/* Chapter start time: mono chip like comment timestamps. Grey; coral with white text on the playing chapter. */
+function Stamp({ t, active }: { t: number; active?: boolean }) {
+  return <span className={cx('inline-block mt-1 px-1.5 py-px rounded-[4px] font-mono text-[12px] leading-4 tnum transition-colors', active ? 'bg-rec text-white' : 'bg-subtle text-secondary group-hover:bg-muted')}>{fmt(t)}</span>
+}
+
+/* Auto-continue switch in the player control bar (YouTube style). Figma: DS Autoplay switch 872:19232. */
+function AutoSwitch({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button role="switch" aria-checked={on} onClick={() => onChange(!on)} title={on ? 'Auto-continue is on' : 'Auto-continue is off'} className="relative w-11 h-8 shrink-0">
+      <span className={cx('absolute left-1.5 top-[9px] w-8 h-3.5 rounded-full transition-colors duration-200', on ? 'bg-rec' : 'bg-[#4D4A4A]')} />
+      <motion.span initial={false} animate={{ x: on ? 18 : 0 }} transition={T.ui} className="absolute left-1 top-[7px] size-[18px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.25)] flex items-center justify-center text-ink">
+        <svg width="8" height="9" viewBox="0 0 8 9"><path d="M1 1.2v6.6a.6.6 0 0 0 .9.5l5.3-3.3a.6.6 0 0 0 0-1L1.9.7A.6.6 0 0 0 1 1.2Z" fill="currentColor" /></svg>
+      </motion.span>
+    </button>
   )
 }
 
