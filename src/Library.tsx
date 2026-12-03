@@ -42,7 +42,7 @@ function NewFolderDialog({ open, onClose }: { open: boolean; onClose: () => void
   }
   return (
     <Dialog open={open} onClose={onClose} width={400}>
-      <div className="text-[16px] font-semibold">New folder</div>
+      <div className="text-[18px] font-semibold tracking-[-0.09px]">New folder</div>
       <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && create()} placeholder="Folder name"
         className="mt-4 w-full h-10 rounded-[8px] border border-line-strong px-3 outline-none focus:border-rec-bright text-[14px]" />
       <div className="flex justify-end gap-2 mt-5"><Btn onClick={onClose}>Cancel</Btn><Btn kind="accent" onClick={create}>Create folder</Btn></div>
@@ -314,7 +314,7 @@ function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, select
         ) : p.length >= 5 ? (
           <div className="grid grid-cols-3 grid-rows-2 gap-1 h-full">
             {p.slice(0, 5).map((src, i) => <Tile key={i} src={src} />)}
-            <div className="rounded-[4px] bg-white border border-line flex flex-col items-center justify-center shadow-[2px_2px_0_#eae9e9,4px_4px_0_#f1f0f0]">
+            <div className="rounded-[4px] bg-white border border-line flex flex-col items-center justify-center shadow-[2px_2px_0_var(--color-n150),4px_4px_0_var(--color-n100)]">
               <span className="text-[15px] font-semibold">{Math.max(1, n - 5)}</span><span className="text-[11px] text-secondary">more</span>
             </div>
           </div>
@@ -394,7 +394,7 @@ function MoveDialog({ ids, onClose, onMove }: { ids: string[] | null; onClose: (
   const folders = all.filter((i) => i.kind === 'folder' && !i.trashed && !(ids ?? []).includes(i.id))
   return (
     <Dialog open={!!ids} onClose={onClose} width={400}>
-      <div className="text-[16px] font-semibold">Move {ids && ids.length > 1 ? `${ids.length} items` : 'to folder'}</div>
+      <div className="text-[18px] font-semibold tracking-[-0.09px]">Move {ids && ids.length > 1 ? `${ids.length} items` : 'to folder'}</div>
       <div className="mt-4 flex flex-col gap-1">
         {folders.map((f) => (
           <button key={f.id} onClick={() => onMove(f)} className="h-11 px-3 rounded-[8px] flex items-center gap-3 hover:bg-muted text-left text-[14px]">
@@ -469,8 +469,8 @@ function TrashList({ list }: { list: Item[] }) {
         </div>
       ))}
       <Dialog open={!!confirm} onClose={() => setConfirm(null)}>
-        <div className="text-[16px] font-semibold">Delete forever?</div>
-        <div className="text-[13px] text-secondary mt-2">“{confirm?.title}” and its comments will be gone. This can’t be undone.</div>
+        <div className="text-[18px] font-semibold tracking-[-0.09px]">Delete forever?</div>
+        <div className="text-[14px] text-secondary mt-3">“{confirm?.title}” and its comments will be gone. This can’t be undone.</div>
         <div className="flex justify-end gap-2 mt-5"><Btn onClick={() => setConfirm(null)}>Cancel</Btn><Btn kind="danger" onClick={() => { const t = confirm!.title; set((s) => ({ items: s.items.filter((x) => x.id !== confirm!.id) })); setConfirm(null); toast({ text: `“${t}” deleted forever`, icon: Trash2 }) }}>Delete forever</Btn></div>
       </Dialog>
     </div>

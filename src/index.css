@@ -2,7 +2,7 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
-@theme {
+@theme static {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 
@@ -20,6 +20,14 @@
   --color-inv-control: #383636;
   --color-inv-control-hover: #3d3b3b;
   --color-inv-control-pressed: #4d4a4a;
+  /* Disabled on the dark recording bar: solid colours, never layer opacity (Figma Bar button · Disabled) */
+  --color-inv-control-disabled: #242323;
+  --color-on-inverse-disabled: #6b6868;
+  --color-rec-disabled-on-inverse: #592720;
+  --color-on-rec-disabled: #93736d;
+  --color-rec-on-inverse-disabled: #5f2c24;
+  --color-on-inverse-secondary: rgb(255 255 255 / 0.5);
+  --color-on-inverse-subtle: rgb(255 255 255 / 0.16);
 
   --color-ink: #191818;
   --color-secondary: #6b6868;
@@ -35,6 +43,18 @@
   --color-rec-pressed: #9e3220;
   --color-rec-subtle: #fcedea;
   --color-rec-bright: #e0503a;
+  /* Toggle (Figma color/toggle/*) */
+  --color-toggle-off: #dcdbdb;
+  --color-toggle-on-disabled: #f3b9b0;
+  --color-toggle-off-disabled: #eae9e9;
+  /* Brand mark (Figma color/brand/*) */
+  --color-brand-coral: #e0503a;
+  --color-brand-ink: #191818;
+
+  /* Destructive actions (Figma color/danger/*): a purer red than coral, so it never reads as record */
+  --color-danger-solid: #e11d2e;
+  --color-danger-solid-hover: #c2152a;
+  --color-danger-solid-pressed: #a30f22;
 
   --color-accent: #2e5bff;
   --color-accent-hover: #1f47e0;
@@ -63,14 +83,27 @@
   --color-n400: #b9b7b7;
   --color-n500: #908d8d;
   --color-n600: #6b6868;
+  --color-n650: #4d4a4a;
+  --color-n700: #3d3b3b;
+  --color-n750: #383636;
   --color-n800: #2b2929;
+  --color-n850: #242323;
+
+  /* Avatar pairs (Figma color/avatar/*) */
+  --color-avatar-coral-bg: #f8d5cf;  --color-avatar-coral-fg: #9e3220;
+  --color-avatar-amber-bg: #fbe9c6;  --color-avatar-amber-fg: #a14a06;
+  --color-avatar-green-bg: #d6efdd;  --color-avatar-green-fg: #166534;
+  --color-avatar-teal-bg: #d1eeea;   --color-avatar-teal-fg: #0f7b6c;
+  --color-avatar-blue-bg: #dce3ff;   --color-avatar-blue-fg: #1a3bbf;
+  --color-avatar-purple-bg: #e7e0fa; --color-avatar-purple-fg: #5b3a9e;
+  --color-avatar-pink-bg: #fadce8;   --color-avatar-pink-fg: #a8355f;
+  --color-avatar-grey-bg: #eae9e9;   --color-avatar-grey-fg: #3d3b3b;
 
   --shadow-popup: 0 12px 32px -4px rgb(15 18 26 / 0.14);
   --shadow-menu: 0 8px 24px -4px rgb(15 18 26 / 0.12), 0 1px 2px 0 rgb(15 18 26 / 0.06);
   --shadow-knob: 0 0 1px 0 rgb(3 2 42 / 0.12), 0 2px 2px 0 rgb(3 2 42 / 0.09), 0 4px 2px 0 rgb(3 2 42 / 0.05), 0 7px 3px 0 rgb(3 2 42 / 0.01);
   --shadow-segment: 0 0 1px 0 rgb(3 2 42 / 0.12), 0 2px 4px 0 rgb(3 2 42 / 0.06), 0 4px 4px 0 rgb(3 2 42 / 0.04);
   --shadow-toast: 0 1px 3px rgb(26 23 23 / 0.12), 0 8px 24px rgb(26 23 23 / 0.18);
-  --shadow-tip: 0 1px 1px rgb(15 18 26 / 0.06), 0 8px 12px rgb(15 18 26 / 0.12);
 }
 
 @layer base {
@@ -89,6 +122,13 @@ button:disabled { cursor: default; }
 :focus-visible { outline: 2px solid var(--color-rec-bright); outline-offset: 2px; border-radius: 8px; }
 input, textarea { font: inherit; color: inherit; }
 }
+/* Recording bar button, disabled: icon parts take the baked disabled colours */
+.bar-btn:disabled { color: var(--color-on-inverse-disabled); }
+.bar-btn:disabled svg [fill]:not([fill="none"]) { fill: var(--color-on-inverse-disabled); }
+.bar-btn:disabled svg [stroke] { stroke: var(--color-on-inverse-disabled); }
+.bar-btn:disabled svg [fill="#E0503A"] { fill: var(--color-rec-on-inverse-disabled); }
+.bar-btn.bar-rec:disabled svg [fill]:not([fill="none"]) { fill: var(--color-on-rec-disabled); }
+.bar-btn.bar-rec:disabled svg [stroke] { stroke: var(--color-on-rec-disabled); }
 .tnum { font-variant-numeric: tabular-nums; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }

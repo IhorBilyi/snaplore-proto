@@ -262,7 +262,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
             const hi = n ? chapterAt(it, hover) : -1
             return (
               <div className="absolute bottom-5 -translate-x-1/2 pointer-events-none z-10" style={{ left: `clamp(90px, ${pct(hover)}, calc(100% - 90px))` }}>
-                <div className="w-[176px] bg-inverse rounded-[10px] p-1.5 shadow-tip text-white">
+                <div className="w-[176px] bg-inverse rounded-[10px] p-1.5 shadow-menu text-white">
                   <img src={n ? it.chapters[hi].img : it.img} className="w-full h-[92px] rounded-[6px] object-cover object-top" />
                   <div className="px-1 pt-1.5 pb-0.5">
                     {n > 0 && <div className="text-[13px] font-medium truncate">{hi + 1}. {it.chapters[hi].title}</div>}
@@ -349,7 +349,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
 
       {n === 0 ? (
         <div className="mt-10 px-6 text-center">
-          <span className="mx-auto size-10 rounded-[10px] bg-muted flex items-center justify-center"><ChaptersIcon color="#191818" size={18} /></span>
+          <span className="mx-auto size-10 rounded-[10px] bg-muted flex items-center justify-center"><ChaptersIcon color="var(--color-ink)" size={18} /></span>
           <div className="text-[15px] font-semibold mt-3">No chapters</div>
           <div className="text-[13px] text-secondary mt-1">Chapters help viewers jump to the part they need.</div>
           {onAdd && <Btn className="mt-4" icon={Plus} onClick={onAdd}>Add chapters</Btn>}
@@ -461,7 +461,7 @@ function Time({ it, c, i }: { it: Item; c: Chapter; i: number }) {
 function AutoSwitch({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   return (
     <button role="switch" aria-checked={on} onClick={() => onChange(!on)} title={on ? 'Auto-continue is on' : 'Auto-continue is off'} className="relative w-11 h-8 shrink-0">
-      <span className={cx('absolute left-1.5 top-[9px] w-8 h-3.5 rounded-full transition-colors duration-200', on ? 'bg-rec' : 'bg-[#4D4A4A]')} />
+      <span className={cx('absolute left-1.5 top-[9px] w-8 h-3.5 rounded-full transition-colors duration-200', on ? 'bg-rec' : 'bg-inv-control-pressed')} />
       <motion.span initial={false} animate={{ x: on ? 18 : 0 }} transition={T.ui} className="absolute left-1 top-[7px] size-[18px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.25)] flex items-center justify-center text-ink">
         <svg width="8" height="9" viewBox="0 0 8 9"><path d="M1 1.2v6.6a.6.6 0 0 0 .9.5l5.3-3.3a.6.6 0 0 0 0-1L1.9.7A.6.6 0 0 0 1 1.2Z" fill="currentColor" /></svg>
       </motion.span>
@@ -610,7 +610,7 @@ function Comments({ it, t, seek, signedOut, article }: { it: Item; t: number; se
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-[14px] font-semibold">{people[c.who].name}</span>
-                    {seek && <button onClick={() => seek(c.at)} className="h-5 px-1.5 rounded-[4px] bg-rec-subtle text-rec font-mono text-[12px] hover:bg-[#f8d5cf]">{fmt(c.at)}</button>}
+                    {seek && <button onClick={() => seek(c.at)} className="h-5 px-1.5 rounded-[4px] bg-rec-subtle text-rec font-mono text-[12px] hover:bg-avatar-coral-bg">{fmt(c.at)}</button>}
                     <span className="text-[12px] text-secondary">{c.ago}</span>
                     <span className="flex-1" />
                     {c.who === me.id && !signedOut && (
