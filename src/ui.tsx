@@ -60,7 +60,7 @@ export const RecDot = ({ size = 18, color = 'white' }: { size?: number; color?: 
 )
 
 /* ---------- Buttons ---------- */
-type BtnKind = 'primary' | 'accent' | 'neutral' | 'secondary' | 'ghost'
+type BtnKind = 'primary' | 'accent' | 'neutral' | 'secondary' | 'ghost' | 'danger'
 type BtnSize = 'lg' | 'md' | 'sm'
 const kindCls: Record<BtnKind, string> = {
   primary: 'bg-rec text-white hover:bg-rec-hover active:bg-rec-pressed disabled:bg-muted disabled:text-disabled',
@@ -68,6 +68,7 @@ const kindCls: Record<BtnKind, string> = {
   neutral: 'bg-inverse text-white hover:bg-inverse-hover active:bg-inverse-hover disabled:bg-muted disabled:text-disabled',
   secondary: 'bg-canvas text-ink border border-line-strong hover:bg-subtle active:bg-muted disabled:text-disabled disabled:border-line disabled:hover:bg-canvas',
   ghost: 'text-ink hover:bg-muted active:bg-muted-hover disabled:text-disabled disabled:hover:bg-transparent',
+  danger: 'bg-danger-solid text-white hover:bg-danger-solid-hover active:bg-danger-solid-pressed disabled:bg-muted disabled:text-disabled',
 }
 const sizeCls: Record<BtnSize, string> = {
   lg: 'h-[52px] px-4 rounded-[12px] text-[15px] font-semibold gap-2',

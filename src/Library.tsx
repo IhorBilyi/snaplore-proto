@@ -471,7 +471,7 @@ function TrashList({ list }: { list: Item[] }) {
       <Dialog open={!!confirm} onClose={() => setConfirm(null)}>
         <div className="text-[18px] font-semibold tracking-[-0.09px]">Delete forever?</div>
         <div className="text-[14px] text-secondary mt-3">“{confirm?.title}” and its comments will be gone. This can’t be undone.</div>
-        <div className="flex justify-end gap-2 mt-5"><Btn onClick={() => setConfirm(null)}>Cancel</Btn><Btn kind="primary" onClick={() => { const t = confirm!.title; set((s) => ({ items: s.items.filter((x) => x.id !== confirm!.id) })); setConfirm(null); toast({ text: `“${t}” deleted forever`, icon: Trash2 }) }}>Delete forever</Btn></div>
+        <div className="flex justify-end gap-2 mt-5"><Btn onClick={() => setConfirm(null)}>Cancel</Btn><Btn kind="danger" onClick={() => { const t = confirm!.title; set((s) => ({ items: s.items.filter((x) => x.id !== confirm!.id) })); setConfirm(null); toast({ text: `“${t}” deleted forever`, icon: Trash2 }) }}>Delete forever</Btn></div>
       </Dialog>
     </div>
   )

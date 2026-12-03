@@ -51,6 +51,11 @@
   --color-brand-coral: #e0503a;
   --color-brand-ink: #191818;
 
+  /* Destructive actions (Figma color/danger/*): a purer red than coral, so it never reads as record */
+  --color-danger-solid: #e11d2e;
+  --color-danger-solid-hover: #c2152a;
+  --color-danger-solid-pressed: #a30f22;
+
   --color-accent: #2e5bff;
   --color-accent-hover: #1f47e0;
   --color-accent-pressed: #1a3bbf;
