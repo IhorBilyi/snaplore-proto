@@ -130,7 +130,7 @@ export function Watch() {
         <div className="flex-1 flex min-h-0 relative">
           <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
             <VideoPlayer it={it} pl={pl} setPl={setPl} seek={seek} full={full} setFull={setFull} wait={wait} onNext={next} onReplay={replay} auto={auto} setAuto={(v) => { setAuto(v); if (v && wait != null) next(wait) }} />
-            <div className="px-6 pt-6 pb-16 max-w-[900px]">
+            <div className="px-6 pt-6 max-w-[900px]">
               {renaming ? (
                 <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
@@ -140,9 +140,10 @@ export function Watch() {
               )}
               <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
               {it.intro && <p className="text-[14px] text-secondary leading-[22px] mt-4">{it.intro}</p>}
-              <div className="h-px bg-divider my-6" />
-              {it.transcribing ? <TranscriptLoading /> : <Transcript it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} />}
-              <div className="h-px bg-divider my-6" />
+            </div>
+            {/* Section dividers run the full width of the video column. Transcript removed for now (Ihor, Dec 3). */}
+            <div className="h-px bg-divider mt-6" />
+            <div className="px-6 pt-6 pb-16 max-w-[900px]">
               <Comments it={it} t={pl.t} seek={(t) => seek(t, false)} signedOut={signedOut} />
             </div>
           </div>
@@ -471,7 +472,8 @@ const Hl = ({ text, q }: { text: string; q: string }) => {
   return <>{text.slice(0, i)}<mark className="bg-rec-subtle text-ink rounded-[2px]">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>
 }
 
-/* ============ Transcript (under the video) ============ */
+/* ============ Transcript: not shown for now (Ihor, Dec 3), kept for when it gets a new place ============ */
+export { Transcript, TranscriptLoading }
 const languages = ['English (original)', 'Ukrainian', 'German', 'Spanish', 'French']
 type Line = { t: number; text: string }
 function Transcript({ it, t, seek }: { it: Item; t: number; seek: (t: number) => void }) {
