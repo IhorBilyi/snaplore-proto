@@ -152,6 +152,8 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
     group: 'Playing chapter look', items: [
       ['U2 · coral tile, grey card', () => set({ playStyle: 'u2' })],
       ['Before · coral card', () => set({ playStyle: 'card' })],
+      ['Hover grows to the stroke', () => set({ cardFit: 'fill' })],
+      ['Stroke hugs the row', () => set({ cardFit: 'tight' })],
     ],
   },
   {

@@ -158,3 +158,10 @@ input, textarea { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .ch-item, .ch-det, .ch-det-pad { transition-duration: 0ms; }
 }
+
+/* Playing card, 'fill' (Ihor Dec 3): the hover wash grows out to the card stroke (no 3px gap); the screenshot bleed moves with it. */
+.ch-item[data-fit="fill"] .ch-wash { inset: -3px -3px 0 -3px; border-radius: 11px 11px 8px 8px; clip-path: inset(1px 5.5px round 11px 11px 8px 8px); }
+.ch-item[data-fit="fill"] .ch-row:hover .ch-wash, .ch-item[data-fit="fill"] .ch-row:focus-visible .ch-wash { clip-path: inset(0 0 0 0 round 11px 11px 8px 8px); }
+.ch-item[data-fit="fill"] .ch-bleed { left: 7px; top: 7px; }
+.ch-item.border-2[data-fit="fill"] .ch-wash { inset: -2px -2px 0 -2px; border-radius: 10px 10px 8px 8px; }
+.ch-item.border-2[data-fit="fill"] .ch-bleed { left: 6px; top: 6px; }
