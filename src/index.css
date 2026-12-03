@@ -130,17 +130,17 @@ input, textarea { font: inherit; color: inherit; }
 /* Wash = mask: it holds a second copy of the screenshot cut to the tile's column, so wherever the wash is drawn the
    screenshot runs past the tile to the wash's bottom edge. One motion; the inset clip reads as scale .97 to 1. */
 .ch-wash { position: absolute; inset: 0; border-radius: inherit; z-index: -1; overflow: hidden; pointer-events: none; background: var(--tint);
-  opacity: 0; clip-path: inset(1px 5.5px round 12px); transition: opacity 180ms ease, clip-path 220ms var(--ease-out); }
+  opacity: 0; clip-path: inset(1px 5.5px round var(--r, 12px)); transition: opacity 180ms ease, clip-path 220ms var(--ease-out); }
 .ch-bleed { position: absolute; left: 4px; top: 4px; width: 104px; bottom: 0; overflow: hidden; border-radius: 8px 8px 0 0; }
 .ch-time { position: relative; height: 16px; overflow: hidden; }
 .ch-time > span { display: block; transition: transform 200ms var(--ease-out), opacity 200ms ease; }
 .ch-time-b { position: absolute; left: 0; top: 0; display: flex !important; align-items: center; gap: 4px; transform: translateY(100%); opacity: 0; }
 @media (hover: hover) and (pointer: fine) {
-  .ch-row:hover .ch-wash { opacity: 1; clip-path: inset(0 0 0 0 round 12px); }
+  .ch-row:hover .ch-wash { opacity: 1; clip-path: inset(0 0 0 0 round var(--r, 12px)); }
   .ch-row:hover .ch-time-a { transform: translateY(-100%); opacity: 0; }
   .ch-row:hover .ch-time-b { transform: translateY(0); opacity: 1; }
 }
-.ch-row:focus-visible .ch-wash { opacity: 1; clip-path: inset(0 0 0 0 round 12px); }
+.ch-row:focus-visible .ch-wash { opacity: 1; clip-path: inset(0 0 0 0 round var(--r, 12px)); }
 .ch-row:focus-visible .ch-time-a { transform: translateY(-100%); opacity: 0; }
 .ch-row:focus-visible .ch-time-b { transform: translateY(0); opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
