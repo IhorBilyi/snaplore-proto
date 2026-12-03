@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Captions, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
-  LogIn, Maximize, Minimize, Monitor, MoreHorizontal, Pencil, Plus, RotateCcw, RotateCw, Settings2, Scissors, Settings, Share, Sparkles, Trash2, Volume2, VolumeX,
+  Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
+  LogIn, Maximize, Minimize, Monitor, MoreHorizontal, Pencil, Plus, RotateCcw, RotateCw, Settings2, Scissors, Share, Sparkles, Trash2, Volume2, VolumeX,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
