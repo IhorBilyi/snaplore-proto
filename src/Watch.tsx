@@ -14,7 +14,7 @@ import { AskField } from './nav'
 /* Formats: Video and Article are built. Guide and Slides are placeholders behind the header switch (Figma F02). */
 type Format = 'video' | 'article' | 'guide' | 'slides'
 const FORMATS: [Format, string][] = [['video', 'Video'], ['guide', 'Guide'], ['article', 'Article'], ['slides', 'Slides']]
-type Player = { t: number; playing: boolean; speed: number; muted: boolean }
+type Player = { t: number; playing: boolean; speed: number; muted: boolean; vol?: number }
 
 const chapterAt = (it: Item, t: number) => { let i = 0; it.chapters.forEach((c, k) => { if (c.start <= t) i = k }); return i }
 const chEnd = (it: Item, i: number) => (i < it.chapters.length - 1 ? it.chapters[i + 1].start : it.duration)
@@ -223,6 +223,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
   const img = n ? it.chapters[ci].img : it.img
   const [hover, setHover] = useState<number | null>(null)
   const [menu, setMenu] = useState<null | 'main' | 'captions' | 'language'>(null)
+  const [speedOpen, setSpeedOpen] = useState(false)
   const barRef = useRef<HTMLDivElement>(null)
   const pct = (t: number) => `${(t / it.duration) * 100}%`
   const tFromX = (x: number) => { const r = barRef.current!.getBoundingClientRect(); return Math.max(0, Math.min(it.duration, ((x - r.left) / r.width) * it.duration)) }
@@ -300,9 +301,9 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
       </div>
       {/* Controls */}
       <div className="h-12 px-4 flex items-center gap-4 text-white bg-inverse">
-        <button onClick={toggle} aria-label={pl.playing ? 'Pause' : 'Play'}>{pl.playing ? <PauseIcon /> : <PlayIcon />}</button>
-        <button onClick={() => seek(Math.max(0, pl.t - 10), pl.playing)} title="Back 10 s"><Ic icon={RotateCcw} size={17} /></button>
-        <button onClick={() => setPl((p) => ({ ...p, muted: !p.muted }))} title={pl.muted ? 'Unmute' : 'Mute'}><Ic icon={pl.muted ? VolumeX : Volume2} size={17} /></button>
+        <button onClick={toggle} aria-label={pl.playing ? 'Pause' : 'Play'} className={CTL}>{pl.playing ? <PauseIcon /> : <PlayIcon />}</button>
+        <button onClick={() => seek(Math.max(0, pl.t - 10), pl.playing)} title="Back 10 s" className={CTL}><Ic icon={RotateCcw} size={17} /></button>
+        <VolumeControl pl={pl} setPl={setPl} />
         <span className="font-mono text-[12px] tnum whitespace-nowrap">{fmt(pl.t)} <span className="text-white/60">/ {fmt(it.duration)}</span></span>
         {n > 0 && (
           <button className="text-[14px] font-medium flex items-center gap-1 min-w-0" onClick={() => ci < n - 1 && seek(it.chapters[ci + 1].start, pl.playing)} title="Next chapter">
@@ -311,14 +312,65 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
         )}
         <span className="flex-1" />
         {n > 0 && <AutoSwitch on={auto} onChange={setAuto} />}
-        <button onClick={() => setPl((p) => ({ ...p, speed: p.speed === 2 ? 0.5 : p.speed === 0.5 ? 1 : p.speed + 0.5 }))} className="text-[13px] font-medium w-8 tnum" title="Speed">{pl.speed}×</button>
-        <button onClick={() => setMenu(menu ? null : 'main')} title="Settings" aria-expanded={!!menu} className={cx('-m-2 size-8 rounded-[8px] flex items-center justify-center transition-colors', menu ? 'bg-inv-control' : 'hover:bg-inv-control')}><Ic icon={Settings} size={17} /></button>
-        <button onClick={() => setFull(!full)} title={full ? 'Exit full screen' : 'Full screen'}><Ic icon={full ? Minimize : Maximize} size={17} /></button>
+        <span className="relative flex">
+          <button onClick={() => { setSpeedOpen(!speedOpen); setMenu(null) }} title="Speed" aria-expanded={speedOpen} className={cx(CTL, 'w-auto pl-2 pr-1.5 gap-0.5 text-[13px] font-medium tnum', speedOpen && 'bg-inv-control-pressed')}>{pl.speed}×<Ic icon={ChevronDown} size={14} /></button>
+          <AnimatePresence>{speedOpen && <SpeedMenu speed={pl.speed} setSpeed={(v) => setPl((p) => ({ ...p, speed: v }))} onClose={() => setSpeedOpen(false)} />}</AnimatePresence>
+        </span>
+        <button onClick={() => { setMenu(menu ? null : 'main'); setSpeedOpen(false) }} title="Settings" aria-expanded={!!menu} className={cx(CTL, menu && 'bg-inv-control-pressed')}><Ic icon={Settings} size={17} /></button>
+        <button onClick={() => setFull(!full)} title={full ? 'Exit full screen' : 'Full screen'} className={CTL}><Ic icon={full ? Minimize : Maximize} size={17} /></button>
       </div>
       <AnimatePresence>
         {menu && <SettingsMenu page={menu} setPage={setMenu} cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={setLang} />}
       </AnimatePresence>
     </div>
+  )
+}
+
+/* ============ Player bar controls (Figma DS "Player control" 972:2556, "Player volume" 972:2591, "Player speed menu" 972:2592) ============ */
+const CTL = '-m-2 size-8 shrink-0 rounded-[8px] flex items-center justify-center transition-colors hover:bg-inv-control active:bg-inv-control-pressed'
+function VolumeControl({ pl, setPl }: { pl: Player; setPl: React.Dispatch<React.SetStateAction<Player>> }) {
+  const vol = pl.muted ? 0 : (pl.vol ?? 0.7)
+  const track = useRef<HTMLDivElement>(null)
+  const setFromX = (x: number) => { const r = track.current!.getBoundingClientRect(); const v = Math.max(0, Math.min(1, (x - r.left) / r.width)); setPl((p) => ({ ...p, vol: v, muted: v === 0 })) }
+  const drag = (e: React.PointerEvent) => {
+    e.stopPropagation(); setFromX(e.clientX)
+    const move = (ev: PointerEvent) => setFromX(ev.clientX)
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up)
+  }
+  return (
+    <div className="group/vol -my-2 flex items-center">
+      <button onClick={() => setPl((p) => p.muted ? { ...p, muted: false, vol: (p.vol ?? 0.7) || 0.7 } : { ...p, muted: true })} title={pl.muted ? 'Unmute' : 'Mute'} className={CTL}><Ic icon={vol === 0 ? VolumeX : Volume2} size={17} /></button>
+      <div className="w-0 opacity-0 group-hover/vol:w-[72px] group-hover/vol:opacity-100 group-focus-within/vol:w-[72px] group-focus-within/vol:opacity-100 transition-[width,opacity] duration-200 ease-out overflow-hidden">
+        <div ref={track} onPointerDown={drag} role="slider" aria-label="Volume" aria-valuenow={Math.round(vol * 100)} aria-valuemin={0} aria-valuemax={100} tabIndex={0}
+          onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); const v = Math.max(0, Math.min(1, vol + (e.key === 'ArrowRight' ? 0.1 : -0.1))); setPl((p) => ({ ...p, vol: v, muted: v === 0 })) } }}
+          className="relative ml-3 w-16 h-8 cursor-pointer outline-none">
+          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[3px] rounded-full bg-inv-control-pressed" />
+          <div className="absolute left-0 top-1/2 -translate-y-1/2 h-[3px] rounded-full bg-white" style={{ width: `${vol * 100}%` }} />
+          <div className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" style={{ left: `${vol * 100}%` }} />
+        </div>
+      </div>
+    </div>
+  )
+}
+const SPEEDS = [2, 1.75, 1.5, 1.25, 1, 0.75, 0.5]
+function SpeedMenu({ speed, setSpeed, onClose }: { speed: number; setSpeed: (v: number) => void; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const down = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node) && !(e.target as HTMLElement).closest('[title="Speed"]')) onClose() }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }
+    document.addEventListener('mousedown', down); document.addEventListener('keydown', key, true)
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key, true) }
+  }, [onClose])
+  return (
+    <motion.div ref={ref} initial={{ opacity: 0, y: 4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+      style={{ transformOrigin: 'bottom center', x: '-50%' }} className="absolute left-1/2 bottom-[calc(100%+16px)] z-20 w-[148px] bg-inverse text-white rounded-[12px] p-1.5 shadow-menu flex flex-col gap-0.5" onClick={(e) => e.stopPropagation()}>
+      {SPEEDS.map((v) => (
+        <button key={v} onClick={() => { setSpeed(v); onClose() }} className="w-full h-9 px-3 rounded-[8px] flex items-center gap-3 text-left text-[14px] tnum hover:bg-inv-control transition-colors">
+          <span className="w-4 flex justify-center">{v === speed && <Ic icon={Check} size={16} />}</span><span>{v}×{v === 1 && <span className="text-white/50"> Normal</span>}</span>
+        </button>
+      ))}
+    </motion.div>
   )
 }
 
