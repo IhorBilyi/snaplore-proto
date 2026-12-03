@@ -3,7 +3,7 @@ import {
   Captions, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
   LogIn, Maximize, Minimize, MoreHorizontal, Pencil, Plus, RotateCcw, Scissors, Settings, Share, Sparkles, Trash2, Volume2, VolumeX,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
 import { Avatar, Btn, ChaptersIcon, Ic, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, useInterval, useKey, useToast } from './ui'
 import { autoName, go, set, stopNaming, updateItem, useStore, type Gate } from './store'
@@ -311,7 +311,29 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
   const toast = useToast()
   const list = it.chapters.map((c, i) => ({ c, i })).filter(({ c }) => c.title.toLowerCase().includes(q.toLowerCase()))
   const activeRef = useRef<HTMLDivElement>(null)
-  useEffect(() => { activeRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [ci])
+  /* Anchored glide (Ihor Dec 3, playground 5): details fold and unfold with the same curve, and when the change comes from
+     a click, the clicked row stays where it is while a chapter above it closes (we scroll by however much it moved).
+     Changes from playback scroll the new chapter into view once the glide has settled. */
+  const anchor = useRef<{ el: HTMLElement; top: number } | null>(null)
+  useLayoutEffect(() => {
+    const a = anchor.current
+    anchor.current = null
+    if (!a) {
+      const id = setTimeout(() => activeRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 280)
+      return () => clearTimeout(id)
+    }
+    const sc = a.el.closest('.overflow-y-auto') as HTMLElement | null
+    if (!sc) return
+    const end = performance.now() + 450
+    let raf = 0
+    const tick = () => {
+      const d = a.el.getBoundingClientRect().top - a.top
+      if (Math.abs(d) > 0.5) sc.scrollTop += d
+      if (performance.now() < end) raf = requestAnimationFrame(tick)
+    }
+    tick()
+    return () => cancelAnimationFrame(raf)
+  }, [ci])
 
   return (
     <div className="px-4 pt-5 pb-8">
@@ -360,45 +382,42 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
       ) : (
         <>
           <div className={cx(hasArticle && !finished ? 'mt-5' : 'mt-4', 'flex flex-col')}>
-            {list.map(({ c, i }) => i === ci && !q ? (
-              /* Playing chapter. With a description or copy fields it becomes a white card with a 2px coral border and the
-                 tile loses its outline (Figma I01, Ihor Dec 3); without details it stays a plain row with the coral tile outline. */
-              <div key={c.id} ref={activeRef} className={cx('rounded-[12px]', (c.desc || c.copy) && (u2 ? 'bg-white border border-line p-[3px]' : 'bg-white border-2 border-rec p-0.5'))}>
-                {/* Playing chapter hovers too (Ihor Dec 3): same tinted wash; click plays it from its start. The expanded card's
-                    tile has no outline, so its screenshot runs to the wash edge like other rows; the outlined tile stays whole. */}
-                <button onClick={() => seek(c.start)} className={cx('ch-row w-full flex items-center gap-[14px] p-1 text-left', (c.desc || c.copy) ? 'rounded-[8px]' : 'rounded-[12px]')} aria-current="true" title={pl.playing ? 'Playing' : 'Paused'}
-                  style={{ '--tint': TILE_TINT[i % 4], '--r': (c.desc || c.copy) ? '8px' : '12px' } as React.CSSProperties}>
-                  <span className="ch-wash" aria-hidden="true">{(c.desc || c.copy) && !u2 && <span className="ch-bleed"><img src={c.img} alt="" className={SHOT} /></span>}</span>
-                  <Thumb it={it} c={c} i={i} done={done.includes(i)} playing={u2 || !(c.desc || c.copy)} />
-                  <div className="min-w-0">
-                    <ChapterTitle it={it} c={c} i={i} active />
-                    <Time it={it} c={c} i={i} swap />
-                  </div>
-                </button>
-                {(c.desc || c.copy) && <div className="px-2 pt-2 pb-3 flex flex-col gap-4">
-                  {c.desc && <p className="text-[14px] leading-[21px] text-ink whitespace-pre-line">{c.desc}</p>}
-                  {[c.copy, c.copy2].map((cp, k) => cp && (
-                    <div key={k}>
-                      <div className="text-[13px] leading-[19px] text-secondary">{cp.label}</div>
-                      <div className="mt-2 h-12 rounded-[8px] bg-muted flex items-center pl-3 pr-2 gap-2">
-                        <span className="flex-1 font-mono text-[13px] truncate">{cp.value}</span>
-                        <button onClick={() => { navigator.clipboard?.writeText(cp.value).catch(() => {}); toast({ text: 'Copied' }) }} className="size-8 rounded-[6px] hover:bg-muted-hover flex items-center justify-center" title="Copy"><Ic icon={Copy} size={16} /></button>
-                      </div>
+            {list.map(({ c, i }) => {
+              /* One structure for every chapter so switching never remounts or shifts anything. Every item carries the
+                 same border + padding (transparent unless it's the playing card) and -mx-1 so rows keep their position;
+                 resting rows overlap their transparent padding (-my-1) and the playing card glides that space open. */
+              const on = i === ci && !q
+              const hasD = !!(c.desc || c.copy)
+              const card = on && hasD
+              const outlined = on && (u2 || !hasD)
+              return (
+                <div key={c.id} ref={on ? activeRef : undefined} className={cx('ch-item -mx-1 rounded-[12px]', u2 ? 'border p-[3px]' : 'border-2 p-0.5', card ? cx('my-0 bg-white', u2 ? 'border-line' : 'border-rec') : '-my-1 border-transparent')}>
+                  <button onClick={(e) => { if (!on) anchor.current = { el: e.currentTarget, top: e.currentTarget.getBoundingClientRect().top }; seek(c.start) }}
+                    className="ch-row w-full flex items-center gap-[14px] p-1 text-left rounded-[var(--r)]" aria-current={on ? 'true' : undefined} title={on ? (pl.playing ? 'Playing' : 'Paused') : undefined}
+                    style={{ '--tint': TILE_TINT[i % 4], '--r': card ? '8px' : '12px' } as React.CSSProperties}>
+                    {/* Hover wash doubles as a mask: it carries the rest of the screenshot down to its bottom edge (Ihor Dec 3) */}
+                    <span className="ch-wash" aria-hidden="true">{!outlined && <span className="ch-bleed"><img src={c.img} alt="" className={SHOT} /></span>}</span>
+                    <Thumb it={it} c={c} i={i} done={done.includes(i)} playing={outlined} />
+                    <div className="min-w-0">
+                      <ChapterTitle it={it} c={c} i={i} q={q} active={on} />
+                      <Time it={it} c={c} i={i} swap />
                     </div>
-                  ))}
-                </div>}
-              </div>
-            ) : (
-              <button key={c.id} onClick={() => seek(c.start)} className="ch-row group flex items-center gap-[14px] p-1 rounded-[12px] text-left" style={{ '--tint': TILE_TINT[i % 4] } as React.CSSProperties}>
-                {/* Hover wash doubles as a mask: it carries the rest of the screenshot down to its bottom edge (Ihor Dec 3) */}
-                <span className="ch-wash" aria-hidden="true"><span className="ch-bleed"><img src={c.img} alt="" className={SHOT} /></span></span>
-                <Thumb it={it} c={c} i={i} done={done.includes(i)} />
-                <div className="min-w-0">
-                  <ChapterTitle it={it} c={c} i={i} q={q} />
-                  <Time it={it} c={c} i={i} swap />
+                  </button>
+                  {hasD && <div className="ch-det" data-open={on} inert={!on}><div className="min-h-0 overflow-hidden"><div className="ch-det-pad px-2 pt-2 pb-3 flex flex-col gap-4">
+                    {c.desc && <p className="text-[14px] leading-[21px] text-ink whitespace-pre-line">{c.desc}</p>}
+                    {[c.copy, c.copy2].map((cp, k) => cp && (
+                      <div key={k}>
+                        <div className="text-[13px] leading-[19px] text-secondary">{cp.label}</div>
+                        <div className="mt-2 h-12 rounded-[8px] bg-muted flex items-center pl-3 pr-2 gap-2">
+                          <span className="flex-1 font-mono text-[13px] truncate">{cp.value}</span>
+                          <button onClick={() => { navigator.clipboard?.writeText(cp.value).catch(() => {}); toast({ text: 'Copied' }) }} className="size-8 rounded-[6px] hover:bg-muted-hover flex items-center justify-center" title="Copy"><Ic icon={Copy} size={16} /></button>
+                        </div>
+                      </div>
+                    ))}
+                  </div></div></div>}
                 </div>
-              </button>
-            ))}
+              )
+            })}
           </div>
         </>
       )}
