@@ -113,8 +113,7 @@ export function Library() {
   return (
     <AppShell folder={route.folder} panel={!trash && !shared}>
       <TopBar search={search} setSearch={setSearch} />
-      <motion.div key={(route.folder ?? '') + (route.view ?? '')} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-        className="flex-1 overflow-y-auto thin-scroll" onClick={() => setSelected([])}>
+      <div key={(route.folder ?? '') + (route.view ?? '')} className="flex-1 overflow-y-auto thin-scroll" onClick={() => setSelected([])}>
         <div className="px-10 pt-7 pb-16 max-w-[1400px]">
           {folder && (
             <div className="flex items-center gap-1 text-[13px] text-secondary mb-1.5">
@@ -189,7 +188,7 @@ export function Library() {
                   ) : <ListView list={list} selected={selected} toggle={toggleSel} setSelected={setSelected} onTrash={(id) => trashItems([id])} onMove={(id) => setMoveDlg([id])} />}
           </div>
         </div>
-      </motion.div>
+      </div>
       <MoveDialog ids={moveDlg} onClose={() => setMoveDlg(null)} onMove={(f) => { moveTo(moveDlg!, f); setMoveDlg(null) }} />
     </AppShell>
   )
