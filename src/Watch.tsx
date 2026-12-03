@@ -9,7 +9,7 @@ import { Avatar, Btn, ChaptersIcon, Ic, Logo, Menu, PauseIcon, PlayIcon, Ring, S
 import { autoName, go, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
-import { AskField, Rail } from './nav'
+import { AskField } from './nav'
 
 /* Formats: Video and Article are built. Guide and Slides are placeholders behind the header switch (Figma F02). */
 type Format = 'video' | 'article' | 'guide' | 'slides'
@@ -89,7 +89,6 @@ export function Watch() {
 
   return (
     <div className="absolute inset-0 flex bg-white">
-      {!recipient && <Rail active="library" />}
       <div className="flex-1 min-w-0 flex flex-col">
       {/* Header: owners get the app top bar (Ask field centred, no breadcrumb); recipients (H1) see the logo only */}
       <div className="h-16 px-6 flex items-center gap-3 border-b border-divider shrink-0 relative">

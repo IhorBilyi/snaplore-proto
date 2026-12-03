@@ -8,14 +8,13 @@ import { people, type Item } from './data'
 import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Menu, cx, fmt, useToast, type MenuItem } from './ui'
 import { get, go, set, updateItem, useStore } from './store'
 import { SharePopover } from './Share'
-import { AskField, LibraryPanel, Rail, type RailActive } from './nav'
+import { AskField, LibraryPanel } from './nav'
 
 /* ============ App shell: Nav rail + folders panel (S21) ============ */
-export function AppShell({ children, active, folder, panel }: { children: React.ReactNode; active: RailActive; folder?: string; panel?: boolean }) {
+export function AppShell({ children, folder, panel }: { children: React.ReactNode; folder?: string; panel?: boolean }) {
   const [newFolder, setNewFolder] = useState(false)
   return (
     <div className="absolute inset-0 flex bg-white">
-      <Rail active={active} />
       {panel && <LibraryPanel folder={folder} onNewFolder={() => setNewFolder(true)} />}
       <div className="flex-1 min-w-0 flex flex-col">{children}</div>
       <NewFolderDialog open={newFolder} onClose={() => setNewFolder(false)} />
@@ -69,8 +68,9 @@ export function Library() {
   const [moveDlg, setMoveDlg] = useState<string[] | null>(null)
   const [filter, setFilter] = useState<Record<string, string | undefined>>({})
   const toast = useToast()
-  useEffect(() => { setBooting(true); const t = setTimeout(() => setBooting(false), 650); return () => clearTimeout(t) }, [route.folder, route.view])
+  useEffect(() => { const t = setTimeout(() => setBooting(false), 650); return () => clearTimeout(t) }, [])
   useEffect(() => setSelected([]), [route.folder, route.view, view])
+  useEffect(() => { setSearch(''); setFilter({}) }, [route.folder, route.view])
 
   const folder = route.folder ? items.find((i) => i.kind === 'folder' && i.slug === route.folder) : undefined
   const trash = route.view === 'trash'
@@ -111,9 +111,10 @@ export function Library() {
   const title = trash ? 'Trash' : shared ? 'Shared with me' : folder ? folder.title : 'Library'
 
   return (
-    <AppShell active={trash ? 'trash' : shared ? 'shared' : 'library'} folder={route.folder} panel={!trash && !shared}>
+    <AppShell folder={route.folder} panel={!trash && !shared}>
       <TopBar search={search} setSearch={setSearch} />
-      <div className="flex-1 overflow-y-auto thin-scroll" onClick={() => setSelected([])}>
+      <motion.div key={(route.folder ?? '') + (route.view ?? '')} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+        className="flex-1 overflow-y-auto thin-scroll" onClick={() => setSelected([])}>
         <div className="px-10 pt-7 pb-16 max-w-[1400px]">
           {folder && (
             <div className="flex items-center gap-1 text-[13px] text-secondary mb-1.5">
@@ -188,7 +189,7 @@ export function Library() {
                   ) : <ListView list={list} selected={selected} toggle={toggleSel} setSelected={setSelected} onTrash={(id) => trashItems([id])} onMove={(id) => setMoveDlg([id])} />}
           </div>
         </div>
-      </div>
+      </motion.div>
       <MoveDialog ids={moveDlg} onClose={() => setMoveDlg(null)} onMove={(f) => { moveTo(moveDlg!, f); setMoveDlg(null) }} />
     </AppShell>
   )

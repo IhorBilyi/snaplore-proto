@@ -1,4 +1,5 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
+import { Rail } from './nav'
 import { ChevronDown, RotateCcw, SlidersHorizontal, Wifi } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { BrowserWindow, HostPage } from './browser'
@@ -87,13 +88,23 @@ function Overlays() {
 
 function AppTab() {
   const route = useStore((s) => s.route)
+  const recipient = useStore((s) => s.sim.viewer || s.sim.signedOut)
+  const lib = route as { folder?: string; view?: 'trash' | 'shared' }
+  // Persistent shell: the rail never re-mounts. Inside the library, folders and views swap without re-mounting the page (Library fades only its content).
+  const showRail = route.name !== 'watch' || !recipient
+  const active = route.name === 'watch' ? 'library' : lib.view === 'trash' ? 'trash' : lib.view === 'shared' ? 'shared' : 'library'
   return (
-    <AnimatePresence mode="wait">
-      <motion.div key={route.name + ('id' in route ? route.id : '') + ('folder' in route ? route.folder ?? '' : '') + ('view' in route ? route.view ?? '' : '')}
-        className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.06 } }} transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}>
-        {route.name === 'watch' ? <Watch /> : <Library />}
-      </motion.div>
-    </AnimatePresence>
+    <div className="absolute inset-0 flex bg-white">
+      {showRail && <Rail active={active} />}
+      <div className="relative flex-1 min-w-0">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.div key={route.name === 'watch' ? 'watch-' + route.id : 'library'}
+            className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}>
+            {route.name === 'watch' ? <Watch /> : <Library />}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
   )
 }
 
