@@ -149,8 +149,8 @@ export function Watch() {
             </div>
           </div>
           <aside className="w-[400px] border-l border-divider overflow-y-auto thin-scroll shrink-0">
-            <Panel it={it} pl={pl} ci={ci} done={done} auto={auto} seek={seek}
-              onNext={next} onReplay={replay} finished={finished} onRestart={() => { setDone([]); seek(0) }}
+            <Panel it={it} pl={pl} ci={ci} done={done} seek={seek}
+              finished={finished} onRestart={() => { setDone([]); seek(0) }}
               hasArticle={hasArticle} articleCard={recipient} toArticle={() => setFormat('article')} onAdd={recipient ? undefined : () => setEdit(true)} owner={!recipient} />
           </aside>
         </div>
@@ -299,9 +299,9 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
 }
 
 /* ============ Side panel: In this video ============ */
-function Panel({ it, pl, ci, done, auto, seek, onNext, onReplay, finished, onRestart, hasArticle, articleCard, toArticle, onAdd, owner }: {
-  it: Item; pl: Player; ci: number; done: number[]; auto: boolean; seek: (t: number) => void
-  onNext: (i: number) => void; onReplay: (i: number) => void; finished: boolean; onRestart: () => void
+function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articleCard, toArticle, onAdd, owner }: {
+  it: Item; pl: Player; ci: number; done: number[]; seek: (t: number) => void
+  finished: boolean; onRestart: () => void
   hasArticle: boolean; articleCard: boolean; toArticle: () => void; onAdd?: () => void; owner: boolean
 }) {
   const n = it.chapters.length
@@ -368,7 +368,7 @@ function Panel({ it, pl, ci, done, auto, seek, onNext, onReplay, finished, onRes
           <div className={cx(n > 8 || !(hasArticle && !finished) ? 'mt-4' : 'mt-5', 'flex flex-col gap-1')}>
             {list.map(({ c, i }) => i === ci && !q ? (
               <div key={c.id} ref={activeRef} className="rounded-[12px]">
-                <div className={`relative overflow-hidden rounded-[12px] flex items-center gap-3 ${c.desc || c.copy || (!auto && !finished) ? 'p-3 pb-2' : 'p-2'}`} aria-current="true" title={pl.playing ? 'Playing' : 'Paused'}>
+                <div className={`relative overflow-hidden rounded-[12px] flex items-center gap-3 ${c.desc || c.copy ? 'p-3 pb-2' : 'p-2'}`} aria-current="true" title={pl.playing ? 'Playing' : 'Paused'}>
                   <span className="absolute inset-y-0 left-0 bg-subtle transition-[width] duration-200 ease-linear" style={{ width: `${Math.max(0, Math.min(1, (pl.t - c.start) / Math.max(0.01, chEnd(it, i) - c.start))) * 100}%` }} />
                   <Thumb it={it} c={c} i={i} done={done.includes(i)} />
                   <div className="relative min-w-0">
@@ -376,7 +376,7 @@ function Panel({ it, pl, ci, done, auto, seek, onNext, onReplay, finished, onRes
                     <Stamp t={c.start} active />
                   </div>
                 </div>
-                {(c.desc || c.copy || (!auto && !finished)) && <div className="px-3 pt-1 pb-4 flex flex-col gap-4">
+                {(c.desc || c.copy) && <div className="px-3 pt-1 pb-4 flex flex-col gap-4">
                   {c.desc && <p className="text-[14px] leading-[21px] text-ink whitespace-pre-line">{c.desc}</p>}
                   {[c.copy, c.copy2].map((cp, k) => cp && (
                     <div key={k}>
@@ -387,12 +387,6 @@ function Panel({ it, pl, ci, done, auto, seek, onNext, onReplay, finished, onRes
                       </div>
                     </div>
                   ))}
-                  {!auto && !finished && (
-                    <div className="grid grid-cols-2 gap-2">
-                      <Btn kind="primary" icon={Check} onClick={() => onNext(i)}>{i === n - 1 ? 'Done' : 'Next chapter'}</Btn>
-                      <Btn icon={RotateCcw} onClick={() => onReplay(i)}>Replay</Btn>
-                    </div>
-                  )}
                 </div>}
               </div>
             ) : (
