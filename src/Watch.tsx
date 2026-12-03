@@ -384,6 +384,8 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
               </div>
             ) : (
               <button key={c.id} onClick={() => seek(c.start)} className="ch-row group flex items-center gap-[14px] p-1 rounded-[12px] text-left" style={{ '--tint': TILE_TINT[i % 4] } as React.CSSProperties}>
+                {/* Hover wash doubles as a mask: it carries the rest of the screenshot down to its bottom edge (Ihor Dec 3) */}
+                <span className="ch-wash" aria-hidden="true"><span className="ch-bleed"><img src={c.img} alt="" className={SHOT} /></span></span>
                 <Thumb it={it} c={c} i={i} done={done.includes(i)} />
                 <div className="min-w-0">
                   <ChapterTitle it={it} c={c} i={i} q={q} />
@@ -435,10 +437,11 @@ function ChapterTitle({ it, c, i, q = '', active }: { it: Item; c: Chapter; i: n
 const TILE = ['bg-tile-blue', 'bg-tile-amber', 'bg-tile-green', 'bg-tile-purple']
 /* Row hover = its tile tint, settling in (opacity + scale .97 to 1); time line swaps to "Play from" (Ihor Dec 3, playground 03 + 18). CSS: .ch-row in index.css */
 const TILE_TINT = ['var(--color-tile-blue)', 'var(--color-tile-amber)', 'var(--color-tile-green)', 'var(--color-tile-purple)']
+const SHOT = 'absolute left-[10px] top-[9px] w-[128px] h-[72px] max-w-none rounded-[4px] object-cover object-top shadow-[0_2px_8px_-2px_rgba(25,24,24,0.10),0_0_0_1px_rgba(25,24,24,0.06)]'
 function Thumb({ c, i, done, playing }: { it: Item; c: Chapter; i: number; done: boolean; playing?: boolean }) {
   return (
     <div className={cx('relative w-[104px] h-16 rounded-[8px] overflow-hidden shrink-0', TILE[i % 4])}>
-      <img src={c.img} className="absolute left-[10px] top-[9px] w-[128px] h-[72px] max-w-none rounded-[4px] object-cover object-top shadow-[0_2px_8px_-2px_rgba(25,24,24,0.10),0_0_0_1px_rgba(25,24,24,0.06)]" />
+      <img src={c.img} className={SHOT} />
       {playing && <span className="absolute inset-0 rounded-[8px] ring-2 ring-inset ring-rec" />}
       {done && !playing && <span className="absolute left-1 top-1 size-5 rounded-[6px] bg-rec-bright text-white flex items-center justify-center"><Ic icon={Check} size={12} /></span>}
     </div>
