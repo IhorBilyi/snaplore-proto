@@ -18,7 +18,6 @@ type Player = { t: number; playing: boolean; speed: number; muted: boolean }
 
 const chapterAt = (it: Item, t: number) => { let i = 0; it.chapters.forEach((c, k) => { if (c.start <= t) i = k }); return i }
 const chEnd = (it: Item, i: number) => (i < it.chapters.length - 1 ? it.chapters[i + 1].start : it.duration)
-const readTime = (it: Item) => it.readTime ?? Math.max(1, Math.round(it.duration / 60))
 
 export function Watch() {
   const route = useStore((s) => s.route) as { name: 'watch'; id: string; format?: Format; t?: number }
@@ -150,7 +149,7 @@ export function Watch() {
           <aside className="w-[400px] border-l border-divider overflow-y-auto thin-scroll shrink-0">
             <Panel it={it} pl={pl} ci={ci} done={done} seek={seek}
               finished={finished} onRestart={() => { setDone([]); seek(0) }}
-              hasArticle={hasArticle} articleCard={recipient} toArticle={() => setFormat('article')} onAdd={recipient ? undefined : () => setEdit(true)} owner={!recipient} />
+              hasArticle={hasArticle} toArticle={() => setFormat('article')} onAdd={recipient ? undefined : () => setEdit(true)} owner={!recipient} />
           </aside>
         </div>
       ) : view === 'guide' || view === 'slides' ? (
@@ -298,10 +297,10 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
 }
 
 /* ============ Side panel: In this video ============ */
-function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articleCard, toArticle, onAdd, owner }: {
+function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArticle, onAdd, owner }: {
   it: Item; pl: Player; ci: number; done: number[]; seek: (t: number) => void
   finished: boolean; onRestart: () => void
-  hasArticle: boolean; articleCard: boolean; toArticle: () => void; onAdd?: () => void; owner: boolean
+  hasArticle: boolean; toArticle: () => void; onAdd?: () => void; owner: boolean
 }) {
   const n = it.chapters.length
   /* U2 (Ihor Dec 3, under review): coral only on the playing tile outline; details sit in a 1px grey card. */
@@ -364,13 +363,6 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
         )}
       </AnimatePresence>
 
-      {hasArticle && articleCard && !finished && (
-        <button onClick={toArticle} className="mt-4 w-full flex items-center gap-3 rounded-[12px] bg-subtle hover:bg-muted p-3 text-left transition-colors">
-          <span className="size-10 rounded-[10px] bg-white border border-line flex items-center justify-center"><Ic icon={FileText} /></span>
-          <span className="flex-1 min-w-0"><span className="block text-[14px] font-semibold">Read the article</span><span className="block text-[12px] text-secondary truncate mt-0.5">{it.writing ? 'Being written · about a minute' : <>{readTime(it)} min read{it.articleNote ? ` · ${it.articleNote}` : ''}</>}</span></span>
-          <Ic icon={ChevronRight} className="text-secondary" />
-        </button>
-      )}
 
       {n === 0 ? (
         <div className="mt-10 px-6 text-center">
@@ -381,7 +373,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
         </div>
       ) : (
         <>
-          <div className={cx(hasArticle && !finished ? 'mt-3' : 'mt-2', 'flex flex-col')}>
+          <div className="mt-2 flex flex-col">
             {list.map(({ c, i }) => {
               /* One structure for every chapter so switching never remounts or shifts anything. Every item carries the
                  same border + padding (transparent unless it's the playing card) and -mx-1 so rows keep their position;
