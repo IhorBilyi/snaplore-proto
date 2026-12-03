@@ -366,22 +366,24 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
           {q && list.length === 0 && <div className="text-[13px] text-secondary px-1 py-6 text-center">No chapter matches “{q}”.<br /><button className="text-link mt-1" onClick={() => setQ('')}>Clear search</button></div>}
           <div className={cx(n > 8 || !(hasArticle && !finished) ? 'mt-4' : 'mt-5', 'flex flex-col')}>
             {list.map(({ c, i }) => i === ci && !q ? (
-              <div key={c.id} ref={activeRef} className="rounded-[12px]">
+              /* Playing chapter. With a description or copy fields it becomes a white card with a 2px coral border and the
+                 tile loses its outline (Figma I01, Ihor Dec 3); without details it stays a plain row with the coral tile outline. */
+              <div key={c.id} ref={activeRef} className={cx('rounded-[12px]', (c.desc || c.copy) && 'bg-white border-2 border-rec p-0.5')}>
                 <div className="flex items-center gap-[14px] p-1 rounded-[12px]" aria-current="true" title={pl.playing ? 'Playing' : 'Paused'}>
-                  <Thumb it={it} c={c} i={i} done={done.includes(i)} playing />
+                  <Thumb it={it} c={c} i={i} done={done.includes(i)} playing={!(c.desc || c.copy)} />
                   <div className="min-w-0">
                     <ChapterTitle it={it} c={c} i={i} active />
                     <Time it={it} c={c} i={i} />
                   </div>
                 </div>
-                {(c.desc || c.copy) && <div className="px-1 pt-2 pb-6 flex flex-col gap-4">
+                {(c.desc || c.copy) && <div className="px-2 pt-2 pb-3 flex flex-col gap-4">
                   {c.desc && <p className="text-[14px] leading-[21px] text-ink whitespace-pre-line">{c.desc}</p>}
                   {[c.copy, c.copy2].map((cp, k) => cp && (
                     <div key={k}>
                       <div className="text-[13px] leading-[19px] text-secondary">{cp.label}</div>
-                      <div className="mt-2 h-12 rounded-[8px] bg-subtle border border-line flex items-center pl-3 pr-2 gap-2">
+                      <div className="mt-2 h-12 rounded-[8px] bg-muted flex items-center pl-3 pr-2 gap-2">
                         <span className="flex-1 font-mono text-[13px] truncate">{cp.value}</span>
-                        <button onClick={() => { navigator.clipboard?.writeText(cp.value).catch(() => {}); toast({ text: 'Copied' }) }} className="size-8 rounded-[6px] hover:bg-muted flex items-center justify-center" title="Copy"><Ic icon={Copy} size={16} /></button>
+                        <button onClick={() => { navigator.clipboard?.writeText(cp.value).catch(() => {}); toast({ text: 'Copied' }) }} className="size-8 rounded-[6px] hover:bg-muted-hover flex items-center justify-center" title="Copy"><Ic icon={Copy} size={16} /></button>
                       </div>
                     </div>
                   ))}
