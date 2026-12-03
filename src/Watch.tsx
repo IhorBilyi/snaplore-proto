@@ -554,7 +554,11 @@ function TranscriptSheet({ it, t, seek, onCover }: { it: Item; t: number; seek: 
       {open && (
         <motion.div key="sheet" ref={sheetRef} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
           style={{ height: `${frac * 100}%` }}
-          className={cx('absolute inset-x-0 bottom-0 bg-canvas rounded-t-[12px] border-t border-line shadow-popup flex flex-col', dragging && 'select-none')}>
+          className={cx('absolute inset-x-0 bottom-0 bg-canvas flex flex-col', dragging && 'select-none')}>
+          {/* Just a full-width divider, no shadow (Ihor Dec 3). The divider is the drag handle: it darkens on hover and while dragging. */}
+          <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} className="group absolute inset-x-0 -top-[5px] h-[11px] z-10 cursor-ns-resize touch-none">
+            <div className={cx('absolute inset-x-0 top-[5px] h-px transition-colors', dragging ? 'bg-line-hover' : 'bg-divider group-hover:bg-line-hover')} />
+          </div>
           <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
             className={cx('h-14 shrink-0 px-4 flex items-center gap-3 touch-none select-none', dragging ? 'cursor-grabbing' : 'cursor-ns-resize')}>
             <span className="flex-1 pl-2 text-[14px] font-semibold">Transcript</span>
