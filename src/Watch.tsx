@@ -1,11 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Captions, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
-  LogIn, Maximize, Minimize, MoreHorizontal, Pencil, Plus, RotateCcw, Scissors, Settings, Share, Sparkles, Trash2, Volume2, VolumeX,
+  LogIn, Maximize, Minimize, Monitor, MoreHorizontal, Pencil, Plus, RotateCcw, RotateCw, Settings2, Scissors, Settings, Share, Sparkles, Trash2, Volume2, VolumeX,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
-import { Avatar, Btn, ChaptersIcon, Ic, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, useInterval, useKey, useToast } from './ui'
+import { Avatar, Btn, ChaptersIcon, Ic, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, useInterval, useKey, useToast } from './ui'
 import { autoName, go, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
@@ -38,7 +38,7 @@ export function Watch() {
   const [full, setFull] = useState(false)
   /* Player settings (Ihor Dec 3, P01): Transcript, Captions and Language live in the gear menu inside the player.
      Transcript on = read-along strip under the player (Z02), expand = full-screen transcript (Z03). */
-  const [cc, setCc] = useState(false)
+  const [cc, setCc] = useState(true)
   const [trOn, setTrOn] = useState(false)
   const [trFull, setTrFull] = useState(false)
   const [lang, setLang] = useState(LANGS[0])
@@ -78,6 +78,7 @@ export function Watch() {
     if (e.key === 'Escape' && trFull) setTrFull(false)
     else if (e.key === 'Escape' && full) setFull(false)
     if (e.key === 'f') setFull((f) => !f)
+    if (e.key === 'm') setPl((p) => ({ ...p, muted: !p.muted }))
   })
   if (!it) return <div className="p-10">Not found</div>
   if (gate) return <GateScreen gate={gate} it={it} />
@@ -222,8 +223,9 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
   const ci = n ? chapterAt(it, pl.t) : -1
   const img = n ? it.chapters[ci].img : it.img
   const [hover, setHover] = useState<number | null>(null)
-  const [menu, setMenu] = useState<null | 'main' | 'captions' | 'language'>(null)
+  const [menu, setMenu] = useState<null | 'main' | 'quality' | 'language'>(null)
   const [speedOpen, setSpeedOpen] = useState(false)
+  const [quality, setQuality] = useState('Auto')
   const barRef = useRef<HTMLDivElement>(null)
   const pct = (t: number) => `${(t / it.duration) * 100}%`
   const tFromX = (x: number) => { const r = barRef.current!.getBoundingClientRect(); return Math.max(0, Math.min(it.duration, ((x - r.left) / r.width) * it.duration)) }
@@ -301,30 +303,54 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
       </div>
       {/* Controls */}
       <div className="h-12 px-4 flex items-center gap-4 text-white bg-inverse">
-        <button onClick={toggle} aria-label={pl.playing ? 'Pause' : 'Play'} className={CTL}>{pl.playing ? <PauseIcon /> : <PlayIcon />}</button>
-        <button onClick={() => seek(Math.max(0, pl.t - 10), pl.playing)} title="Back 10 s" className={CTL}><Ic icon={RotateCcw} size={17} /></button>
+        <PTip label={pl.playing ? 'Pause' : 'Play'} k="K" align="start"><button onClick={toggle} aria-label={pl.playing ? 'Pause' : 'Play'} className={CTL}>{pl.playing ? <PauseIcon size={15} /> : <PlayIcon size={15} />}</button></PTip>
+        <PTip label="Back 5 seconds" k="←" align="start"><button onClick={() => seek(Math.max(0, pl.t - 5), pl.playing)} aria-label="Back 5 seconds" className={CTL}><Ic icon={RotateCcw} size={16} /></button></PTip>
+        <PTip label="Forward 5 seconds" k="→"><button onClick={() => seek(Math.min(it.duration, pl.t + 5), pl.playing)} aria-label="Forward 5 seconds" className={CTL}><Ic icon={RotateCw} size={16} /></button></PTip>
         <VolumeControl pl={pl} setPl={setPl} />
         <span className="font-mono text-[12px] tnum whitespace-nowrap">{fmt(pl.t)} <span className="text-white/60">/ {fmt(it.duration)}</span></span>
         {n > 0 && (
-          <button className="text-[14px] font-medium flex items-center gap-1 min-w-0" onClick={() => ci < n - 1 && seek(it.chapters[ci + 1].start, pl.playing)} title="Next chapter">
-            <span className="text-white/60">·</span> {ci + 1} · <span className="truncate">{it.chapters[ci].title}</span><Ic icon={ChevronRight} size={15} />
-          </button>
+          /* Chapter name: shows where this chapter is in the chapter list (Ihor Dec 3); it no longer skips ahead. */
+          <PTip label="Show in chapters" className="min-w-0 -my-2 -ml-2" lift={24}>
+            <button className="h-8 px-2 rounded-[8px] text-[14px] font-medium flex items-center min-w-0 max-w-full transition-colors hover:bg-inv-control active:bg-inv-control-pressed"
+              onClick={() => window.dispatchEvent(new CustomEvent('snaplore:reveal-chapter'))} aria-label="Show in chapters">
+              <span className="truncate">{ci + 1} · {it.chapters[ci].title}</span>
+            </button>
+          </PTip>
         )}
         <span className="flex-1" />
-        {n > 0 && <AutoSwitch on={auto} onChange={setAuto} />}
-        <span className="relative flex">
-          <button onClick={() => { setSpeedOpen(!speedOpen); setMenu(null) }} title="Speed" aria-expanded={speedOpen} className={cx(CTL, 'w-auto pl-2 pr-1.5 gap-0.5 text-[13px] font-medium tnum', speedOpen && 'bg-inv-control-pressed')}>{pl.speed}×<Ic icon={ChevronDown} size={14} /></button>
+        {n > 0 && <PTip label={auto ? 'Auto-continue is on' : 'Auto-continue is off'} className="-my-2"><AutoSwitch on={auto} onChange={setAuto} /></PTip>}
+        <PTip label="Playback speed" hide={speedOpen} className="relative flex">
+          <button onClick={() => { setSpeedOpen(!speedOpen); setMenu(null) }} data-ctl="speed" aria-label="Playback speed" aria-expanded={speedOpen} className={cx(CTL, 'w-auto pl-2 pr-1.5 gap-0.5 text-[13px] font-medium tnum', speedOpen && 'bg-inv-control-pressed')}>{pl.speed}×<Ic icon={ChevronDown} size={14} /></button>
           <AnimatePresence>{speedOpen && <SpeedMenu speed={pl.speed} setSpeed={(v) => setPl((p) => ({ ...p, speed: v }))} onClose={() => setSpeedOpen(false)} />}</AnimatePresence>
-        </span>
-        <button onClick={() => { setMenu(menu ? null : 'main'); setSpeedOpen(false) }} title="Settings" aria-expanded={!!menu} className={cx(CTL, menu && 'bg-inv-control-pressed')}><Ic icon={Settings} size={17} /></button>
-        <button onClick={() => setFull(!full)} title={full ? 'Exit full screen' : 'Full screen'} className={CTL}><Ic icon={full ? Minimize : Maximize} size={17} /></button>
+        </PTip>
+        <PTip label="Settings" hide={!!menu}><button onClick={() => { setMenu(menu ? null : 'main'); setSpeedOpen(false) }} data-ctl="settings" aria-label="Settings" aria-expanded={!!menu} className={cx(CTL, menu && 'bg-inv-control-pressed')}><Ic icon={Settings2} size={18} /></button></PTip>
+        <PTip label={full ? 'Exit full screen' : 'Full screen'} k="F" align="end"><button onClick={() => setFull(!full)} aria-label={full ? 'Exit full screen' : 'Full screen'} className={CTL}><Ic icon={full ? Minimize : Maximize} size={16} /></button></PTip>
       </div>
       <AnimatePresence>
-        {menu && <SettingsMenu page={menu} setPage={setMenu} cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={setLang} />}
+        {menu && <SettingsMenu page={menu} setPage={setMenu} cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={setLang} quality={quality} setQuality={setQuality} />}
       </AnimatePresence>
     </div>
   )
 }
+
+/* Hover label for every player control (Figma Tooltip 144:336 inside Player control Hover, Ihor Dec 3): name, plus the key when
+   there is a shortcut. Sits 24px above the button so it clears the timeline; edge controls align to their outer edge. */
+function PTip({ label, k, align = 'center', hide, className, lift = 32, children }: { label: string; k?: string; align?: 'center' | 'start' | 'end'; hide?: boolean; className?: string; lift?: number; children: React.ReactNode }) {
+  return (
+    <span className={cx('group/tip relative flex', className)}>
+      {children}
+      {!hide && (
+        <span role="tooltip" className={cx('pointer-events-none absolute z-30 opacity-0 translate-y-0.5 transition-[opacity,transform] duration-100 group-hover/tip:opacity-100 group-hover/tip:translate-y-0 group-hover/tip:delay-300 group-has-[:active]/tip:opacity-0',
+          align === 'center' ? 'left-1/2 -translate-x-1/2' : align === 'start' ? '-left-2' : '-right-2')} style={{ bottom: `calc(100% + ${lift}px)` }}>
+          <span className="bg-inverse text-white rounded-[8px] px-2.5 py-[7px] text-[13px] font-medium leading-none flex items-center gap-2 whitespace-nowrap shadow-tip">{label}{k && <Kbd dark>{k}</Kbd>}</span>
+        </span>
+      )}
+    </span>
+  )
+}
+const CCIcon = ({ size = 16 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75 * 24 / size} strokeLinecap="round" strokeLinejoin="round"><path d="M10.2 9.6a2.9 2.9 0 1 0 0 4.8" /><path d="M17.2 9.6a2.9 2.9 0 1 0 0 4.8" /><rect x="2" y="5" width="20" height="14" rx="2.5" /></svg>
+)
 
 /* ============ Player bar controls (Figma DS "Player control" 972:2556, "Player volume" 972:2591, "Player speed menu" 972:2592) ============ */
 const CTL = '-m-2 size-8 shrink-0 rounded-[8px] flex items-center justify-center transition-colors hover:bg-inv-control active:bg-inv-control-pressed'
@@ -340,7 +366,7 @@ function VolumeControl({ pl, setPl }: { pl: Player; setPl: React.Dispatch<React.
   }
   return (
     <div className="group/vol -my-2 flex items-center">
-      <button onClick={() => setPl((p) => p.muted ? { ...p, muted: false, vol: (p.vol ?? 0.7) || 0.7 } : { ...p, muted: true })} title={pl.muted ? 'Unmute' : 'Mute'} className={CTL}><Ic icon={vol === 0 ? VolumeX : Volume2} size={17} /></button>
+      <PTip label={pl.muted ? 'Unmute' : 'Mute'} k="M"><button onClick={() => setPl((p) => p.muted ? { ...p, muted: false, vol: (p.vol ?? 0.7) || 0.7 } : { ...p, muted: true })} aria-label={pl.muted ? 'Unmute' : 'Mute'} className={CTL}><Ic icon={vol === 0 ? VolumeX : Volume2} size={17} /></button></PTip>
       <div className="w-0 opacity-0 group-hover/vol:w-[72px] group-hover/vol:opacity-100 group-focus-within/vol:w-[72px] group-focus-within/vol:opacity-100 transition-[width,opacity] duration-200 ease-out overflow-hidden">
         <div ref={track} onPointerDown={drag} role="slider" aria-label="Volume" aria-valuenow={Math.round(vol * 100)} aria-valuemin={0} aria-valuemax={100} tabIndex={0}
           onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); const v = Math.max(0, Math.min(1, vol + (e.key === 'ArrowRight' ? 0.1 : -0.1))); setPl((p) => ({ ...p, vol: v, muted: v === 0 })) } }}
@@ -357,7 +383,7 @@ const SPEEDS = [2, 1.75, 1.5, 1.25, 1, 0.75, 0.5]
 function SpeedMenu({ speed, setSpeed, onClose }: { speed: number; setSpeed: (v: number) => void; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const down = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node) && !(e.target as HTMLElement).closest('[title="Speed"]')) onClose() }
+    const down = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node) && !(e.target as HTMLElement).closest('[data-ctl="speed"]')) onClose() }
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }
     document.addEventListener('mousedown', down); document.addEventListener('keydown', key, true)
     return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key, true) }
@@ -376,24 +402,29 @@ function SpeedMenu({ speed, setSpeed, onClose }: { speed: number; setSpeed: (v: 
 
 /* ============ Player settings menu (Figma DS "Player settings menu" 969:2624; Video player "Settings open") ============ */
 const LANGS = ['English (original)', 'Ukrainian', 'German', 'Spanish', 'French', 'Polish']
-function SettingsMenu({ page, setPage, cc, setCc, trOn, setTrOn, lang, setLang }: {
-  page: 'main' | 'captions' | 'language'; setPage: (p: null | 'main' | 'captions' | 'language') => void
+const QUALITIES: [string, string][] = [['2160p', '4K'], ['1440p', ''], ['1080p', 'HD'], ['720p', ''], ['480p', ''], ['360p', ''], ['Auto', '(1080p)']]
+function SettingsMenu({ page, setPage, cc, setCc, trOn, setTrOn, lang, setLang, quality, setQuality }: {
+  page: 'main' | 'quality' | 'language'; setPage: (p: null | 'main' | 'quality' | 'language') => void
   cc: boolean; setCc: (v: boolean) => void; trOn: boolean; setTrOn: (v: boolean) => void; lang: string; setLang: (l: string) => void
+  quality: string; setQuality: (q: string) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const down = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node) && !(e.target as HTMLElement).closest('[title="Settings"]')) setPage(null) }
+    const down = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node) && !(e.target as HTMLElement).closest('[data-ctl="settings"]')) setPage(null) }
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setPage(null) } }
     document.addEventListener('mousedown', down); document.addEventListener('keydown', key, true)
     return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key, true) }
   }, [setPage])
   const row = 'w-full h-10 px-3 rounded-[8px] flex items-center gap-3 text-left text-[14px] hover:bg-inv-control transition-colors'
-  const sub = (title: string, items: string[], sel: string, pick: (v: string) => void, note?: string) => (<>
+  const sw = (on: boolean) => (
+    <span className={cx('w-9 h-5 rounded-full p-0.5 transition-colors flex', on ? 'bg-rec-bright justify-end' : 'bg-inv-control-pressed justify-start')}><motion.span layout transition={{ duration: 0.18 }} className="size-4 rounded-full bg-white shadow-knob" /></span>
+  )
+  const sub = (title: string, items: string[], sel: string, pick: (v: string) => void, note?: string, extra?: (v: string) => string) => (<>
     <button onClick={() => setPage('main')} className="w-full h-10 px-2 flex items-center gap-2 text-[14px] font-semibold rounded-[8px] hover:bg-inv-control"><Ic icon={ChevronLeft} size={16} />{title}</button>
     <div className="h-px bg-inv-control my-0.5" />
     {items.map((v) => (
       <button key={v} onClick={() => { pick(v); setPage('main') }} className={row}>
-        <span className="w-4 flex justify-center">{v === sel && <Ic icon={Check} size={16} />}</span><span className="flex-1">{v}</span>
+        <span className="w-4 flex justify-center">{v === sel && <Ic icon={Check} size={16} />}</span><span className="flex-1">{v}{extra?.(v) && <span className="text-white/50"> {extra(v)}</span>}</span>
       </button>
     ))}
     {note && <div className="pl-10 pr-3 py-1.5 text-[12px] leading-[17px] font-medium text-white/50">{note}</div>}
@@ -403,12 +434,12 @@ function SettingsMenu({ page, setPage, cc, setCc, trOn, setTrOn, lang, setLang }
       style={{ transformOrigin: 'bottom right' }} className="absolute right-3 bottom-[56px] z-20 w-[300px] bg-inverse text-white rounded-[12px] p-1.5 shadow-menu flex flex-col gap-0.5" onClick={(e) => e.stopPropagation()}>
       {page === 'main' ? (<>
         <button onClick={() => setTrOn(!trOn)} className={row} role="switch" aria-checked={trOn}>
-          <Ic icon={FileText} size={16} /><span className="flex-1">Transcript</span>
-          <span className={cx('w-9 h-5 rounded-full p-0.5 transition-colors flex', trOn ? 'bg-rec-bright justify-end' : 'bg-inv-control-pressed justify-start')}><motion.span layout transition={{ duration: 0.18 }} className="size-4 rounded-full bg-white shadow-knob" /></span>
+          <Ic icon={FileText} size={15} /><span className="flex-1">Transcript</span>{sw(trOn)}
         </button>
-        <button onClick={() => setPage('captions')} className={row}><Ic icon={Captions} size={16} /><span className="flex-1">Captions</span><span className="text-white/50">{cc ? 'On' : 'Off'}</span><Ic icon={ChevronRight} size={16} className="text-white/50" /></button>
-        <button onClick={() => setPage('language')} className={row}><Ic icon={Languages} size={16} /><span className="flex-1">Language</span><span className="text-white/50 truncate max-w-[130px]">{lang}</span><Ic icon={ChevronRight} size={16} className="text-white/50" /></button>
-      </>) : page === 'captions' ? sub('Captions', ['Off', 'On'], cc ? 'On' : 'Off', (v) => setCc(v === 'On'))
+        <button onClick={() => setCc(!cc)} className={row} role="switch" aria-checked={cc}><CCIcon size={16} /><span className="flex-1">Captions</span>{sw(cc)}</button>
+        <button onClick={() => setPage('language')} className={row}><Ic icon={Languages} size={15} /><span className="flex-1">Language</span><span className="text-white/50 truncate max-w-[130px]">{lang}</span><Ic icon={ChevronRight} size={16} className="text-white/50" /></button>
+        <button onClick={() => setPage('quality')} className={row}><Ic icon={Monitor} size={15} /><span className="flex-1">Quality</span><span className="text-white/50">{quality === 'Auto' ? 'Auto (1080p)' : quality}</span><Ic icon={ChevronRight} size={16} className="text-white/50" /></button>
+      </>) : page === 'quality' ? sub('Quality', QUALITIES.map((q) => q[0]), quality, setQuality, undefined, (v) => QUALITIES.find((q) => q[0] === v)![1])
         : sub('Language', LANGS, lang, setLang, 'Captions and the transcript are translated by Snaplore. The voice stays original.')}
     </motion.div>
   )
@@ -513,6 +544,11 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
   const toast = useToast()
   const list = it.chapters.map((c, i) => ({ c, i })).filter(({ c }) => c.title.toLowerCase().includes(q.toLowerCase()))
   const activeRef = useRef<HTMLDivElement>(null)
+  /* The chapter name in the player bar points here: bring the playing chapter into view and pulse it once (Ihor Dec 3). */
+  useEffect(() => {
+    const go = () => { const el = activeRef.current; if (!el) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.animate([{ boxShadow: '0 0 0 0 rgba(224,80,58,0)' }, { boxShadow: '0 0 0 4px rgba(224,80,58,.18)' }, { boxShadow: '0 0 0 0 rgba(224,80,58,0)' }], { duration: 900, delay: 250, easing: 'ease-out' }) }
+    window.addEventListener('snaplore:reveal-chapter', go); return () => window.removeEventListener('snaplore:reveal-chapter', go)
+  }, [])
   /* Anchored glide (Ihor Dec 3, playground 5): details fold and unfold with the same curve, and when the change comes from
      a click, the clicked row stays where it is while a chapter above it closes (we scroll by however much it moved).
      Changes from playback scroll the new chapter into view once the glide has settled. */
@@ -686,10 +722,14 @@ function Time({ it, c, i, swap }: { it: Item; c: Chapter; i: number; swap?: bool
 /* Auto-continue switch in the player control bar (YouTube style). Figma: DS Autoplay switch 872:19232. */
 function AutoSwitch({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button role="switch" aria-checked={on} onClick={() => onChange(!on)} title={on ? 'Auto-continue is on' : 'Auto-continue is off'} className="relative w-11 h-8 shrink-0">
+    <button role="switch" aria-checked={on} onClick={() => onChange(!on)} aria-label={on ? 'Auto-continue is on' : 'Auto-continue is off'} className="relative w-11 h-8 shrink-0">
       <span className={cx('absolute left-1.5 top-[9px] w-8 h-3.5 rounded-full transition-colors duration-200', on ? 'bg-rec' : 'bg-[#4D4A4A]')} />
       <motion.span initial={false} animate={{ x: on ? 18 : 0 }} transition={T.ui} className="absolute left-1 top-[7px] size-[18px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.25)] flex items-center justify-center text-ink">
-        <svg width="8" height="9" viewBox="0 0 8 9"><path d="M1 1.2v6.6a.6.6 0 0 0 .9.5l5.3-3.3a.6.6 0 0 0 0-1L1.9.7A.6.6 0 0 0 1 1.2Z" fill="currentColor" /></svg>
+        {/* Off = play, On = pause; the triangle's two halves morph into the two bars as the knob slides (Ihor Dec 3) */}
+        <svg width="8" height="9" viewBox="0 0 8 9">
+          <motion.path initial={false} animate={{ d: on ? 'M1 1 L3 1 L3 8 L1 8 Z' : 'M1 1 L4 2.9 L4 6.1 L1 8 Z' }} transition={T.ui} fill="currentColor" />
+          <motion.path initial={false} animate={{ d: on ? 'M5 1 L7 1 L7 8 L5 8 Z' : 'M4 2.9 L7 4.5 L7 4.5 L4 6.1 Z' }} transition={T.ui} fill="currentColor" />
+        </svg>
       </motion.span>
     </button>
   )
