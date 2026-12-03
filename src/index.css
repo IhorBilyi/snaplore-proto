@@ -9,6 +9,11 @@
   --color-canvas: #ffffff;
   --color-subtle: #f8f7f7;
   --color-muted: #f1f0f0;
+  /* Chapter tile tints (Figma color/chapter-tile/*), cycle by chapter number */
+  --color-tile-blue: #eef2ff;
+  --color-tile-amber: #fef3e2;
+  --color-tile-green: #e8f5ec;
+  --color-tile-purple: #f1edfa;
   --color-muted-hover: #eae9e9;
   --color-inverse: #191818;
   --color-inverse-hover: #2b2929;

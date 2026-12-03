@@ -363,18 +363,17 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
           )}
           {q && <div className="text-[13px] text-secondary px-1 mt-3">{list.length} of {n} chapters</div>}
           {q && list.length === 0 && <div className="text-[13px] text-secondary px-1 py-6 text-center">No chapter matches “{q}”.<br /><button className="text-link mt-1" onClick={() => setQ('')}>Clear search</button></div>}
-          <div className={cx(n > 8 || !(hasArticle && !finished) ? 'mt-4' : 'mt-5', 'flex flex-col gap-1')}>
+          <div className={cx(n > 8 || !(hasArticle && !finished) ? 'mt-4' : 'mt-5', 'flex flex-col')}>
             {list.map(({ c, i }) => i === ci && !q ? (
               <div key={c.id} ref={activeRef} className="rounded-[12px]">
-                <div className={`relative overflow-hidden rounded-[12px] flex items-center gap-3 ${c.desc || c.copy ? 'p-3 pb-2' : 'p-2'}`} aria-current="true" title={pl.playing ? 'Playing' : 'Paused'}>
-                  <span className="absolute inset-y-0 left-0 bg-subtle transition-[width] duration-200 ease-linear" style={{ width: `${Math.max(0, Math.min(1, (pl.t - c.start) / Math.max(0.01, chEnd(it, i) - c.start))) * 100}%` }} />
-                  <Thumb it={it} c={c} i={i} done={done.includes(i)} />
-                  <div className="relative min-w-0">
-                    <ChapterTitle it={it} c={c} i={i} />
-                    <Stamp t={c.start} active />
+                <div className="flex items-center gap-[14px] p-1 rounded-[12px]" aria-current="true" title={pl.playing ? 'Playing' : 'Paused'}>
+                  <Thumb it={it} c={c} i={i} done={done.includes(i)} playing />
+                  <div className="min-w-0">
+                    <ChapterTitle it={it} c={c} i={i} active />
+                    <Time it={it} c={c} i={i} />
                   </div>
                 </div>
-                {(c.desc || c.copy) && <div className="px-3 pt-1 pb-4 flex flex-col gap-4">
+                {(c.desc || c.copy) && <div className="px-1 pt-2 pb-4 flex flex-col gap-4">
                   {c.desc && <p className="text-[14px] leading-[21px] text-ink whitespace-pre-line">{c.desc}</p>}
                   {[c.copy, c.copy2].map((cp, k) => cp && (
                     <div key={k}>
@@ -388,11 +387,11 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
                 </div>}
               </div>
             ) : (
-              <button key={c.id} onClick={() => seek(c.start)} className="group flex items-center gap-3 p-2 rounded-[12px] text-left hover:bg-subtle transition-colors">
+              <button key={c.id} onClick={() => seek(c.start)} className="group flex items-center gap-[14px] p-1 rounded-[12px] text-left hover:bg-subtle transition-colors">
                 <Thumb it={it} c={c} i={i} done={done.includes(i)} />
                 <div className="min-w-0">
                   <ChapterTitle it={it} c={c} i={i} q={q} />
-                  <Stamp t={c.start} />
+                  <Time it={it} c={c} i={i} />
                 </div>
               </button>
             ))}
@@ -427,26 +426,30 @@ function NamingLine({ it, className }: { it: Item; className?: string }) {
   )
 }
 
-function ChapterTitle({ it, c, i, q = '' }: { it: Item; c: Chapter; i: number; q?: string }) {
+function ChapterTitle({ it, c, i, q = '', active }: { it: Item; c: Chapter; i: number; q?: string; active?: boolean }) {
   return (
-    <div className={cx('text-[14px] font-medium line-clamp-2', c.unnamed && 'text-secondary')}>
+    <div className={cx('text-[14px] line-clamp-2', active ? 'font-semibold' : 'font-medium', c.unnamed && 'text-secondary')}>
       <span className="tnum">{i + 1}.</span> <Hl text={c.title} q={q} />{c.unnamed && it.naming && <Ring className="inline-block ml-1.5 -mt-0.5 align-middle" />}
     </div>
   )
 }
 
-function Thumb({ c, done }: { it: Item; c: Chapter; i: number; done: boolean }) {
+/* Chapter tile (Figma DS Chapter tile 891:8106): soft tint cycling by chapter number, screenshot at a fixed
+   scale cropped by the tile. Playing = 2px coral outline. */
+const TILE = ['bg-tile-blue', 'bg-tile-amber', 'bg-tile-green', 'bg-tile-purple']
+function Thumb({ c, i, done, playing }: { it: Item; c: Chapter; i: number; done: boolean; playing?: boolean }) {
   return (
-    <div className="relative w-[104px] h-[58px] rounded-[8px] overflow-hidden shrink-0">
-      <img src={c.img} className="size-full object-cover object-top" />
-      {done && <span className="absolute left-1 top-1 size-5 rounded-[6px] bg-rec-bright text-white flex items-center justify-center"><Ic icon={Check} size={12} /></span>}
+    <div className={cx('relative w-[104px] h-16 rounded-[8px] overflow-hidden shrink-0', TILE[i % 4])}>
+      <img src={c.img} className="absolute left-[10px] top-[9px] w-[128px] h-[72px] max-w-none rounded-[4px] object-cover object-top shadow-[0_2px_8px_-2px_rgba(25,24,24,0.10),0_0_0_1px_rgba(25,24,24,0.06)]" />
+      {playing && <span className="absolute inset-0 rounded-[8px] ring-2 ring-inset ring-rec" />}
+      {done && !playing && <span className="absolute left-1 top-1 size-5 rounded-[6px] bg-rec-bright text-white flex items-center justify-center"><Ic icon={Check} size={12} /></span>}
     </div>
   )
 }
 
-/* Chapter start time: mono chip like comment timestamps. Grey; coral with white text on the playing chapter. */
-function Stamp({ t, active }: { t: number; active?: boolean }) {
-  return <span className={cx('inline-block mt-1 px-1.5 py-px rounded-[4px] font-mono text-[12px] leading-4 tnum transition-colors', active ? 'bg-rec text-white' : 'bg-subtle text-secondary group-hover:bg-muted')}>{fmt(t)}</span>
+/* Chapter time line: start · length, plain caption text. */
+function Time({ it, c, i }: { it: Item; c: Chapter; i: number }) {
+  return <div className="mt-[5px] text-[12px] leading-4 text-secondary tnum">{fmt(c.start)} · {fmt(chEnd(it, i) - c.start)}</div>
 }
 
 /* Auto-continue switch in the player control bar (YouTube style). Figma: DS Autoplay switch 872:19232. */
