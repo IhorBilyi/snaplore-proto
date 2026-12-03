@@ -683,9 +683,10 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
   const reg = (idx: number) => (el: HTMLElement | null) => { refs.current[idx] = el }
 
   return (
-    <div ref={root} className="flex justify-center gap-10 px-6">
-      {n > 0 && (
-        <nav className="w-[220px] shrink-0 sticky top-0 self-start pt-12">
+    /* Article centred in the content area; "On this page" sits in the left gutter. No "Watch the video" card (Ihor, Dec 3). */
+    <div ref={root} className="grid grid-cols-[1fr_minmax(0,720px)_1fr] gap-10 px-10">
+      {n > 0 ? (
+        <nav className="w-[220px] justify-self-start sticky top-0 self-start pt-12">
           <div className="text-[11px] font-semibold tracking-[0.6px] text-secondary pl-3">ON THIS PAGE</div>
           {owner && <NamingLine it={it} className="pl-3" />}
           <div className="mt-2">
@@ -700,8 +701,8 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
             })}
           </div>
         </nav>
-      )}
-      <article className="flex-1 max-w-[720px] pt-10 pb-24 min-w-0">
+      ) : <div />}
+      <article className="pt-10 pb-24 min-w-0">
         <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{it.title}</h1>
         <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
         <p className="text-[16px] text-secondary leading-[26px] mt-5">{intro || 'A written version of the recording.'}</p>
@@ -739,21 +740,6 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
         <div className="h-px bg-divider my-10" />
         <div ref={reg(off + n)} className="scroll-mt-6"><Comments it={it} t={0} signedOut={signedOut} article /></div>
       </article>
-      {hasVideo && (
-        <aside className="w-[260px] shrink-0 sticky top-0 self-start pt-12">
-          <button onClick={() => onClip(0)} className="group w-full text-left rounded-[12px] border border-line p-2 hover:shadow-menu transition-shadow">
-            <div className="relative aspect-video rounded-[8px] overflow-hidden">
-              <img src={n ? it.chapters[0].img : it.img} className="size-full object-cover object-top" />
-              <span className="absolute inset-0 flex items-center justify-center bg-black/10 group-hover:bg-black/20 transition-colors"><span className="size-10 rounded-full bg-[#191818cc] flex items-center justify-center"><PlayIcon /></span></span>
-              <span className="absolute right-1.5 bottom-1.5 h-[18px] px-1 rounded-[4px] bg-[#191818cc] text-white font-mono text-[11px] leading-[18px]">{fmt(it.duration)}</span>
-            </div>
-            <div className="px-1 pt-2.5 pb-1">
-              <div className="text-[14px] font-semibold">Watch the video</div>
-              <div className="text-[12px] text-secondary mt-0.5">{fmt(it.duration)}{n ? ` · ${n} chapters, with Done and Replay at every step` : ''}</div>
-            </div>
-          </button>
-        </aside>
-      )}
     </div>
   )
 }
