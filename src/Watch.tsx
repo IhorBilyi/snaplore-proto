@@ -306,6 +306,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
   const n = it.chapters.length
   /* U2 (Ihor Dec 3, under review): coral only on the playing tile outline; details sit in a 1px grey card. */
   const u2 = useStore((s) => s.playStyle) === 'u2'
+  const wholeCard = useStore((s) => s.cardHover) === 'card'
   /* No chapter search in the panel: the only search is Ask in the top bar (Ihor, Dec 3). */
   const q = ''
   const toast = useToast()
@@ -391,7 +392,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
               const card = on && hasD
               const outlined = on && (u2 || !hasD)
               return (
-                <div key={c.id} ref={on ? activeRef : undefined} data-fit={card ? 'fill' : undefined}
+                <div key={c.id} ref={on ? activeRef : undefined} data-fit={card ? (wholeCard ? 'card' : 'fill') : undefined}
                   className={cx('ch-item -mx-1 rounded-[12px]', u2 ? 'border p-[3px]' : 'border-2 p-0.5',
                     /* data-fit="fill": the playing card's hover wash grows out to its stroke, no gap (Ihor Dec 3) */
                     card ? cx('my-0 bg-white', u2 ? 'border-line' : 'border-rec') : '-my-1 border-transparent')}>

@@ -165,3 +165,18 @@ input, textarea { font: inherit; color: inherit; }
 .ch-item[data-fit="fill"] .ch-bleed { left: 7px; top: 7px; }
 .ch-item.border-2[data-fit="fill"] .ch-wash { inset: -2px -2px 0 -2px; border-radius: 10px 10px 8px 8px; }
 .ch-item.border-2[data-fit="fill"] .ch-bleed { left: 6px; top: 6px; }
+
+/* Playing card, v3 'card' (Ihor Dec 3): rows keep their hover size, but hovering the playing card tints the whole card
+   (row + details) up to its stroke. The wash anchors to the card instead of the row; same settle-in motion. */
+.ch-item[data-fit="card"] { position: relative; isolation: isolate; }
+.ch-item[data-fit="card"] .ch-row { position: static; isolation: auto; }
+.ch-item[data-fit="card"] .ch-wash { border-radius: 11px; clip-path: inset(1px 5.5px round 11px); }
+.ch-item.border-2[data-fit="card"] .ch-wash { border-radius: 10px; clip-path: inset(1px 5.5px round 10px); }
+.ch-item[data-fit="card"] .ch-bleed { left: 7px; top: 7px; }
+.ch-item.border-2[data-fit="card"] .ch-bleed { left: 6px; top: 6px; }
+.ch-item[data-fit="card"]:has(.ch-row:focus-visible) .ch-wash { clip-path: inset(0 round 11px); }
+@media (hover: hover) and (pointer: fine) {
+  .ch-item[data-fit="card"]:hover .ch-wash { opacity: 1; clip-path: inset(0 round 11px); }
+  .ch-item[data-fit="card"]:hover .ch-time-a { transform: translateY(-100%); opacity: 0; }
+  .ch-item[data-fit="card"]:hover .ch-time-b { transform: translateY(0); opacity: 1; }
+}
