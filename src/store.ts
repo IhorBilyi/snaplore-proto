@@ -32,10 +32,12 @@ export type State = {
   lastId: string | null
   titles: string[]
   review: boolean
+  /* Playing-chapter look being evaluated (Ihor Dec 3): 'u2' = coral tile outline always, details in a 1px grey card; 'card' = coral-bordered card */
+  playStyle: 'u2' | 'card'
 }
 
 const init = (): State => ({
-  activeTab: 'host', appTab: false, route: { name: 'library' },
+  playStyle: 'u2', activeTab: 'host', appTab: false, route: { name: 'library' },
   popup: false, phase: 'idle', time: 0, markers: [], countdown: 3, micLost: false,
   chapterWindow: false, rerecord: null,
   source: 'Full screen', camera: true, mic: true, cameraName: 'FaceTime HD Camera', micName: 'MacBook Air Microphone',

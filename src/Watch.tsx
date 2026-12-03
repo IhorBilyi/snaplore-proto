@@ -304,6 +304,8 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
   hasArticle: boolean; articleCard: boolean; toArticle: () => void; onAdd?: () => void; owner: boolean
 }) {
   const n = it.chapters.length
+  /* U2 (Ihor Dec 3, under review): coral only on the playing tile outline; details sit in a 1px grey card. */
+  const u2 = useStore((s) => s.playStyle) === 'u2'
   /* No chapter search in the panel: the only search is Ask in the top bar (Ihor, Dec 3). */
   const q = ''
   const toast = useToast()
@@ -361,13 +363,13 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, articl
             {list.map(({ c, i }) => i === ci && !q ? (
               /* Playing chapter. With a description or copy fields it becomes a white card with a 2px coral border and the
                  tile loses its outline (Figma I01, Ihor Dec 3); without details it stays a plain row with the coral tile outline. */
-              <div key={c.id} ref={activeRef} className={cx('rounded-[12px]', (c.desc || c.copy) && 'bg-white border-2 border-rec p-0.5')}>
+              <div key={c.id} ref={activeRef} className={cx('rounded-[12px]', (c.desc || c.copy) && (u2 ? 'bg-white border border-line p-[3px]' : 'bg-white border-2 border-rec p-0.5'))}>
                 {/* Playing chapter hovers too (Ihor Dec 3): same tinted wash; click plays it from its start. The expanded card's
                     tile has no outline, so its screenshot runs to the wash edge like other rows; the outlined tile stays whole. */}
                 <button onClick={() => seek(c.start)} className={cx('ch-row w-full flex items-center gap-[14px] p-1 text-left', (c.desc || c.copy) ? 'rounded-[8px]' : 'rounded-[12px]')} aria-current="true" title={pl.playing ? 'Playing' : 'Paused'}
                   style={{ '--tint': TILE_TINT[i % 4], '--r': (c.desc || c.copy) ? '8px' : '12px' } as React.CSSProperties}>
-                  <span className="ch-wash" aria-hidden="true">{(c.desc || c.copy) && <span className="ch-bleed"><img src={c.img} alt="" className={SHOT} /></span>}</span>
-                  <Thumb it={it} c={c} i={i} done={done.includes(i)} playing={!(c.desc || c.copy)} />
+                  <span className="ch-wash" aria-hidden="true">{(c.desc || c.copy) && !u2 && <span className="ch-bleed"><img src={c.img} alt="" className={SHOT} /></span>}</span>
+                  <Thumb it={it} c={c} i={i} done={done.includes(i)} playing={u2 || !(c.desc || c.copy)} />
                   <div className="min-w-0">
                     <ChapterTitle it={it} c={c} i={i} active />
                     <Time it={it} c={c} i={i} swap />

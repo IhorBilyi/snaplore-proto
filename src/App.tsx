@@ -149,6 +149,12 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
     ],
   },
   {
+    group: 'Playing chapter look', items: [
+      ['U2 · coral tile, grey card', () => set({ playStyle: 'u2' })],
+      ['Before · coral card', () => set({ playStyle: 'card' })],
+    ],
+  },
+  {
     group: 'Shared link · recipient', items: [
       ['Video and article shared', () => watchAs('r-export', { viewer: true, share: { video: true, article: true } })],
       ['Video only shared', () => watchAs('r-export', { viewer: true, share: { video: true, article: false } })],
