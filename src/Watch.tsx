@@ -9,7 +9,7 @@ import { Avatar, Btn, ChaptersIcon, CogIcon, Ic, Kbd, Logo, Menu, PauseIcon, Pla
 import { autoName, go, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
-import { AskField } from './nav'
+import { AnswerPins, AskBox, AskTab, answerVideo, type VideoAsk } from './ask'
 
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
    Video = no side panel, centred player (VA). Article = A01. Slides = one screenshot per chapter (SA deck + SD present).
@@ -45,8 +45,14 @@ export function Watch() {
   const [trFull, setTrFull] = useState(false)
   const [lang, setLang] = useState(LANGS[0])
   const toast = useToast()
+  /* Ask (Ihor Dec 4, VS01–VS03): the side panel gets Chapters | Ask tabs; an answer pins its moments on the player */
+  const [side, setSide] = useState<'chapters' | 'ask'>('chapters')
+  const [vask, setVask] = useState<VideoAsk>(null)
+  const askRun = useRef(0)
+  const demo = useStore((s) => s.askDemo)
+  useEffect(() => { if (demo?.where === 'video' && demo.tab) { setSide('ask'); set({ askDemo: null }) } }, [demo])
 
-  useEffect(() => { setPl({ t: route.t ?? 0, playing: false, speed: 1, muted: false }); setDone([]); setWait(null); setFull(false); setTrFull(false) }, [route.id])
+  useEffect(() => { setPl({ t: route.t ?? 0, playing: false, speed: 1, muted: false }); setDone([]); setWait(null); setFull(false); setTrFull(false); setSide('chapters'); setVask(null) }, [route.id])
   const markDone = (i: number) => setDone((d) => (d.includes(i) ? d : [...d, i]))
 
   useInterval(() => {
@@ -99,6 +105,13 @@ export function Watch() {
   const replay = (i: number) => seek(it.chapters[i].start)
   const finished = n > 0 && done.length >= n
   const toVideo = (t: number) => { setFormat('video'); seek(t) }
+  const askVideo = (q: string) => {
+    if (view !== 'guide') setFormat('guide')
+    setSide('ask'); setVask({ q, res: null })
+    const id = ++askRun.current
+    setTimeout(() => { if (askRun.current === id) setVask({ q, res: answerVideo(q, it) }) }, 900)
+  }
+  const pins = side === 'ask' && vask?.res && !vask.res.none ? vask.res.moments.map((m) => ({ t: m.t, label: m.title })) : undefined
 
   return (
     <div className="absolute inset-0 flex bg-white">
@@ -106,7 +119,7 @@ export function Watch() {
       {/* Header: owners get the app top bar (Ask field centred, no breadcrumb); recipients (H1) see the logo only */}
       <div className="h-16 px-6 flex items-center gap-3 border-b border-divider shrink-0 relative">
         {recipient && <button onClick={() => go({ name: 'library' })} title="Library"><Logo height={22} /></button>}
-        {!recipient && <AskField scope="video" key={it.id} />}
+        {!recipient && <AskBox video={it} onAsk={askVideo} key={it.id} />}
         {!recipient && hasVideo && <FormatSwitch value={view} onChange={setFormat} />}
         <span className="flex-1" />
         {signedOut ? (
@@ -145,7 +158,7 @@ export function Watch() {
             {/* Video (VA): no side panel, player centred at 1120 with title and comments on the same column */}
             <div className={cx(view === 'video' && !full && 'max-w-[1120px] mx-auto mt-8 rounded-[12px] overflow-hidden')}>
             <VideoPlayer it={it} pl={pl} setPl={setPl} seek={seek} full={full} setFull={setFull} wait={wait} onNext={next} onReplay={replay} auto={auto} setAuto={(v) => { setAuto(v); if (v && wait != null) next(wait) }}
-              cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={(l) => { setLang(l); if (l !== LANGS[0]) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} />
+              cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={(l) => { setLang(l); if (l !== LANGS[0]) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} pins={view === 'guide' ? pins : undefined} />
             </div>
             {trOn && !full && <div className={cx(view === 'video' && 'max-w-[1120px] mx-auto')}><ReadAlong it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} onExpand={() => setTrFull(true)} /></div>}
             <div className={cx('pt-6', view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
@@ -174,11 +187,24 @@ export function Watch() {
               </div>
               <TranscriptSheet it={it} t={pl.t} seek={(t) => seek(t, false)} onCover={setSheetPad} />
             </aside>
-          ) : (
+          ) : recipient ? (
           <aside className="w-[400px] border-l border-divider overflow-y-auto thin-scroll shrink-0">
             <Panel it={it} pl={pl} ci={ci} done={done} seek={seek}
               finished={finished} onRestart={() => { setDone([]); seek(0) }}
-              hasArticle={hasArticle} toArticle={() => setFormat('article')} onAdd={recipient ? undefined : () => setEdit(true)} owner={!recipient} />
+              hasArticle={hasArticle} toArticle={() => setFormat('article')} owner={false} />
+          </aside>
+          ) : (
+          <aside className="w-[400px] border-l border-divider shrink-0 flex flex-col">
+            <SideTabs side={side} setSide={setSide} count={n} />
+            {side === 'chapters' ? (
+              <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
+                <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} tabbed
+                  finished={finished} onRestart={() => { setDone([]); seek(0) }}
+                  hasArticle={hasArticle} toArticle={() => setFormat('article')} onAdd={() => setEdit(true)} owner />
+              </div>
+            ) : (
+              <div className="flex-1 min-h-0"><AskTab it={it} ask={vask} onAsk={askVideo} onMoment={(t) => seek(t, false)} /></div>
+            )}
           </aside>
           )}
         </div>
@@ -221,11 +247,12 @@ function Byline({ it, meta }: { it: Item; meta: string }) {
 }
 
 /* ============ Player ============ */
-function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onReplay, auto, setAuto, cc, setCc, trOn, setTrOn, lang, setLang }: {
+function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onReplay, auto, setAuto, cc, setCc, trOn, setTrOn, lang, setLang, pins }: {
   it: Item; pl: Player; setPl: React.Dispatch<React.SetStateAction<Player>>; seek: (t: number, play?: boolean) => void
   full: boolean; setFull: (v: boolean) => void; wait: number | null; onNext: (i: number) => void; onReplay: (i: number) => void
   auto: boolean; setAuto: (v: boolean) => void
   cc: boolean; setCc: (v: boolean) => void; trOn: boolean; setTrOn: (v: boolean) => void; lang: string; setLang: (l: string) => void
+  pins?: { t: number; label: string }[]
 }) {
   const n = it.chapters.length
   const ci = n ? chapterAt(it, pl.t) : -1
@@ -251,7 +278,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
         <motion.div className="absolute pointer-events-none" animate={{ left: `${30 + 40 * Math.abs(Math.sin(pl.t / 4))}%`, top: `${25 + 45 * Math.abs(Math.cos(pl.t / 5))}%` }} transition={{ ease: 'linear', duration: 0.1 }}>
           <svg width="20" height="22" viewBox="0 0 20 22"><path d="M2 1.5v16l4.3-4 2.8 6.4 2.6-1.1-2.8-6.3H15L2 1.5Z" fill="#111" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" /></svg>
         </motion.div>
-        {cc && !(trOn && !full) && line && <div className="absolute left-1/2 -translate-x-1/2 bottom-5 max-w-[80%] px-3 py-1.5 rounded-[6px] bg-[#191818d9] text-white text-[15px] leading-[22px] text-center pointer-events-none">{line.text}</div>}
+        {cc && !pins && !(trOn && !full) && line && <div className="absolute left-1/2 -translate-x-1/2 bottom-5 max-w-[80%] px-3 py-1.5 rounded-[6px] bg-[#191818d9] text-white text-[15px] leading-[22px] text-center pointer-events-none">{line.text}</div>}
         <AnimatePresence>
           {wait != null ? (
             <motion.div key="end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} className="absolute inset-0 bg-[#19181866] flex items-center justify-center cursor-default" onClick={(e) => e.stopPropagation()}>
@@ -293,6 +320,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
               </div>
             )
           })}
+          {pins && hover == null && <AnswerPins pins={pins} duration={it.duration} onSeek={(t) => seek(t, false)} />}
           {hover != null && (() => {
             const hi = n ? chapterAt(it, hover) : -1
             return (
@@ -538,11 +566,26 @@ function TranscriptFull({ it, pl, setPl, seek, onClose }: { it: Item; pl: Player
   )
 }
 
+/* ============ Side panel tabs: Chapters | Ask (DS Tab 387:949, Figma VS02) ============ */
+function SideTabs({ side, setSide, count }: { side: 'chapters' | 'ask'; setSide: (s: 'chapters' | 'ask') => void; count: number }) {
+  const tabs: ['chapters' | 'ask', string, number?][] = [['chapters', 'Chapters', count || undefined], ['ask', 'Ask']]
+  return (
+    <div className="h-14 px-4 pt-3 flex items-end gap-1 border-b border-divider shrink-0">
+      {tabs.map(([k, label, c]) => (
+        <button key={k} onClick={() => setSide(k)} className={cx('relative h-10 px-2 flex items-center gap-1.5 text-[15px] font-semibold transition-colors', side === k ? 'text-ink' : 'text-secondary hover:text-ink')}>
+          {label}{c != null && <span className="text-[13px] font-normal text-secondary tnum">{c}</span>}
+          {side === k && <motion.span layoutId="side-tab" className="absolute left-2 right-2 -bottom-px h-0.5 rounded-full bg-rec-bright" transition={T.ui} />}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /* ============ Side panel: In this video ============ */
-function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArticle, onAdd, owner }: {
+function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArticle, onAdd, owner, tabbed }: {
   it: Item; pl: Player; ci: number; done: number[]; seek: (t: number) => void
   finished: boolean; onRestart: () => void
-  hasArticle: boolean; toArticle: () => void; onAdd?: () => void; owner: boolean
+  hasArticle: boolean; toArticle: () => void; onAdd?: () => void; owner: boolean; tabbed?: boolean
 }) {
   const n = it.chapters.length
   /* U2 (Ihor Dec 3, under review): coral only on the playing tile outline; details sit in a 1px grey card. */
@@ -582,10 +625,10 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
   }, [ci])
 
   return (
-    <div className="px-4 pt-5 pb-8">
+    <div className={cx('px-4 pb-8', tabbed ? 'pt-3' : 'pt-5')}>
       <div className="flex items-center gap-3 pl-2">
         <div className="flex-1 min-w-0">
-          {n ? (
+          {tabbed ? (n ? null : <div className="text-[12px] leading-4 text-secondary">No chapters · {fmt(it.duration)}</div>) : n ? (
             <div className="flex items-baseline gap-2"><span className="text-[18px] leading-[23px] font-semibold">Chapters</span><span className="text-[14px] text-secondary tnum">{n}</span></div>
           ) : (<>
             <div className="text-[16px] leading-[21px] font-semibold">In this video</div>

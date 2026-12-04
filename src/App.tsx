@@ -7,6 +7,7 @@ import { ChromePicker, Countdown, RecordingBar, StartPopup } from './ext'
 import { ChapterManager } from './ChapterManager'
 import { Library } from './Library'
 import { Watch } from './Watch'
+import { AskPage } from './ask'
 import { IMG } from './data'
 import { chaptersFromMarkers, get, go, reset, set, setSim, useStore, type Gate, type LibView, type State } from './store'
 import { Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
@@ -92,15 +93,15 @@ function AppTab() {
   const lib = route as { folder?: string; view?: LibView }
   // Persistent shell: the rail never re-mounts. Inside the library, folders and views swap without re-mounting the page (Library fades only its content).
   const showRail = route.name !== 'watch' || !recipient
-  const active = route.name === 'watch' ? 'library' : lib.view === 'trash' ? 'trash' : lib.view === 'shared' ? 'shared' : 'library'
+  const active = route.name === 'ask' ? 'ask' : route.name === 'watch' ? 'library' : lib.view === 'trash' ? 'trash' : lib.view === 'shared' ? 'shared' : 'library'
   return (
     <div className="absolute inset-0 flex bg-white">
       {showRail && <Rail active={active} />}
       <div className="relative flex-1 min-w-0">
         <AnimatePresence mode="popLayout" initial={false}>
-          <motion.div key={route.name === 'watch' ? 'watch-' + route.id : 'library'}
+          <motion.div key={route.name === 'watch' ? 'watch-' + route.id : route.name === 'ask' ? 'ask' : 'library'}
             className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}>
-            {route.name === 'watch' ? <Watch /> : <Library />}
+            {route.name === 'watch' ? <Watch /> : route.name === 'ask' ? <AskPage /> : <Library />}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -150,6 +151,19 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
       ['Slides · no chapters', () => watchAs('r-billing', { format: 'slides' })],
       ['Article · 4 chapters', () => watchAs('r-export', { format: 'article' })],
       ['Article · no chapters', () => watchAs('r-billing', { format: 'article' })],
+    ],
+  },
+  {
+    group: 'Ask Snaplore', items: [
+      ['Top bar · typing', () => { go({ name: 'library' }); set({ askDemo: { where: 'library', q: 'billing em' } }) }],
+      ['Top bar · answer', () => { go({ name: 'library' }); set({ askDemo: { where: 'library', q: 'Who can change the billing email?', submit: true } }) }],
+      ['Top bar · clip answer', () => { go({ name: 'library' }); set({ askDemo: { where: 'library', q: 'How do I export the monthly report?', submit: true } }) }],
+      ['Top bar · no answer', () => { go({ name: 'library' }); set({ askDemo: { where: 'library', q: 'How do we handle refunds in Paddle?', submit: true } }) }],
+      ['Video · typing', () => { watchAs('r-export'); set({ askDemo: { where: 'video', q: 'csv' } }) }],
+      ['Video · Ask tab, empty', () => { watchAs('r-export'); set({ askDemo: { where: 'video', tab: 'ask' } }) }],
+      ['Video · answer + pins', () => { watchAs('r-export'); set({ askDemo: { where: 'video', q: 'Which columns does the finance team need?', submit: true } }) }],
+      ['Ask page · empty', () => go({ name: 'ask', n: Date.now() })],
+      ['Ask page · answer', () => go({ name: 'ask', q: 'What did we tell new hires about expenses?', n: Date.now() })],
     ],
   },
   {

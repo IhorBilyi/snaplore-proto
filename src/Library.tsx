@@ -8,7 +8,8 @@ import { favourites, people, watchLater, type Item } from './data'
 import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Menu, cx, fmt, useToast, type MenuItem } from './ui'
 import { get, go, set, updateItem, useStore, type LibView } from './store'
 import { SharePopover } from './Share'
-import { AskField, LibraryPanel } from './nav'
+import { LibraryPanel } from './nav'
+import { AskBox } from './ask'
 
 /* ============ App shell: Nav rail + folders panel (S21) ============ */
 export function AppShell({ children, folder, view, panel }: { children: React.ReactNode; folder?: string; view?: LibView; panel?: boolean }) {
@@ -22,10 +23,11 @@ export function AppShell({ children, folder, view, panel }: { children: React.Re
   )
 }
 
-export function TopBar({ search, setSearch }: { search?: string; setSearch?: (v: string) => void }) {
+/* Ask replaces the old grid filter (Ihor Dec 4): typing shows Ask results in the dropdown, the grid stays as it is. */
+export function TopBar(_: { search?: string; setSearch?: (v: string) => void }) {
   return (
     <div className="h-16 border-b border-divider flex items-center px-8 gap-4 shrink-0 relative">
-      <AskField value={search ?? ''} onChange={(v) => setSearch?.(v)} />
+      <AskBox />
       <span className="flex-1" />
     </div>
   )

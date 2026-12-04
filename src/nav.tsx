@@ -1,8 +1,8 @@
 import { AnimatePresence } from 'motion/react'
-import { Bell, Clock, FileText, Folder, History, LayoutGrid, MessageSquare, Plus, Share, Sparkles, Star, Trash2, Upload, Users, Video, X, type LucideIcon } from 'lucide-react'
+import { Bell, Clock, FileText, Folder, History, LayoutGrid, MessageSquare, Plus, Share, Sparkles, Star, Trash2, Upload, Users, Video, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { favourites, me, pinned, watchLater } from './data'
-import { Avatar, Ic, Menu, Quote, cx, useKey, useToast } from './ui'
+import { Avatar, Ic, Menu, Quote, cx, useToast } from './ui'
 import { go, set, useStore, type LibView } from './store'
 
 /* Ask Snaplore icon (DS Icon/search-ai): ink lens, coral sparkle */
@@ -22,7 +22,7 @@ export function SearchAiIcon({ size = 16 }: { size?: number }) {
 export const focusAsk = () => (document.getElementById('ask-field') as HTMLInputElement | null)?.focus()
 
 /* ---------- Nav rail (DS Nav rail, S21) ---------- */
-export type RailActive = 'library' | 'shared' | 'trash' | null
+export type RailActive = 'library' | 'shared' | 'ask' | 'trash' | null
 export function Rail({ active }: { active: RailActive }) {
   const [create, setCreate] = useState(false)
   const toast = useToast()
@@ -47,6 +47,8 @@ export function Rail({ active }: { active: RailActive }) {
       <span className="h-2.5" /><span className="w-7 h-px bg-divider" /><span className="h-2.5" />
       <RailItem icon={Folder} label="Library" active={active === 'library'} onClick={() => go({ name: 'library' })} />
       <RailItem icon={Users} label="Shared" active={active === 'shared'} onClick={() => go({ name: 'library', view: 'shared' })} />
+      {/* Ask is back in the rail (Ihor Dec 4): opens the Ask page (AP01) */}
+      <RailItem label="Ask" active={active === 'ask'} onClick={() => go({ name: 'ask' })}><SearchAiIcon size={20} /></RailItem>
       <RailItem icon={Trash2} label="Trash" active={active === 'trash'} onClick={() => go({ name: 'library', view: 'trash' })} />
       <span className="flex-1" />
       <button className="size-10 rounded-[10px] flex items-center justify-center text-secondary hover:bg-subtle hover:text-ink transition-colors" aria-label="Notifications" title="Notifications"><Ic icon={Bell} size={20} /></button>
@@ -126,31 +128,5 @@ function PanelTask({ icon, title, sub, onClick }: { icon: LucideIcon; title: str
         <span className="block text-[12px] text-secondary leading-4 truncate">{sub}</span>
       </span>
     </button>
-  )
-}
-
-/* ---------- Ask field (DS Ask field), centred in the top bar ---------- */
-export function AskField({ value, onChange, scope }: { value?: string; onChange?: (v: string) => void; scope?: 'video' }) {
-  const [local, setLocal] = useState('')
-  const [scoped, setScoped] = useState(!!scope)
-  const toast = useToast()
-  const v = value ?? local
-  const setV = onChange ?? setLocal
-  useKey((e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); focusAsk() } })
-  return (
-    <div className="absolute left-1/2 top-3 -translate-x-1/2 w-[560px] max-w-[calc(100%-360px)] h-10 rounded-[10px] border border-line-strong bg-white flex items-center gap-2 pl-3 pr-1.5 focus-within:border-rec-bright">
-      <SearchAiIcon size={18} />
-      {scoped && (
-        <span className="h-[26px] pl-2 pr-1 rounded-[7px] bg-muted flex items-center gap-1 text-[12px] font-medium shrink-0">
-          <Ic icon={Video} size={14} />This video
-          <button onClick={() => setScoped(false)} aria-label="Remove scope" className="text-secondary hover:text-ink"><Ic icon={X} size={14} /></button>
-        </span>
-      )}
-      <input id="ask-field" value={v} onChange={(e) => setV(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter' && v.trim() && !onChange) toast({ text: 'Ask Snaplore is on Pro', icon: Sparkles }) }}
-        placeholder={scoped ? 'Ask about this video' : 'Ask Snaplore'} className="flex-1 min-w-0 outline-none text-[14px] placeholder:text-secondary bg-transparent" />
-      {v ? <button onClick={() => setV('')} className="size-7 flex items-center justify-center text-secondary hover:text-ink" aria-label="Clear"><Ic icon={X} size={14} /></button>
-        : <span className="h-[22px] px-1.5 rounded-[6px] border border-line flex items-center text-[11px] font-medium text-secondary">⌘K</span>}
-    </div>
   )
 }

@@ -7,6 +7,10 @@ export type LibView = 'trash' | 'shared' | 'recent' | 'favourites' | 'later'
 export type Route =
   | { name: 'library'; folder?: string; view?: LibView }
   | { name: 'watch'; id: string; format?: 'video' | 'article' | 'guide' | 'slides'; t?: number }
+  | { name: 'ask'; q?: string; n?: number }
+
+/* Review panel jumps into an Ask state: prefill (and optionally submit) the field, or open the video Ask tab */
+export type AskDemo = { where: 'library' | 'video'; q?: string; submit?: boolean; tab?: 'ask' }
 
 /* What a recipient hits when the link is limited or off */
 export type Gate = null | 'signin' | 'noaccess' | 'off'
@@ -36,6 +40,8 @@ export type State = {
   review: boolean
   /* Playing-chapter look being evaluated (Ihor Dec 3): 'u2' = coral tile outline always, details in a 1px grey card; 'card' = coral-bordered card */
   playStyle: 'u2' | 'card'
+  askDemo: AskDemo | null
+  askHistory: string[]
 }
 
 const init = (): State => ({
@@ -46,6 +52,7 @@ const init = (): State => ({
   sim: { cameraBlocked: false, noMic: false, offline: false, viewer: false, signedOut: false, empty: false, loading: false, fast: false },
   gate: null,
   items: initialItems, lastId: null, titles: [], review: false,
+  askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
 })
 
 let state = init()
