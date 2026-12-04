@@ -1,9 +1,9 @@
 import { AnimatePresence } from 'motion/react'
-import { Bell, Folder, LayoutGrid, Plus, Sparkles, Trash2, Upload, Users, Video, X, type LucideIcon } from 'lucide-react'
+import { Bell, Clock, FileText, Folder, History, LayoutGrid, MessageSquare, Plus, Share, Sparkles, Star, Trash2, Upload, Users, Video, X, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
-import { me } from './data'
+import { favourites, me, pinned, watchLater } from './data'
 import { Avatar, Ic, Menu, Quote, cx, useKey, useToast } from './ui'
-import { go, set, useStore } from './store'
+import { go, set, useStore, type LibView } from './store'
 
 /* Ask Snaplore icon (DS Icon/search-ai): ink lens, coral sparkle */
 export function SearchAiIcon({ size = 16 }: { size?: number }) {
@@ -68,31 +68,63 @@ function RailItem({ icon, label, active, pressed, strong, onClick, children }: {
   )
 }
 
-/* ---------- Library folders panel (DS Library panel) ---------- */
-export function LibraryPanel({ folder, onNewFolder }: { folder?: string; onNewFolder: () => void }) {
+/* ---------- Library panel (DS Library panel, Figma P11): views, pinned, folders, needs attention ---------- */
+export function LibraryPanel({ folder, view, onNewFolder }: { folder?: string; view?: LibView; onNewFolder: () => void }) {
   const items = useStore((s) => s.items)
-  const folders = items.filter((i) => i.kind === 'folder' && !i.trashed && !i.folder)
-  const all = items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states').length
+  const live = items.filter((i) => !i.trashed && i.folder !== '_states')
+  const folders = live.filter((i) => i.kind === 'folder' && !i.folder)
+  const all = live.filter((i) => i.kind !== 'folder').length
+  const count = (ids: string[]) => live.filter((i) => ids.includes(i.id)).length
+  const pins = pinned.map((id) => live.find((i) => i.id === id)).filter((i) => !!i)
+  const unnamed = live.find((i) => i.id === 'r-sso')
   return (
     <aside className="w-[216px] shrink-0 border-r border-divider bg-white px-3 pt-[18px] pb-4 flex flex-col gap-0.5 overflow-y-auto thin-scroll">
       <div className="flex items-center pl-2 pb-2.5">
         <span className="flex-1 text-[14px] font-semibold">Library</span>
         <button onClick={onNewFolder} title="New folder" className="size-7 rounded-[7px] flex items-center justify-center hover:bg-muted"><Ic icon={Plus} /></button>
       </div>
-      <PanelRow icon={LayoutGrid} label="All videos" count={all} active={!folder} onClick={() => go({ name: 'library' })} />
-      <span className="h-2" />
-      <div className="h-6 px-2 flex items-center text-[12px] font-medium text-secondary">Folders</div>
+      <PanelRow icon={LayoutGrid} label="All videos" count={all} active={!folder && !view} onClick={() => go({ name: 'library' })} />
+      <PanelRow icon={History} label="Recent" active={view === 'recent'} onClick={() => go({ name: 'library', view: 'recent' })} />
+      <PanelRow icon={Star} label="Favourites" count={count(favourites)} active={view === 'favourites'} onClick={() => go({ name: 'library', view: 'favourites' })} />
+      <PanelRow icon={Clock} label="Watch later" count={count(watchLater)} active={view === 'later'} onClick={() => go({ name: 'library', view: 'later' })} />
+      {pins.length > 0 && <>
+        <PanelLabel>Pinned</PanelLabel>
+        {pins.map((p) => <PanelRow key={p.id} icon={p.kind === 'article' ? FileText : Video} label={p.title} onClick={() => go({ name: 'watch', id: p.id, format: p.kind === 'article' ? 'article' : 'video' })} />)}
+      </>}
+      <PanelLabel>Folders</PanelLabel>
       {folders.map((f) => <PanelRow key={f.id} icon={Folder} label={f.title} count={f.count ?? 0} active={folder === f.slug} onClick={() => go({ name: 'library', folder: f.slug })} />)}
+      <span className="flex-1 min-h-2" />
+      <PanelLabel flush>Needs attention</PanelLabel>
+      {unnamed && <PanelTask icon={Sparkles} title="Name 3 chapters" sub={unnamed.title} onClick={() => go({ name: 'watch', id: unnamed.id })} />}
+      <PanelTask icon={Share} title="4 never shared" sub="Recorded last week" onClick={() => go({ name: 'library', view: 'recent' })} />
+      <PanelTask icon={MessageSquare} title="5 comments waiting" sub="On 3 videos" onClick={() => go({ name: 'watch', id: 'r-export' })} />
     </aside>
   )
 }
 
-function PanelRow({ icon, label, count, active, onClick }: { icon: LucideIcon; label: string; count: number; active?: boolean; onClick: () => void }) {
+function PanelLabel({ children, flush }: { children: React.ReactNode; flush?: boolean }) {
+  return <div className={cx('h-6 px-2 flex items-center text-[12px] font-medium text-secondary shrink-0', !flush && 'mt-2.5')}>{children}</div>
+}
+
+function PanelRow({ icon, label, count, active, onClick }: { icon: LucideIcon; label: string; count?: number; active?: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} className={cx('h-8 px-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left', active ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
-      <Ic icon={icon} className={active ? '' : 'text-secondary'} />
+    <button onClick={onClick} className={cx('h-8 px-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', active ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
+      <Ic icon={icon} />
       <span className="flex-1 truncate">{label}</span>
-      <span className="text-[12px] text-secondary font-normal">{count}</span>
+      {count !== undefined && <span className="text-[12px] text-secondary font-normal">{count}</span>}
+    </button>
+  )
+}
+
+/* DS Panel task: icon tile + title + helper line */
+function PanelTask({ icon, title, sub, onClick }: { icon: LucideIcon; title: string; sub: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="px-2 py-1.5 rounded-[8px] flex items-center gap-2.5 text-left shrink-0 hover:bg-subtle">
+      <span className="size-7 rounded-[8px] bg-muted flex items-center justify-center shrink-0"><Ic icon={icon} /></span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-[13px] font-medium leading-[18px] truncate">{title}</span>
+        <span className="block text-[12px] text-secondary leading-4 truncate">{sub}</span>
+      </span>
     </button>
   )
 }

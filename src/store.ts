@@ -2,8 +2,10 @@ import { useSyncExternalStore } from 'react'
 import { initialItems, IMG, mkChapters, type Item } from './data'
 
 export type Phase = 'idle' | 'starting' | 'picker' | 'countdown' | 'recording' | 'paused' | 'saving'
+/* recent / favourites / later are the smart views in the Library panel (Figma P11) */
+export type LibView = 'trash' | 'shared' | 'recent' | 'favourites' | 'later'
 export type Route =
-  | { name: 'library'; folder?: string; view?: 'trash' | 'shared' }
+  | { name: 'library'; folder?: string; view?: LibView }
   | { name: 'watch'; id: string; format?: 'video' | 'article' | 'guide' | 'slides'; t?: number }
 
 /* What a recipient hits when the link is limited or off */

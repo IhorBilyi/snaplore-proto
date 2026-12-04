@@ -4,18 +4,18 @@ import {
   Globe, LayoutGrid, Link2, List, MessageSquare, MoreHorizontal, Pencil, Play, Scissors, Search, Share, Trash2, Upload, Users, Video, X, RotateCcw,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { people, type Item } from './data'
+import { favourites, people, watchLater, type Item } from './data'
 import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Menu, cx, fmt, useToast, type MenuItem } from './ui'
-import { get, go, set, updateItem, useStore } from './store'
+import { get, go, set, updateItem, useStore, type LibView } from './store'
 import { SharePopover } from './Share'
 import { AskField, LibraryPanel } from './nav'
 
 /* ============ App shell: Nav rail + folders panel (S21) ============ */
-export function AppShell({ children, folder, panel }: { children: React.ReactNode; folder?: string; panel?: boolean }) {
+export function AppShell({ children, folder, view, panel }: { children: React.ReactNode; folder?: string; view?: LibView; panel?: boolean }) {
   const [newFolder, setNewFolder] = useState(false)
   return (
     <div className="absolute inset-0 flex bg-white">
-      {panel && <LibraryPanel folder={folder} onNewFolder={() => setNewFolder(true)} />}
+      {panel && <LibraryPanel folder={folder} view={view} onNewFolder={() => setNewFolder(true)} />}
       <div className="flex-1 min-w-0 flex flex-col">{children}</div>
       <NewFolderDialog open={newFolder} onClose={() => setNewFolder(false)} />
     </div>
@@ -54,7 +54,7 @@ function NewFolderDialog({ open, onClose }: { open: boolean; onClose: () => void
 const sorts = ['Newest first', 'Oldest first', 'Name A–Z', 'Most viewed'] as const
 
 export function Library() {
-  const route = useStore((s) => s.route) as { name: 'library'; folder?: string; view?: 'trash' | 'shared' }
+  const route = useStore((s) => s.route) as { name: 'library'; folder?: string; view?: LibView }
   const items = useStore((s) => s.items)
   const sim = useStore((s) => s.sim)
   const [view, setView] = useState<'grid' | 'list'>('grid')
@@ -78,7 +78,10 @@ export function Library() {
   let list = items.filter((i) => (trash ? i.trashed : !i.trashed))
   if (!trash) list = list.filter((i) => (route.folder ? i.folder === route.folder : !i.folder))
   if (shared) list = items.filter((i) => !i.trashed && i.owner !== 'marta' && i.kind !== 'folder')
-  if (sim.empty && !route.folder) list = []
+  // Smart views from the Library panel look across folders
+  const smart = route.view === 'recent' || route.view === 'favourites' || route.view === 'later' ? route.view : undefined
+  if (smart) list = items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states' && (smart === 'recent' || (smart === 'favourites' ? favourites : watchLater).includes(i.id)))
+  if (sim.empty && !route.folder && !smart) list = []
   if (filter.Type) list = list.filter((i) => i.kind === 'folder' || (filter.Type === 'Videos' ? i.kind === 'recording' && !i.chapters.length : filter.Type === 'Guides' ? i.chapters.length > 0 : i.kind === 'article'))
   if (filter.Owner) list = list.filter((i) => i.kind === 'folder' || (filter.Owner === 'Me' ? i.owner === 'marta' : i.owner !== 'marta'))
   const q = search.trim().toLowerCase()
@@ -107,10 +110,10 @@ export function Library() {
     toast({ text: ids.length > 1 ? `${ids.length} items moved to trash` : 'Moved to trash', icon: Trash2, action: { label: 'Undo', onClick: () => ids.forEach((id) => updateItem(id, { trashed: false })) } })
   }
 
-  const title = trash ? 'Trash' : shared ? 'Shared with me' : folder ? folder.title : 'Library'
+  const title = trash ? 'Trash' : shared ? 'Shared with me' : smart ? { recent: 'Recent', favourites: 'Favourites', later: 'Watch later' }[smart] : folder ? folder.title : 'Library'
 
   return (
-    <AppShell folder={route.folder} panel={!trash && !shared}>
+    <AppShell folder={route.folder} view={smart} panel={!trash && !shared}>
       <TopBar search={search} setSearch={setSearch} />
       <div key={(route.folder ?? '') + (route.view ?? '')} className="flex-1 overflow-y-auto thin-scroll" onClick={() => setSelected([])}>
         <div className="px-10 pt-7 pb-16 max-w-[1400px]">

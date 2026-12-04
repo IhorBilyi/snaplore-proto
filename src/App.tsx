@@ -8,7 +8,7 @@ import { ChapterManager } from './ChapterManager'
 import { Library } from './Library'
 import { Watch } from './Watch'
 import { IMG } from './data'
-import { chaptersFromMarkers, get, go, reset, set, setSim, useStore, type Gate, type State } from './store'
+import { chaptersFromMarkers, get, go, reset, set, setSim, useStore, type Gate, type LibView, type State } from './store'
 import { Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
 
 export default function App() {
@@ -89,7 +89,7 @@ function Overlays() {
 function AppTab() {
   const route = useStore((s) => s.route)
   const recipient = useStore((s) => s.sim.viewer || s.sim.signedOut)
-  const lib = route as { folder?: string; view?: 'trash' | 'shared' }
+  const lib = route as { folder?: string; view?: LibView }
   // Persistent shell: the rail never re-mounts. Inside the library, folders and views swap without re-mounting the page (Library fades only its content).
   const showRail = route.name !== 'watch' || !recipient
   const active = route.name === 'watch' ? 'library' : lib.view === 'trash' ? 'trash' : lib.view === 'shared' ? 'shared' : 'library'

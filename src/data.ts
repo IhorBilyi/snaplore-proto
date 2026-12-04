@@ -121,6 +121,11 @@ export const initialItems: Item[] = [
   { id: 'r-archive', kind: 'recording', title: 'Archive old projects', owner: 'marta', duration: 58, img: IMG.linear, chapters: [], views: 81, comments: [], commentCount: 6, date: 'Nov 10', group: 'Earlier', slug: 'archive-0c3f' },
 ]
 
+/* Library panel (Figma P11): smart views, pinned items and the Needs attention list. Static for now. */
+export const favourites = ['r-export', 'r-sso', 'a-billing', 'r-slack']
+export const watchLater = ['r-onboard', 'r-close']
+export const pinned = ['r-billing', 'a-billing']
+
 /* Spoken lines for the transcript. Items without their own get a simple one built from chapters. */
 export const transcriptFor = (it: Item): { t: number; text: string }[] => {
   if (it.transcript) return it.transcript
