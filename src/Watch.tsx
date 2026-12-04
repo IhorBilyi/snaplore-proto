@@ -11,9 +11,11 @@ import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
 import { AskField } from './nav'
 
-/* Formats: Video and Article are built. Guide and Slides are placeholders behind the header switch (Figma F02). */
+/* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
+   Video = no side panel, centred player (VA). Article = A01. Slides = one screenshot per chapter (SA deck + SD present).
+   All four share one position (pl.t), so switching keeps the current chapter (D01). */
 type Format = 'video' | 'article' | 'guide' | 'slides'
-const FORMATS: [Format, string][] = [['video', 'Video'], ['guide', 'Guide'], ['article', 'Article'], ['slides', 'Slides']]
+const FORMATS: [Format, string][] = [['guide', 'Guide'], ['video', 'Video'], ['article', 'Article'], ['slides', 'Slides']]
 type Player = { t: number; playing: boolean; speed: number; muted: boolean; vol?: number }
 
 const chapterAt = (it: Item, t: number) => { let i = 0; it.chapters.forEach((c, k) => { if (c.start <= t) i = k }); return i }
@@ -63,15 +65,18 @@ export function Watch() {
     setPl((p) => ({ ...p, t }))
   }, pl.playing ? 100 : null)
 
-  const format: Format = route.format ?? (it?.kind === 'article' ? 'article' : 'video')
+  const format: Format = route.format ?? (it?.kind === 'article' ? 'article' : 'guide')
   const shared = it?.share ?? { video: true, article: true }
   const hasVideo = it?.kind !== 'article' && (!recipient || shared.video || !!shared.guide)
   const hasArticle = it?.kind === 'article' || !recipient || shared.article
-  const view: Format = format === 'video' && !hasVideo ? 'article' : format === 'article' && !hasArticle ? 'video' : format
+  const view: Format = format !== 'article' && !hasVideo ? 'article' : format === 'article' && !hasArticle ? 'guide' : format
+  const playerView = view === 'guide' || view === 'video'
+  // Article and Slides are read views: leaving the player pauses it (position is kept for switching back)
+  useEffect(() => { if (!playerView) { setPl((p) => (p.playing ? { ...p, playing: false } : p)); setWait(null) } }, [playerView])
 
   const seek = (t: number, play = true) => { setWait(null); setPl((p) => ({ ...p, t, playing: play })) }
   useKey((e) => {
-    if (edit || view !== 'video' || !it) return
+    if (edit || !playerView || !it) return
     if (e.key === ' ' || e.key === 'k') { e.preventDefault(); setWait(null); setPl((p) => ({ ...p, playing: !p.playing })) }
     if (e.key === 'ArrowRight') seek(Math.min(it.duration, pl.t + 5), pl.playing)
     if (e.key === 'ArrowLeft') seek(Math.max(0, pl.t - 5), pl.playing)
@@ -134,13 +139,16 @@ export function Watch() {
         )}
       </div>
 
-      {view === 'video' ? (
+      {playerView ? (
         <div className="flex-1 flex min-h-0 relative">
           <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
+            {/* Video (VA): no side panel, player centred at 1120 with title and comments on the same column */}
+            <div className={cx(view === 'video' && !full && 'max-w-[1120px] mx-auto mt-8 rounded-[12px] overflow-hidden')}>
             <VideoPlayer it={it} pl={pl} setPl={setPl} seek={seek} full={full} setFull={setFull} wait={wait} onNext={next} onReplay={replay} auto={auto} setAuto={(v) => { setAuto(v); if (v && wait != null) next(wait) }}
               cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={(l) => { setLang(l); if (l !== LANGS[0]) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} />
-            {trOn && !full && <ReadAlong it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} onExpand={() => setTrFull(true)} />}
-            <div className="px-6 pt-6 max-w-[900px]">
+            </div>
+            {trOn && !full && <div className={cx(view === 'video' && 'max-w-[1120px] mx-auto')}><ReadAlong it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} onExpand={() => setTrFull(true)} /></div>}
+            <div className={cx('pt-6', view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
               {renaming ? (
                 <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
@@ -152,12 +160,12 @@ export function Watch() {
               {it.intro && <p className="text-[14px] text-secondary leading-[22px] mt-4">{it.intro}</p>}
             </div>
             {/* Section dividers run the full width of the video column. Transcript removed for now (Ihor, Dec 3). */}
-            <div className="h-px bg-divider mt-6" />
-            <div className="px-6 pt-6 pb-16 max-w-[900px]">
+            <div className={cx('h-px bg-divider mt-6', view === 'video' && 'max-w-[1120px] mx-auto')} />
+            <div className={cx('pt-6 pb-16', view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
               <Comments it={it} t={pl.t} seek={(t) => seek(t, false)} signedOut={signedOut} />
             </div>
           </div>
-          {W03 ? (
+          {view === 'video' ? null : W03 ? (
             <aside className="w-[400px] border-l border-divider shrink-0 relative overflow-hidden flex flex-col">
               <div className="flex-1 min-h-0 overflow-y-auto thin-scroll" style={{ paddingBottom: sheetPad }}>
                 <Panel it={it} pl={pl} ci={ci} done={done} seek={seek}
@@ -174,8 +182,8 @@ export function Watch() {
           </aside>
           )}
         </div>
-      ) : view === 'guide' || view === 'slides' ? (
-        <div className="flex-1 min-h-0 flex items-center justify-center text-[14px] text-secondary">{view === 'guide' ? 'Guide' : 'Slides'} view is not designed yet.</div>
+      ) : view === 'slides' ? (
+        <SlidesView it={it} t={pl.t} onSlide={(t) => seek(t, false)} onClip={toVideo} />
       ) : (
         <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
           <ArticleView it={it} hasVideo={hasVideo} onClip={toVideo} signedOut={signedOut} owner={!recipient} />
@@ -183,7 +191,7 @@ export function Watch() {
       )}
 
       <AnimatePresence>
-        {trFull && view === 'video' && <TranscriptFull it={it} pl={pl} setPl={setPl} seek={seek} onClose={() => setTrFull(false)} />}
+        {trFull && playerView && <TranscriptFull it={it} pl={pl} setPl={setPl} seek={seek} onClose={() => setTrFull(false)} />}
       </AnimatePresence>
       <AnimatePresence>
         {edit && (
@@ -1086,6 +1094,104 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
     </div>
   )
 }
+
+/* ============ Slides (Figma SA 1009:85205 deck viewer, SD 1009:85493 present) ============ */
+/* One chapter = one slide (the chapter's screenshot). Moving through slides moves the shared position,
+   so switching back to Guide or Video lands on the same chapter. ← → keys, P to present, Esc to leave. */
+function SlidesView({ it, t, onSlide, onClip }: { it: Item; t: number; onSlide: (t: number) => void; onClip: (t: number) => void }) {
+  const n = it.chapters.length
+  const slides = n
+    ? it.chapters.map((c, i) => ({ title: c.title, start: c.start, len: chEnd(it, i) - c.start, img: c.img, desc: c.desc }))
+    : [{ title: it.title, start: 0, len: it.duration, img: it.img, desc: it.intro }]
+  const i = n ? chapterAt(it, t) : 0
+  const s = slides[i]
+  const [present, setPresent] = useState(false)
+  const [dir, setDir] = useState(1)
+  const toast = useToast()
+  const goTo = (k: number) => { if (k < 0 || k >= slides.length || k === i) return; setDir(k > i ? 1 : -1); onSlide(slides[k].start) }
+  useKey((e) => {
+    if (e.key === 'ArrowRight' || (present && e.key === ' ')) { e.preventDefault(); goTo(i + 1) }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(i - 1) }
+    if (e.key === 'p') setPresent((v) => !v)
+    if (e.key === 'Escape' && present) setPresent(false)
+  })
+  const author = people[it.owner]
+  const Img = ({ className }: { className?: string }) => (
+    <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+      <motion.img key={s.img + i} src={s.img} alt={s.title} custom={dir}
+        initial={{ opacity: 0, x: dir * 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -24, transition: { duration: 0.12 } }}
+        transition={T.ui} className={cx('absolute inset-0 size-full object-cover object-top', className)} />
+    </AnimatePresence>
+  )
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
+      <div className="max-w-[1040px] mx-auto pt-6 pb-16">
+        <div className="flex items-center gap-3">
+          <div className="flex-1 min-w-0">
+            <div className="text-[14px] font-semibold truncate">{it.title}</div>
+            <div className="text-[12px] text-secondary mt-0.5">{slides.length} {slides.length === 1 ? 'slide' : 'slides'} · {author.name} · Updated {it.date}</div>
+          </div>
+          <Btn icon={Download} onClick={() => toast({ text: 'PDF download started', icon: Download })}>Download PDF</Btn>
+          <Btn icon={Maximize} onClick={() => setPresent(true)}>Present</Btn>
+        </div>
+        <div className="relative mt-5">
+          <div className="relative aspect-video rounded-[12px] overflow-hidden border border-line bg-subtle shadow-[0_1px_2px_rgb(15_18_26/0.06),0_4px_12px_rgb(15_18_26/0.06)]">
+            <Img />
+          </div>
+          {slides.length > 1 && (
+            <>
+              <button aria-label="Previous slide" disabled={i === 0} onClick={() => goTo(i - 1)}
+                className="press absolute -left-14 top-1/2 -translate-y-1/2 size-10 rounded-[10px] border border-line bg-white flex items-center justify-center hover:bg-muted disabled:opacity-40 disabled:pointer-events-none"><Ic icon={ChevronLeft} /></button>
+              <button aria-label="Next slide" disabled={i === slides.length - 1} onClick={() => goTo(i + 1)}
+                className="press absolute -right-14 top-1/2 -translate-y-1/2 size-10 rounded-[10px] border border-line bg-white flex items-center justify-center hover:bg-muted disabled:opacity-40 disabled:pointer-events-none"><Ic icon={ChevronRight} /></button>
+            </>
+          )}
+        </div>
+        <div className="flex items-start gap-6 mt-5">
+          <div className="flex-1 min-w-0">
+            <div className="text-[12px] text-secondary">Slide {i + 1} of {slides.length}</div>
+            <div className="text-[18px] font-semibold mt-1.5">{s.title}</div>
+            {s.desc && <p className="text-[14px] leading-[22px] text-secondary mt-1.5 max-w-[640px]">{s.desc}</p>}
+          </div>
+          <Btn size="sm" onClick={() => onClip(s.start)} className="gap-1.5"><PlayIcon size={12} color="currentColor" />Play clip · {fmt(s.len)}</Btn>
+        </div>
+        {slides.length > 1 && (
+          <div className="mt-8 overflow-x-auto thin-scroll"><div className="flex gap-3 w-max mx-auto pb-2">
+            {slides.map((x, k) => (
+              <button key={k} onClick={() => goTo(k)} aria-label={`Slide ${k + 1}: ${x.title}`} aria-current={k === i}
+                className="group press relative w-[120px] aspect-video rounded-[8px] overflow-hidden bg-subtle">
+                <img src={x.img} alt="" className="absolute inset-0 size-full object-cover object-top" />
+                <span className={cx('absolute inset-0 rounded-[8px] pointer-events-none transition-shadow', k === i ? 'shadow-[inset_0_0_0_2px_var(--color-rec-bright)]' : 'shadow-[inset_0_0_0_1px_var(--color-line)] group-hover:shadow-[inset_0_0_0_1px_var(--color-line-hover)]')} />
+                <span className={cx('absolute left-1.5 top-1.5 px-1.5 rounded-[6px] text-[12px] font-medium leading-[18px]', k === i ? 'bg-rec-bright text-white' : 'bg-white text-ink')}>{k + 1}</span>
+              </button>
+            ))}
+          </div></div>
+        )}
+      </div>
+      <AnimatePresence>
+        {present && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={T.ui}
+            className="absolute inset-0 z-[60] bg-inverse flex flex-col items-center justify-center gap-8 p-10">
+            <div className="relative w-full max-w-[1280px] aspect-video rounded-[8px] overflow-hidden max-h-[calc(100%-96px)]">
+              <Img />
+            </div>
+            <div className="flex items-center gap-1 h-11 px-2 rounded-[12px] bg-inv-control text-white">
+              <PTip label="Previous slide" k="←"><button disabled={i === 0} onClick={() => goTo(i - 1)} className={CTL_P} aria-label="Previous slide"><Ic icon={ChevronLeft} /></button></PTip>
+              <span className="font-mono text-[14px] font-semibold tabular-nums px-1">{i + 1} / {slides.length}</span>
+              <PTip label="Next slide" k="→"><button disabled={i === slides.length - 1} onClick={() => goTo(i + 1)} className={CTL_P} aria-label="Next slide"><Ic icon={ChevronRight} /></button></PTip>
+              <span className="w-px h-5 bg-white/25 mx-1.5" />
+              <span className="text-[13px] font-medium px-1 max-w-[320px] truncate">{s.title}</span>
+              <span className="w-px h-5 bg-white/25 mx-1.5" />
+              <PTip label="Play clip"><button onClick={() => { setPresent(false); onClip(s.start) }} className={CTL_P} aria-label="Play clip"><PlayIcon size={14} /></button></PTip>
+              <PTip label="Exit" k="Esc" align="end"><button onClick={() => setPresent(false)} className={CTL_P} aria-label="Exit present"><Ic icon={Minimize} /></button></PTip>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+const CTL_P = 'press size-8 rounded-[8px] flex items-center justify-center hover:bg-inv-control-hover active:bg-inv-control-pressed disabled:opacity-40 disabled:pointer-events-none'
 
 function ArticleOnly({ it, signedOut }: { it: Item; signedOut: boolean }) {
   return (
