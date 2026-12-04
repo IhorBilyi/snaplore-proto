@@ -31,7 +31,7 @@ Designer / owner: Ihor. Source of truth: Figma file `C3VenqQ1BEAmu9zBMB3WxU` ("[
   - The Snaplore app (library, watch, finish) renders full screen without chrome. This is on purpose (Ihor, Nov 30).
 - `src/ext.tsx`: extension popup, Chrome share picker, countdown, recording bar.
 - `src/ChapterManager.tsx`: chapters window used while recording and from "Edit chapters and trim".
-- `src/nav.tsx`: rail, Ask field and the Library panel. The panel follows Figma P11 (Dec 4, to be refined later): views (All videos, Recent, Favourites, Watch later), Pinned, Folders, and Needs attention at the bottom. The lists behind them are static in `data.ts` (`favourites`, `watchLater`, `pinned`).
+- `src/nav.tsx`: rail, Ask field and the Library panel. The panel follows Figma P11 (Dec 4, to be refined later): views (All videos, Recent, Favourites, Watch later), Pinned and Folders (Needs attention removed for now, Dec 4). The lists behind them are static in `data.ts` (`favourites`, `watchLater`, `pinned`).
 - `src/Library.tsx`: library grid and list, folders, filters, sort, selection bar, Move dialog, Trash, Finish screen, card ··· menus.
 - `src/Watch.tsx`: watch page.
   - Video layout (R1): full-bleed player, title, transcript and comments in the left column. The right column is the 400 px "In this video" panel.
