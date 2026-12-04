@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
-  LogIn, Maximize, Minimize, Monitor, MoreHorizontal, Pencil, Plus, RotateCcw, RotateCw, Scissors, Share, Sparkles, Trash2, Volume2, VolumeX,
+  LogIn, Maximize, Minimize, Monitor, MoreHorizontal, Pencil, Plus, RotateCcw, RotateCw, Scissors, Share, Sparkles, Trash2, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
@@ -18,6 +18,9 @@ type Format = 'video' | 'article' | 'guide' | 'slides'
 const FORMATS: [Format, string][] = [['guide', 'Guide'], ['video', 'Video'], ['article', 'Article'], ['slides', 'Slides']]
 type Player = { t: number; playing: boolean; speed: number; muted: boolean; vol?: number }
 
+/* Review link: ?transcript opens r-export straight into the full-screen transcript (FT07a), once */
+let trParam = typeof location !== 'undefined' && new URLSearchParams(location.search).has('transcript')
+const takeTrParam = () => { const v = trParam; trParam = false; return v }
 const chapterAt = (it: Item, t: number) => { let i = 0; it.chapters.forEach((c, k) => { if (c.start <= t) i = k }); return i }
 const chEnd = (it: Item, i: number) => (i < it.chapters.length - 1 ? it.chapters[i + 1].start : it.duration)
 
@@ -52,7 +55,7 @@ export function Watch() {
   const demo = useStore((s) => s.askDemo)
   useEffect(() => { if (demo?.where === 'video' && demo.tab) { setSide('ask'); set({ askDemo: null }) } }, [demo])
 
-  useEffect(() => { setPl({ t: route.t ?? 0, playing: false, speed: 1, muted: false }); setDone([]); setWait(null); setFull(false); setTrFull(false); setSide('chapters'); setVask(null) }, [route.id])
+  useEffect(() => { const tr = takeTrParam(); setPl({ t: tr ? 52 : route.t ?? 0, playing: false, speed: 1, muted: false }); setDone([]); setWait(null); setFull(false); setTrFull(tr); setSide('chapters'); setVask(null) }, [route.id])
   const markDone = (i: number) => setDone((d) => (d.includes(i) ? d : [...d, i]))
 
   useInterval(() => {
@@ -154,6 +157,10 @@ export function Watch() {
 
       {playerView ? (
         <div className="flex-1 flex min-h-0 relative">
+          <AnimatePresence>
+            {trFull && <TranscriptFull it={it} pl={pl} setPl={setPl} seek={seek} onClose={() => setTrFull(false)} lang={lang}
+              setLang={(l) => { setLang(l); if (l !== LANGS[0]) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} />}
+          </AnimatePresence>
           <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
             {/* Video (VA): no side panel, player centred at 1120 with title and comments on the same column */}
             <div className={cx(view === 'video' && !full && 'max-w-[1120px] mx-auto mt-8 rounded-[12px] overflow-hidden')}>
@@ -216,9 +223,6 @@ export function Watch() {
         </div>
       )}
 
-      <AnimatePresence>
-        {trFull && playerView && <TranscriptFull it={it} pl={pl} setPl={setPl} seek={seek} onClose={() => setTrFull(false)} />}
-      </AnimatePresence>
       <AnimatePresence>
         {edit && (
           <ChapterManager title={it.title} duration={it.duration} chapters={it.chapters} images={it.chapters.length ? it.chapters.map((c) => c.img) : [it.img, IMG.stripeReporting, IMG.stripeInvoicing, IMG.stripeCheckout]}
@@ -500,55 +504,109 @@ function ReadAlong({ it, t, seek, onExpand }: { it: Item; t: number; seek: (t: n
   )
 }
 
-/* ============ Full-screen transcript (Z03) ============ */
-function TranscriptFull({ it, pl, setPl, seek, onClose }: { it: Item; pl: Player; setPl: React.Dispatch<React.SetStateAction<Player>>; seek: (t: number, play?: boolean) => void; onClose: () => void }) {
+/* ============ Full-screen transcript (Figma FT07a, Ihor Dec 4) ============
+   The app top bar stays. The transcript takes over the page body: a slim Transcript bar (language, close),
+   chapters drawn at their real length on the left, each line placed at the moment it was said,
+   a coral playhead sliding down through both, and a mini player on the right. */
+const TL_SC = 4.6 // px per second
+const TL_GAP = 32 // min distance between two lines
+function TranscriptFull({ it, pl, setPl, seek, onClose, lang, setLang }: { it: Item; pl: Player; setPl: React.Dispatch<React.SetStateAction<Player>>; seek: (t: number, play?: boolean) => void; onClose: () => void; lang: string; setLang: (l: string) => void }) {
   const lines = transcriptFor(it)
   const n = it.chapters.length
   const ci = n ? chapterAt(it, pl.t) : -1
   let cur = 0; lines.forEach((l, i) => { if (l.t <= pl.t) cur = i })
-  const curRef = useRef<HTMLButtonElement>(null)
-  const toast = useToast()
-  useEffect(() => { curRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, [cur])
-  const groups = n ? it.chapters.map((c, i) => ({ title: `${i + 1}. ${c.title}`, ls: lines.filter((l) => l.t >= c.start && l.t < chEnd(it, i)) })) : [{ title: '', ls: lines }]
+  const [langOpen, setLangOpen] = useState(false)
+  /* time -> y: every line sits at t * scale, pushed down when it would overlap the one above; time between lines interpolates */
+  const anchors = useMemo(() => {
+    const a: [number, number][] = [[0, 0]]
+    let prev = -TL_GAP
+    lines.forEach((l) => { const y = Math.max(Math.round(l.t * TL_SC), prev + TL_GAP); prev = y; if (l.t > a[a.length - 1][0]) a.push([l.t, y]); else a[a.length - 1][1] = y })
+    a.push([it.duration, Math.max(Math.round(it.duration * TL_SC), prev + TL_GAP + 8)])
+    return a
+  }, [lines, it.duration])
+  const yAt = (t: number) => { for (let i = 1; i < anchors.length; i++) { const [t0, y0] = anchors[i - 1], [t1, y1] = anchors[i]; if (t <= t1) return t1 === t0 ? y1 : y0 + ((t - t0) / (t1 - t0)) * (y1 - y0) } return anchors[anchors.length - 1][1] }
+  const tAt = (y: number) => { for (let i = 1; i < anchors.length; i++) { const [t0, y0] = anchors[i - 1], [t1, y1] = anchors[i]; if (y <= y1) return y1 === y0 ? t1 : t0 + ((y - y0) / (y1 - y0)) * (t1 - t0) } return it.duration }
+  const lineY = lines.map((l) => yAt(l.t))
+  const H = anchors[anchors.length - 1][1]
+  const py = yAt(pl.t)
+  const box = useRef<HTMLDivElement>(null)
+  const area = useRef<HTMLDivElement>(null)
+  const dragging = useRef(false)
+  /* keep the playhead in view while playing (not while the user drags it) */
+  useEffect(() => {
+    const b = box.current; if (!b || dragging.current) return
+    const top = py + 28, view = b.clientHeight
+    if (top < b.scrollTop + 40 || top > b.scrollTop + view - 80) b.scrollTo({ top: Math.max(0, top - view * 0.35), behavior: 'smooth' })
+  }, [cur, ci])
+  const drag = (e: React.PointerEvent) => {
+    e.preventDefault(); dragging.current = true
+    const move = (ev: PointerEvent) => { const r = area.current?.getBoundingClientRect(); if (!r) return; seek(Math.max(0, Math.min(it.duration - 0.1, tAt(ev.clientY - r.top))), pl.playing) }
+    const up = () => { dragging.current = false; window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); move(e.nativeEvent)
+  }
+  const segs = n ? it.chapters.map((c, i) => ({ s: c.start, e: chEnd(it, i) })) : [{ s: 0, e: it.duration }]
+  const iconBtn = 'size-8 rounded-[8px] hover:bg-muted flex items-center justify-center text-secondary hover:text-ink transition-colors'
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ duration: 0.18 }} className="absolute inset-0 z-[56] bg-canvas flex flex-col">
-      <div className="h-16 shrink-0 border-b border-divider pl-8 pr-6 flex items-center gap-2.5">
-        <span className="text-[18px] font-semibold">Transcript</span><span className="text-[14px] text-secondary truncate flex-1">{it.title}</span>
-        <button onClick={() => { navigator.clipboard?.writeText(lines.map((l) => `${fmt(l.t)} ${l.text}`).join('\n')).catch(() => {}); toast({ text: 'Transcript copied' }) }} className="size-8 rounded-[8px] hover:bg-muted flex items-center justify-center" title="Copy transcript"><Ic icon={Copy} /></button>
-        <button onClick={onClose} className="size-8 rounded-[8px] hover:bg-muted flex items-center justify-center" title="Exit full screen (Esc)"><Ic icon={Minimize} /></button>
+      <div className="h-[52px] shrink-0 border-b border-divider pl-8 pr-6 flex items-center gap-3">
+        <span className="text-[14px] font-semibold">Transcript</span><span className="text-[14px] text-secondary truncate flex-1">{it.title}</span>
+        <div className="relative">
+          <button onClick={() => setLangOpen(!langOpen)} className={cx(iconBtn, langOpen && 'bg-muted text-ink')} title={`Language · ${lang}`}><Ic icon={Languages} /></button>
+          <AnimatePresence>{langOpen && (
+            <Menu className="right-0 top-10" width={220} onClose={() => setLangOpen(false)} items={LANGS.map((l) => ({ label: l, icon: l === lang ? Check : undefined, onClick: () => setLang(l) }))} />
+          )}</AnimatePresence>
+        </div>
+        <button onClick={onClose} className={iconBtn} title="Close transcript (Esc)"><Ic icon={X} /></button>
       </div>
       <div className="flex-1 min-h-0 flex">
-        <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
-          <div className="max-w-[720px] mx-auto px-6 py-8">
-            {groups.map((g, gi) => (
-              <div key={g.title} className={gi ? 'mt-7' : ''}>
-                {g.title && <h3 className={cx('text-[18px] font-semibold px-2 mb-2', gi === ci ? 'text-ink' : 'text-secondary')}>{g.title}</h3>}
-                {g.ls.map((l) => { const on = lines.indexOf(l) === cur; return (
-                  <button key={l.t} ref={on ? curRef : undefined} onClick={() => seek(l.t, pl.playing)} className={cx('w-full flex gap-4 px-2 py-1.5 rounded-[6px] text-left transition-colors', on ? 'bg-rec-subtle' : 'hover:bg-subtle')}>
-                    <span className={cx('font-mono text-[12px] w-10 shrink-0 pt-[3px] tnum', on ? 'text-rec' : 'text-secondary')}>{fmt(l.t)}</span>
-                    <span className="text-[15px] leading-[23px]">{l.text}</span>
-                  </button>) })}
-              </div>
-            ))}
+        <div ref={box} className="flex-1 min-w-0 overflow-y-auto thin-scroll">
+          <div ref={area} className="relative ml-8 mt-7 mb-16" style={{ height: H + 40, width: n ? 220 + 24 + 620 + 64 : 620 + 64 }}>
+            {/* playhead: behind the lines, from the rail to the end of the text, time chip you can drag */}
+            <div className="absolute -left-3 h-px bg-rec pointer-events-none transition-[top] duration-200 ease-linear" style={{ top: py + 4, width: (n ? 220 + 24 : 0) + 620 + 20 }} />
+            <button onPointerDown={drag} className="absolute z-[2] h-5 px-1.5 rounded-[4px] bg-rec text-white font-mono text-[12px] font-medium tnum flex items-center cursor-ns-resize transition-[top] duration-200 ease-linear touch-none"
+              style={{ top: py + 4 - 10, left: (n ? 220 + 24 : 0) + 620 + 8 }} title="Drag to seek">{fmt(pl.t)}</button>
+            {n > 0 && it.chapters.map((c, i) => {
+              const top = yAt(c.start), bottom = yAt(chEnd(it, i)), state = i < ci ? 'done' : i === ci ? 'current' : 'next'
+              const played = state === 'current' ? Math.max(0, py + 4 - top) : 0
+              return (
+                <button key={c.id} onClick={() => seek(c.start, pl.playing)} className="group absolute left-0 w-[220px] flex gap-3 text-left" style={{ top, height: bottom - top - 6 }}>
+                  <span className={cx('relative w-1 h-full rounded-full overflow-hidden shrink-0', state === 'done' ? 'bg-rec' : 'bg-muted')}>
+                    {state === 'current' && <span className="absolute inset-x-0 top-0 bg-rec transition-[height] duration-200 ease-linear" style={{ height: played }} />}
+                  </span>
+                  <span className="min-w-0 flex flex-col gap-0.5">
+                    <span className={cx('text-[13px] leading-[18px] group-hover:text-ink', state === 'current' ? 'font-semibold' : 'font-medium', state === 'next' ? 'text-secondary' : 'text-ink')}>{i + 1}. {c.title}</span>
+                    <span className={cx('font-mono text-[11px] tnum', state === 'current' ? 'text-rec' : 'text-secondary')}>{fmt(c.start)} – {fmt(chEnd(it, i))}</span>
+                  </span>
+                </button>
+              )
+            })}
+            {lines.map((l, i) => { const on = i === cur; return (
+              <button key={l.t} onClick={() => seek(l.t, pl.playing)} className={cx('absolute w-[620px] flex gap-3 px-2 py-1 rounded-[8px] text-left transition-colors', on ? 'bg-rec-subtle' : 'hover:bg-subtle')}
+                style={{ top: lineY[i] - 3, left: n ? 220 + 24 : 0 }}>
+                <span className={cx('font-mono text-[12px] w-9 shrink-0 pt-[2px] tnum', on ? 'text-rec' : 'text-secondary')}>{fmt(l.t)}</span>
+                <span className="text-[14px] leading-[20px]">{l.text}</span>
+              </button>) })}
           </div>
         </div>
-        <aside className="w-[440px] shrink-0 p-6 pl-0 flex flex-col gap-4">
-          <div className="relative rounded-[12px] overflow-hidden bg-black aspect-video cursor-pointer" onClick={() => setPl((p) => ({ ...p, playing: !p.playing }))}>
-            <img src={n ? it.chapters[ci].img : it.img} className="absolute inset-0 size-full object-cover object-top" />
-            <div className="absolute inset-x-0 bottom-0 h-10 px-3 flex items-center gap-3 text-white bg-gradient-to-t from-black/70 to-transparent">
-              {pl.playing ? <PauseIcon /> : <PlayIcon />}<span className="font-mono text-[12px] tnum">{fmt(pl.t)} / {fmt(it.duration)}</span>
+        <aside className="w-[424px] shrink-0 pt-7 pr-8 pl-8">
+          <div className="rounded-[12px] overflow-hidden bg-inverse">
+            <div className="relative aspect-video cursor-pointer" onClick={() => setPl((p) => ({ ...p, playing: !p.playing }))}>
+              <img src={n ? it.chapters[ci].img : it.img} className="absolute inset-0 size-full object-cover object-top" />
+            </div>
+            <div className="px-3 pt-2.5 flex gap-0.5">
+              {segs.map((s, i) => { const w = (s.e - s.s) / it.duration; const p = Math.max(0, Math.min(1, (pl.t - s.s) / (s.e - s.s))); return (
+                <button key={i} onClick={() => seek(s.s, pl.playing)} className="h-1 rounded-full bg-inv-control-hover overflow-hidden" style={{ flexGrow: w, flexBasis: 0 }}>
+                  <span className="block h-full bg-rec-bright" style={{ width: `${p * 100}%` }} />
+                </button>) })}
+            </div>
+            <div className="h-11 px-1.5 flex items-center gap-1 text-white">
+              <button onClick={() => setPl((p) => ({ ...p, playing: !p.playing }))} className="size-8 rounded-[8px] hover:bg-inv-control-hover flex items-center justify-center" title={pl.playing ? 'Pause' : 'Play'}>{pl.playing ? <PauseIcon /> : <PlayIcon />}</button>
+              <span className="font-mono text-[12px] tnum shrink-0">{fmt(pl.t)} / {fmt(it.duration)}</span>
+              <span className="text-[12px] font-medium text-white/60 truncate flex-1 ml-1">{n ? `${ci + 1} · ${it.chapters[ci].title}` : ''}</span>
+              <button onClick={onClose} className="size-8 rounded-[8px] hover:bg-inv-control-hover flex items-center justify-center" title="Back to the video"><Ic icon={Maximize} size={16} /></button>
             </div>
           </div>
-          {n > 0 && (
-            <div className="flex flex-col gap-0.5">
-              <div className="text-[12px] font-medium text-secondary px-2 pt-1 pb-1">Chapters</div>
-              {it.chapters.map((c, i) => (
-                <button key={c.id} onClick={() => seek(c.start, pl.playing)} className={cx('h-9 px-2 rounded-[8px] flex items-center gap-3 text-left text-[14px]', i === ci ? 'bg-subtle font-semibold' : 'font-medium hover:bg-subtle')}>
-                  <span className="flex-1 truncate">{i + 1}. {c.title}</span><span className="text-[12px] text-secondary font-normal tnum">{fmt(c.start)}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          <p className="text-[12px] text-secondary mt-3">Scroll the page to scrub. Drag the playhead to seek.</p>
         </aside>
       </div>
     </motion.div>
