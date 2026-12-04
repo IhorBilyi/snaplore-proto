@@ -270,9 +270,9 @@ function useRows(q: string, video: Item | undefined, ask: (q: string) => void, c
   }, [q, video, ask, close])
 }
 
-/* Field + dropdown. In the library it also filters the grid (value/onChange); on a video page it is scoped to This video,
-   and Enter hands the question to the page (onAsk) so the answer lands in the Ask tab with pins on the player. */
-export function AskBox({ value, onChange, video, onAsk }: { value?: string; onChange?: (v: string) => void; video?: Item; onAsk?: (q: string) => void }) {
+/* Field + dropdown. On a video page it is scoped to This video: the answer stays in the dropdown (no Ask tab in the side
+   panel, Ihor Dec 4) and its moments are handed to the page (onAnswer) to pin on the player; moments seek (onSeek). */
+export function AskBox({ value, onChange, video, onAnswer, onSeek }: { value?: string; onChange?: (v: string) => void; video?: Item; onAnswer?: (res: Answer | null) => void; onSeek?: (t: number) => void }) {
   const [local, setLocal] = useState('')
   const [scoped, setScoped] = useState(!!video)
   const [open, setOpen] = useState(false)
@@ -293,10 +293,9 @@ export function AskBox({ value, onChange, video, onAsk }: { value?: string; onCh
   ask.current = (q: string) => {
     q = q.trim(); if (!q) return
     setV(q); remember(q)
-    if (scope && onAsk) { onAsk(q); setOpen(false); input.current?.blur(); return }
     setAsked(q); setMode('answer'); setOpen(true); setRes(null)
-    const id = ++run.current
-    setTimeout(() => { if (run.current === id) setRes(answerAll(q)) }, 1100)
+    const id = ++run.current, vid = scope
+    setTimeout(() => { if (run.current !== id) return; const r = vid ? answerVideo(q, vid) : answerAll(q); setRes(r); if (vid) onAnswer?.(r) }, vid ? 900 : 1100)
   }
   const askStable = useMemo(() => (q: string) => ask.current(q), [])
   const sections = useRows(v, scope, askStable, close)
@@ -342,14 +341,14 @@ export function AskBox({ value, onChange, video, onAsk }: { value?: string; onCh
         {scope && (
           <span className="h-[26px] pl-2 pr-1 rounded-[7px] bg-muted flex items-center gap-1 text-[12px] font-medium shrink-0">
             <Ic icon={Video} size={14} />This video
-            <button onClick={() => setScoped(false)} aria-label="Remove scope" className="text-secondary hover:text-ink"><Ic icon={X} size={14} /></button>
+            <button onClick={() => { setScoped(false); onAnswer?.(null) }} aria-label="Remove scope" className="text-secondary hover:text-ink"><Ic icon={X} size={14} /></button>
           </span>
         )}
         <input id="ask-field" ref={input} value={v} autoComplete="off"
           onChange={(e) => { setV(e.target.value); setMode('typing'); setOpen(true) }}
           onFocus={() => setOpen(true)} onKeyDown={onKey}
           placeholder={scope ? 'Ask about this video' : 'Ask Snaplore'} className="flex-1 min-w-0 outline-none text-[14px] placeholder:text-secondary bg-transparent" />
-        {v ? <button onClick={() => { setV(''); setMode('typing'); input.current?.focus() }} className="size-7 flex items-center justify-center text-secondary hover:text-ink" aria-label="Clear"><Ic icon={X} size={14} /></button>
+        {v ? <button onClick={() => { setV(''); setMode('typing'); onAnswer?.(null); input.current?.focus() }} className="size-7 flex items-center justify-center text-secondary hover:text-ink" aria-label="Clear"><Ic icon={X} size={14} /></button>
           : <span className="h-[22px] px-1.5 rounded-[6px] border border-line flex items-center text-[11px] font-medium text-secondary">⌘K</span>}
       </div>
       <AnimatePresence>
@@ -364,7 +363,8 @@ export function AskBox({ value, onChange, video, onAsk }: { value?: string; onCh
                   {s.rows.map((r) => { idx++; const i = idx; return <AskRow key={s.label + i} r={r} sel={sel === i} onHover={() => setSel(i)} /> })}
                 </div>
               )) : (
-                <TopAnswer q={asked} res={res} ask={askStable} close={close} />
+                <TopAnswer q={asked} res={res} ask={askStable} close={close} video={scope}
+                  onSeek={(t) => { close(); onSeek?.(t) }} askAll={() => { setScoped(false); onAnswer?.(null); setTimeout(() => ask.current(asked)) }} />
               )}
             </div>
             <Footer onContinue={toAsk} />
@@ -375,15 +375,16 @@ export function AskBox({ value, onChange, video, onAsk }: { value?: string; onCh
   )
 }
 
-function TopAnswer({ q, res, ask, close }: { q: string; res: Answer | null; ask: (q: string) => void; close: () => void }) {
+function TopAnswer({ q, res, ask, close, video, onSeek, askAll }: { q: string; res: Answer | null; ask: (q: string) => void; close: () => void; video?: Item; onSeek: (t: number) => void; askAll: () => void }) {
   const open = (id: string, t: number) => { close(); openAt(id, t) }
   const toast = useToast()
   return (
     <div>
       <Label>Answer</Label>
       <div className="px-3 pt-2 pb-3.5 flex flex-col gap-3">
-        {!res ? <Thinking steps={answerAll(q).steps} /> : (<>
-          <p className="text-[14px] leading-[21px]"><Rich text={res.text} /></p>
+        {!res ? <Thinking steps={video ? ['Read the transcript', 'Finding the moments'] : answerAll(q).steps} /> : (<>
+          <p className="text-[14px] leading-[21px]"><Rich text={res.text} onTime={video ? onSeek : undefined} /></p>
+          {video && res.moments.length > 0 && <div className="flex flex-col gap-2 pt-1">{res.moments.map((m) => <MomentCard key={m.t} m={m} onOpen={() => onSeek(m.t)} />)}</div>}
           {res.clip && (
             <div>
               <button onMouseDown={(e) => e.preventDefault()} onClick={() => open(res.clip!.id, res.clip!.t)} className="relative block w-full h-[240px] rounded-[10px] overflow-hidden border border-line group">
@@ -401,16 +402,16 @@ function TopAnswer({ q, res, ask, close }: { q: string; res: Answer | null; ask:
           {!res.clip && res.sources.length > 0 && <div className="flex flex-wrap gap-1.5">{res.sources.map((s, i) => <SourceChip key={i} n={i + 1} s={s} onOpen={open} />)}</div>}
           {res.followups.length > 0 && (<>
             {!res.clip && <div className="h-px bg-divider" />}
-            <div className="flex flex-wrap gap-1.5">{res.followups.map((f) => <Suggestion key={f} label={f} onClick={() => ask(f)} />)}</div>
+            <div className="flex flex-wrap gap-1.5">{res.followups.map((f) => <Suggestion key={f} label={f} onClick={() => (f === 'Ask all videos' ? askAll() : ask(f))} />)}</div>
           </>)}
         </>)}
       </div>
-      {res?.none && (<>
+      {res?.none && !video && (<>
         <Label>Closest videos</Label>
         {res.closest?.map((i) => <AskRow key={i.id} r={{ kind: 'video', title: i.title, img: i.img, article: i.kind === 'article', meta: `${people[i.owner].name} · ${i.kind === 'article' ? 'Article' : fmt(i.duration)} · ${i.date}`, act: () => { close(); go({ name: 'watch', id: i.id }) } }} sel={false} onHover={() => {}} />)}
         <AskRow r={{ kind: 'action', title: 'Record a video about this', act: () => { close(); set({ activeTab: 'host', popup: true }); toast({ text: 'Start recording from the extension' }) } }} sel={false} onHover={() => {}} />
       </>)}
-      {!res && (<>
+      {!res && !video && (<>
         <Label>Videos</Label>
         {library().filter((i) => words(q).some((w) => i.title.toLowerCase().includes(w))).slice(0, 2).map((i) => <AskRow key={i.id} r={{ kind: 'video', title: i.title, img: i.img, article: i.kind === 'article', meta: `${people[i.owner].name} · ${i.date}`, act: () => { close(); go({ name: 'watch', id: i.id }) } }} sel={false} onHover={() => {}} />)}
       </>)}
@@ -418,7 +419,7 @@ function TopAnswer({ q, res, ask, close }: { q: string; res: Answer | null; ask:
   )
 }
 
-/* ---------- Composer (Ask page + Ask tab) ---------- */
+/* ---------- Composer (Ask page) ---------- */
 export function Composer({ placeholder, onSend, scope, autoFocus, initial = '' }: { placeholder: string; onSend: (q: string) => void; scope?: React.ReactNode; autoFocus?: boolean; initial?: string }) {
   const [v, setV] = useState(initial)
   useEffect(() => setV(initial), [initial])
@@ -433,34 +434,6 @@ export function Composer({ placeholder, onSend, scope, autoFocus, initial = '' }
         <span className="flex-1" />
         <button onClick={send} disabled={!v.trim()} aria-label="Ask" className={cx('size-8 rounded-full flex items-center justify-center transition-colors', v.trim() ? 'bg-rec text-white hover:bg-rec-hover' : 'bg-muted text-disabled')}><Ic icon={ArrowUp} size={16} /></button>
       </div>
-    </div>
-  )
-}
-
-/* ---------- Video page: Ask tab in the side panel (VS02/VS03) ---------- */
-export type VideoAsk = { q: string; res: Answer | null } | null
-export function AskTab({ it, ask, onAsk, onMoment }: { it: Item; ask: VideoAsk; onAsk: (q: string) => void; onMoment: (t: number) => void }) {
-  return (
-    <div className="h-full flex flex-col">
-      <div className="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 pt-4 pb-4 flex flex-col gap-4">
-        {!ask ? (<>
-          <div className="pt-2">
-            <div className="text-[18px] leading-[23px] font-semibold">Ask about this video</div>
-            <div className="text-[13px] leading-[19px] text-secondary mt-1">Answers come from what {people[it.owner].name.split(' ')[0]} says and shows, with the moment to jump to.</div>
-          </div>
-          <div className="flex flex-col items-start gap-2">{videoSuggest(it).map((s) => <Suggestion key={s} label={s} onClick={() => onAsk(s)} />)}</div>
-        </>) : (<>
-          <div className="flex justify-end"><div className="max-w-[90%] px-3 py-2 rounded-[12px] bg-muted text-[14px] font-medium leading-5">{ask.q}</div></div>
-          {!ask.res ? <Thinking steps={['Read the transcript', 'Finding the moments']} /> : (<>
-            <p className="text-[14px] leading-[21px]"><Rich text={ask.res.text} onTime={onMoment} /></p>
-            {ask.res.moments.length > 0 && <div className="flex flex-col gap-2">{ask.res.moments.map((m) => <MomentCard key={m.t} m={m} onOpen={() => onMoment(m.t)} />)}</div>}
-            {ask.res.followups.length > 0 && <div className="flex flex-wrap gap-1.5">{ask.res.followups.map((f) => f === 'Ask all videos'
-              ? <Suggestion key={f} label={f} onClick={() => go({ name: 'ask', q: ask.q, n: Date.now() })} />
-              : <Suggestion key={f} label={f} onClick={() => onAsk(f)} />)}</div>}
-          </>)}
-        </>)}
-      </div>
-      <div className="px-4 pb-4 pt-1 shrink-0"><Composer placeholder={ask ? 'Ask a follow-up' : 'Ask about this video'} onSend={onAsk} /></div>
     </div>
   )
 }

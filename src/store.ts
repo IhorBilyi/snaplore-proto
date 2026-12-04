@@ -9,8 +9,8 @@ export type Route =
   | { name: 'watch'; id: string; format?: 'video' | 'article' | 'guide' | 'slides'; t?: number }
   | { name: 'ask'; q?: string; n?: number }
 
-/* Review panel jumps into an Ask state: prefill (and optionally submit) the field, or open the video Ask tab */
-export type AskDemo = { where: 'library' | 'video'; q?: string; submit?: boolean; tab?: 'ask' }
+/* Review panel jumps into an Ask state: prefill (and optionally submit) the field */
+export type AskDemo = { where: 'library' | 'video'; q?: string; submit?: boolean }
 
 /* What a recipient hits when the link is limited or off */
 export type Gate = null | 'signin' | 'noaccess' | 'off'

@@ -37,7 +37,7 @@ Designer / owner: Ihor. Source of truth: Figma file `C3VenqQ1BEAmu9zBMB3WxU` ("[
   - Video layout (R1): full-bleed player, title, transcript and comments in the left column. The right column is the 400 px "In this video" panel.
   - Article page (A01).
   - Access gate screens.
-- `src/ask.tsx`: Ask Snaplore (Figma "Ask Snaplore · final" 1009:88231). `AskBox` = top bar field + dropdown (typing results, answer, clip answer, no answer; video pages scope it to This video and hand the question to Watch). `AskTab` = Ask tab in the watch side panel; `AnswerPins` = answer moments on the scrubber. `AskPage` = rail Ask page (route `ask`, `q`, `n`) with source picker and threads. Answers are canned for the demo questions, transcript search otherwise. Review panel group "Ask Snaplore" jumps to each state via `store.askDemo`.
+- `src/ask.tsx`: Ask Snaplore (Figma "Ask Snaplore · final" 1009:88231). `AskBox` = top bar field + dropdown (typing results, answer, clip answer, no answer; video pages scope it to This video; the answer stays in the dropdown, no Ask tab in the side panel). `AnswerPins` = answer moments on the scrubber. `AskPage` = rail Ask page (route `ask`, `q`, `n`) with source picker and threads. Answers are canned for the demo questions, transcript search otherwise. Review panel group "Ask Snaplore" jumps to each state via `store.askDemo`.
 - `src/Share.tsx`: Share popover v2 (main view, Embed view, QR poster view).
 - `src/ui.tsx`: shared building blocks (Btn, IconBtn, Toggle, Checkbox, Avatar, Menu, Dialog, toasts, Badge, `useOutside`, `useKey`, `fmt`).
   - `useOutside` swallows the click on a popover's own trigger, so a second click closes the popover instead of reopening it.
