@@ -37,7 +37,7 @@ export type State = {
 }
 
 const init = (): State => ({
-  playStyle: 'u2', ...(typeof location !== 'undefined' && new URLSearchParams(location.search).has('w03') ? { activeTab: 'app' as const, appTab: true, route: { name: 'watch' as const, id: 'r-export', format: 'video' as const } } : { activeTab: 'host' as const, appTab: false, route: { name: 'library' as const } }),
+  playStyle: 'u2', ...(typeof location !== 'undefined' && (new URLSearchParams(location.search).has('w03') || new URLSearchParams(location.search).has('tilehover')) ? { activeTab: 'app' as const, appTab: true, route: { name: 'watch' as const, id: 'r-export', format: 'video' as const } } : { activeTab: 'host' as const, appTab: false, route: { name: 'library' as const } }),
   popup: false, phase: 'idle', time: 0, markers: [], countdown: 3, micLost: false,
   chapterWindow: false, rerecord: null,
   source: 'Full screen', camera: true, mic: true, cameraName: 'FaceTime HD Camera', micName: 'MacBook Air Microphone',

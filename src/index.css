@@ -143,6 +143,15 @@ input, textarea { font: inherit; color: inherit; }
 .ch-row:focus-visible .ch-wash { opacity: 1; clip-path: inset(0 0 0 0 round var(--r, 12px)); }
 .ch-row:focus-visible .ch-time-a { transform: translateY(-100%); opacity: 0; }
 .ch-row:focus-visible .ch-time-b { transform: translateY(0); opacity: 1; }
+/* Review page ?tilehover (Ihor Dec 4): on simple rows the wash is exactly the tile's height and starts at the tile's left
+   edge, then runs out to the right edge of the row; it opens rightward from the tile, never past it to the left. */
+.hv-tile .ch-item:not([data-fit]) .ch-wash { inset: 4px 0 4px 4px; border-radius: 8px; clip-path: inset(0 calc(100% - 104px) 0 0 round 8px);
+  transition: opacity 140ms ease, clip-path 260ms var(--ease-out); }
+.hv-tile .ch-item:not([data-fit]) .ch-bleed { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .hv-tile .ch-item:not([data-fit]) .ch-row:hover .ch-wash { clip-path: inset(0 0 0 0 round 8px); }
+}
+.hv-tile .ch-item:not([data-fit]) .ch-row:focus-visible .ch-wash { clip-path: inset(0 0 0 0 round 8px); }
 @media (prefers-reduced-motion: reduce) {
   .ch-wash { clip-path: none !important; }
   .ch-time > span { transform: none !important; }
