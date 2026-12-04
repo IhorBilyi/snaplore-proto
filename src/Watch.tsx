@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
-import { Avatar, Btn, ChaptersIcon, CogIcon, Ic, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, useInterval, useKey, useToast } from './ui'
+import { Avatar, Btn, ChaptersIcon, CogIcon, EASE_OUT, Ic, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, useInterval, useKey, useToast } from './ui'
 import { autoName, go, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
@@ -281,18 +281,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
         {cc && !pins && !(trOn && !full) && line && <div className="absolute left-1/2 -translate-x-1/2 bottom-5 max-w-[80%] px-3 py-1.5 rounded-[6px] bg-[#191818d9] text-white text-[15px] leading-[22px] text-center pointer-events-none">{line.text}</div>}
         <AnimatePresence>
           {wait != null ? (
-            <motion.div key="end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} className="absolute inset-0 bg-[#19181866] flex items-center justify-center cursor-default" onClick={(e) => e.stopPropagation()}>
-              <motion.div initial={{ scale: 0.96, y: 6, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={{ type: 'spring', duration: 0.32, bounce: 0 }} className="w-[360px] bg-white rounded-[16px] shadow-popup p-6 text-center">
-                <span className="mx-auto size-10 rounded-full bg-rec-bright text-white flex items-center justify-center"><Ic icon={Check} size={20} /></span>
-                <div className="text-[17px] font-semibold mt-3">Chapter {wait + 1} done</div>
-                <div className="text-[14px] text-secondary mt-1">Next: {it.chapters[wait + 1]?.title}</div>
-                <div className="grid grid-cols-2 gap-2 mt-5">
-                  <Btn kind="primary" icon={Check} onClick={() => onNext(wait)}>Next chapter</Btn>
-                  <Btn icon={RotateCcw} onClick={() => onReplay(wait)}>Replay</Btn>
-                </div>
-                <div className="text-[12px] text-secondary mt-4">Or turn on Auto-continue in the player to skip this.</div>
-              </motion.div>
-            </motion.div>
+            <ChapterEndCallout key="end" it={it} i={wait} onNext={() => onNext(wait)} onReplay={() => onReplay(wait)} />
           ) : ended ? (
             <motion.div key="replay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} className="absolute inset-0 bg-[#19181866] flex items-center justify-center">
               <span className="h-11 px-4 rounded-full bg-white text-ink text-[14px] font-medium flex items-center gap-2 shadow-popup"><Ic icon={RotateCcw} />Replay from start</span>
@@ -755,6 +744,48 @@ function Thumb({ c, i, done, playing }: { it: Item; c: Chapter; i: number; done:
       {playing && <span className="absolute inset-0 rounded-[8px] ring-2 ring-inset ring-rec" />}
       {done && !playing && <span className="absolute left-1 top-1 size-5 rounded-[6px] bg-rec-bright text-white flex items-center justify-center"><Ic icon={Check} size={12} /></span>}
     </div>
+  )
+}
+
+/* Chapter end, Auto-continue off (Figma: Video player 609:28174 State=Chapter end, from B05 1016:91805).
+   Video dims (ink 32%) and softly blurs; a white callout points at where the next chapter starts on the scrubber.
+   Motion: dim fades in (180ms), card follows 40ms later and grows out of its pointer (scale .96 + 6px rise,
+   220ms strong ease-out). Exit is faster (120ms) and together, so Next / Replay feel instant. */
+function ChapterEndCallout({ it, i, onNext, onReplay }: { it: Item; i: number; onNext: () => void; onReplay: () => void }) {
+  const nx = it.chapters[i + 1]
+  const f = nx ? nx.start / it.duration : 1
+  const px = `calc(16px + (100% - 32px) * ${f})` // scrubber has 16px side padding
+  const W = 288
+  const out = { opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } }
+  return (
+    <motion.div className="absolute inset-0 cursor-default" onClick={(e) => e.stopPropagation()} exit={{ opacity: 1 }} transition={{ duration: 0.12 }}>
+      <motion.div className="absolute inset-0 bg-[#19181852]"
+        initial={{ opacity: 0, backdropFilter: 'blur(0px)' }} animate={{ opacity: 1, backdropFilter: 'blur(6px)' }} exit={{ ...out, backdropFilter: 'blur(0px)' }}
+        transition={{ duration: 0.18, ease: EASE_OUT }} />
+      <motion.div className="absolute inset-0 pointer-events-none" style={{ transformOrigin: `${px} calc(100% - 12px)` }}
+        initial={{ opacity: 0, scale: 0.96, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ ...out, scale: 0.98 }}
+        transition={{ duration: 0.22, ease: EASE_OUT, delay: 0.04 }}>
+        <span className="absolute bottom-3 size-3 bg-canvas rotate-45 -translate-x-1/2 translate-y-1/2" style={{ left: px }} />
+        <div className="absolute bottom-3 bg-canvas rounded-[12px] shadow-popup p-3 flex flex-col gap-3 pointer-events-auto"
+          style={{ width: W, left: `clamp(12px, calc(${px} - 24px), calc(100% - ${W + 12}px))` }}>
+          <div className="flex items-center gap-1.5 text-[12px] leading-4 font-medium text-secondary"><Ic icon={Check} size={16} className="text-rec" />Chapter {i + 1} done</div>
+          {nx && (
+            <div className="flex items-center gap-3 min-w-0">
+              <Thumb it={it} c={nx} i={i + 1} done={false} />
+              <div className="min-w-0">
+                <div className="text-[11px] leading-[14px] font-semibold tracking-[0.04em] text-secondary">UP NEXT</div>
+                <div className="text-[14px] leading-[18px] font-semibold mt-[3px] truncate">{nx.title}</div>
+                <div className="text-[12px] leading-4 text-secondary mt-[3px] tnum">Chapter {i + 2} · {fmt(chEnd(it, i + 1) - nx.start)}</div>
+              </div>
+            </div>
+          )}
+          <div className="flex gap-2">
+            <Btn kind="primary" size="sm" className="flex-1" onClick={onNext}><PlayIcon size={12} />Play next</Btn>
+            <Btn size="sm" icon={RotateCcw} onClick={onReplay}>Replay</Btn>
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
   )
 }
 

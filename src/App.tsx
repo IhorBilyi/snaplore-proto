@@ -146,6 +146,7 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
       ['Guide · long description + copy', () => watchAs('r-export-long', { t: 40 })],
       ['Guide · no chapters', () => watchAs('r-billing')],
       ['Video · centred, no panel', () => watchAs('r-export', { format: 'video' })],
+      ['Video · chapter end (press play, Auto-continue off)', () => watchAs('r-export', { t: 70.5 })],
       ['Slides · 4 chapters', () => watchAs('r-export', { format: 'slides', t: 40 })],
       ['Slides · 20 chapters', () => watchAs('r-close', { format: 'slides' })],
       ['Slides · no chapters', () => watchAs('r-billing', { format: 'slides' })],
