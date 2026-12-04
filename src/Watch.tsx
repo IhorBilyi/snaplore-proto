@@ -1,11 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
-  LogIn, Maximize, Minimize, Monitor, MoreHorizontal, Pencil, Plus, RotateCcw, RotateCw, Settings2, Scissors, Share, Sparkles, Trash2, Volume2, VolumeX,
+  LogIn, Maximize, Minimize, Monitor, MoreHorizontal, Pencil, Plus, RotateCcw, RotateCw, Scissors, Share, Sparkles, Trash2, Volume2, VolumeX,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
-import { Avatar, Btn, ChaptersIcon, Ic, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, useInterval, useKey, useToast } from './ui'
+import { Avatar, Btn, ChaptersIcon, CogIcon, Ic, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, useInterval, useKey, useToast } from './ui'
 import { autoName, go, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
@@ -323,7 +323,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
           <button onClick={() => { setSpeedOpen(!speedOpen); setMenu(null) }} data-ctl="speed" aria-label="Playback speed" aria-expanded={speedOpen} className={cx(CTL, 'w-auto pl-2 pr-1.5 gap-0.5 text-[13px] font-medium tnum', speedOpen && 'bg-inv-control-pressed')}>{pl.speed}×<Ic icon={ChevronDown} size={14} /></button>
           <AnimatePresence>{speedOpen && <SpeedMenu speed={pl.speed} setSpeed={(v) => setPl((p) => ({ ...p, speed: v }))} onClose={() => setSpeedOpen(false)} />}</AnimatePresence>
         </PTip>
-        <PTip label="Settings" hide={!!menu}><button onClick={() => { setMenu(menu ? null : 'main'); setSpeedOpen(false) }} data-ctl="settings" aria-label="Settings" aria-expanded={!!menu} className={cx(CTL, menu && 'bg-inv-control-pressed')}><Ic icon={Settings2} size={18} /></button></PTip>
+        <PTip label="Settings" hide={!!menu}><button onClick={() => { setMenu(menu ? null : 'main'); setSpeedOpen(false) }} data-ctl="settings" aria-label="Settings" aria-expanded={!!menu} className={cx(CTL, menu && 'bg-inv-control-pressed')}><CogIcon size={16} /></button></PTip>
         <PTip label={full ? 'Exit full screen' : 'Full screen'} k="F" align="end"><button onClick={() => setFull(!full)} aria-label={full ? 'Exit full screen' : 'Full screen'} className={CTL}><Ic icon={full ? Minimize : Maximize} size={16} /></button></PTip>
       </div>
       <AnimatePresence>
