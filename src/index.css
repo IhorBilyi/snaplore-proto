@@ -179,6 +179,12 @@ input, textarea { font: inherit; color: inherit; }
    has started (180ms, 60ms delay); 2px blur so the swap reads as one object. */
 .nav-shell, .nav-aside { transition: width 240ms var(--ease-in-out), box-shadow 200ms ease; }
 .nav-floating { box-shadow: 0 12px 32px -4px rgb(15 18 26 / 0.14), 0 1px 2px rgb(15 18 26 / 0.06); }
+/* Record: centred dot + label like the extension CTA; collapsed = dot centred in the 40px tile */
+/* see .nav-label.nav-rec-label below */
+.nav-rec { padding: 0 24px 0 14px; transition: padding 240ms var(--ease-in-out), background-color 150ms ease; }
+[data-collapsed] .nav-rec { padding: 0; }
+.nav-rec-label { display: inline-block; overflow: hidden; max-width: 80px; margin-left: 8px; }
+[data-collapsed] .nav-rec-label { max-width: 0; margin-left: 0; }
 .nav-label { white-space: nowrap; text-overflow: clip; transition: opacity 160ms var(--ease-out) 110ms, transform 200ms var(--ease-out) 110ms, filter 160ms var(--ease-out) 110ms; }
 [data-collapsed] .nav-label { opacity: 0; transform: translateX(-6px); filter: blur(2px); pointer-events: none; transition-duration: 100ms; transition-delay: 0ms; }
 .nav-rule, .nav-rail-only { opacity: 0; transition: opacity 120ms ease; }
@@ -188,6 +194,8 @@ input, textarea { font: inherit; color: inherit; }
 .nav-fold { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 240ms var(--ease-in-out), opacity 160ms ease 60ms; }
 [data-collapsed] .nav-fold { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 240ms var(--ease-in-out), opacity 100ms ease; }
 .nav-fold > div { overflow: hidden; }
+.nav-label.nav-rec-label { transition: opacity 160ms var(--ease-out) 110ms, filter 160ms var(--ease-out) 110ms, transform 200ms var(--ease-out) 110ms, max-width 240ms var(--ease-in-out), margin-left 240ms var(--ease-in-out); }
+[data-collapsed] .nav-label.nav-rec-label { transition: opacity 100ms var(--ease-out), filter 100ms var(--ease-out), transform 100ms var(--ease-out), max-width 240ms var(--ease-in-out), margin-left 240ms var(--ease-in-out); }
 .nav-instant, .nav-instant * { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .nav-shell, .nav-aside, .nav-indent, .nav-fold { transition-duration: 0ms; }

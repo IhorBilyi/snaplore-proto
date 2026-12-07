@@ -206,9 +206,11 @@ function RecordButton() {
   return (
     <div className="relative shrink-0">
       <button onClick={() => setOpen(!open)} aria-label="Record or upload" title="Record or upload"
-        className={cx('press h-10 w-full rounded-[10px] pl-[15px] flex items-center gap-2.5 text-white text-[14px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-rec-bright focus-visible:ring-offset-1 overflow-hidden',
+        className={cx('nav-rec press h-10 w-full rounded-[10px] flex items-center justify-center text-white text-[14px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-rec-bright focus-visible:ring-offset-1 overflow-hidden',
           open ? 'bg-rec ring-2 ring-rec-bright ring-offset-1' : 'bg-rec hover:bg-rec-hover')}>
-        <span className="size-2.5 rounded-full bg-white shrink-0" /><Lbl>Record</Lbl>
+        {/* Same as the extension's Start recording: small dot in a 16px box, label centred with +10px right padding (DS Button pl14 pr24) */}
+        <span className="size-4 flex items-center justify-center shrink-0"><span className="size-[7px] rounded-full bg-white" /></span>
+        <Lbl className="nav-rec-label">Record</Lbl>
       </button>
       <AnimatePresence>{open && (
         <Menu className="left-0 top-12" width={220} onClose={() => setOpen(false)} items={[
