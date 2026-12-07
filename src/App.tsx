@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
-import { Rail } from './nav'
+import { AppNav, type NavActive } from './nav'
+import { AllSpaces, SettingsPage, SpaceFolders } from './pages'
 import { ChevronDown, RotateCcw, SlidersHorizontal, Wifi } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { BrowserWindow, HostPage } from './browser'
@@ -9,7 +10,7 @@ import { Library } from './Library'
 import { Watch } from './Watch'
 import { AskPage } from './ask'
 import { IMG } from './data'
-import { chaptersFromMarkers, get, go, reset, set, setSim, useStore, type Gate, type LibView, type State } from './store'
+import { chaptersFromMarkers, get, go, navDemo, reset, set, setSim, useStore, type Gate, type LibView, type State } from './store'
 import { Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
 
 export default function App() {
@@ -17,7 +18,7 @@ export default function App() {
   return (
     <MotionConfig transition={T.ui} reducedMotion="user">
     <div className={cx('absolute inset-0 bg-[#d9d8d8]', !app && 'p-3')}>
-      <div className={cx('relative size-full overflow-hidden', !app && 'rounded-[12px] shadow-[0_0_0_1px_rgba(0,0,0,0.12),0_20px_60px_rgba(0,0,0,0.18)]')}>
+      <div id="app-root" className={cx('relative size-full overflow-hidden', !app && 'rounded-[12px] shadow-[0_0_0_1px_rgba(0,0,0,0.12),0_20px_60px_rgba(0,0,0,0.18)]')}>
         <ToastHost>
           <BrowserWindow hostContent={<Host />}>
             <AppTab />
@@ -90,18 +91,24 @@ function Overlays() {
 function AppTab() {
   const route = useStore((s) => s.route)
   const recipient = useStore((s) => s.sim.viewer || s.sim.signedOut)
-  const lib = route as { folder?: string; view?: LibView }
-  // Persistent shell: the rail never re-mounts. Inside the library, folders and views swap without re-mounting the page (Library fades only its content).
-  const showRail = route.name !== 'watch' || !recipient
-  const active = route.name === 'ask' ? 'ask' : route.name === 'watch' ? 'library' : lib.view === 'trash' ? 'trash' : lib.view === 'shared' ? 'shared' : 'library'
+  const lib = route as { folder?: string; view?: LibView; space?: string; sfolder?: string }
+  // Persistent shell: the nav never re-mounts. Inside the library, folders, spaces and views swap without re-mounting the page.
+  const showNav = route.name !== 'watch' || !recipient
+  const active: NavActive =
+    route.name === 'ask' ? { item: 'ask' } : route.name === 'watch' ? { item: 'library' } : route.name === 'settings' ? { item: 'settings' }
+      : route.name === 'spaces' ? { item: 'spaces' } : route.name === 'space-folders' ? { item: null, space: route.space, sfolder: '*' }
+        : lib.space ? { item: null, space: lib.space, sfolder: lib.sfolder }
+          : { item: lib.view === 'trash' ? 'trash' : lib.view === 'shared' ? 'shared' : 'library' }
+  const key = route.name === 'watch' ? 'watch-' + route.id : route.name === 'library' ? 'library' : route.name
   return (
     <div className="absolute inset-0 flex bg-white">
-      {showRail && <Rail active={active} />}
+      {showNav && <AppNav active={active} onVideo={route.name === 'watch'} />}
       <div className="relative flex-1 min-w-0">
         <AnimatePresence mode="popLayout" initial={false}>
-          <motion.div key={route.name === 'watch' ? 'watch-' + route.id : route.name === 'ask' ? 'ask' : 'library'}
+          <motion.div key={key}
             className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}>
-            {route.name === 'watch' ? <Watch /> : route.name === 'ask' ? <AskPage /> : <Library />}
+            {route.name === 'watch' ? <Watch /> : route.name === 'ask' ? <AskPage /> : route.name === 'settings' ? <SettingsPage />
+              : route.name === 'spaces' ? <AllSpaces /> : route.name === 'space-folders' ? <SpaceFolders /> : <Library />}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -137,6 +144,28 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
       ['Library', () => { set({ phase: 'idle', popup: false }); go({ name: 'library' }) }],
       ['Folder (nested)', () => go({ name: 'library', folder: 'onboarding' })],
       ['Trash', () => go({ name: 'library', view: 'trash' })],
+    ],
+  },
+  {
+    group: 'Navigation · spaces (N06)', items: [
+      ['Library · sidebar open', () => { set({ navOpen: true, phase: 'idle', popup: false }); go({ name: 'library' }) }],
+      ['Library · rail (collapsed)', () => { set({ navOpen: false }); go({ name: 'library' }) }],
+      ['Space · Product', () => { set({ navOpen: true }); go({ name: 'library', space: 's0' }) }],
+      ['Folder · Product / Release notes', () => { set({ navOpen: true }); go({ name: 'library', space: 's0', sfolder: 's0-f0' }) }],
+      ['Space · all 300 folders', () => { set({ navOpen: true }); go({ name: 'space-folders', space: 's0' }) }],
+      ['Sidebar filter · “release”', () => { set({ navOpen: true }); go({ name: 'library', space: 's0' }); navDemo('filter') }],
+      ['Rail · spaces flyout', () => { set({ navOpen: false }); go({ name: 'library' }); navDemo('flyout') }],
+      ['All spaces (300)', () => { set({ navOpen: true }); go({ name: 'spaces' }) }],
+      ['Create a space', () => { set({ navOpen: true }); go({ name: 'library' }); navDemo('create') }],
+      ['Space menu (···)', () => { set({ navOpen: true }); go({ name: 'library', space: 's0' }); navDemo('space-menu') }],
+      ['Space settings', () => { set({ navOpen: true }); go({ name: 'library', space: 's0' }); navDemo('space-settings') }],
+      ['Account menu · sidebar', () => { set({ navOpen: true }); go({ name: 'library' }); navDemo('account') }],
+      ['Account menu · rail', () => { set({ navOpen: false }); go({ name: 'library' }); navDemo('account') }],
+      ['Notifications', () => { set({ navOpen: true }); go({ name: 'library' }); navDemo('notifs') }],
+      ['Settings · Profile', () => go({ name: 'settings', tab: 'profile' })],
+      ['Settings · Members', () => go({ name: 'settings', tab: 'members' })],
+      ['Settings · Plan and billing', () => go({ name: 'settings', tab: 'plan' })],
+      ['Video page · sidebar over the page', () => { watchAs('r-export'); navDemo('overlay') }],
     ],
   },
   {

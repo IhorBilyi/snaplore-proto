@@ -8,17 +8,16 @@ import { favourites, people, watchLater, type Item } from './data'
 import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Menu, cx, fmt, useToast, type MenuItem } from './ui'
 import { get, go, set, updateItem, useStore, type LibView } from './store'
 import { SharePopover } from './Share'
-import { LibraryPanel } from './nav'
+import { SpaceActions, SpaceTabs } from './pages'
+import { folderById } from './spacesData'
+import { spaceAvatar } from './nav'
 import { AskBox } from './ask'
 
 /* ============ App shell: Nav rail + folders panel (S21) ============ */
-export function AppShell({ children, folder, view, panel }: { children: React.ReactNode; folder?: string; view?: LibView; panel?: boolean }) {
-  const [newFolder, setNewFolder] = useState(false)
+export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="absolute inset-0 flex bg-white">
-      {panel && <LibraryPanel folder={folder} view={view} onNewFolder={() => setNewFolder(true)} />}
       <div className="flex-1 min-w-0 flex flex-col">{children}</div>
-      <NewFolderDialog open={newFolder} onClose={() => setNewFolder(false)} />
     </div>
   )
 }
@@ -56,7 +55,9 @@ function NewFolderDialog({ open, onClose }: { open: boolean; onClose: () => void
 const sorts = ['Newest first', 'Oldest first', 'Name A–Z', 'Most viewed'] as const
 
 export function Library() {
-  const route = useStore((s) => s.route) as { name: 'library'; folder?: string; view?: LibView }
+  const route = useStore((s) => s.route) as { name: 'library'; folder?: string; view?: LibView; space?: string; sfolder?: string }
+  const space = useStore((s) => s.spaces.find((x) => x.id === route.space))
+  const sfolder = folderById(route.sfolder)
   const items = useStore((s) => s.items)
   const sim = useStore((s) => s.sim)
   const [view, setView] = useState<'grid' | 'list'>('grid')
@@ -68,10 +69,11 @@ export function Library() {
   const [dropOn, setDropOn] = useState<string | null>(null)
   const [moveDlg, setMoveDlg] = useState<string[] | null>(null)
   const [filter, setFilter] = useState<Record<string, string | undefined>>({})
+  const [newFolder, setNewFolder] = useState(false)
   const toast = useToast()
   useEffect(() => { const t = setTimeout(() => setBooting(false), 650); return () => clearTimeout(t) }, [])
-  useEffect(() => setSelected([]), [route.folder, route.view, view])
-  useEffect(() => { setSearch(''); setFilter({}) }, [route.folder, route.view])
+  useEffect(() => setSelected([]), [route.folder, route.view, route.space, route.sfolder, view])
+  useEffect(() => { setSearch(''); setFilter({}) }, [route.folder, route.view, route.space, route.sfolder])
 
   const folder = route.folder ? items.find((i) => i.kind === 'folder' && i.slug === route.folder) : undefined
   const trash = route.view === 'trash'
@@ -83,7 +85,13 @@ export function Library() {
   // Smart views from the Library panel look across folders
   const smart = route.view === 'recent' || route.view === 'favourites' || route.view === 'later' ? route.view : undefined
   if (smart) list = items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states' && (smart === 'recent' || (smart === 'favourites' ? favourites : watchLater).includes(i.id)))
-  if (sim.empty && !route.folder && !smart) list = []
+  // Spaces (N06): demo content, every space shows the library's videos; a folder shows a slice of them
+  if (route.space) {
+    const vids = items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
+    const seed = (route.sfolder ?? route.space).length + Number((route.sfolder ?? '').split('-f')[1] ?? 0)
+    list = route.sfolder ? vids.filter((_, k) => (k + seed) % 3 !== 0) : vids
+  }
+  if (sim.empty && !route.folder && !smart && !route.space) list = []
   if (filter.Type) list = list.filter((i) => i.kind === 'folder' || (filter.Type === 'Videos' ? i.kind === 'recording' && !i.chapters.length : filter.Type === 'Guides' ? i.chapters.length > 0 : i.kind === 'article'))
   if (filter.Owner) list = list.filter((i) => i.kind === 'folder' || (filter.Owner === 'Me' ? i.owner === 'marta' : i.owner !== 'marta'))
   const q = search.trim().toLowerCase()
@@ -112,22 +120,27 @@ export function Library() {
     toast({ text: ids.length > 1 ? `${ids.length} items moved to trash` : 'Moved to trash', icon: Trash2, action: { label: 'Undo', onClick: () => ids.forEach((id) => updateItem(id, { trashed: false })) } })
   }
 
-  const title = trash ? 'Trash' : shared ? 'Shared with me' : smart ? { recent: 'Recent', favourites: 'Favourites', later: 'Watch later' }[smart] : folder ? folder.title : 'Library'
+  const title = trash ? 'Trash' : shared ? 'Shared with me' : smart ? { recent: 'Recent', favourites: 'Favourites', later: 'Watch later' }[smart] : sfolder ? sfolder.name : space ? space.name : folder ? folder.title : 'Library'
 
   return (
-    <AppShell folder={route.folder} view={smart} panel={!trash && !shared}>
+    <AppShell>
       <TopBar search={search} setSearch={setSearch} />
-      <div key={(route.folder ?? '') + (route.view ?? '')} className="flex-1 overflow-y-auto thin-scroll" onClick={() => setSelected([])}>
+      <div key={(route.folder ?? '') + (route.view ?? '') + (route.space ?? '') + (route.sfolder ?? '')} className="flex-1 overflow-y-auto thin-scroll" onClick={() => setSelected([])}>
         <div className="px-10 pt-7 pb-16 max-w-[1400px]">
-          {folder && (
+          {(folder || sfolder) && (
             <div className="flex items-center gap-1 text-[13px] text-secondary mb-1.5">
-              <button className="hover:text-ink" onClick={() => go({ name: 'library' })}>Library</button>
+              {sfolder && space
+                ? <><button className="hover:text-ink" onClick={() => go({ name: 'library', space: space.id })}>{space.name}</button><span>/</span><button className="hover:text-ink" onClick={() => go({ name: 'space-folders', space: space.id })}>Folders</button></>
+                : <button className="hover:text-ink" onClick={() => go({ name: 'library' })}>Library</button>}
             </div>
           )}
           <div className="flex items-center gap-3 h-10">
+            {space && !sfolder && <Avatar person={spaceAvatar(space)} size={32} />}
             <h1 className="text-[28px] font-bold tracking-[-0.28px]">{q ? <>Results for “{search}”</> : title}</h1>
             {folder && <MoreBtn items={[{ label: 'Rename', icon: Pencil }, { label: 'Share…', icon: Share }, { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true }]} />}
             <span className="flex-1" />
+            {space && !sfolder && <SpaceActions sp={space} />}
+            {!space && !trash && !shared && !smart && <Btn icon={FolderPlus} onClick={() => setNewFolder(true)}>New folder</Btn>}
             {!sim.empty && !trash && (
               <div className="relative" onClick={(e) => e.stopPropagation()}>
                 <button onClick={() => setSortOpen(!sortOpen)} className={cx('h-10 px-3.5 rounded-[12px] bg-muted flex items-center gap-2.5 text-[14px] font-semibold hover:bg-muted-hover', sortOpen && 'ring-1 ring-rec-bright bg-white')}>
@@ -144,6 +157,7 @@ export function Library() {
             </div>
           </div>
 
+          {space && !sfolder && <SpaceTabs sp={space} tab="videos" />}
           {/* Filters or selection bar */}
           {!sim.empty && !trash && (
             <div className="h-10 mt-6 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
@@ -193,6 +207,7 @@ export function Library() {
           </div>
         </div>
       </div>
+      <NewFolderDialog open={newFolder} onClose={() => setNewFolder(false)} />
       <MoveDialog ids={moveDlg} onClose={() => setMoveDlg(null)} onMove={(f) => { moveTo(moveDlg!, f); setMoveDlg(null) }} />
     </AppShell>
   )

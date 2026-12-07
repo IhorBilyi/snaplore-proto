@@ -1,11 +1,18 @@
 import { useSyncExternalStore } from 'react'
 import { initialItems, IMG, mkChapters, type Item } from './data'
+import { NOTIFS, SPACES, type Notif, type Space } from './spacesData'
 
 export type Phase = 'idle' | 'starting' | 'picker' | 'countdown' | 'recording' | 'paused' | 'saving'
 /* recent / favourites / later are the smart views in the Library panel (Figma P11) */
 export type LibView = 'trash' | 'shared' | 'recent' | 'favourites' | 'later'
+export type SettingsTab = 'profile' | 'preferences' | 'notifications' | 'general' | 'members' | 'spaces' | 'plan' | 'integrations'
+/* Review panel opens a nav popover or dialog directly */
+export type NavDemo = null | 'account' | 'notifs' | 'create' | 'space-menu' | 'space-settings' | 'flyout' | 'filter' | 'overlay'
 export type Route =
-  | { name: 'library'; folder?: string; view?: LibView }
+  | { name: 'library'; folder?: string; view?: LibView; space?: string; sfolder?: string }
+  | { name: 'settings'; tab?: SettingsTab }
+  | { name: 'spaces' }
+  | { name: 'space-folders'; space: string }
   | { name: 'watch'; id: string; format?: 'video' | 'article' | 'guide' | 'slides'; t?: number }
   | { name: 'ask'; q?: string; n?: number }
 
@@ -42,6 +49,14 @@ export type State = {
   playStyle: 'u2' | 'card'
   askDemo: AskDemo | null
   askHistory: string[]
+  /* N06 nav: sidebar (240) ⇄ rail (76). Video pages always show the rail; expanding there opens the sidebar over the page. */
+  navOpen: boolean
+  spaces: Space[]
+  pinnedSpaces: string[]
+  recentSpaces: string[]
+  notifs: Notif[]
+  navDemo: NavDemo
+  navDemoN: number
 }
 
 const init = (): State => ({
@@ -53,6 +68,7 @@ const init = (): State => ({
   gate: null,
   items: initialItems, lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
+  navOpen: true, spaces: SPACES, pinnedSpaces: ['s0', 's1', 's2'], recentSpaces: ['s3', 's4', 's5'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
 })
 
 let state = init()
@@ -135,4 +151,9 @@ export function autoName(id: string) {
 }
 export const stopNaming = (id: string) => { runs[id] = (runs[id] ?? 0) + 1; updateItem(id, { naming: false }) }
 
-export const go = (route: Route) => set({ route, activeTab: 'app', appTab: true })
+export const go = (route: Route) => set((s) => {
+  const sp = route.name === 'library' ? route.space : route.name === 'space-folders' ? route.space : undefined
+  const recentSpaces = sp && !s.pinnedSpaces.includes(sp) ? [sp, ...s.recentSpaces.filter((x) => x !== sp)].slice(0, 3) : s.recentSpaces
+  return { route, activeTab: 'app', appTab: true, recentSpaces }
+})
+export const navDemo = (d: NavDemo) => set((s) => ({ navDemo: d, navDemoN: s.navDemoN + 1 }))
