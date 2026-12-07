@@ -9,7 +9,7 @@ import { Avatar, Btn, ChaptersIcon, CogIcon, EASE_OUT, Ic, Kbd, Logo, Menu, Paus
 import { autoName, go, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
-import { AnswerPins, AskBox } from './ask'
+import { AnswerPins } from './ask'
 
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
    Video = no side panel, centred player (VA). Article = A01. Slides = one screenshot per chapter (SA deck + SD present).
@@ -104,18 +104,14 @@ export function Watch() {
   const replay = (i: number) => seek(it.chapters[i].start)
   const finished = n > 0 && done.length >= n
   const toVideo = (t: number) => { setFormat('video'); seek(t) }
-  const onAnswer = (r: { none?: boolean; moments: { t: number; title: string }[] } | null) => {
-    setPins(r && !r.none && r.moments.length ? r.moments.map((m) => ({ t: m.t, label: m.title })) : undefined)
-    if (r && !r.none && !playerView) setFormat('guide')
-  }
+
 
   return (
     <div className="absolute inset-0 flex bg-white">
       <div className="flex-1 min-w-0 flex flex-col">
-      {/* Header: owners get the app top bar (Ask field centred, no breadcrumb); recipients (H1) see the logo only */}
+      {/* Header (Ihor Dec 7): video pages keep the top bar but without the Ask field; recipients (H1) see the logo only */}
       <div className="h-16 px-6 flex items-center gap-3 border-b border-divider shrink-0 relative">
         {recipient && <button onClick={() => go({ name: 'library' })} title="Library"><Logo height={22} /></button>}
-        {!recipient && <AskBox video={it} onAnswer={onAnswer} onSeek={(t) => { if (!playerView) setFormat('guide'); seek(t, false) }} key={it.id} />}
         {!recipient && hasVideo && <FormatSwitch value={view} onChange={setFormat} />}
         <span className="flex-1" />
         {signedOut ? (

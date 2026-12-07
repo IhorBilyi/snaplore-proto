@@ -11,23 +11,12 @@ import { SharePopover } from './Share'
 import { SpaceActions, SpaceTabs } from './pages'
 import { folderById } from './spacesData'
 import { spaceAvatar } from './nav'
-import { AskBox } from './ask'
 
 /* ============ App shell: Nav rail + folders panel (S21) ============ */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="absolute inset-0 flex bg-white">
       <div className="flex-1 min-w-0 flex flex-col">{children}</div>
-    </div>
-  )
-}
-
-/* Ask replaces the old grid filter (Ihor Dec 4): typing shows Ask results in the dropdown, the grid stays as it is. */
-export function TopBar(_: { search?: string; setSearch?: (v: string) => void }) {
-  return (
-    <div className="h-16 border-b border-divider flex items-center px-8 gap-4 shrink-0 relative">
-      <AskBox />
-      <span className="flex-1" />
     </div>
   )
 }
@@ -124,7 +113,6 @@ export function Library() {
 
   return (
     <AppShell>
-      <TopBar search={search} setSearch={setSearch} />
       <div key={(route.folder ?? '') + (route.view ?? '') + (route.space ?? '') + (route.sfolder ?? '')} className="flex-1 overflow-y-auto thin-scroll" onClick={() => setSelected([])}>
         <div className="px-10 pt-7 pb-16 max-w-[1400px]">
           {(folder || sfolder) && (

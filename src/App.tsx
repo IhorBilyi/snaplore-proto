@@ -185,12 +185,6 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
   },
   {
     group: 'Ask Snaplore', items: [
-      ['Top bar · typing', () => { go({ name: 'library' }); set({ askDemo: { where: 'library', q: 'billing em' } }) }],
-      ['Top bar · answer', () => { go({ name: 'library' }); set({ askDemo: { where: 'library', q: 'Who can change the billing email?', submit: true } }) }],
-      ['Top bar · clip answer', () => { go({ name: 'library' }); set({ askDemo: { where: 'library', q: 'How do I export the monthly report?', submit: true } }) }],
-      ['Top bar · no answer', () => { go({ name: 'library' }); set({ askDemo: { where: 'library', q: 'How do we handle refunds in Paddle?', submit: true } }) }],
-      ['Video · typing', () => { watchAs('r-export'); set({ askDemo: { where: 'video', q: 'csv' } }) }],
-      ['Video · answer in the field + pins', () => { watchAs('r-export'); set({ askDemo: { where: 'video', q: 'Which columns does the finance team need?', submit: true } }) }],
       ['Ask page · empty', () => go({ name: 'ask', n: Date.now() })],
       ['Ask page · answer', () => go({ name: 'ask', q: 'What did we tell new hires about expenses?', n: Date.now() })],
     ],
