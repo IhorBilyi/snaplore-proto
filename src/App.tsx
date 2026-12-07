@@ -147,6 +147,14 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
     ],
   },
   {
+    group: 'Sidebar collapse · 3 ideas (⌘\\ toggles)', items: [
+      ['A · Same rows (nothing moves vertically)', () => { set({ navStyle: 'a', navOpen: false }); go({ name: 'library', space: 's0', sfolder: 's0-f1' }) }],
+      ['B · Tidy rail (folders fold away)', () => { set({ navStyle: 'b', navOpen: false }); go({ name: 'library', space: 's0', sfolder: 's0-f1' }) }],
+      ['C · Peek (rest on the rail to peek)', () => { set({ navStyle: 'c', navOpen: false }); go({ name: 'library', space: 's0', sfolder: 's0-f1' }) }],
+      ['Toggle sidebar (animated)', () => set((s) => ({ navOpen: !s.navOpen }))],
+    ],
+  },
+  {
     group: 'Navigation · spaces (N06)', items: [
       ['Library · sidebar open', () => { set({ navOpen: true, phase: 'idle', popup: false }); go({ name: 'library' }) }],
       ['Library · rail (collapsed)', () => { set({ navOpen: false }); go({ name: 'library' }) }],

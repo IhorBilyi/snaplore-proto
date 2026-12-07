@@ -173,3 +173,22 @@ input, textarea { font: inherit; color: inherit; }
 .ch-item[data-fit="fill"] .ch-bleed { left: 7px; top: 7px; }
 .ch-item.border-2[data-fit="fill"] .ch-wash { inset: -2px -2px 0 -2px; border-radius: 10px 10px 8px 8px; }
 .ch-item.border-2[data-fit="fill"] .ch-bleed { left: 6px; top: 6px; }
+
+/* ---------- App nav: one sidebar that collapses to its icons (Ihor Dec 7) ----------
+   Width is an on-screen morph → ease-in-out 240ms. Labels leave fast (100ms) and come back after the width
+   has started (180ms, 60ms delay); 2px blur so the swap reads as one object. */
+.nav-shell, .nav-aside { transition: width 240ms var(--ease-in-out), box-shadow 200ms ease; }
+.nav-floating { box-shadow: 0 12px 32px -4px rgb(15 18 26 / 0.14), 0 1px 2px rgb(15 18 26 / 0.06); }
+.nav-label { white-space: nowrap; text-overflow: clip; transition: opacity 160ms var(--ease-out) 110ms, transform 200ms var(--ease-out) 110ms, filter 160ms var(--ease-out) 110ms; }
+[data-collapsed] .nav-label { opacity: 0; transform: translateX(-6px); filter: blur(2px); pointer-events: none; transition-duration: 100ms; transition-delay: 0ms; }
+.nav-rule, .nav-rail-only { opacity: 0; transition: opacity 120ms ease; }
+[data-collapsed] .nav-rule, [data-collapsed] .nav-rail-only { opacity: 1; transition: opacity 180ms ease 80ms; }
+.nav-indent { transition: padding-left 240ms var(--ease-in-out), background-color 150ms ease; }
+.nav-fold { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 240ms var(--ease-in-out), opacity 160ms ease 60ms; }
+[data-collapsed] .nav-fold { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 240ms var(--ease-in-out), opacity 100ms ease; }
+.nav-fold > div { overflow: hidden; }
+.nav-instant, .nav-instant * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .nav-shell, .nav-aside, .nav-indent, .nav-fold { transition-duration: 0ms; }
+  .nav-label, [data-collapsed] .nav-label { transform: none; filter: none; }
+}

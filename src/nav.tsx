@@ -3,7 +3,7 @@ import {
   Bell, Check, ChevronRight, Command, Folder, Globe, HelpCircle, LayoutGrid, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
   Plus, Search, Settings, Sparkles, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { me, people } from './data'
 import { Avatar, Btn, Dialog, Ic, Kbd, Menu, Quote, T, Toggle, cx, useKey, useOutside, useToast, type MenuItem } from './ui'
@@ -26,18 +26,32 @@ export function SearchAiIcon({ size = 16 }: { size?: number }) {
 
 export const focusAsk = () => (document.getElementById('ask-field') as HTMLInputElement | null)?.focus()
 
-/* ============ App nav · N06: one nav at two widths ============
-   Sidebar 240 (Record, Library, Shared, Ask, Trash, Spaces with filter / Pinned / Recent, Notifications, account)
-   ⇄ rail 76 (pinned spaces as tiles, "···" flyout). On video pages the rail stays and the sidebar opens over the page. */
+/* ============ App nav · N06: ONE sidebar that collapses to its icons (Ihor Dec 7) ============
+   Every row keeps its icon at the same x in both widths (icon column centred in the 64px rail), only labels fade.
+   Three collapse ideas, switchable in the Review panel:
+   A · Same rows  — nothing moves vertically: section labels turn into short dividers, folders stay as small icons.
+   B · Tidy rail  — folders and section labels fold away while the width shrinks; spaces become a clean tile column.
+   C · Peek       — B's rail, and resting the pointer on it peeks the full sidebar over the page (no layout shift).
+   Motion: width 240ms ease-in-out (on-screen morph), labels 100ms out / 180ms in with a 2px blur so the swap reads as one object.
+   ⌘\ toggles instantly: keyboard actions never animate. Video pages keep the rail; expanding opens the sidebar over the page. */
 export type NavActive = { item: 'library' | 'shared' | 'ask' | 'trash' | 'spaces' | 'settings' | null; space?: string; sfolder?: string }
+export type NavStyle = 'a' | 'b' | 'c'
 
 const spaceAvatar = (sp: Space) => ({ initials: sp.letter, color: sp.color })
 const usage = () => get().items.filter((i) => i.kind === 'recording' && !i.trashed && i.owner === 'marta').length
+const W_OPEN = 240, W_RAIL = 64
+
+/* Collapsed flag + style for every row, without prop drilling */
+const NavCtx = createContext<{ c: boolean; s: NavStyle }>({ c: false, s: 'a' })
+const useNav = () => useContext(NavCtx)
 
 export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolean }) {
   const navOpen = useStore((s) => s.navOpen)
+  const style = useStore((s) => s.navStyle)
   const demo = useStore((s) => s.navDemoN)
   const [overlay, setOverlay] = useState(false)
+  const [peek, setPeek] = useState(false)
+  const [instant, setInstant] = useState(false)
   const [pop, setPop] = useState<null | 'account' | 'notifs' | 'flyout'>(null)
   const [flyTop, setFlyTop] = useState(200)
   const [create, setCreate] = useState(false)
@@ -45,9 +59,16 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   const [menuFor, setMenuFor] = useState<{ id: string; top: number } | null>(null)
   const [filter, setFilter] = useState('')
   const box = useRef<HTMLDivElement>(null)
-  const expanded = onVideo ? overlay : navOpen
+  const peekT = useRef<number | undefined>(undefined)
 
-  useEffect(() => { setOverlay(false) }, [onVideo])
+  const docked = onVideo ? false : navOpen // takes layout space
+  const open = docked || (onVideo && overlay) || peek // drawn at full width
+  const holderW = docked ? W_OPEN : W_RAIL
+  const asideW = open ? W_OPEN : W_RAIL
+  const floating = open && !docked
+
+  useEffect(() => { setOverlay(false); setPeek(false) }, [onVideo])
+  useEffect(() => { if (navOpen) setPeek(false) }, [navOpen])
   // Review panel: open a state directly
   useEffect(() => {
     const d = get().navDemo
@@ -60,78 +81,93 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
     if (d === 'space-menu') setTimeout(() => openMenu('s0'), 50)
     if (d === 'filter') setFilter('release')
     if (d === 'overlay') setOverlay(true)
-    if (d === 'flyout') setTimeout(() => openFlyout(), 50)
+    if (d === 'flyout') setTimeout(() => openFlyout(), 300)
     set({ navDemo: null })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [demo])
 
-  const openMenu = (id: string) => {
+  function openMenu(id: string) {
     const row = box.current?.querySelector(`[data-space-row="${id}"]`) as HTMLElement | null
     const top = row && box.current ? row.getBoundingClientRect().top - box.current.getBoundingClientRect().top - 4 : 240
     setMenuFor({ id, top })
   }
-  const openFlyout = () => {
-    const b = box.current?.querySelector('[data-more-spaces]') as HTMLElement | null
-    const top = b && box.current ? b.getBoundingClientRect().top - box.current.getBoundingClientRect().top - 40 : 200
+  function openFlyout() {
+    const b = box.current?.querySelector('[data-nav-find]') as HTMLElement | null
+    const top = b && box.current ? b.getBoundingClientRect().top - box.current.getBoundingClientRect().top - 6 : 200
     setFlyTop(Math.max(12, Math.min(top, (box.current?.clientHeight ?? 800) - 470)))
     setPop('flyout')
   }
+  const toggle = (viaKey = false) => {
+    if (viaKey) { setInstant(true); requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false))) }
+    setPeek(false)
+    if (onVideo) setOverlay((o) => !o)
+    else set({ navOpen: !navOpen })
+  }
 
-  // "/" focuses the filter (sidebar) or opens the spaces flyout (rail)
   useKey((e) => {
     const t = e.target as HTMLElement
+    if ((e.metaKey || e.ctrlKey) && e.key === '\\') { e.preventDefault(); toggle(true); return }
     if (e.key !== '/' || t.closest('input, textarea, [contenteditable="true"]')) return
     e.preventDefault()
-    if (expanded) (box.current?.querySelector('[data-nav-filter]') as HTMLInputElement | null)?.focus()
+    if (open) (box.current?.querySelector('[data-nav-filter]') as HTMLInputElement | null)?.focus()
     else openFlyout()
   })
 
-  const left = expanded ? 248 : 84
-  return (
-    <motion.div ref={box} className="relative shrink-0 z-30 h-full" initial={false} animate={{ width: onVideo ? 76 : navOpen ? 240 : 76 }} transition={T.move}>
-      {expanded ? (
-        <motion.aside key="side" initial={onVideo ? { x: -12, opacity: 0 } : false} animate={{ x: 0, opacity: 1 }} transition={T.ui}
-          className={cx('absolute inset-y-0 left-0 w-[240px] bg-white border-r border-divider flex flex-col px-3 pt-2 pb-3', onVideo && 'shadow-popup')}>
-          <Sidebar active={active} filter={filter} setFilter={setFilter} pop={pop} setPop={setPop} onCreate={() => setCreate(true)} onMenu={openMenu} menuFor={menuFor?.id}
-            onCollapse={() => (onVideo ? setOverlay(false) : set({ navOpen: false }))} />
-        </motion.aside>
-      ) : (
-        <RailBar active={active} pop={pop} setPop={setPop} onFlyout={openFlyout} onExpand={() => (onVideo ? setOverlay(true) : set({ navOpen: true }))} />
-      )}
-      {onVideo && overlay && <div className="fixed inset-0 -z-10" onClick={() => setOverlay(false)} />}
+  // C · Peek: rest on the rail for 220ms to peek, leave to close
+  const canPeek = style === 'c' && !docked && !onVideo && !pop
+  const enter = () => { if (!canPeek) return; clearTimeout(peekT.current); peekT.current = window.setTimeout(() => setPeek(true), 220) }
+  const leave = () => { clearTimeout(peekT.current); if (peek && !pop && !menuFor) peekT.current = window.setTimeout(() => setPeek(false), 160) }
 
-      <AnimatePresence>
-        {pop === 'account' && <Pop key="acc" className="bottom-3" style={{ left }} width={280} onClose={() => setPop(null)}><AccountMenu close={() => setPop(null)} /></Pop>}
-        {pop === 'notifs' && <Pop key="ntf" className="bottom-3" style={{ left }} width={380} onClose={() => setPop(null)}><NotificationsPanel close={() => setPop(null)} /></Pop>}
-        {pop === 'flyout' && (
-          <Pop key="fly" style={{ left: 84, top: flyTop }} width={264} onClose={() => { setPop(null); setFilter('') }}>
-            <div className="p-1.5"><SpacesBrowser mode="flyout" active={active} filter={filter} setFilter={setFilter} onCreate={() => { setPop(null); setCreate(true) }} onDone={() => { setPop(null); setFilter('') }} /></div>
-          </Pop>
-        )}
-        {menuFor && (
-          <SpaceMenu key="sm" id={menuFor.id} top={menuFor.top} onClose={() => setMenuFor(null)} openSettings={() => setSettingsFor(menuFor.id)} />
-        )}
-      </AnimatePresence>
-      <CreateSpaceDialog open={create} onClose={() => setCreate(false)} />
-      <SpaceSettingsDialog id={settingsFor} onClose={() => setSettingsFor(null)} />
-    </motion.div>
+  const left = asideW + 8
+  return (
+    <NavCtx.Provider value={{ c: !open, s: style }}>
+      <div ref={box} className={cx('nav-shell relative shrink-0 z-30 h-full', instant && 'nav-instant')} style={{ width: holderW }}>
+        <aside onMouseEnter={enter} onMouseLeave={leave} data-collapsed={!open || undefined}
+          className={cx('nav-aside absolute inset-y-0 left-0 bg-white border-r border-divider flex flex-col px-3 pt-2 pb-3 overflow-hidden', floating && 'nav-floating')}
+          style={{ width: asideW }}>
+          <Sidebar active={active} filter={filter} setFilter={setFilter} pop={pop} setPop={setPop} onCreate={() => setCreate(true)} onMenu={openMenu} menuFor={menuFor?.id}
+            onToggle={() => toggle()} onFind={openFlyout} toggleLabel={open ? (peek ? 'Keep sidebar open' : 'Collapse sidebar') : 'Expand sidebar'}
+            onPin={peek ? () => { setPeek(false); set({ navOpen: true }) } : undefined} />
+        </aside>
+        {onVideo && overlay && <div className="fixed inset-0 -z-10" onClick={() => setOverlay(false)} />}
+
+        <AnimatePresence>
+          {pop === 'account' && <Pop key="acc" className="bottom-3" style={{ left }} width={280} onClose={() => setPop(null)}><AccountMenu close={() => setPop(null)} /></Pop>}
+          {pop === 'notifs' && <Pop key="ntf" className="bottom-3" style={{ left }} width={380} onClose={() => setPop(null)}><NotificationsPanel close={() => setPop(null)} /></Pop>}
+          {pop === 'flyout' && (
+            <Pop key="fly" style={{ left, top: flyTop }} width={264} origin="top left" onClose={() => { setPop(null); setFilter('') }}>
+              <div className="p-1.5"><NavCtx.Provider value={{ c: false, s: style }}><SpacesBrowser mode="flyout" active={active} filter={filter} setFilter={setFilter} onCreate={() => { setPop(null); setCreate(true) }} onDone={() => { setPop(null); setFilter('') }} /></NavCtx.Provider></div>
+            </Pop>
+          )}
+          {menuFor && <SpaceMenu key="sm" id={menuFor.id} top={menuFor.top} left={asideW + 4} onClose={() => setMenuFor(null)} openSettings={() => setSettingsFor(menuFor.id)} />}
+        </AnimatePresence>
+        <CreateSpaceDialog open={create} onClose={() => setCreate(false)} />
+        <SpaceSettingsDialog id={settingsFor} onClose={() => setSettingsFor(null)} />
+      </div>
+    </NavCtx.Provider>
   )
 }
 
-/* ---------- Expanded sidebar (S01, G01, G10, G11, G12) ---------- */
-function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, menuFor, onCollapse }: {
+/* Label that fades (and slides 6px) when the sidebar collapses */
+function Lbl({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <span className={cx('nav-label', className)}>{children}</span>
+}
+
+/* ---------- The sidebar, both widths ---------- */
+function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, menuFor, onToggle, onFind, toggleLabel, onPin }: {
   active: NavActive; filter: string; setFilter: (v: string) => void; pop: string | null; setPop: (p: null | 'account' | 'notifs') => void
-  onCreate: () => void; onMenu: (id: string) => void; menuFor?: string; onCollapse: () => void
+  onCreate: () => void; onMenu: (id: string) => void; menuFor?: string; onToggle: () => void; onFind: () => void; toggleLabel: string; onPin?: () => void
 }) {
+  const { c } = useNav()
   const libCount = useStore((s) => s.items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states').length)
   const sharedCount = useStore((s) => s.items.filter((i) => !i.trashed && i.owner !== 'marta' && i.kind !== 'folder').length)
   const unread = useStore((s) => s.notifs.filter((n) => n.unread).length)
   return (
     <>
-      <div className="h-[46px] flex items-center pl-2 shrink-0">
+      <div className="h-[46px] flex items-center pl-[9px] shrink-0">
         <button onClick={() => go({ name: 'library' })} title="Library" className="h-5 flex items-center"><Quote size={22} /></button>
       </div>
-      <RecordButton wide />
+      <RecordButton />
       <span className="h-2.5 shrink-0" />
       <NavRow icon={Folder} label="Library" count={libCount} active={active.item === 'library'} onClick={() => go({ name: 'library' })} />
       <NavRow icon={Users} label="Shared" count={sharedCount} active={active.item === 'shared'} onClick={() => go({ name: 'library', view: 'shared' })} />
@@ -139,23 +175,25 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
       <NavRow icon={Trash2} label="Trash" active={active.item === 'trash'} onClick={() => go({ name: 'library', view: 'trash' })} />
       <span className="h-2.5 shrink-0" />
       <div className="flex-1 min-h-0 flex flex-col">
-        <SpacesBrowser mode="sidebar" active={active} filter={filter} setFilter={setFilter} onCreate={onCreate} onMenu={onMenu} menuFor={menuFor} />
+        <SpacesBrowser mode="sidebar" active={active} filter={c ? '' : filter} setFilter={setFilter} onCreate={onCreate} onMenu={c ? undefined : onMenu} menuFor={menuFor} onFind={onFind} />
       </div>
       <span className="h-2 shrink-0" />
       <NavRow icon={Bell} label="Notifications" count={unread || undefined} dot={unread > 0} active={pop === 'notifs'} onClick={() => setPop(pop === 'notifs' ? null : 'notifs')} />
       <span className="h-px bg-divider my-2 shrink-0" />
-      <button onClick={() => setPop(pop === 'account' ? null : 'account')}
-        className={cx('h-[46px] px-1.5 rounded-[10px] flex items-center gap-2.5 text-left shrink-0', pop === 'account' ? 'bg-muted' : 'hover:bg-subtle')}>
+      <button onClick={() => setPop(pop === 'account' ? null : 'account')} title={c ? me.name : undefined}
+        className={cx('h-[46px] w-full px-1 rounded-[10px] flex items-center gap-2.5 text-left shrink-0 transition-colors', pop === 'account' ? 'bg-muted' : 'hover:bg-subtle')}>
         <Avatar person={me} size={32} />
-        <span className="flex-1 min-w-0">
+        <Lbl className="flex-1 min-w-0">
           <span className="block text-[13px] font-medium truncate">{me.name}</span>
           <span className="block text-[12px] text-secondary leading-4">Free plan</span>
-        </span>
-        <PlanBadge />
+        </Lbl>
+        <Lbl><PlanBadge /></Lbl>
       </button>
-      {/* Collapse sits bottom-left, exactly where Expand sits on the rail (Ihor Dec 7: the toggle must not jump) */}
       <span className="h-1 shrink-0" />
-      <div className="h-8 pl-[10px] flex items-center shrink-0"><SideToggle onClick={onCollapse} label="Collapse sidebar" /></div>
+      <div className="h-8 pl-1 flex items-center gap-2 shrink-0">
+        <button onClick={onToggle} title={`${toggleLabel} (⌘\\)`} aria-label={toggleLabel} className="press size-8 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink shrink-0"><Ic icon={PanelLeft} /></button>
+        {onPin && <Lbl className="text-[12px] text-secondary">Click to keep it open</Lbl>}
+      </div>
     </>
   )
 }
@@ -165,19 +203,19 @@ function PlanBadge() {
   return <span title={`${n} of 25 recordings on Free`} className="h-[22px] px-1.5 rounded-full bg-rec-subtle text-rec text-[12px] font-medium flex items-center shrink-0">{n}/25</span>
 }
 
-function RecordButton({ wide }: { wide?: boolean }) {
+/* Record: the white dot is the anchor; the word "Record" fades with the width */
+function RecordButton() {
   const [open, setOpen] = useState(false)
   const toast = useToast()
   return (
     <div className="relative shrink-0">
       <button onClick={() => setOpen(!open)} aria-label="Record or upload" title="Record or upload"
-        className={cx('rounded-[10px] flex items-center justify-center gap-2.5 text-white text-[14px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-rec-bright focus-visible:ring-offset-1',
-          wide ? 'h-10 w-full' : 'size-10 rounded-[11px]',
+        className={cx('press h-10 w-full rounded-[10px] pl-[15px] flex items-center gap-2.5 text-white text-[14px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-rec-bright focus-visible:ring-offset-1 overflow-hidden',
           open ? 'bg-rec ring-2 ring-rec-bright ring-offset-1' : 'bg-rec hover:bg-rec-hover')}>
-        <span className="size-2.5 rounded-full bg-white" />{wide && 'Record'}
+        <span className="size-2.5 rounded-full bg-white shrink-0" /><Lbl>Record</Lbl>
       </button>
       <AnimatePresence>{open && (
-        <Menu className={wide ? 'left-0 top-12' : 'left-[64px] top-0'} width={220} onClose={() => setOpen(false)} items={[
+        <Menu className="left-0 top-12" width={220} onClose={() => setOpen(false)} items={[
           { label: 'Record a video', icon: Video, onClick: () => set({ activeTab: 'host', popup: true }) },
           { label: 'Upload a video', icon: Upload, onClick: () => toast({ text: 'Upload started · Desktop.mov', icon: Upload, action: { label: 'View', onClick: () => {} } }) },
         ]} />
@@ -187,20 +225,29 @@ function RecordButton({ wide }: { wide?: boolean }) {
 }
 
 function NavRow({ icon, label, count, active, dot, onClick, children }: { icon?: LucideIcon; label: string; count?: number | string; active?: boolean; dot?: boolean; onClick: () => void; children?: React.ReactNode }) {
+  const { c } = useNav()
   return (
-    <button onClick={onClick} className={cx('h-8 px-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', active ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
-      <span className="relative flex">{children ?? (icon && <Ic icon={icon} />)}{dot && <span className="absolute -top-0.5 -right-0.5 size-[7px] rounded-full bg-rec-bright ring-2 ring-white" />}</span>
-      <span className="flex-1 truncate">{label}</span>
-      {count !== undefined && <span className="text-[12px] text-secondary font-normal">{count}</span>}
+    <button onClick={onClick} title={c ? label : undefined} className={cx('h-8 w-full pl-3 pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', active ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
+      <span className="relative flex shrink-0">{children ?? (icon && <Ic icon={icon} />)}{dot && <span className="absolute -top-0.5 -right-0.5 size-[7px] rounded-full bg-rec-bright ring-2 ring-white" />}</span>
+      <Lbl className="flex-1 truncate">{label}</Lbl>
+      {count !== undefined && <Lbl className="text-[12px] text-secondary font-normal">{count}</Lbl>}
     </button>
   )
 }
 
+/* B/C fold this away when collapsed (grid rows 1fr → 0fr); A keeps it */
+function Fold({ children }: { children: React.ReactNode }) {
+  const { s } = useNav()
+  if (s === 'a') return <>{children}</>
+  return <div className="nav-fold"><div className="min-h-0 flex flex-col">{children}</div></div>
+}
+
 /* ---------- Spaces: filter + Pinned + Recent + All spaces (G11), results while typing (G12) ---------- */
-function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menuFor, onDone }: {
+function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menuFor, onDone, onFind }: {
   mode: 'sidebar' | 'flyout'; active: NavActive; filter: string; setFilter: (v: string) => void; onCreate: () => void
-  onMenu?: (id: string) => void; menuFor?: string; onDone?: () => void
+  onMenu?: (id: string) => void; menuFor?: string; onDone?: () => void; onFind?: () => void
 }) {
+  const { c, s: style } = useNav()
   const spaces = useStore((s) => s.spaces)
   const pinned = useStore((s) => s.pinnedSpaces)
   const recent = useStore((s) => s.recentSpaces)
@@ -216,7 +263,7 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   const first = res ? (res.spaces[0] ? { name: 'library' as const, space: res.spaces[0].id } : res.folders[0] ? { name: 'library' as const, space: res.folders[0].sp.id, sfolder: res.folders[0].f.id } : null) : null
   const flyout = mode === 'flyout'
   const spaceRow = (sp: Space, caret: boolean) => (
-    <SpaceRow key={sp.id} sp={sp} caret={caret && !flyout} open={open.includes(sp.id)} active={active.space === sp.id && !active.sfolder} menuOpen={menuFor === sp.id}
+    <SpaceRow key={sp.id} sp={sp} caret={caret && !flyout} open={open.includes(sp.id)} active={active.space === sp.id && (!active.sfolder || (c && style !== 'a' && active.sfolder !== undefined))} menuOpen={menuFor === sp.id}
       onToggle={() => toggle(sp.id)} onOpen={() => pick({ name: 'library', space: sp.id })} onMenu={onMenu && (() => onMenu(sp.id))} />
   )
   const tree = (sp: Space) => {
@@ -224,29 +271,35 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
     if (!flyout && open.includes(sp.id)) {
       const fs = foldersOf(sp.id).slice(0, 5)
       const act = active.sfolder && active.space === sp.id && !fs.some((f) => f.id === active.sfolder) ? foldersOf(sp.id).find((f) => f.id === active.sfolder) : undefined
-      for (const f of act ? [...fs, act] : fs) rows.push(<FolderRow key={f.id} name={f.name} right={f.count} active={active.sfolder === f.id} onClick={() => pick({ name: 'library', space: sp.id, sfolder: f.id })} />)
-      rows.push(<LinkRow key={sp.id + '-all'} label={`All ${sp.folderCount} folders`} active={active.item === null && active.space === sp.id && active.sfolder === '*'} onClick={() => pick({ name: 'space-folders', space: sp.id })} />)
+      rows.push(
+        <Fold key={sp.id + '-fold'}>
+          {(act ? [...fs, act] : fs).map((f) => <FolderRow key={f.id} name={f.name} right={f.count} active={active.sfolder === f.id} onClick={() => pick({ name: 'library', space: sp.id, sfolder: f.id })} />)}
+          <LinkRow label={`All ${sp.folderCount} folders`} active={active.item === null && active.space === sp.id && active.sfolder === '*'} onClick={() => pick({ name: 'space-folders', space: sp.id })} />
+        </Fold>,
+      )
     }
     return rows
   }
   return (
     <>
       {!flyout && (
-        <div className="h-6 pl-2 flex items-center text-[12px] font-medium text-secondary shrink-0">
-          <span className="flex-1">Spaces</span>
-          <button onClick={onCreate} title="Create a space" aria-label="Create a space" className="size-6 rounded-[6px] flex items-center justify-center hover:bg-muted hover:text-ink"><Ic icon={Plus} size={14} /></button>
-        </div>
+        <Fold>
+          <div className="h-6 pl-3 flex items-center text-[12px] font-medium text-secondary shrink-0">
+            <Lbl className="flex-1">Spaces</Lbl>
+            <button onClick={onCreate} title="Create a space" aria-label="Create a space" className="nav-label size-6 rounded-[6px] flex items-center justify-center hover:bg-muted hover:text-ink"><Ic icon={Plus} size={14} /></button>
+          </div>
+        </Fold>
       )}
-      <FilterField value={filter} onChange={setFilter} autoFocus={flyout} onEnter={() => first && pick(first)} />
-      <div className={cx('mt-2 flex flex-col', !flyout && 'flex-1 min-h-0 overflow-y-auto thin-scroll -mx-1 px-1')}>
+      <FilterField value={filter} onChange={setFilter} autoFocus={flyout} onEnter={() => first && pick(first)} onFind={c ? onFind : undefined} />
+      <div className={cx('mt-2 flex flex-col', !flyout && 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden thin-scroll -mx-1 px-1')}>
         {res ? (
           <>
             {res.spaces.length > 0 && <><Label>Spaces · {res.spacesTotal}</Label>{res.spaces.map((sp) => spaceRow(sp, false))}</>}
             {res.folders.length > 0 && <><Label>Folders · {res.foldersTotal}</Label>
               {res.folders.map(({ f, sp }) => <FolderRow key={f.id} flat name={f.name} right={sp.name} active={active.sfolder === f.id} onClick={() => pick({ name: 'library', space: sp.id, sfolder: f.id })} />)}
-              {res.more > 0 && <div className="h-8 px-2 flex items-center text-[13px] text-secondary">{res.more} more matches</div>}
+              {res.more > 0 && <div className="h-8 px-3 flex items-center text-[13px] text-secondary">{res.more} more matches</div>}
             </>}
-            {!res.spaces.length && !res.folders.length && <div className="px-2 py-3 text-[13px] text-secondary">No spaces or folders match “{filter}”.</div>}
+            {!res.spaces.length && !res.folders.length && <div className="px-3 py-3 text-[13px] text-secondary">No spaces or folders match “{filter}”.</div>}
           </>
         ) : (
           <>
@@ -262,122 +315,85 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   )
 }
 
+/* Section label. A: turns into a short divider in place (no vertical movement). B/C: folds away. */
 function Label({ children }: { children: React.ReactNode }) {
-  return <div className="h-6 px-2 mt-1.5 flex items-center text-[12px] font-medium text-secondary shrink-0">{children}</div>
+  const { s } = useNav()
+  const row = (
+    <div className="relative h-6 pl-3 mt-1.5 flex items-center text-[12px] font-medium text-secondary shrink-0">
+      <Lbl>{children}</Lbl>
+      {s === 'a' && <span className="nav-rule absolute left-3 w-4 h-px bg-line-strong" />}
+    </div>
+  )
+  return s === 'a' ? row : <Fold>{row}</Fold>
 }
 
-function FilterField({ value, onChange, autoFocus, onEnter }: { value: string; onChange: (v: string) => void; autoFocus?: boolean; onEnter: () => void }) {
+function FilterField({ value, onChange, autoFocus, onEnter, onFind }: { value: string; onChange: (v: string) => void; autoFocus?: boolean; onEnter: () => void; onFind?: () => void }) {
   return (
-    <label className="h-8 px-2.5 rounded-[8px] border border-line-strong bg-white flex items-center gap-2 shrink-0 focus-within:border-rec-bright focus-within:ring-1 focus-within:ring-rec-bright cursor-text">
-      <Ic icon={Search} className="text-secondary" />
-      <input data-nav-filter value={value} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} placeholder="Find a space or folder"
+    <label data-nav-find onClick={(e) => { if (onFind) { e.preventDefault(); onFind() } }} title={onFind ? 'Find a space or folder ( / )' : undefined}
+      className="h-8 pl-3 pr-2.5 rounded-[8px] border border-line-strong bg-white flex items-center gap-2 shrink-0 focus-within:border-rec-bright focus-within:ring-1 focus-within:ring-rec-bright cursor-text overflow-hidden">
+      <Ic icon={Search} className="text-secondary shrink-0" />
+      <input data-nav-filter value={value} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} placeholder="Find a space or folder" tabIndex={onFind ? -1 : 0}
         onKeyDown={(e) => { if (e.key === 'Enter') onEnter(); if (e.key === 'Escape') { onChange(''); (e.target as HTMLInputElement).blur() } }}
-        className="flex-1 min-w-0 text-[13px] outline-none placeholder:text-secondary bg-transparent" />
-      {value ? <button onClick={() => onChange('')} aria-label="Clear" className="text-secondary hover:text-ink"><Ic icon={X} size={14} /></button> : <span className="text-[12px] text-disabled">/</span>}
+        className="nav-label flex-1 min-w-0 text-[13px] outline-none placeholder:text-secondary bg-transparent" />
+      {value ? <button onClick={() => onChange('')} aria-label="Clear" className="text-secondary hover:text-ink"><Ic icon={X} size={14} /></button> : <Lbl className="text-[12px] text-disabled">/</Lbl>}
     </label>
   )
 }
 
+/* Avatar is the anchor (x = 10, centred in the rail); the caret lives on the right so nothing slides when labels go */
 function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu }: { sp: Space; caret: boolean; open: boolean; active: boolean; menuOpen?: boolean; onToggle: () => void; onOpen: () => void; onMenu?: () => void }) {
+  const { c } = useNav()
   return (
-    <div data-space-row={sp.id} className={cx('group h-8 pr-1 rounded-[8px] flex items-center gap-1.5 text-[14px] shrink-0 cursor-pointer', caret ? 'pl-0.5' : 'pl-2', active ? 'bg-muted font-medium' : 'hover:bg-subtle', menuOpen && 'bg-subtle')} onClick={onOpen}>
-      {caret && (
-        <button onClick={(e) => { e.stopPropagation(); onToggle() }} aria-label={open ? 'Collapse' : 'Expand'} className="size-5 rounded-[5px] flex items-center justify-center text-secondary hover:bg-muted-hover">
-          <Ic icon={ChevronRight} size={14} className={cx('transition-transform duration-150', open && 'rotate-90')} />
-        </button>
-      )}
+    <div data-space-row={sp.id} title={c ? sp.name : undefined} onClick={onOpen}
+      className={cx('group h-8 w-full pl-[10px] pr-1 rounded-[8px] flex items-center gap-2 text-[14px] shrink-0 cursor-pointer transition-colors', active ? 'bg-muted font-medium' : 'hover:bg-subtle', menuOpen && 'bg-subtle')}>
       <Avatar person={spaceAvatar(sp)} size={20} />
-      <span className="flex-1 truncate ml-0.5">{sp.name}</span>
-      {sp.access === 'private' && <Ic icon={Lock} size={12} className="text-secondary" />}
-      <span className={cx('text-[12px] text-secondary font-normal pr-1', onMenu && 'group-hover:hidden', menuOpen && 'hidden')}>{sp.count}</span>
+      <Lbl className="flex-1 truncate">{sp.name}</Lbl>
+      {sp.access === 'private' && <Lbl><Ic icon={Lock} size={12} className="text-secondary" /></Lbl>}
+      <Lbl className={cx('text-[12px] text-secondary font-normal pr-0.5', (onMenu || caret) && 'group-hover:hidden', menuOpen && 'hidden')}>{sp.count}</Lbl>
       {onMenu && (
         <button onClick={(e) => { e.stopPropagation(); onMenu() }} aria-label="Space menu" title="Space menu"
           className={cx('size-6 rounded-[6px] items-center justify-center hover:bg-muted-hover', menuOpen ? 'flex bg-muted-hover' : 'hidden group-hover:flex')}><Ic icon={MoreHorizontal} /></button>
+      )}
+      {caret && (
+        <button onClick={(e) => { e.stopPropagation(); onToggle() }} aria-label={open ? 'Collapse' : 'Expand'}
+          className={cx('size-6 rounded-[6px] items-center justify-center text-secondary hover:bg-muted-hover', c ? 'hidden' : 'hidden group-hover:flex')}>
+          <Ic icon={ChevronRight} size={14} className={cx('transition-transform duration-150', open && 'rotate-90')} />
+        </button>
       )}
     </div>
   )
 }
 
+/* Folder rows: indented under their space. In A's rail they move to the icon column, drawn smaller and lighter. */
 function FolderRow({ name, right, active, flat, onClick }: { name: string; right: string | number; active?: boolean; flat?: boolean; onClick: () => void }) {
+  const { c } = useNav()
   return (
-    <button onClick={onClick} className={cx('h-8 pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', flat ? 'pl-2' : 'pl-[34px]', active ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
-      <Ic icon={Folder} className="shrink-0" />
-      <span className="flex-1 truncate">{name}</span>
-      <span className="text-[12px] text-secondary font-normal truncate max-w-[80px]">{right}</span>
+    <button onClick={onClick} title={c ? name : undefined} className={cx('nav-indent h-8 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', flat ? 'pl-3' : c ? 'pl-[14px]' : 'pl-[38px]', active ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
+      <Ic icon={Folder} size={c ? 12 : 16} className={cx('shrink-0 transition-[width,height,color] duration-200', c && 'text-secondary')} />
+      <Lbl className="flex-1 truncate">{name}</Lbl>
+      <Lbl className="text-[12px] text-secondary font-normal truncate max-w-[80px]">{right}</Lbl>
     </button>
   )
 }
 
 function LinkRow({ label, active, onClick }: { label: string; active?: boolean; onClick: () => void }) {
+  const { c } = useNav()
   return (
-    <button onClick={onClick} className={cx('h-8 pl-[34px] pr-2 rounded-[8px] flex items-center text-[13px] text-left shrink-0', active ? 'bg-muted text-ink font-medium' : 'text-secondary hover:bg-subtle hover:text-ink')}>
-      <span className="flex-1">{label}</span><Ic icon={ChevronRight} size={14} />
-    </button>
-  )
-}
-
-/* ---------- Collapsed rail (S02, G02, G14) ---------- */
-function RailBar({ active, pop, setPop, onFlyout, onExpand }: { active: NavActive; pop: string | null; setPop: (p: null | 'account' | 'notifs') => void; onFlyout: () => void; onExpand: () => void }) {
-  const spaces = useStore((s) => s.spaces)
-  const pinned = useStore((s) => s.pinnedSpaces)
-  const unread = useStore((s) => s.notifs.some((n) => n.unread))
-  const pins = pinned.map((id) => spaces.find((s) => s.id === id)).filter((s): s is Space => !!s)
-  const inOther = !!active.space && !pinned.includes(active.space)
-  return (
-    <aside className="absolute inset-y-0 left-0 w-[76px] border-r border-divider bg-white flex flex-col items-center px-1.5 pt-4 pb-3 gap-0.5">
-      <button onClick={() => go({ name: 'library' })} title="Library" className="h-5 flex items-center"><Quote size={25} /></button>
-      <span className="h-3" />
-      <RecordButton />
-      <span className="h-1.5" /><span className="w-7 h-px bg-divider" /><span className="h-1.5" />
-      <RailItem icon={Folder} label="Library" active={active.item === 'library'} onClick={() => go({ name: 'library' })} />
-      <RailItem icon={Users} label="Shared" active={active.item === 'shared'} onClick={() => go({ name: 'library', view: 'shared' })} />
-      <RailItem label="Ask" active={active.item === 'ask'} onClick={() => go({ name: 'ask' })}><SearchAiIcon size={20} /></RailItem>
-      <RailItem icon={Trash2} label="Trash" active={active.item === 'trash'} onClick={() => go({ name: 'library', view: 'trash' })} />
-      <span className="h-1.5" /><span className="w-7 h-px bg-divider" /><span className="h-1.5" />
-      {pins.map((sp) => (
-        <button key={sp.id} title={sp.name} onClick={() => go({ name: 'library', space: sp.id })}
-          className={cx('size-[42px] rounded-[10px] flex items-center justify-center', active.space === sp.id ? 'bg-muted' : 'hover:bg-subtle')}>
-          <Avatar person={spaceAvatar(sp)} size={32} />
-        </button>
-      ))}
-      <button data-more-spaces title="All spaces ( / )" aria-label="More spaces" onClick={onFlyout}
-        className={cx('w-[42px] h-8 rounded-[8px] flex items-center justify-center text-secondary', pop === 'flyout' || inOther || active.item === 'spaces' ? 'bg-muted text-ink' : 'hover:bg-subtle hover:text-ink')}><Ic icon={MoreHorizontal} /></button>
-      <span className="flex-1" />
-      <button onClick={() => setPop(pop === 'notifs' ? null : 'notifs')} className={cx('relative size-10 rounded-[10px] flex items-center justify-center', pop === 'notifs' ? 'bg-muted text-ink' : 'text-secondary hover:bg-subtle hover:text-ink')} aria-label="Notifications" title="Notifications">
-        <Ic icon={Bell} size={20} />{unread && <span className="absolute top-2 right-2 size-2 rounded-full bg-rec-bright ring-2 ring-white" />}
-      </button>
-      <span className="h-1" />
-      <button onClick={() => setPop('account')}><PlanBadge /></button>
-      <span className="h-2" />
-      <button onClick={() => setPop(pop === 'account' ? null : 'account')} className={cx('rounded-[10px] p-0.5', pop === 'account' && 'ring-2 ring-rec-bright')} aria-label="Account"><Avatar person={me} size={32} /></button>
-      <span className="h-1 shrink-0" />
-      <SideToggle onClick={onExpand} label="Expand sidebar" />
-    </aside>
-  )
-}
-
-function SideToggle({ onClick, label }: { onClick: () => void; label: string }) {
-  return <button onClick={onClick} title={label} aria-label={label} className="size-8 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink shrink-0"><Ic icon={PanelLeft} /></button>
-}
-
-function RailItem({ icon, label, active, onClick, children }: { icon?: LucideIcon; label: string; active?: boolean; onClick?: () => void; children?: React.ReactNode }) {
-  return (
-    <button onClick={onClick} className={cx('w-16 h-14 rounded-[10px] flex flex-col items-center justify-center gap-1 text-[12px] font-medium transition-colors shrink-0',
-      active ? 'bg-muted text-ink' : 'text-secondary hover:bg-subtle hover:text-ink')}>
-      {children ?? (icon && <Ic icon={icon} size={20} />)}
-      <span className="leading-4">{label}</span>
+    <button onClick={onClick} title={c ? label : undefined} className={cx('nav-indent relative h-8 w-full pr-2 rounded-[8px] flex items-center text-[13px] text-left shrink-0', c ? 'pl-[14px]' : 'pl-[38px]', active ? 'bg-muted text-ink font-medium' : 'text-secondary hover:bg-subtle hover:text-ink')}>
+      <span className="nav-rail-only absolute left-[14px] flex"><Ic icon={MoreHorizontal} size={12} /></span>
+      <Lbl className="flex-1">{label}</Lbl><Lbl><Ic icon={ChevronRight} size={14} /></Lbl>
     </button>
   )
 }
 
 /* ---------- Popover shell ---------- */
-function Pop({ children, className, style, width, onClose }: { children: React.ReactNode; className?: string; style?: React.CSSProperties; width: number; onClose: () => void }) {
+function Pop({ children, className, style, width, onClose, origin = 'bottom left' }: { children: React.ReactNode; className?: string; style?: React.CSSProperties; width: number; onClose: () => void; origin?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   useOutside(ref, onClose)
   return (
     <motion.div ref={ref} initial={{ opacity: 0, y: 4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.98, transition: T.exit }} transition={T.pop}
       className={cx('absolute z-50 bg-white rounded-[14px] shadow-popup border border-line max-h-[calc(100%-24px)] overflow-y-auto thin-scroll', className)}
-      style={{ width, transformOrigin: 'bottom left', ...style }}>
+      style={{ width, transformOrigin: origin, ...style }}>
       {children}
     </motion.div>
   )
@@ -457,9 +473,9 @@ function NotificationsPanel({ close }: { close: () => void }) {
 }
 
 /* ---------- Space menu (G07) ---------- */
-function SpaceMenu({ id, top, onClose, openSettings }: { id: string; top: number; onClose: () => void; openSettings: () => void }) {
+function SpaceMenu({ id, top, left, onClose, openSettings }: { id: string; top: number; left: number; onClose: () => void; openSettings: () => void }) {
   const items = useSpaceMenu(id, openSettings)
-  return <Menu className="left-[244px]" style={{ top }} width={240} onClose={onClose} items={items} />
+  return <Menu style={{ top, left }} width={240} onClose={onClose} items={items} />
 }
 export function useSpaceMenu(id: string, openSettings: () => void): MenuItem[] {
   const toast = useToast()

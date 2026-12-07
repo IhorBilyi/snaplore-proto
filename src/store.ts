@@ -51,6 +51,8 @@ export type State = {
   askHistory: string[]
   /* N06 nav: sidebar (240) ⇄ rail (76). Video pages always show the rail; expanding there opens the sidebar over the page. */
   navOpen: boolean
+  /* Sidebar collapse idea being evaluated (Ihor Dec 7): a same rows · b tidy rail · c peek */
+  navStyle: 'a' | 'b' | 'c'
   spaces: Space[]
   pinnedSpaces: string[]
   recentSpaces: string[]
@@ -68,7 +70,7 @@ const init = (): State => ({
   gate: null,
   items: initialItems, lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
-  navOpen: true, spaces: SPACES, pinnedSpaces: ['s0', 's1', 's2'], recentSpaces: ['s3', 's4', 's5'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
+  navOpen: true, navStyle: 'a', spaces: SPACES, pinnedSpaces: ['s0', 's1', 's2'], recentSpaces: ['s3', 's4', 's5'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
 })
 
 let state = init()
