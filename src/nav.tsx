@@ -130,8 +130,6 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
     <>
       <div className="h-[46px] flex items-center pl-2 shrink-0">
         <button onClick={() => go({ name: 'library' })} title="Library" className="h-5 flex items-center"><Quote size={22} /></button>
-        <span className="flex-1" />
-        <button onClick={onCollapse} title="Collapse sidebar" aria-label="Collapse sidebar" className="size-8 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink"><Ic icon={PanelLeft} /></button>
       </div>
       <RecordButton wide />
       <span className="h-2.5 shrink-0" />
@@ -155,6 +153,9 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
         </span>
         <PlanBadge />
       </button>
+      {/* Collapse sits bottom-left, exactly where Expand sits on the rail (Ihor Dec 7: the toggle must not jump) */}
+      <span className="h-1 shrink-0" />
+      <div className="h-8 pl-[10px] flex items-center shrink-0"><SideToggle onClick={onCollapse} label="Collapse sidebar" /></div>
     </>
   )
 }
@@ -323,7 +324,7 @@ function RailBar({ active, pop, setPop, onFlyout, onExpand }: { active: NavActiv
   const pins = pinned.map((id) => spaces.find((s) => s.id === id)).filter((s): s is Space => !!s)
   const inOther = !!active.space && !pinned.includes(active.space)
   return (
-    <aside className="absolute inset-y-0 left-0 w-[76px] border-r border-divider bg-white flex flex-col items-center px-1.5 py-4 gap-0.5">
+    <aside className="absolute inset-y-0 left-0 w-[76px] border-r border-divider bg-white flex flex-col items-center px-1.5 pt-4 pb-3 gap-0.5">
       <button onClick={() => go({ name: 'library' })} title="Library" className="h-5 flex items-center"><Quote size={25} /></button>
       <span className="h-3" />
       <RecordButton />
@@ -342,8 +343,6 @@ function RailBar({ active, pop, setPop, onFlyout, onExpand }: { active: NavActiv
       <button data-more-spaces title="All spaces ( / )" aria-label="More spaces" onClick={onFlyout}
         className={cx('w-[42px] h-8 rounded-[8px] flex items-center justify-center text-secondary', pop === 'flyout' || inOther || active.item === 'spaces' ? 'bg-muted text-ink' : 'hover:bg-subtle hover:text-ink')}><Ic icon={MoreHorizontal} /></button>
       <span className="flex-1" />
-      <button onClick={onExpand} title="Expand sidebar" aria-label="Expand sidebar" className="size-8 rounded-[8px] flex items-center justify-center text-secondary hover:bg-subtle hover:text-ink"><Ic icon={PanelLeft} /></button>
-      <span className="h-1" />
       <button onClick={() => setPop(pop === 'notifs' ? null : 'notifs')} className={cx('relative size-10 rounded-[10px] flex items-center justify-center', pop === 'notifs' ? 'bg-muted text-ink' : 'text-secondary hover:bg-subtle hover:text-ink')} aria-label="Notifications" title="Notifications">
         <Ic icon={Bell} size={20} />{unread && <span className="absolute top-2 right-2 size-2 rounded-full bg-rec-bright ring-2 ring-white" />}
       </button>
@@ -351,8 +350,14 @@ function RailBar({ active, pop, setPop, onFlyout, onExpand }: { active: NavActiv
       <button onClick={() => setPop('account')}><PlanBadge /></button>
       <span className="h-2" />
       <button onClick={() => setPop(pop === 'account' ? null : 'account')} className={cx('rounded-[10px] p-0.5', pop === 'account' && 'ring-2 ring-rec-bright')} aria-label="Account"><Avatar person={me} size={32} /></button>
+      <span className="h-1 shrink-0" />
+      <SideToggle onClick={onExpand} label="Expand sidebar" />
     </aside>
   )
+}
+
+function SideToggle({ onClick, label }: { onClick: () => void; label: string }) {
+  return <button onClick={onClick} title={label} aria-label={label} className="size-8 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink shrink-0"><Ic icon={PanelLeft} /></button>
 }
 
 function RailItem({ icon, label, active, onClick, children }: { icon?: LucideIcon; label: string; active?: boolean; onClick?: () => void; children?: React.ReactNode }) {
