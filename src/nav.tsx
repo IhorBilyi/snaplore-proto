@@ -106,11 +106,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
 
   useKey((e) => {
     const t = e.target as HTMLElement
-    if ((e.metaKey || e.ctrlKey) && e.key === '\\') { e.preventDefault(); toggle(true); return }
-    if (e.key !== '/' || t.closest('input, textarea, [contenteditable="true"]')) return
-    e.preventDefault()
-    if (open) (box.current?.querySelector('[data-nav-filter]') as HTMLInputElement | null)?.focus()
-    else openFlyout()
+    if ((e.metaKey || e.ctrlKey) && e.key === '\\' && !t.closest('input, textarea')) { e.preventDefault(); toggle(true) }
   })
 
   // C · Peek: rest on the rail for 220ms to peek, leave to close
@@ -290,8 +286,9 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
           </div>
         </Fold>
       )}
-      <FilterField value={filter} onChange={setFilter} autoFocus={flyout} onEnter={() => first && pick(first)} onFind={c ? onFind : undefined} />
-      <div className={cx('mt-2 flex flex-col', !flyout && 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden thin-scroll -mx-1 px-1')}>
+      {/* No spaces search in the sidebar (Ihor Dec 7); the field only lives in the flyout */}
+      {flyout && <FilterField value={filter} onChange={setFilter} autoFocus onEnter={() => first && pick(first)} onFind={c ? onFind : undefined} />}
+      <div className={cx('flex flex-col', flyout && 'mt-2', !flyout && 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden thin-scroll -mx-1 px-1')}>
         {res ? (
           <>
             {res.spaces.length > 0 && <><Label>Spaces · {res.spacesTotal}</Label>{res.spaces.map((sp) => spaceRow(sp, false))}</>}
@@ -425,7 +422,7 @@ function AccountMenu({ close }: { close: () => void }) {
       <div className="h-px bg-line my-1 mx-1" />
       {row('Settings', Settings, () => go({ name: 'settings', tab: 'profile' }))}
       {row('Invite teammates', UserPlus, () => go({ name: 'settings', tab: 'members' }))}
-      {row('Keyboard shortcuts', Command, () => toast({ text: '/ find a space · ⌥ ⇧ S record · ⌘K Ask' }), <Kbd>?</Kbd>)}
+      {row('Keyboard shortcuts', Command, () => toast({ text: '⌘\\ sidebar · ⌥ ⇧ S record' }), <Kbd>?</Kbd>)}
       {row('Help and feedback', HelpCircle, () => toast({ text: 'Help centre opens in a new tab' }))}
       {row('What’s new', Sparkles, () => toast({ text: 'Spaces are here. Pin the ones you use.' }))}
       <div className="h-px bg-line my-1 mx-1" />

@@ -153,8 +153,6 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
       ['Space · Product', () => { set({ navOpen: true }); go({ name: 'library', space: 's0' }) }],
       ['Folder · Product / Release notes', () => { set({ navOpen: true }); go({ name: 'library', space: 's0', sfolder: 's0-f0' }) }],
       ['Space · all 300 folders', () => { set({ navOpen: true }); go({ name: 'space-folders', space: 's0' }) }],
-      ['Sidebar filter · “release”', () => { set({ navOpen: true }); go({ name: 'library', space: 's0' }); navDemo('filter') }],
-      ['Rail · spaces flyout', () => { set({ navOpen: false }); go({ name: 'library' }); navDemo('flyout') }],
       ['All spaces (300)', () => { set({ navOpen: true }); go({ name: 'spaces' }) }],
       ['Create a space', () => { set({ navOpen: true }); go({ name: 'library' }); navDemo('create') }],
       ['Space menu (···)', () => { set({ navOpen: true }); go({ name: 'library', space: 's0' }); navDemo('space-menu') }],
