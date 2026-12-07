@@ -70,7 +70,7 @@ const init = (): State => ({
   gate: null,
   items: initialItems, lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
-  navOpen: true, navStyle: 'a', spaces: SPACES, pinnedSpaces: ['s0', 's1', 's2'], recentSpaces: ['s3', 's4', 's5'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
+  navOpen: true, navStyle: 'b', spaces: SPACES, pinnedSpaces: ['s0', 's1', 's2'], recentSpaces: ['s3', 's4', 's5'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
 })
 
 let state = init()
