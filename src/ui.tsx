@@ -139,10 +139,10 @@ const avatarColors: Record<string, [string, string]> = {
   purple: ['#e7e0fa', '#5b3a9e'], green: ['#d6efdd', '#166534'], amber: ['#fbe9c6', '#a14a06'],
   coral: ['#f8d5cf', '#9e3220'], teal: ['#d1eeea', '#0f7b6c'], blue: ['#dce3ff', '#1a3bbf'], pink: ['#fadce8', '#a8355f'], grey: ['#eae9e9', '#3d3b3b'],
 }
-export function Avatar({ person, size = 20 }: { person: { initials: string; color: string; photo?: string }; size?: number }) {
+export function Avatar({ person, size = 20, className }: { person: { initials: string; color: string; photo?: string }; size?: number; className?: string }) {
   const [bg, fg] = avatarColors[person.color] ?? avatarColors.grey
   return (
-    <span className="inline-flex items-center justify-center shrink-0 font-medium overflow-hidden"
+    <span className={cx('inline-flex items-center justify-center shrink-0 font-medium overflow-hidden', className)}
       style={{ width: size, height: size, borderRadius: size <= 20 ? 5 : 8, background: person.photo ? `url(${person.photo}) center/cover` : bg, color: fg, fontSize: size <= 20 ? 11 : 13 }}>
       {!person.photo && person.initials}
     </span>

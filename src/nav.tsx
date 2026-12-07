@@ -342,11 +342,13 @@ function FilterField({ value, onChange, autoFocus, onEnter, onFind }: { value: s
 
 /* Avatar is the anchor (x = 10, centred in the rail); the caret lives on the right so nothing slides when labels go */
 function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu }: { sp: Space; caret: boolean; open: boolean; active: boolean; menuOpen?: boolean; onToggle: () => void; onOpen: () => void; onMenu?: () => void }) {
-  const { c } = useNav()
+  const { c, s } = useNav()
+  const big = c && s !== 'a' // B/C rail: spaces become 32px tiles, like the old rail (Ihor Dec 7)
   return (
     <div data-space-row={sp.id} title={c ? sp.name : undefined} onClick={onOpen}
-      className={cx('group h-8 w-full pl-[10px] pr-1 rounded-[8px] flex items-center gap-2 text-[14px] shrink-0 cursor-pointer transition-colors', active ? 'bg-muted font-medium' : 'hover:bg-subtle', menuOpen && 'bg-subtle')}>
-      <Avatar person={spaceAvatar(sp)} size={20} />
+      className={cx('nav-indent group w-full pr-1 rounded-[8px] flex items-center gap-2 text-[14px] shrink-0 cursor-pointer', big ? 'h-10 pl-1' : 'h-8 pl-[10px]', active ? 'bg-muted font-medium' : 'hover:bg-subtle', menuOpen && 'bg-subtle')}>
+      {/* The tile grows 20 → 32 with the collapse (size, radius and letter animate together) */}
+      <Avatar person={spaceAvatar(sp)} size={big ? 32 : 20} className="nav-tile" />
       <Lbl className="flex-1 truncate">{sp.name}</Lbl>
       {sp.access === 'private' && <Lbl><Ic icon={Lock} size={12} className="text-secondary" /></Lbl>}
       <Lbl className={cx('text-[12px] text-secondary font-normal pr-0.5', (onMenu || caret) && 'group-hover:hidden', menuOpen && 'hidden')}>{sp.count}</Lbl>
