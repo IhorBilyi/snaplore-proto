@@ -7,7 +7,7 @@ export type Phase = 'idle' | 'starting' | 'picker' | 'countdown' | 'recording' |
 export type LibView = 'trash' | 'shared' | 'recent' | 'favourites' | 'later'
 export type SettingsTab = 'profile' | 'preferences' | 'notifications' | 'general' | 'members' | 'spaces' | 'plan' | 'integrations'
 /* Review panel opens a nav popover or dialog directly */
-export type NavDemo = null | 'account' | 'notifs' | 'create' | 'space-menu' | 'space-settings' | 'flyout' | 'filter' | 'overlay' | 'more' | 'customize'
+export type NavDemo = null | 'account' | 'notifs' | 'create' | 'space-menu' | 'space-settings' | 'flyout' | 'filter' | 'overlay'
 export type NavItemId = 'library' | 'shared' | 'ask' | 'trash'
 export type Route =
   | { name: 'library'; folder?: string; view?: LibView; space?: string; sfolder?: string }
@@ -56,8 +56,6 @@ export type State = {
   navStyle: 'a' | 'b' | 'c'
   spaces: Space[]
   pinnedSpaces: string[]
-  /* Global nav items the user hid via Customize sidebar; they live under ··· More (Confluence logic, Ihor Dec 7) */
-  navHidden: NavItemId[]
   recentSpaces: string[]
   notifs: Notif[]
   navDemo: NavDemo
@@ -73,7 +71,7 @@ const init = (): State => ({
   gate: null,
   items: initialItems, lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
-  navOpen: true, navStyle: 'b', spaces: SPACES, pinnedSpaces: ['s0', 's1', 's2'], navHidden: ['trash'], recentSpaces: ['s3', 's4', 's5'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
+  navOpen: true, navStyle: 'b', spaces: SPACES, pinnedSpaces: ['s0', 's1', 's2'], recentSpaces: ['s3', 's4', 's5'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
 })
 
 let state = init()

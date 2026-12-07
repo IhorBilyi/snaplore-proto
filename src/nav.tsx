@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Bell, Check, ChevronRight, Command, Folder, Globe, HelpCircle, LayoutGrid, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
-  Plus, Search, Settings, SlidersHorizontal, Sparkles, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
+  Plus, Search, Settings, Sparkles, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -52,8 +52,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   const [overlay, setOverlay] = useState(false)
   const [peek, setPeek] = useState(false)
   const [instant, setInstant] = useState(false)
-  const [pop, setPop] = useState<null | 'account' | 'notifs' | 'flyout' | 'more' | 'customize'>(null)
-  const [moreTop, setMoreTop] = useState(200)
+  const [pop, setPop] = useState<null | 'account' | 'notifs' | 'flyout'>(null)
   const [flyTop, setFlyTop] = useState(200)
   const [create, setCreate] = useState(false)
   const [settingsFor, setSettingsFor] = useState<string | null>(null)
@@ -82,8 +81,6 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
     if (d === 'space-menu') setTimeout(() => openMenu('s0'), 50)
     if (d === 'filter') setFilter('release')
     if (d === 'overlay') setOverlay(true)
-    if (d === 'more') setTimeout(() => openMore('more'), 50)
-    if (d === 'customize') setTimeout(() => openMore('customize'), 50)
     if (d === 'flyout') setTimeout(() => openFlyout(), 300)
     set({ navDemo: null })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -93,12 +90,6 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
     const row = box.current?.querySelector(`[data-space-row="${id}"]`) as HTMLElement | null
     const top = row && box.current ? row.getBoundingClientRect().top - box.current.getBoundingClientRect().top - 4 : 240
     setMenuFor({ id, top })
-  }
-  function openMore(which: 'more' | 'customize') {
-    const b = box.current?.querySelector('[data-nav-more]') as HTMLElement | null
-    const top = b && box.current ? b.getBoundingClientRect().top - box.current.getBoundingClientRect().top - 6 : 200
-    setMoreTop(Math.max(12, Math.min(top, (box.current?.clientHeight ?? 800) - 320)))
-    setPop(which)
   }
   function openFlyout() {
     const b = box.current?.querySelector('[data-nav-find]') as HTMLElement | null
@@ -131,7 +122,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
           className={cx('nav-aside absolute inset-y-0 left-0 bg-white border-r border-divider flex flex-col px-3 pt-2 pb-3 overflow-hidden', floating && 'nav-floating')}
           style={{ width: asideW }}>
           <Sidebar active={active} filter={filter} setFilter={setFilter} pop={pop} setPop={setPop} onCreate={() => setCreate(true)} onMenu={openMenu} menuFor={menuFor?.id}
-            onToggle={() => toggle()} onFind={openFlyout} onMore={() => (pop === 'more' || pop === 'customize' ? setPop(null) : openMore('more'))} toggleLabel={open ? (peek ? 'Keep sidebar open' : 'Collapse sidebar') : 'Expand sidebar'}
+            onToggle={() => toggle()} onFind={openFlyout} toggleLabel={open ? (peek ? 'Keep sidebar open' : 'Collapse sidebar') : 'Expand sidebar'}
             onPin={peek ? () => { setPeek(false); set({ navOpen: true }) } : undefined} />
         </aside>
         {onVideo && overlay && <div className="fixed inset-0 -z-10" onClick={() => setOverlay(false)} />}
@@ -142,11 +133,6 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
           {pop === 'flyout' && (
             <Pop key="fly" style={{ left, top: flyTop }} width={264} origin="top left" onClose={() => { setPop(null); setFilter('') }}>
               <div className="p-1.5"><NavCtx.Provider value={{ c: false, s: style }}><SpacesBrowser mode="flyout" active={active} filter={filter} setFilter={setFilter} onCreate={() => { setPop(null); setCreate(true) }} onDone={() => { setPop(null); setFilter('') }} /></NavCtx.Provider></div>
-            </Pop>
-          )}
-          {(pop === 'more' || pop === 'customize') && (
-            <Pop key={pop} style={{ left, top: moreTop }} width={pop === 'more' ? 220 : 280} origin="top left" onClose={() => setPop(null)}>
-              {pop === 'more' ? <MoreMenu active={active} close={() => setPop(null)} onCustomize={() => setPop('customize')} /> : <CustomizePanel />}
             </Pop>
           )}
           {menuFor && <SpaceMenu key="sm" id={menuFor.id} top={menuFor.top} left={asideW + 4} onClose={() => setMenuFor(null)} openSettings={() => setSettingsFor(menuFor.id)} />}
@@ -164,18 +150,16 @@ function Lbl({ children, className }: { children: React.ReactNode; className?: s
 }
 
 /* ---------- The sidebar, both widths ---------- */
-function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, menuFor, onToggle, onFind, toggleLabel, onPin, onMore }: {
+function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, menuFor, onToggle, onFind, toggleLabel, onPin }: {
   active: NavActive; filter: string; setFilter: (v: string) => void; pop: string | null; setPop: (p: null | 'account' | 'notifs') => void
-  onCreate: () => void; onMenu: (id: string) => void; menuFor?: string; onToggle: () => void; onFind: () => void; toggleLabel: string; onPin?: () => void; onMore: () => void
+  onCreate: () => void; onMenu: (id: string) => void; menuFor?: string; onToggle: () => void; onFind: () => void; toggleLabel: string; onPin?: () => void
 }) {
   const { c } = useNav()
   const libCount = useStore((s) => s.items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states').length)
   const sharedCount = useStore((s) => s.items.filter((i) => !i.trashed && i.owner !== 'marta' && i.kind !== 'folder').length)
   const unread = useStore((s) => s.notifs.filter((n) => n.unread).length)
-  const hidden = useStore((s) => s.navHidden)
   const counts: Partial<Record<NavItemId, number>> = { library: libCount, shared: sharedCount }
-  const shown = NAV_ITEMS.filter((it) => !hidden.includes(it.id))
-  const moreActive = pop === 'more' || pop === 'customize' || (active.item !== null && hidden.includes(active.item as NavItemId))
+  const shown = NAV_ITEMS
   return (
     <>
       <div className="h-[46px] flex items-center pl-[9px] shrink-0">
@@ -183,9 +167,8 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
       </div>
       <RecordButton />
       <span className="h-2.5 shrink-0" />
-      {/* Global items: only the ones the user keeps visible; the rest sit under More (Confluence logic, Ihor Dec 7) */}
+      {/* Every global item is always in the sidebar: no More, no Customize (Ihor Dec 7) */}
       {shown.map((it) => <NavRow key={it.id} icon={it.icon} label={it.label} count={counts[it.id]} active={active.item === it.id} onClick={it.go}>{it.id === 'ask' ? <SearchAiIcon size={16} /> : undefined}</NavRow>)}
-      <div data-nav-more className="shrink-0"><NavRow icon={MoreHorizontal} label="More" active={moreActive} onClick={onMore} /></div>
       <span className="h-2.5 shrink-0" />
       <div className="flex-1 min-h-0 flex flex-col">
         <SpacesBrowser mode="sidebar" active={active} filter={c ? '' : filter} setFilter={setFilter} onCreate={onCreate} onMenu={c ? undefined : onMenu} menuFor={menuFor} onFind={onFind} />
@@ -401,53 +384,13 @@ function LinkRow({ label, active, onClick }: { label: string; active?: boolean; 
   )
 }
 
-/* ---------- Global items + More + Customize sidebar ---------- */
+/* ---------- Global items ---------- */
 const NAV_ITEMS: { id: NavItemId; label: string; icon?: LucideIcon; go: () => void }[] = [
   { id: 'library', label: 'Library', icon: Folder, go: () => go({ name: 'library' }) },
   { id: 'shared', label: 'Shared', icon: Users, go: () => go({ name: 'library', view: 'shared' }) },
   { id: 'ask', label: 'Ask', go: () => go({ name: 'ask' }) },
   { id: 'trash', label: 'Trash', icon: Trash2, go: () => go({ name: 'library', view: 'trash' }) },
 ]
-const itemIcon = (it: (typeof NAV_ITEMS)[number]) => (it.id === 'ask' ? <SearchAiIcon size={16} /> : it.icon && <Ic icon={it.icon} />)
-
-function MoreMenu({ active, close, onCustomize }: { active: NavActive; close: () => void; onCustomize: () => void }) {
-  const hidden = useStore((s) => s.navHidden)
-  const items = NAV_ITEMS.filter((it) => hidden.includes(it.id))
-  return (
-    <div className="p-1.5">
-      {items.map((it) => (
-        <button key={it.id} onClick={() => { it.go(); close() }} className={cx('h-8 w-full px-2.5 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left', active.item === it.id ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
-          {itemIcon(it)}<span className="flex-1">{it.label}</span>
-        </button>
-      ))}
-      {items.length === 0 && <div className="px-2.5 py-2 text-[13px] text-secondary">Everything is in the sidebar.</div>}
-      <span className="block h-px bg-line my-1.5 mx-1" />
-      <button onClick={onCustomize} className="h-8 w-full px-2.5 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left hover:bg-subtle">
-        <Ic icon={SlidersHorizontal} /><span className="flex-1">Customize sidebar</span>
-      </button>
-    </div>
-  )
-}
-
-function CustomizePanel() {
-  const hidden = useStore((s) => s.navHidden)
-  const flip = (id: NavItemId) => set({ navHidden: hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id] })
-  return (
-    <div className="p-1.5">
-      <div className="px-2.5 pt-1.5 pb-2">
-        <div className="text-[14px] font-medium">Customize sidebar</div>
-        <div className="text-[12px] text-secondary leading-4 mt-0.5">Hidden items move under More.</div>
-      </div>
-      {NAV_ITEMS.map((it) => (
-        <div key={it.id} onClick={() => flip(it.id)} className="h-9 px-2.5 rounded-[8px] flex items-center gap-2.5 text-[14px] cursor-pointer hover:bg-subtle">
-          {itemIcon(it)}<span className="flex-1">{it.label}</span>
-          <Toggle on={!hidden.includes(it.id)} onChange={() => flip(it.id)} />
-        </div>
-      ))}
-    </div>
-  )
-}
-
 /* ---------- Popover shell ---------- */
 function Pop({ children, className, style, width, onClose, origin = 'bottom left' }: { children: React.ReactNode; className?: string; style?: React.CSSProperties; width: number; onClose: () => void; origin?: string }) {
   const ref = useRef<HTMLDivElement>(null)
