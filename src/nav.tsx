@@ -178,9 +178,9 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
     <>
       {/* Toggle lives in the top row (Ihor Dec 8): top right when open; on the rail it takes the logo's place while you hover the sidebar */}
       <div className="relative h-[46px] flex items-center pl-[9px] shrink-0">
-        <button onClick={() => go({ name: 'library' })} title="Library" className={cx('h-5 flex items-center transition-opacity duration-150', c && 'group-hover/nav:opacity-0')}><Quote size={22} /></button>
+        <button onClick={() => go({ name: 'library' })} title="Library" className={cx('nav-logo h-5 flex items-center', c && 'nav-swap-out')}><Quote size={22} /></button>
         <button onClick={onToggle} title={`${toggleLabel} (⌘\\)`} aria-label={toggleLabel}
-          className={cx('press absolute top-[7px] size-8 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink transition-opacity duration-150', c ? 'right-1 opacity-0 group-hover/nav:opacity-100' : 'right-0')}><Ic icon={PanelLeft} /></button>
+          className={cx('press nav-toggle absolute top-[7px] size-8 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink', c ? 'right-1 nav-swap-in' : 'right-0')}><Ic icon={PanelLeft} /></button>
       </div>
       <RecordButton />
       <span className="h-2.5 shrink-0" />

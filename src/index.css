@@ -201,3 +201,13 @@ input, textarea { font: inherit; color: inherit; }
   .nav-shell, .nav-aside, .nav-indent, .nav-fold { transition-duration: 0ms; }
   .nav-label, [data-collapsed] .nav-label { transform: none; filter: none; }
 }
+
+/* Logo ⇄ toggle swap on a collapsed sidebar: quiet blur cross-fade, never abrupt.
+   Small delay on hover-in so passing the cursor across the rail doesn't flash it. */
+.nav-logo, .nav-toggle { transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out), filter 280ms var(--ease-out), background-color 150ms ease, color 150ms ease; }
+.nav-swap-out { opacity: 1; transform: scale(1); filter: blur(0); transition-delay: 0ms; }
+.nav-swap-in { opacity: 0; transform: scale(0.92); filter: blur(3px); pointer-events: none; }
+.group\/nav:hover .nav-swap-out { opacity: 0; transform: scale(0.92); filter: blur(3px); transition-delay: 90ms; }
+.group\/nav:hover .nav-swap-in { opacity: 1; transform: scale(1); filter: blur(0); pointer-events: auto; transition-delay: 90ms; }
+.nav-swap-in:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .nav-logo, .nav-toggle { transition: opacity 150ms ease; } .group\/nav:hover .nav-swap-out, .group\/nav:hover .nav-swap-in { transform: none; filter: none; } }
