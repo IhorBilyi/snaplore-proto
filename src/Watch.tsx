@@ -85,9 +85,12 @@ export function Watch() {
   const shared = it?.share ?? { video: true, article: true }
   const hasVideo = it?.kind !== 'article' && (!recipient || shared.video || !!shared.guide)
   const hasArticle = it?.kind === 'article' || !recipient || shared.article
+  /* The new Video/Guide page: ?vpanel (Video) / ?vpanel=guide, or any item that is a Guide (entity: 'guide') */
+  const vpG = VP_GUIDE || it?.entity === 'guide'
+  const vp = VP || vpG
   const view0: Format = format !== 'article' && !hasVideo ? 'article' : format === 'article' && !hasArticle ? 'guide' : format
   /* ?vpanel = a Video page: only the player + side panel. ?vpanel=guide = a Guide: Video (player + panel), Article, Slides */
-  const view: Format = VP && !VP_GUIDE ? 'guide' : VP_GUIDE && view0 === 'video' ? 'guide' : view0
+  const view: Format = vp && !vpG ? 'guide' : vpG && view0 === 'video' ? 'guide' : view0
   const playerView = view === 'guide' || view === 'video'
   // Article and Slides are read views: leaving the player pauses it (position is kept for switching back)
   useEffect(() => { if (!playerView) { setPl((p) => (p.playing ? { ...p, playing: false } : p)); setWait(null) } }, [playerView])
@@ -125,10 +128,10 @@ export function Watch() {
       {/* Header (Ihor Dec 7): video pages keep the top bar but without the Ask field; recipients (H1) see the logo only */}
       <div className="h-16 px-6 flex items-center gap-3 border-b border-divider shrink-0 relative">
         {recipient && <button onClick={() => go({ name: 'library' })} title="Library"><Logo height={22} /></button>}
-        {!recipient && hasVideo && !VP && <FormatSwitch value={view} onChange={setFormat} />}
+        {!recipient && hasVideo && !vp && <FormatSwitch value={view} onChange={setFormat} />}
         {/* Video page review (Figma H1/H2 1125:7099): one-line breadcrumb ending with the title; a Guide adds the icon format switch */}
-        {VP && <HeaderCrumbs it={it} />}
-        {VP_GUIDE && hasVideo && <FormatIcons value={view} onChange={(f) => setFormat(f)} />}
+        {vp && <HeaderCrumbs it={it} />}
+        {vpG && hasVideo && <FormatIcons value={view} onChange={(f) => setFormat(f)} />}
         <span className="flex-1" />
         {signedOut ? (
           <Btn onClick={() => { set((s) => ({ sim: { ...s.sim, signedOut: false } })); toast({ text: 'Signed in' }) }}>Sign in</Btn>
@@ -169,17 +172,17 @@ export function Watch() {
           <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
             {/* L1 (Ihor Dec 8, ?vpanel): framed 12px player, centred with its details. 32px side padding so the video scales
                 with the window; on short screens its width is capped so the player and the details still fit the height. */}
-            <div className={cx(VP && !full && 'min-h-full flex flex-col justify-center py-8 px-8')}>
-            <div className={cx(VP && !full && 'w-full mx-auto')} style={VP && !full ? { maxWidth: 'calc((100vh - 300px) / 0.5508)' } : undefined}>
+            <div className={cx(vp && !full && 'min-h-full flex flex-col justify-center py-8 px-8')}>
+            <div className={cx(vp && !full && 'w-full mx-auto')} style={vp && !full ? { maxWidth: 'calc((100vh - 300px) / 0.5508)' } : undefined}>
             {/* Video (VA): no side panel, player centred at 1120 with title and comments on the same column */}
-            <div className={cx(view === 'video' && !full && 'max-w-[1120px] mx-auto mt-8 rounded-[12px] overflow-hidden', VP && !full && 'rounded-[12px] overflow-hidden')}>
+            <div className={cx(view === 'video' && !full && 'max-w-[1120px] mx-auto mt-8 rounded-[12px] overflow-hidden', vp && !full && 'rounded-[12px] overflow-hidden')}>
             <VideoPlayer it={it} pl={pl} setPl={setPl} seek={seek} full={full} setFull={setFull} wait={wait} onNext={next} onReplay={replay} auto={auto} setAuto={(v) => { setAuto(v); if (v && wait != null) next(wait) }}
               cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={(l) => { setLang(l); if (l !== LANGS[0]) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} pins={pins} />
             </div>
             {trOn && !full && <div className={cx(view === 'video' && 'max-w-[1120px] mx-auto')}><ReadAlong it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} onExpand={() => setTrFull(true)} /></div>}
-            <div className={cx(VP ? 'pt-3' : 'pt-6', VP ? '' : view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
-              {!VP && <SpaceCrumbs it={it} />}
-              {VP ? null : renaming ? (
+            <div className={cx(vp ? 'pt-3' : 'pt-6', vp ? '' : view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
+              {!vp && <SpaceCrumbs it={it} />}
+              {vp ? null : renaming ? (
                 <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
                   className="w-full h-10 px-2 -mx-2 rounded-[8px] border border-rec-bright text-[24px] font-semibold tracking-[-0.3px] outline-none" />
@@ -190,7 +193,7 @@ export function Watch() {
               {it.intro && <p className="text-[14px] text-secondary leading-[22px] mt-4">{it.intro}</p>}
             </div>
             {/* Section dividers run the full width of the video column. Transcript removed for now (Ihor, Dec 3). */}
-            {VP ? null : (<>
+            {vp ? null : (<>
             <div className={cx('h-px bg-divider mt-6', view === 'video' && 'max-w-[1120px] mx-auto')} />
             <div className={cx('pt-6 pb-16', view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
               <Comments it={it} t={pl.t} seek={(t) => seek(t, false)} signedOut={signedOut} />
@@ -198,9 +201,9 @@ export function Watch() {
             </>)}
             </div></div>
           </div>
-          {VP ? (
+          {vp ? (
             <aside className="w-[400px] border-l border-divider shrink-0 flex flex-col min-h-0">
-              <VideoSidePanel it={it} pl={pl} ci={ci} done={done} seek={seek} signedOut={signedOut} owner={!recipient} onAdd={recipient ? undefined : () => setEdit(true)} />
+              <VideoSidePanel guide={vpG} it={it} pl={pl} ci={ci} done={done} seek={seek} signedOut={signedOut} owner={!recipient} onAdd={recipient ? undefined : () => setEdit(true)} />
             </aside>
           ) : view === 'video' ? null : W03 ? (
             <aside className="w-[400px] border-l border-divider shrink-0 relative overflow-hidden flex flex-col">
@@ -961,8 +964,8 @@ function IconSwitch({ value, onChange }: { value: VTab; onChange: (v: VTab) => v
     </div>
   )
 }
-function VideoSidePanel({ it, pl, ci, done, seek, signedOut, owner, onAdd }: {
-  it: Item; pl: Player; ci: number; done: number[]; seek: (t: number, play?: boolean) => void; signedOut: boolean; owner: boolean; onAdd?: () => void
+function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd }: {
+  guide: boolean; it: Item; pl: Player; ci: number; done: number[]; seek: (t: number, play?: boolean) => void; signedOut: boolean; owner: boolean; onAdd?: () => void
 }) {
   const [tab, setTab] = useState<VTab>('chapters')
   const n = it.chapters.length
@@ -976,7 +979,7 @@ function VideoSidePanel({ it, pl, ci, done, seek, signedOut, owner, onAdd }: {
     </div>
     {tab === 'chapters' ? (
       <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
-        <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare details={VP_GUIDE} />
+        <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare details={guide} />
       </div>
     ) : tab === 'transcript' ? (
       <PanelTranscript it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} />

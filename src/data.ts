@@ -66,6 +66,8 @@ export type Item = {
   article?: boolean
   /* AI is finding chapters (Generate chapters) */
   chaptering?: boolean
+  /* Dec 8 pivot: a Guide (video + article + slides) opens the new Guide page; everything else is a Video */
+  entity?: 'video' | 'guide'
 }
 
 let cid = 0
@@ -115,6 +117,7 @@ const seedItems: Item[] = [
   { id: 'r-billing', kind: 'recording', title: 'Billing settings walkthrough', owner: 'marta', duration: 167, img: IMG.desktop, chapters: [], views: 24, comments: [], commentCount: 3, date: '2 days ago', group: 'This week', slug: 'billing-8f2k' },
   { id: 'r-onboard', kind: 'recording', title: 'Onboard a new teammate', owner: 'tom', duration: 252, img: IMG.slack, chapters: [], views: 118, comments: [], commentCount: 12, date: 'Yesterday', group: 'This week', slug: 'onboard-a91c' },
   { id: 'r-export', kind: 'recording', title: 'Export the monthly report', owner: 'oleh', duration: 167, img: IMG.stripeReporting, chapters: exportChapters, views: 128, comments, commentCount: 3, date: '2 days ago', group: 'This week', folder: undefined, slug: 'export-3d7e', readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
+  { id: 'g-export', kind: 'recording', entity: 'guide', space: 'me', title: 'Monthly report export guide', owner: 'marta', duration: 167, img: IMG.stripeReporting, chapters: exportChapters, views: 12, comments, commentCount: 3, date: 'Today', group: 'This week', slug: 'export-guide-4k2p', readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
   { id: 'r-export-long', kind: 'recording', title: 'Export the monthly report', owner: 'marta', duration: 167, img: IMG.stripeReporting, chapters: longChapters, views: 128, comments, commentCount: 3, date: '2 days ago', group: 'This week', folder: '_states', slug: 'export-long', readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
   { id: 'r-sso', kind: 'recording', title: 'Set up SSO with Okta', owner: 'marta', duration: 291, img: IMG.okta, chapters: ssoChapters, views: 342, comments: [], commentCount: 27, date: 'Nov 18', group: 'Earlier', slug: 'sso-77b0' },
   { id: 'a-billing', kind: 'article', title: 'How billing works', owner: 'sofia', duration: 180, img: '', chapters: [], views: 56, comments: [], commentCount: 4, date: 'Nov 17', group: 'Earlier', readTime: 3, slug: 'how-billing-works' },
