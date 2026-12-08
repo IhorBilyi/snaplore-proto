@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Bell, Check, ChevronRight, Command, Folder, Globe, HelpCircle, LayoutGrid, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
+  Bell, Check, ChevronRight, Command, Folder, Globe, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
   Plus, Search, Settings, Sparkles, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -271,7 +271,6 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
       rows.push(
         <Fold key={sp.id + '-fold'}>
           {(act ? [...fs, act] : fs).map((f) => <FolderRow key={f.id} name={f.name} right={f.count} active={active.sfolder === f.id} onClick={() => pick({ name: 'library', space: sp.id, sfolder: f.id })} />)}
-          <LinkRow label={`All ${sp.folderCount} folders`} active={active.item === null && active.space === sp.id && active.sfolder === '*'} onClick={() => pick({ name: 'space-folders', space: sp.id })} />
         </Fold>,
       )
     }
@@ -282,7 +281,7 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
       {!flyout && (
         <Fold>
           <div className="h-6 pl-3 flex items-center text-[12px] font-medium text-secondary shrink-0">
-            <Lbl className="flex-1">Spaces</Lbl>
+            <Lbl className="flex-1"><button onClick={() => go({ name: 'spaces' })} title="All spaces" className="hover:text-ink">Spaces</button></Lbl>
             <button onClick={onCreate} title="Create a space" aria-label="Create a space" className="nav-label size-6 rounded-[6px] flex items-center justify-center hover:bg-muted hover:text-ink"><Ic icon={Plus} size={14} /></button>
           </div>
         </Fold>
@@ -304,8 +303,6 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
             <Label>Pinned</Label>
             {pins.flatMap(tree)}
             {recents.length > 0 && <><Label>Recent</Label>{recents.flatMap(tree)}</>}
-            {flyout && <span className="h-px bg-line my-1.5 mx-1" />}
-            <NavRow icon={LayoutGrid} label="View all spaces" count={spaces.length} active={active.item === 'spaces'} onClick={() => pick({ name: 'spaces' })} />
           </>
         )}
       </div>
@@ -372,16 +369,6 @@ function FolderRow({ name, right, active, flat, onClick }: { name: string; right
       <Ic icon={Folder} size={c ? 12 : 16} className={cx('shrink-0 transition-[width,height,color] duration-200', c && 'text-secondary')} />
       <Lbl className="flex-1 truncate">{name}</Lbl>
       <Lbl className="text-[12px] text-secondary font-normal truncate max-w-[80px]">{right}</Lbl>
-    </button>
-  )
-}
-
-function LinkRow({ label, active, onClick }: { label: string; active?: boolean; onClick: () => void }) {
-  const { c } = useNav()
-  return (
-    <button onClick={onClick} title={c ? label : undefined} className={cx('nav-indent relative h-8 w-full pr-2 rounded-[8px] flex items-center text-[13px] text-left shrink-0', c ? 'pl-[14px]' : 'pl-[38px]', active ? 'bg-muted text-ink font-medium' : 'text-secondary hover:bg-subtle hover:text-ink')}>
-      <span className="nav-rail-only absolute left-[14px] flex"><Ic icon={MoreHorizontal} size={12} /></span>
-      <Lbl className="flex-1">{label}</Lbl><Lbl><Ic icon={ChevronRight} size={14} /></Lbl>
     </button>
   )
 }
