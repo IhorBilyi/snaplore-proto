@@ -975,12 +975,11 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
   guide: boolean; it: Item; pl: Player; ci: number; done: number[]; seek: (t: number, play?: boolean) => void; signedOut: boolean; owner: boolean; onAdd?: () => void
 }) {
   const [tab, setTab] = useState<VTab>('chapters')
-  const n = it.chapters.length
-  const head = tab === 'chapters' ? ['Chapters', n ? String(n) : ''] : tab === 'transcript' ? ['Transcript', ''] : ['Comments', '']
+  // Ihor Dec 8: no counters anywhere on the side panel
+  const head = tab === 'chapters' ? 'Chapters' : tab === 'transcript' ? 'Transcript' : 'Comments'
   return (<>
     <div className="shrink-0 pl-6 pr-4 pt-3 pb-1 flex items-center gap-1.5">
-      <span className="text-[18px] leading-[23px] font-semibold">{head[0]}</span>
-      {head[1] && <span className="text-[14px] text-secondary tnum">{head[1]}</span>}
+      <span className="text-[18px] leading-[23px] font-semibold">{head}</span>
       <span className="flex-1" />
       <IconSwitch value={tab} onChange={setTab} />
     </div>
