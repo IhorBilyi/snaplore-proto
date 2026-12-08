@@ -133,7 +133,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
           className={cx('nav-aside absolute inset-y-0 left-0 bg-white border-r border-divider flex flex-col px-3 pt-2 pb-3 overflow-hidden', floating && 'nav-floating')}
           style={{ width: asideW }}>
           <Sidebar active={active} filter={filter} setFilter={setFilter} pop={pop} setPop={setPop} onCreate={() => setCreate(true)} onMenu={openMenu} menuFor={menuFor?.id}
-            onToggle={() => toggle()} onFind={openFlyout} onSearch={() => setAsk(true)} toggleLabel={open ? (peek ? 'Keep sidebar open' : 'Collapse sidebar') : 'Expand sidebar'}
+            onToggle={() => toggle()} onFind={openFlyout} onSearch={() => setAsk(true)} askOpen={ask} toggleLabel={open ? (peek ? 'Keep sidebar open' : 'Collapse sidebar') : 'Expand sidebar'}
             onPin={peek ? () => { setPeek(false); set({ navOpen: true }) } : undefined} />
         </aside>
         {onVideo && overlay && <div className="fixed inset-0 -z-10" onClick={() => setOverlay(false)} />}
@@ -162,9 +162,9 @@ function Lbl({ children, className }: { children: React.ReactNode; className?: s
 }
 
 /* ---------- The sidebar, both widths ---------- */
-function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, menuFor, onToggle, onFind, toggleLabel, onPin, onSearch }: {
+function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, menuFor, onToggle, onFind, toggleLabel, onPin, onSearch, askOpen }: {
   active: NavActive; filter: string; setFilter: (v: string) => void; pop: string | null; setPop: (p: null | 'account' | 'notifs') => void
-  onCreate: () => void; onMenu: (id: string) => void; menuFor?: string; onToggle: () => void; onFind: () => void; toggleLabel: string; onPin?: () => void; onSearch: () => void
+  onCreate: () => void; onMenu: (id: string) => void; menuFor?: string; onToggle: () => void; onFind: () => void; toggleLabel: string; onPin?: () => void; onSearch: () => void; askOpen?: boolean
 }) {
   const { c } = useNav()
   const libCount = useStore((s) => s.items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states').length)
@@ -181,7 +181,7 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
       <span className="h-2.5 shrink-0" />
       {/* Search or ask: opens the Ask Snaplore palette (⌘K). Replaces the Ask row (Ihor Dec 8, option S1) */}
       <button data-nav-search onClick={onSearch} title={c ? 'Search or ask (⌘K)' : undefined} aria-label="Search or ask Snaplore"
-        className={cx('nav-search h-8 w-full pl-[11px] pr-1.5 rounded-[8px] border flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', active.item === 'ask' ? 'bg-muted border-transparent font-medium' : 'border-line-strong text-secondary hover:bg-subtle hover:text-ink')}>
+        className={cx('nav-search h-8 w-full pl-[11px] pr-1.5 rounded-[8px] border flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', active.item === 'ask' || askOpen ? 'bg-muted border-transparent font-medium' : 'border-line-strong text-secondary hover:bg-subtle hover:text-ink')}>
         <span className="flex shrink-0"><SearchAiIcon size={16} /></span>
         <Lbl className="flex-1 truncate">Search or ask</Lbl>
         <Lbl><Kbd>⌘K</Kbd></Lbl>

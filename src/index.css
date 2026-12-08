@@ -185,7 +185,6 @@ input, textarea { font: inherit; color: inherit; }
 [data-collapsed] .nav-rec { padding: 0; }
 .nav-rec-label { display: inline-block; overflow: hidden; max-width: 80px; margin-left: 8px; }
 [data-collapsed] .nav-rec-label { max-width: 0; margin-left: 0; }
-[data-collapsed] .nav-search { border-color: transparent; }
 .nav-label { white-space: nowrap; text-overflow: clip; transition: opacity 160ms var(--ease-out) 110ms, transform 200ms var(--ease-out) 110ms, filter 160ms var(--ease-out) 110ms; }
 [data-collapsed] .nav-label { opacity: 0; transform: translateX(-6px); filter: blur(2px); pointer-events: none; transition-duration: 100ms; transition-delay: 0ms; }
 .nav-rule, .nav-rail-only { opacity: 0; transition: opacity 120ms ease; }
