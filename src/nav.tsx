@@ -270,7 +270,10 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   const pinned = useStore((s) => s.pinnedSpaces)
   const recent = useStore((s) => s.recentSpaces)
   // Only the space you're in shows its folders (Confluence logic, Ihor Dec 7)
-  const open = active.space ? [active.space] : []
+  // The space you're in starts open; the hover chevron opens or closes any space (Ihor Dec 8)
+  const [open, setOpen] = useState<string[]>(() => (active.space ? [active.space] : []))
+  useEffect(() => { if (active.space) setOpen((o) => (o.includes(active.space!) ? o : [...o, active.space!])) }, [active.space])
+  const toggle = (id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]))
   const byId = (id: string) => spaces.find((s) => s.id === id)
   const pins = pinned.map(byId).filter((s): s is Space => !!s)
   const recents = recent.filter((id) => !pinned.includes(id)).map(byId).filter((s): s is Space => !!s).slice(0, mode === 'flyout' ? 4 : 3)
@@ -279,8 +282,8 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   const pick = (r: Parameters<typeof go>[0]) => { go(r); setFilter(''); onDone?.() }
   const flyout = mode === 'flyout'
   const spaceRow = (sp: Space, _caret?: boolean) => (
-    <SpaceRow key={sp.id} sp={sp} caret={false} open={open.includes(sp.id)} active={active.space === sp.id && (!active.sfolder || (c && style !== 'a' && active.sfolder !== undefined))} menuOpen={menuFor === sp.id}
-      onToggle={() => {}} onOpen={() => pick({ name: 'library', space: sp.id })} onMenu={onMenu && (() => onMenu(sp.id))} />
+    <SpaceRow key={sp.id} sp={sp} caret={!flyout} open={open.includes(sp.id)} active={active.space === sp.id && (!active.sfolder || (c && style !== 'a' && active.sfolder !== undefined))} menuOpen={menuFor === sp.id}
+      onToggle={() => toggle(sp.id)} onOpen={() => pick({ name: 'library', space: sp.id })} onMenu={onMenu && (() => onMenu(sp.id))} />
   )
   const tree = (sp: Space) => {
     const rows = [spaceRow(sp, true)]
@@ -299,7 +302,7 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
     <>
       {!flyout && (
         <Fold>
-          <div className="h-6 pl-3 flex items-center text-[12px] font-medium text-secondary shrink-0">
+          <div className="h-6 pl-[10px] flex items-center text-[12px] font-medium text-secondary shrink-0">
             <Lbl className="flex-1"><button onClick={() => go({ name: 'spaces' })} title="All spaces" className="hover:text-ink">Spaces</button></Lbl>
             <button onClick={onCreate} title="Create a space" aria-label="Create a space" className="nav-label size-6 rounded-[6px] flex items-center justify-center hover:bg-muted hover:text-ink"><Ic icon={Plus} size={14} /></button>
           </div>
@@ -347,19 +350,22 @@ function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu 
     <div data-space-row={sp.id} title={c ? sp.name : undefined} onClick={onOpen}
       className={cx('nav-indent group w-full pr-1 rounded-[8px] flex items-center gap-2 text-[14px] shrink-0 cursor-pointer', big ? 'h-10 pl-1' : 'h-8 pl-[10px]', active ? 'bg-muted font-medium' : 'hover:bg-subtle', menuOpen && 'bg-subtle')}>
       {/* The tile grows 20 → 32 with the collapse (size, radius and letter animate together) */}
-      <Avatar person={spaceAvatar(sp)} size={big ? 32 : 20} className="nav-tile" />
+      {/* Hover (open sidebar): the chevron takes the avatar's place and opens/closes the space (Ihor Dec 8) */}
+      <span className="relative flex shrink-0">
+        <Avatar person={spaceAvatar(sp)} size={big ? 32 : 20} className={cx('nav-tile', caret && !c && 'group-hover:invisible')} />
+        {caret && !c && (
+          <button onClick={(e) => { e.stopPropagation(); onToggle() }} aria-label={open ? 'Collapse space' : 'Expand space'} title={open ? 'Collapse' : 'Expand'}
+            className="absolute inset-0 rounded-[5px] items-center justify-center text-secondary hover:bg-muted-hover hover:text-ink hidden group-hover:flex">
+            <Ic icon={ChevronRight} size={14} className={cx('transition-transform duration-150', open && 'rotate-90')} />
+          </button>
+        )}
+      </span>
       <Lbl className="flex-1 truncate">{sp.name}</Lbl>
       {sp.access === 'private' && <Lbl><Ic icon={Lock} size={12} className="text-secondary" /></Lbl>}
-      <Lbl className={cx('text-[12px] text-secondary font-normal pr-0.5', (onMenu || caret) && 'group-hover:hidden', menuOpen && 'hidden')}>{sp.count}</Lbl>
+      <Lbl className={cx('text-[12px] text-secondary font-normal pr-0.5', onMenu && 'group-hover:hidden', menuOpen && 'hidden')}>{sp.count}</Lbl>
       {onMenu && (
         <button onClick={(e) => { e.stopPropagation(); onMenu() }} aria-label="Space menu" title="Space menu"
           className={cx('size-6 rounded-[6px] items-center justify-center hover:bg-muted-hover', menuOpen ? 'flex bg-muted-hover' : 'hidden group-hover:flex')}><Ic icon={MoreHorizontal} /></button>
-      )}
-      {caret && (
-        <button onClick={(e) => { e.stopPropagation(); onToggle() }} aria-label={open ? 'Collapse' : 'Expand'}
-          className={cx('size-6 rounded-[6px] items-center justify-center text-secondary hover:bg-muted-hover', c ? 'hidden' : 'hidden group-hover:flex')}>
-          <Ic icon={ChevronRight} size={14} className={cx('transition-transform duration-150', open && 'rotate-90')} />
-        </button>
       )}
     </div>
   )
