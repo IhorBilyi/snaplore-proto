@@ -1,12 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Bell, Check, ChevronRight, Command, Folder, Globe, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
+  Bell, Check, FileText, PlayCircle, ChevronRight, Command, Folder, Globe, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
   Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { me, people, type Item } from './data'
-import { Avatar, Btn, Dialog, Ic, Kbd, Menu, Quote, T, Toggle, cx, useKey, useOutside, useToast, type MenuItem } from './ui'
+import { Avatar, Btn, Dialog, Ic, Kbd, Menu, Quote, T, Toggle, cx, fmt, useKey, useOutside, useToast, type MenuItem } from './ui'
 import { get, go, set, useStore, type NavItemId } from './store'
 import { foldersOf, searchNav, spaceById, type Space } from './spacesData'
 import { AskBox } from './ask'
@@ -292,6 +292,8 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
       rows.push(
         <Fold key={sp.id + '-fold'}>
           {fs.map((f) => <FolderRow key={f.id} name={f.name} right={f.count} active={active.sfolder === f.id} onClick={() => pick({ name: 'library', space: sp.id, sfolder: f.id })} />)}
+          {/* Then what sits directly in the space: videos and articles (Ihor Dec 8) */}
+          {itemsInSpace(sp.id).map((it) => <ItemRow key={it.id} it={it} onClick={() => pick({ name: 'watch', id: it.id })} />)}
         </Fold>,
       )
     }
@@ -378,6 +380,27 @@ function FolderRow({ name, right, active, flat, onClick }: { name: string; right
       <Ic icon={Folder} size={c ? 12 : 16} className={cx('shrink-0 transition-[width,height,color] duration-200', c && 'text-secondary')} />
       <Lbl className="flex-1 truncate">{name}</Lbl>
       <Lbl className="text-[12px] text-secondary font-normal truncate max-w-[80px]">{right}</Lbl>
+    </button>
+  )
+}
+
+/* ---------- Videos and articles directly in a space (sample: a stable slice of the library per space) ---------- */
+const itemCache: Record<string, Item[]> = {}
+function itemsInSpace(spaceId: string): Item[] {
+  if (itemCache[spaceId]) return itemCache[spaceId]
+  const lib = get().items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
+  const seed = Number(spaceId.slice(1)) || 0
+  const n = Math.min(lib.length, 3 + (seed % 4))
+  return (itemCache[spaceId] = Array.from({ length: n }, (_, k) => lib[(seed * 5 + k * 3) % lib.length]).filter((v, i, a) => a.indexOf(v) === i))
+}
+function ItemRow({ it, onClick }: { it: Item; onClick: () => void }) {
+  const { c } = useNav()
+  const on = useStore((s) => s.route.name === 'watch' && s.route.id === it.id)
+  return (
+    <button onClick={onClick} title={c ? it.title : undefined} className={cx('nav-indent h-8 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', c ? 'pl-[14px]' : 'pl-[38px]', on ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
+      <Ic icon={it.kind === 'article' ? FileText : PlayCircle} size={c ? 12 : 16} className={cx('shrink-0', c && 'text-secondary')} />
+      <Lbl className="flex-1 truncate">{it.title}</Lbl>
+      <Lbl className="text-[12px] text-secondary font-normal font-mono tnum">{it.kind === 'article' ? `${it.readTime}m` : fmt(it.duration)}</Lbl>
     </button>
   )
 }
