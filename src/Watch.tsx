@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
-  LogIn, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Sparkles, Trash2, Volume2, VolumeX, X,
+  LogIn, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Sparkles, Trash2, Video, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
@@ -85,7 +85,9 @@ export function Watch() {
   const shared = it?.share ?? { video: true, article: true }
   const hasVideo = it?.kind !== 'article' && (!recipient || shared.video || !!shared.guide)
   const hasArticle = it?.kind === 'article' || !recipient || shared.article
-  const view: Format = format !== 'article' && !hasVideo ? 'article' : format === 'article' && !hasArticle ? 'guide' : format
+  const view0: Format = format !== 'article' && !hasVideo ? 'article' : format === 'article' && !hasArticle ? 'guide' : format
+  /* ?vpanel = a Video page: only the player + side panel. ?vpanel=guide = a Guide: Video (player + panel), Article, Slides */
+  const view: Format = VP && !VP_GUIDE ? 'guide' : VP_GUIDE && view0 === 'video' ? 'guide' : view0
   const playerView = view === 'guide' || view === 'video'
   // Article and Slides are read views: leaving the player pauses it (position is kept for switching back)
   useEffect(() => { if (!playerView) { setPl((p) => (p.playing ? { ...p, playing: false } : p)); setWait(null) } }, [playerView])
@@ -124,6 +126,9 @@ export function Watch() {
       <div className="h-16 px-6 flex items-center gap-3 border-b border-divider shrink-0 relative">
         {recipient && <button onClick={() => go({ name: 'library' })} title="Library"><Logo height={22} /></button>}
         {!recipient && hasVideo && !VP && <FormatSwitch value={view} onChange={setFormat} />}
+        {/* Video page review (Figma H1/H2 1125:7099): one-line breadcrumb ending with the title; a Guide adds the icon format switch */}
+        {VP && <HeaderCrumbs it={it} />}
+        {VP_GUIDE && hasVideo && <FormatIcons value={view} onChange={(f) => setFormat(f)} />}
         <span className="flex-1" />
         {signedOut ? (
           <Btn onClick={() => { set((s) => ({ sim: { ...s.sim, signedOut: false } })); toast({ text: 'Signed in' }) }}>Sign in</Btn>
@@ -168,9 +173,9 @@ export function Watch() {
               cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={(l) => { setLang(l); if (l !== LANGS[0]) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} pins={pins} />
             </div>
             {trOn && !full && <div className={cx(view === 'video' && 'max-w-[1120px] mx-auto')}><ReadAlong it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} onExpand={() => setTrFull(true)} /></div>}
-            <div className={cx('pt-6', view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
-              <SpaceCrumbs it={it} />
-              {renaming ? (
+            <div className={cx(VP ? 'pt-3' : 'pt-6', view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
+              {!VP && <SpaceCrumbs it={it} />}
+              {VP ? null : renaming ? (
                 <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
                   className="w-full h-10 px-2 -mx-2 rounded-[8px] border border-rec-bright text-[24px] font-semibold tracking-[-0.3px] outline-none" />
@@ -647,12 +652,12 @@ function TranscriptFull({ it, pl, setPl, seek, onClose, lang, setLang }: { it: I
 }
 
 /* ============ Side panel: In this video ============ */
-function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArticle, onAdd, owner, bare }: {
+function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArticle, onAdd, owner, bare, details }: {
   it: Item; pl: Player; ci: number; done: number[]; seek: (t: number) => void
   finished: boolean; onRestart: () => void
   hasArticle: boolean; toArticle: () => void; onAdd?: () => void; owner: boolean
   /* bare (Video page review, ?vpanel): no panel header and no chapter details, just the chapter rows */
-  bare?: boolean
+  bare?: boolean; details?: boolean
 }) {
   const n = it.chapters.length
   /* U2 (Ihor Dec 3, under review): coral only on the playing tile outline; details sit in a 1px grey card. */
@@ -735,7 +740,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
                  same border + padding (transparent unless it's the playing card) and -mx-1 so rows keep their position;
                  resting rows overlap their transparent padding (-my-1) and the playing card glides that space open. */
               const on = i === ci && !q
-              const hasD = !bare && !!(c.desc || c.copy)
+              const hasD = (!bare || !!details) && !!(c.desc || c.copy)
               const card = on && hasD
               const outlined = on && (u2 || !hasD)
               return (
@@ -904,6 +909,34 @@ const Hl = ({ text, q }: { text: string; q: string }) => {
 /* ============ Video page review (?vpanel): Video = video + chapters; chapters, transcript and comments share the right panel.
    Figma S2a 1117:6215 (page "Video page · side panel"): title left, rounded icon-only switch right (VP/Panel switch 1117:5765). ============ */
 const VP = typeof location !== 'undefined' && new URLSearchParams(location.search).has('vpanel')
+const VP_GUIDE = VP && new URLSearchParams(location.search).get('vpanel') === 'guide'
+/* Header breadcrumb (VP/Header title 1125:7093): "Space / Title", no space icon, title semibold and cut to one line */
+function HeaderCrumbs({ it }: { it: Item }) {
+  const sp = useStore((s) => s.spaces.find((x) => x.id === (it.space ?? 'me')))
+  return (
+    <nav aria-label="Breadcrumbs" className="min-w-0 max-w-[560px] flex items-center gap-2 text-[14px]">
+      {sp && <><button onClick={() => go({ name: 'library', space: sp.id })} className="shrink-0 text-secondary hover:text-ink">{sp.name}</button><span className="text-secondary">/</span></>}
+      <span className="font-semibold truncate" title={it.title}>{it.title}</span>
+    </nav>
+  )
+}
+/* Guide formats as rounded icons (VP/Format switch · icons 1125:7092): Video, Article, Slides */
+const FMT_ICONS: { f: Format; label: string; icon: typeof Video }[] = [
+  { f: 'guide', label: 'Video', icon: Video }, { f: 'article', label: 'Article', icon: FileText }, { f: 'slides', label: 'Slides', icon: Presentation },
+]
+function FormatIcons({ value, onChange }: { value: Format; onChange: (f: Format) => void }) {
+  return (
+    <div className="ml-2 h-10 p-[3px] rounded-full bg-muted flex gap-0.5 shrink-0" role="tablist" aria-label="Format">
+      {FMT_ICONS.map((x) => (
+        <button key={x.f} role="tab" aria-selected={value === x.f} aria-label={x.label} title={x.label} onClick={() => onChange(x.f)}
+          className={cx('w-10 h-[34px] relative rounded-full flex items-center justify-center transition-colors', value === x.f ? 'text-ink' : 'text-secondary hover:text-ink')}>
+          {value === x.f && <motion.span layoutId="fmt-icon-pill" transition={T.ui} className="absolute inset-0 rounded-full bg-white shadow-segment" />}
+          <span className="relative flex"><Ic icon={x.icon} size={16} /></span>
+        </button>
+      ))}
+    </div>
+  )
+}
 type VTab = 'chapters' | 'transcript' | 'comments'
 const VTABS: { id: VTab; label: string; icon: (on: boolean) => React.ReactNode }[] = [
   { id: 'chapters', label: 'Chapters', icon: (on) => <ChaptersIcon color={on ? '#191818' : '#6B6868'} /> },
@@ -938,7 +971,7 @@ function VideoSidePanel({ it, pl, ci, done, seek, signedOut, owner, onAdd }: {
     </div>
     {tab === 'chapters' ? (
       <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
-        <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare />
+        <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare details={VP_GUIDE} />
       </div>
     ) : tab === 'transcript' ? (
       <PanelTranscript it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} />
