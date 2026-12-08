@@ -10,7 +10,7 @@ import { Library } from './Library'
 import { Watch } from './Watch'
 import { AskPage } from './ask'
 import { IMG } from './data'
-import { chaptersFromMarkers, finishRecording, get, go, navDemo, reset, set, setSim, setSimple, startRecord, useStore, type Gate, type LibView, type State } from './store'
+import { chaptersFromMarkers, finishRecording, get, go, reset, set, setSim, setSimple, useStore, type Gate, type LibView, type State } from './store'
 import { Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
 
 export default function App() {
@@ -119,128 +119,33 @@ function AppTab() {
 
 /* ============ Review panel: jump to any state, simulate edge cases ============ */
 const jumps: { group: string; items: [string, () => void][] }[] = [
+  /* Ihor Dec 8: keep this list to general entry points. Anything a few clicks away in the prototype stays out. */
   {
-    group: 'Extension', items: [
-      ['Start: page before recording', () => reset()],
-      ['Popup open', () => { reset(); set({ popup: true }) }],
-      ['Chrome share picker', () => { reset(); set({ phase: 'picker' }) }],
-      ['Countdown', () => { reset(); set({ phase: 'countdown', countdown: 3 }) }],
-      ['Recording, 3 chapters marked', () => { reset(); set({ phase: 'recording', time: 78, markers: [21, 44, 63] }) }],
-      ['Paused', () => { reset(); set({ phase: 'paused', time: 78, markers: [21, 44, 63] }) }],
-      ['Chapters window · 4 chapters', () => { reset(); set({ phase: 'paused', time: 167, markers: [41, 78, 125], titles: ['Open billing settings', 'Chapter 2', 'Chapter 3', 'Download invoices'], chapterWindow: true }) }],
-      ['Chapters window · no chapters', () => { reset(); set({ phase: 'paused', time: 167, markers: [], chapterWindow: true }) }],
+    group: 'Start', items: [
+      ['Page before recording (extension)', () => reset()],
+      ['Recording · 3 chapters marked', () => { reset(); set({ phase: 'recording', time: 78, markers: [21, 44, 63] }) }],
+      ['Library · Personal space only', () => { reset(); setSimple(); set({ navOpen: true }); go({ name: 'library' }) }],
+      ['Library · many spaces', () => { reset(); set({ navOpen: true }); go({ name: 'library' }) }],
     ],
   },
   {
-    group: 'After recording', items: [
-      ['Stop → video page (naming chapters)', () => { reset(); set({ time: 167, markers: [41, 78, 125], titles: ['Open billing settings'] }); import('./store').then((m) => m.finishRecording()) }],
-      ['Naming stopped → Auto-name chapters', () => {
-        reset(); set({ time: 167, markers: [41, 78, 125], titles: ['Open billing settings'] })
-        import('./store').then((m) => {
-          m.finishRecording(); const id = get().lastId!; m.stopNaming(id)
-          const it = get().items.find((i) => i.id === id)!
-          m.updateItem(id, { transcribing: false, writing: false, chapters: it.chapters.map((c, k) => (k === 1 ? { ...c, title: m.aiName(1), unnamed: false } : c)) })
-        })
-      }],
-      ['Library', () => { set({ phase: 'idle', popup: false }); go({ name: 'library' }) }],
-      ['Folder (nested)', () => go({ name: 'library', folder: 'onboarding' })],
-      ['Trash', () => go({ name: 'library', view: 'trash' })],
-    ],
-  },
-  {
-    /* Ihor Dec 8: record → plain video → generate chapters (guide) → article → new space → move */
-    group: 'Record → space flow', items: [
-      ['0 · Simple workspace: Library = all videos', () => { reset(); setSimple(); set({ navOpen: true, review: true }); go({ name: 'library' }) }],
-      ['1 · Record (saves to Personal)', () => { reset(); setSimple(); set({ navOpen: true }); go({ name: 'library' }); startRecord() }],
-      ['2 · Stopped, no chapters → plain video', () => { const r = get().review; reset(); setSimple(); set({ review: r, time: 94, markers: [] }); finishRecording() }],
-      ['3 · Plain video · Article to generate', () => { plainVideo(); go({ name: 'watch', id: get().lastId!, format: 'article' }) }],
-      ['4 · Plain video · Slides to generate', () => { plainVideo(); go({ name: 'watch', id: get().lastId!, format: 'slides' }) }],
-      ['5 · Move to space', () => { plainVideo(); set({ moveFor: get().lastId }) }],
-      ['Library · many spaces = list of spaces', () => { reset(); set({ navOpen: true, review: true }); go({ name: 'library' }) }],
-      ['Personal space', () => { set({ navOpen: true, phase: 'idle', popup: false }); go({ name: 'library', space: 'me' }) }],
-      ['Record from inside a space (Product)', () => { reset(); set({ navOpen: true }); go({ name: 'library', space: 's0' }); startRecord() }],
-    ],
-  },
-  {
-    group: 'Navigation · spaces (N06)', items: [
-      ['Library · sidebar open', () => { set({ navOpen: true, phase: 'idle', popup: false }); go({ name: 'library' }) }],
-      ['Library · rail (collapsed)', () => { set({ navOpen: false }); go({ name: 'library' }) }],
-      ['Space · Product', () => { set({ navOpen: true }); go({ name: 'library', space: 's0' }) }],
-      ['Folder · Product / Release notes', () => { set({ navOpen: true }); go({ name: 'library', space: 's0', sfolder: 's0-f0' }) }],
-      ['Space · all 300 folders', () => { set({ navOpen: true }); go({ name: 'space-folders', space: 's0' }) }],
-      ['All spaces (300)', () => { set({ navOpen: true }); go({ name: 'spaces' }) }],
-      ['Create a space', () => { set({ navOpen: true }); go({ name: 'library' }); navDemo('create') }],
-      ['Space menu (···)', () => { set({ navOpen: true }); go({ name: 'library', space: 's0' }); navDemo('space-menu') }],
-      ['Space settings', () => { set({ navOpen: true }); go({ name: 'library', space: 's0' }); navDemo('space-settings') }],
-      ['Search or ask (⌘K) · library', () => { set({ navOpen: true }); go({ name: 'library' }); navDemo('ask') }],
-      ['Search or ask (⌘K) · rail', () => { set({ navOpen: false }); go({ name: 'library' }); navDemo('ask') }],
-      ['Search or ask (⌘K) · video page', () => { watchAs('r-export'); navDemo('ask') }],
-      ['Account menu · sidebar', () => { set({ navOpen: true }); go({ name: 'library' }); navDemo('account') }],
-      ['Account menu · rail', () => { set({ navOpen: false }); go({ name: 'library' }); navDemo('account') }],
-      ['Notifications', () => { set({ navOpen: true }); go({ name: 'library' }); navDemo('notifs') }],
-      ['Settings · Profile', () => go({ name: 'settings', tab: 'profile' })],
-      ['Settings · Members', () => go({ name: 'settings', tab: 'members' })],
-      ['Settings · Plan and billing', () => go({ name: 'settings', tab: 'plan' })],
-      ['Video page · sidebar over the page', () => { watchAs('r-export'); navDemo('overlay') }],
-    ],
-  },
-  {
-    group: 'Watch page', items: [
-      ['Guide · 4 chapters', () => watchAs('r-export')],
-      ['Guide · 20 chapters', () => watchAs('r-close')],
-      ['Guide · long description + copy', () => watchAs('r-export-long', { t: 40 })],
-      ['Video · no chapters (default)', () => watchAs('r-billing')],
-      ['Guide · no chapters (Generate chapters)', () => watchAs('r-billing', { format: 'guide' })],
-      ['Video · centred, no panel', () => watchAs('r-export', { format: 'video' })],
-      ['Video · chapter end (press play, Auto-continue off)', () => watchAs('r-export', { t: 70.5 })],
-      ['Slides · 4 chapters', () => watchAs('r-export', { format: 'slides', t: 40 })],
-      ['Slides · 20 chapters', () => watchAs('r-close', { format: 'slides' })],
-      ['Slides · no chapters', () => watchAs('r-billing', { format: 'slides' })],
-      ['Article · 4 chapters', () => watchAs('r-export', { format: 'article' })],
-      ['Article · no chapters', () => watchAs('r-billing', { format: 'article' })],
-    ],
-  },
-  {
-    group: 'Ask Snaplore', items: [
-      ['Ask page · empty', () => go({ name: 'ask', n: Date.now() })],
-      ['Ask page · answer', () => go({ name: 'ask', q: 'What did we tell new hires about expenses?', n: Date.now() })],
-    ],
-  },
-  {
-    group: 'Playing chapter look', items: [
-      ['U2 · coral tile, grey card', () => set({ playStyle: 'u2' })],
-      ['Before · coral card', () => set({ playStyle: 'card' })],
+    group: 'Video and Guide', items: [
+      ['Video page', () => { location.href = `${location.pathname}?vpanel` }],
+      ['Guide page', () => { location.href = `${location.pathname}?vpanel=guide` }],
+      ['Just recorded · no chapters', () => { const r = get().review; reset(); setSimple(); set({ review: r, time: 94, markers: [] }); finishRecording() }],
+      ['Just recorded · naming chapters', () => { reset(); set({ time: 167, markers: [41, 78, 125], titles: ['Open billing settings'] }); finishRecording() }],
     ],
   },
   {
     group: 'Shared link · recipient', items: [
-      ['Video and article shared', () => watchAs('r-export', { viewer: true, share: { video: true, article: true } })],
-      ['Video only shared', () => watchAs('r-export', { viewer: true, share: { video: true, article: false } })],
-      ['Article only shared', () => watchAs('r-export', { viewer: true, share: { video: false, article: true }, format: 'article' })],
-      ['Signed out', () => watchAs('r-export', { signedOut: true, share: { video: true, article: true } })],
+      ['Recipient view', () => watchAs('r-export', { viewer: true, share: { video: true, article: true } })],
+      ['Signed out visitor', () => watchAs('r-export', { signedOut: true, share: { video: true, article: true } })],
       ['Sign in to view (Acme only)', () => watchAs('r-export', { gate: 'signin' })],
       ['No access (invited only)', () => watchAs('r-export', { gate: 'noaccess' })],
       ['Link no longer works', () => watchAs('r-export', { gate: 'off' })],
     ],
   },
-  {
-    group: 'Playground', items: [
-      ['A · Same rows (nothing moves vertically)', () => { set({ navStyle: 'a', navOpen: false }); go({ name: 'library', space: 's0', sfolder: 's0-f1' }) }],
-      ['B · Tidy rail (folders fold away)', () => { set({ navStyle: 'b', navOpen: false }); go({ name: 'library', space: 's0', sfolder: 's0-f1' }) }],
-      ['C · Peek (rest on the rail to peek)', () => { set({ navStyle: 'c', navOpen: false }); go({ name: 'library', space: 's0', sfolder: 's0-f1' }) }],
-      ['Toggle sidebar (animated)', () => set((s) => ({ navOpen: !s.navOpen }))],
-      ['Video page · H1 (title in header, side panel)', () => { location.href = `${location.pathname}?vpanel` }],
-      ['Guide page · H2 (title + format icons in header)', () => { location.href = `${location.pathname}?vpanel=guide` }],
-    ],
-  },
 ]
-
-/* A fresh plain video (no chapters, no article) in Personal, for the flow jumps */
-function plainVideo() {
-  const s = get()
-  if (s.lastId && s.items.find((i) => i.id === s.lastId && i.fresh)) return
-  reset(); setSimple(); set({ review: true, time: 94, markers: [] }); finishRecording()
-}
 
 /* Open a watch page as owner, recipient or signed-out visitor */
 function watchAs(id: string, o: { t?: number; format?: 'video' | 'article' | 'guide' | 'slides'; viewer?: boolean; signedOut?: boolean; gate?: Gate; share?: { video: boolean; article: boolean } } = {}) {
