@@ -974,7 +974,7 @@ function IconSwitch({ value, onChange }: { value: VTab; onChange: (v: VTab) => v
 function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd }: {
   guide: boolean; it: Item; pl: Player; ci: number; done: number[]; seek: (t: number, play?: boolean) => void; signedOut: boolean; owner: boolean; onAdd?: () => void
 }) {
-  const [tab, setTab] = useState<VTab>('chapters')
+  const [tab, setTab] = useState<VTab>(it.chapters.length ? 'chapters' : 'transcript') // Ihor Dec 8: no chapters → Transcript first
   // Ihor Dec 8: no counters anywhere on the side panel
   const head = tab === 'chapters' ? 'Chapters' : tab === 'transcript' ? 'Transcript' : 'Comments'
   return (<>
