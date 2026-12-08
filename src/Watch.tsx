@@ -925,7 +925,7 @@ function HeaderCrumbs({ it }: { it: Item }) {
   const folder = useStore((s) => (it.folder ? s.items.find((i) => i.kind === 'folder' && i.slug === it.folder) : undefined))
   return (
     <nav aria-label="Breadcrumbs" className="min-w-0 flex items-center gap-2 text-[14px] text-secondary">
-      {sp && <button onClick={() => go({ name: 'library', space: sp.id })} className="max-w-[160px] truncate hover:text-ink">{sp.name}</button>}
+      {sp && <button onClick={() => go({ name: 'library', space: sp.id })} className="min-w-0 flex items-center gap-2 hover:text-ink"><Avatar person={spaceAvatar(sp)} size={20} className="nav-tile shrink-0" /><span className="max-w-[160px] truncate">{sp.name}</span></button>}
       {folder && <><span>/</span><button onClick={() => go({ name: 'library', folder: folder.slug })} className="max-w-[160px] truncate hover:text-ink">{folder.title}</button></>}
     </nav>
   )
