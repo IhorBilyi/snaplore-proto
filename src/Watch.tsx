@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
-  LogIn, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Sparkles, Trash2, Video, Volume2, VolumeX, X,
+  LogIn, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
@@ -288,7 +288,7 @@ function GeneratePlaceholder({ icon, title, busyTitle, text, cta, onGenerate, bu
       <div className={cx('text-[13px] text-secondary max-w-[320px]', compact ? 'mt-1' : 'mt-1.5')}>{busy ? busyText : text}</div>
       {onGenerate && (
         <div className={cx('flex flex-col items-center gap-2', compact ? 'mt-4' : 'mt-5')}>
-          <Btn kind="primary" icon={busy ? undefined : Sparkles} loading={busy} disabled={busy} onClick={onGenerate}>{busy ? 'Generating…' : cta}</Btn>
+          <Btn kind="primary" loading={busy} disabled={busy} onClick={onGenerate}>{busy ? 'Generating…' : cta}</Btn>
           {secondary && !busy && <Btn kind="ghost" size="sm" onClick={secondary.onClick}>{secondary.label}</Btn>}
         </div>
       )}
@@ -804,7 +804,7 @@ function NamingLine({ it, className }: { it: Item; className?: string }) {
               <button onClick={() => stopNaming(it.id)} className="font-medium underline underline-offset-2 decoration-[#19181840] hover:decoration-ink">Stop</button></>
           ) : (
             <button onClick={() => autoName(it.id)} className="flex items-center gap-1.5 font-medium underline underline-offset-2 decoration-[#19181840] hover:decoration-ink">
-              <Ic icon={Sparkles} size={12} />Auto-name chapters
+              Auto-name chapters
             </button>
           )}
         </motion.div>
