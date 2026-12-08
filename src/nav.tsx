@@ -288,11 +288,10 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   const tree = (sp: Space) => {
     const rows = [spaceRow(sp, true)]
     if (!flyout && open.includes(sp.id)) {
-      const fs = foldersOf(sp.id).slice(0, 5)
-      const act = active.sfolder && active.space === sp.id && !fs.some((f) => f.id === active.sfolder) ? foldersOf(sp.id).find((f) => f.id === active.sfolder) : undefined
+      const fs = foldersOf(sp.id) // no cap: every folder is listed, the sidebar scrolls (Ihor Dec 8)
       rows.push(
         <Fold key={sp.id + '-fold'}>
-          {(act ? [...fs, act] : fs).map((f) => <FolderRow key={f.id} name={f.name} right={f.count} active={active.sfolder === f.id} onClick={() => pick({ name: 'library', space: sp.id, sfolder: f.id })} />)}
+          {fs.map((f) => <FolderRow key={f.id} name={f.name} right={f.count} active={active.sfolder === f.id} onClick={() => pick({ name: 'library', space: sp.id, sfolder: f.id })} />)}
         </Fold>,
       )
     }
