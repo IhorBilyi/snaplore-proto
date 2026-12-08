@@ -53,6 +53,11 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   const [overlay, setOverlay] = useState(false)
   const [peek, setPeek] = useState(false)
   const [instant, setInstant] = useState(false)
+  // Library ⇄ video page: the sidebar width switches instantly, no animation (Ihor Dec 8)
+  const prevVideo = useRef(onVideo)
+  const [swap, setSwap] = useState(false)
+  if (prevVideo.current !== onVideo) { prevVideo.current = onVideo; if (!swap) setSwap(true) }
+  useEffect(() => { if (swap) requestAnimationFrame(() => requestAnimationFrame(() => setSwap(false))) }, [swap])
   const [pop, setPop] = useState<null | 'account' | 'notifs' | 'flyout'>(null)
   const [flyTop, setFlyTop] = useState(200)
   const [create, setCreate] = useState(false)
@@ -123,7 +128,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   const left = asideW + 8
   return (
     <NavCtx.Provider value={{ c: !open, s: style }}>
-      <div ref={box} className={cx('nav-shell relative shrink-0 z-30 h-full', instant && 'nav-instant')} style={{ width: holderW }}>
+      <div ref={box} className={cx('nav-shell relative shrink-0 z-30 h-full', (instant || swap) && 'nav-instant')} style={{ width: holderW }}>
         <aside onMouseEnter={enter} onMouseLeave={leave} data-collapsed={!open || undefined}
           className={cx('nav-aside absolute inset-y-0 left-0 bg-white border-r border-divider flex flex-col px-3 pt-2 pb-3 overflow-hidden', floating && 'nav-floating')}
           style={{ width: asideW }}>
