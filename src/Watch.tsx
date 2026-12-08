@@ -186,7 +186,7 @@ export function Watch() {
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
                   className="w-full h-10 px-2 -mx-2 rounded-[8px] border border-rec-bright text-[24px] font-semibold tracking-[-0.3px] outline-none" />
               ) : (
-                <h1 title={vp ? it.title : undefined} className={cx('text-[24px] font-semibold tracking-[-0.3px] leading-tight', vp && 'line-clamp-2')}>{it.title}</h1>
+                <h1 title={vp ? it.title : undefined} className={cx('text-[24px] tracking-[-0.3px] leading-tight', vp ? 'font-bold line-clamp-2' : 'font-semibold')}>{it.title}</h1>
               )}
               <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
               {it.intro && <p className="text-[14px] text-secondary leading-[22px] mt-4">{it.intro}</p>}
