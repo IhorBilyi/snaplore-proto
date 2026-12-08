@@ -10,6 +10,7 @@ import { autoName, generateArticle, generateChapters, go, set, stopNaming, updat
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
 import { AnswerPins } from './ask'
+import { spaceAvatar } from './nav'
 
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
    Video = no side panel, centred player (VA). Article = A01. Slides = one screenshot per chapter (SA deck + SD present).
@@ -79,7 +80,8 @@ export function Watch() {
     setPl((p) => ({ ...p, t }))
   }, pl.playing ? 100 : null)
 
-  const format: Format = route.format ?? (it?.kind === 'article' ? 'article' : 'guide')
+  // A plain video (no chapters) opens in Video; with chapters it opens as the Guide (Ihor Dec 8)
+  const format: Format = route.format ?? (it?.kind === 'article' ? 'article' : it?.chapters.length ? 'guide' : 'video')
   const shared = it?.share ?? { video: true, article: true }
   const hasVideo = it?.kind !== 'article' && (!recipient || shared.video || !!shared.guide)
   const hasArticle = it?.kind === 'article' || !recipient || shared.article
@@ -167,6 +169,7 @@ export function Watch() {
             </div>
             {trOn && !full && <div className={cx(view === 'video' && 'max-w-[1120px] mx-auto')}><ReadAlong it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} onExpand={() => setTrFull(true)} /></div>}
             <div className={cx('pt-6', view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
+              <SpaceCrumbs it={it} />
               {renaming ? (
                 <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
@@ -227,15 +230,29 @@ export function Watch() {
 
 function Byline({ it, meta }: { it: Item; meta: string }) {
   const author = people[it.owner]
-  /* Where it lives: the space name opens the space (owner only) */
-  const sp = useStore((s) => (s.sim.viewer || s.sim.signedOut ? undefined : s.spaces.find((x) => x.id === it.space)))
   return (
     <div className="flex items-center gap-2.5 mt-3">
       <Avatar person={author} size={32} />
       <div><div className="text-[14px] font-semibold">{author.name}</div><div className="text-[12px] text-secondary">
-        {sp && <><button onClick={() => go({ name: 'library', space: sp.id })} className="hover:text-ink hover:underline underline-offset-2">{sp.name}</button> · </>}{meta}
+{meta}
       </div></div>
     </div>
+  )
+}
+
+/* Breadcrumbs above the title: the space the video is in (and its folder). They follow a move.
+   Owner only; the last crumb has no separator after it (Ihor Dec 1/Dec 8). */
+function SpaceCrumbs({ it }: { it: Item }) {
+  const sp = useStore((s) => (s.sim.viewer || s.sim.signedOut ? undefined : s.spaces.find((x) => x.id === it.space)))
+  const folder = useStore((s) => (it.folder ? s.items.find((i) => i.kind === 'folder' && i.slug === it.folder) : undefined))
+  if (!sp) return null
+  return (
+    <nav aria-label="Breadcrumbs" className="flex items-center gap-1 text-[13px] text-secondary mb-1.5">
+      <button onClick={() => go({ name: 'library', space: sp.id })} className="flex items-center gap-1.5 hover:text-ink">
+        <Avatar person={spaceAvatar(sp)} size={16} />{sp.name}
+      </button>
+      {folder && <><span>/</span><button onClick={() => go({ name: 'library', folder: folder.slug })} className="hover:text-ink">{folder.title}</button></>}
+    </nav>
   )
 }
 
@@ -1185,6 +1202,7 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
         </nav>
       ) : <div />}
       <article className="pt-10 pb-24 min-w-0">
+        <SpaceCrumbs it={it} />
         <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{it.title}</h1>
         <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
         <p className="text-[16px] text-secondary leading-[26px] mt-5">{intro || 'A written version of the recording.'}</p>

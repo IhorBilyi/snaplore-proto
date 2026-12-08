@@ -6,10 +6,10 @@ import {
 import { useEffect, useState } from 'react'
 import { favourites, people, watchLater, type Item } from './data'
 import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Menu, cx, fmt, useToast, type MenuItem } from './ui'
-import { get, go, set, startRecord, updateItem, useStore, type LibView } from './store'
+import { get, go, mySpaces, set, startRecord, updateItem, useStore, type LibView } from './store'
 import { SharePopover } from './Share'
 import { SpaceActions } from './pages'
-import { folderItems, folderRoute, spaceContents } from './spaceContent'
+import { folderItems, folderRoute, spaceContents, spaceCount } from './spaceContent'
 import { folderById } from './spacesData'
 import { spaceAvatar } from './nav'
 
@@ -50,6 +50,8 @@ export function Library() {
   const sfolder = folderById(route.sfolder)
   const items = useStore((s) => s.items)
   const sim = useStore((s) => s.sim)
+  const spaceN = useStore((s) => mySpaces(s).length)
+  const spacesView = !route.folder && !route.view && !route.space && !sim.empty && spaceN > 1
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState<(typeof sorts)[number]>('Newest first')
@@ -108,6 +110,8 @@ export function Library() {
     toast({ text: ids.length > 1 ? `${ids.length} items moved to trash` : 'Moved to trash', icon: Trash2, action: { label: 'Undo', onClick: () => ids.forEach((id) => updateItem(id, { trashed: false })) } })
   }
 
+  // Library (Ihor Dec 8): with one space it lays out every video; with more, it's the list of your spaces
+  if (spacesView) return <AppShell><SpacesLibrary /></AppShell>
   const title = trash ? 'Trash' : shared ? 'Shared with me' : smart ? { recent: 'Recent', favourites: 'Favourites', later: 'Watch later' }[smart] : sfolder ? sfolder.name : space ? space.name : folder ? folder.title : 'Library'
 
   return (
@@ -391,6 +395,35 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
       <span className="flex-1 text-[13px] text-secondary">{it.date}</span>
       {(hover || selected) && <MoreBtn items={menu} />}
       <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className="right-0 top-12" />}</AnimatePresence>
+    </div>
+  )
+}
+
+/* Library as the list of your spaces: open one to see what's in it */
+function SpacesLibrary() {
+  const spaces = useStore((s) => s.spaces)
+  const pinned = useStore((s) => s.pinnedSpaces)
+  const recent = useStore((s) => s.recentSpaces)
+  useStore((s) => s.items)
+  const list = mySpaces({ ...get(), spaces, pinnedSpaces: pinned, recentSpaces: recent })
+  return (
+    <div className="flex-1 overflow-y-auto thin-scroll">
+      <div className="px-10 pt-7 pb-16 max-w-[1400px]">
+        <div className="flex items-center gap-3 h-10">
+          <h1 className="text-[28px] font-bold tracking-[-0.28px]">Library</h1>
+          <span className="text-[14px] text-secondary mt-1.5">{list.length} spaces</span>
+        </div>
+        <div className="mt-6">
+          {list.map((sp) => (
+            <button key={sp.id} onClick={() => go({ name: 'library', space: sp.id })}
+              className="w-full flex items-center gap-3 px-2 py-2.5 border-t border-divider first:border-t-0 text-left rounded-[8px] hover:bg-subtle">
+              <Avatar person={spaceAvatar(sp)} size={32} />
+              <span className="flex-1 min-w-0"><span className="block text-[14px] font-medium truncate">{sp.name}</span><span className="block text-[12px] text-secondary truncate">{sp.desc || 'No description'}</span></span>
+              <span className="text-[13px] text-secondary whitespace-nowrap">{spaceCount(sp.id, sp.count)} items · {sp.members} {sp.members === 1 ? 'member' : 'members'}</span>
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }

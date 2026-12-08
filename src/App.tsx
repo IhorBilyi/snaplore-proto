@@ -10,7 +10,7 @@ import { Library } from './Library'
 import { Watch } from './Watch'
 import { AskPage } from './ask'
 import { IMG } from './data'
-import { chaptersFromMarkers, finishRecording, get, go, navDemo, reset, set, setSim, startRecord, useStore, type Gate, type LibView, type State } from './store'
+import { chaptersFromMarkers, finishRecording, get, go, navDemo, reset, set, setSim, setSimple, startRecord, useStore, type Gate, type LibView, type State } from './store'
 import { Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
 
 export default function App() {
@@ -150,11 +150,13 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
   {
     /* Ihor Dec 8: record → plain video → generate chapters (guide) → article → new space → move */
     group: 'Record → space flow', items: [
-      ['1 · Record (saves to Personal)', () => { reset(); set({ navOpen: true }); go({ name: 'library', space: 'me' }); startRecord() }],
-      ['2 · Stopped, no chapters → plain video', () => { const r = get().review; reset(); set({ review: r, time: 94, markers: [] }); finishRecording() }],
+      ['0 · Simple workspace: Library = all videos', () => { reset(); setSimple(); set({ navOpen: true, review: true }); go({ name: 'library' }) }],
+      ['1 · Record (saves to Personal)', () => { reset(); setSimple(); set({ navOpen: true }); go({ name: 'library' }); startRecord() }],
+      ['2 · Stopped, no chapters → plain video', () => { const r = get().review; reset(); setSimple(); set({ review: r, time: 94, markers: [] }); finishRecording() }],
       ['3 · Plain video · Article to generate', () => { plainVideo(); go({ name: 'watch', id: get().lastId!, format: 'article' }) }],
       ['4 · Plain video · Slides to generate', () => { plainVideo(); go({ name: 'watch', id: get().lastId!, format: 'slides' }) }],
       ['5 · Move to space', () => { plainVideo(); set({ moveFor: get().lastId }) }],
+      ['Library · many spaces = list of spaces', () => { reset(); set({ navOpen: true, review: true }); go({ name: 'library' }) }],
       ['Personal space', () => { set({ navOpen: true, phase: 'idle', popup: false }); go({ name: 'library', space: 'me' }) }],
       ['Record from inside a space (Product)', () => { reset(); set({ navOpen: true }); go({ name: 'library', space: 's0' }); startRecord() }],
     ],
@@ -187,7 +189,8 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
       ['Guide · 4 chapters', () => watchAs('r-export')],
       ['Guide · 20 chapters', () => watchAs('r-close')],
       ['Guide · long description + copy', () => watchAs('r-export-long', { t: 40 })],
-      ['Guide · no chapters', () => watchAs('r-billing')],
+      ['Video · no chapters (default)', () => watchAs('r-billing')],
+      ['Guide · no chapters (Generate chapters)', () => watchAs('r-billing', { format: 'guide' })],
       ['Video · centred, no panel', () => watchAs('r-export', { format: 'video' })],
       ['Video · chapter end (press play, Auto-continue off)', () => watchAs('r-export', { t: 70.5 })],
       ['Slides · 4 chapters', () => watchAs('r-export', { format: 'slides', t: 40 })],
@@ -234,7 +237,7 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
 function plainVideo() {
   const s = get()
   if (s.lastId && s.items.find((i) => i.id === s.lastId && i.fresh)) return
-  reset(); set({ review: true, time: 94, markers: [] }); finishRecording()
+  reset(); setSimple(); set({ review: true, time: 94, markers: [] }); finishRecording()
 }
 
 /* Open a watch page as owner, recipient or signed-out visitor */

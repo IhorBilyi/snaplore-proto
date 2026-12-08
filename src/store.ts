@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { initialItems, IMG, mkChapters, type Item } from './data'
-import { NOTIFS, SPACES, type Notif, type Space } from './spacesData'
+import { NOTIFS, PERSONAL, SPACES, type Notif, type Space } from './spacesData'
 
 export type Phase = 'idle' | 'starting' | 'picker' | 'countdown' | 'recording' | 'paused' | 'saving'
 /* recent / favourites / later are the smart views in the Library panel (Figma P11) */
@@ -103,6 +103,18 @@ export const chaptersFromMarkers = (markers: number[]) => {
 }
 
 const imgs = [IMG.stripeFull, IMG.stripeReporting, IMG.stripeInvoicing, IMG.stripeCheckout, IMG.desktop]
+
+/* Simple workspace (Ihor Dec 8): only the Personal space, so every video lives there and Library lays them all out.
+   Once there's a second space, Library becomes the list of your spaces. */
+export const setSimple = () => set((s) => ({
+  spaces: [PERSONAL], pinnedSpaces: ['me'], recentSpaces: [],
+  items: s.items.map((i) => (i.kind !== 'folder' && !i.space ? { ...i, space: 'me' } : i)),
+}))
+/* Your spaces: the ones in the sidebar plus every space you've joined */
+export const mySpaces = (s: State) => {
+  const ids = [...s.pinnedSpaces, ...s.recentSpaces, ...s.spaces.filter((x) => x.access === 'joined').map((x) => x.id)]
+  return ids.filter((x, i) => ids.indexOf(x) === i).map((id) => s.spaces.find((x) => x.id === id)).filter((x): x is Space => !!x)
+}
 
 /* Record from the app: inside a space, the recording saves to that space (Ihor Dec 8) */
 export const startRecord = () => set((s) => {
