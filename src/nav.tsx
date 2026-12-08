@@ -65,6 +65,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   const [settingsFor, setSettingsFor] = useState<string | null>(null)
   const [menuFor, setMenuFor] = useState<{ id: string; top: number } | null>(null)
   const [filter, setFilter] = useState('')
+  const [notifTop, setNotifTop] = useState(160)
   const [ask, setAsk] = useState(false)
   const route = useStore((s) => s.route)
   const video = route.name === 'watch' ? get().items.find((i) => i.id === route.id) : undefined
@@ -131,9 +132,9 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
     <NavCtx.Provider value={{ c: !open, s: style }}>
       <div ref={box} className={cx('nav-shell relative shrink-0 z-30 h-full', (instant || swap) && 'nav-instant')} style={{ width: holderW }}>
         <aside onMouseEnter={enter} onMouseLeave={leave} data-collapsed={!open || undefined}
-          className={cx('nav-aside absolute inset-y-0 left-0 bg-white border-r border-divider flex flex-col px-3 pt-2 pb-3 overflow-hidden', floating && 'nav-floating')}
+          className={cx('nav-aside group/nav absolute inset-y-0 left-0 bg-white border-r border-divider flex flex-col px-3 pt-2 pb-3 overflow-hidden', floating && 'nav-floating')}
           style={{ width: asideW }}>
-          <Sidebar active={active} filter={filter} setFilter={setFilter} pop={pop} setPop={setPop} onCreate={() => setCreate(true)} onMenu={openMenu} menuFor={menuFor?.id}
+          <Sidebar active={active} filter={filter} setFilter={setFilter} pop={pop} setPop={(p) => { if (p === 'notifs') { const r = box.current?.querySelector('[data-nav-notifs]') as HTMLElement | null; if (r && box.current) setNotifTop(Math.max(12, r.getBoundingClientRect().top - box.current.getBoundingClientRect().top - 6)) } setPop(p) }} onCreate={() => setCreate(true)} onMenu={openMenu} menuFor={menuFor?.id}
             onToggle={() => toggle()} onFind={openFlyout} onSearch={() => setAsk(true)} askOpen={ask} toggleLabel={open ? (peek ? 'Keep sidebar open' : 'Collapse sidebar') : 'Expand sidebar'}
             onPin={peek ? () => { setPeek(false); set({ navOpen: true }) } : undefined} />
         </aside>
@@ -141,7 +142,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
 
         <AnimatePresence>
           {pop === 'account' && <Pop key="acc" className="bottom-3" style={{ left }} width={280} onClose={() => setPop(null)}><AccountMenu close={() => setPop(null)} /></Pop>}
-          {pop === 'notifs' && <Pop key="ntf" className="bottom-3" style={{ left }} width={380} onClose={() => setPop(null)}><NotificationsPanel close={() => setPop(null)} /></Pop>}
+          {pop === 'notifs' && <Pop key="ntf" style={{ left, top: notifTop }} origin="top left" width={380} onClose={() => setPop(null)}><NotificationsPanel close={() => setPop(null)} /></Pop>}
           {pop === 'flyout' && (
             <Pop key="fly" style={{ left, top: flyTop }} width={264} origin="top left" onClose={() => { setPop(null); setFilter('') }}>
               <div className="p-1.5"><NavCtx.Provider value={{ c: false, s: style }}><SpacesBrowser mode="flyout" active={active} filter={filter} setFilter={setFilter} onCreate={() => { setPop(null); setCreate(true) }} onDone={() => { setPop(null); setFilter('') }} /></NavCtx.Provider></div>
@@ -163,7 +164,7 @@ function Lbl({ children, className }: { children: React.ReactNode; className?: s
 }
 
 /* ---------- The sidebar, both widths ---------- */
-function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, menuFor, onToggle, onFind, toggleLabel, onPin, onSearch, askOpen }: {
+function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, menuFor, onToggle, onFind, toggleLabel, onSearch, askOpen }: {
   active: NavActive; filter: string; setFilter: (v: string) => void; pop: string | null; setPop: (p: null | 'account' | 'notifs') => void
   onCreate: () => void; onMenu: (id: string) => void; menuFor?: string; onToggle: () => void; onFind: () => void; toggleLabel: string; onPin?: () => void; onSearch: () => void; askOpen?: boolean
 }) {
@@ -175,8 +176,11 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
   const shown = NAV_ITEMS
   return (
     <>
-      <div className="h-[46px] flex items-center pl-[9px] shrink-0">
-        <button onClick={() => go({ name: 'library' })} title="Library" className="h-5 flex items-center"><Quote size={22} /></button>
+      {/* Toggle lives in the top row (Ihor Dec 8): top right when open; on the rail it takes the logo's place while you hover the sidebar */}
+      <div className="relative h-[46px] flex items-center pl-[9px] shrink-0">
+        <button onClick={() => go({ name: 'library' })} title="Library" className={cx('h-5 flex items-center transition-opacity duration-150', c && 'group-hover/nav:opacity-0')}><Quote size={22} /></button>
+        <button onClick={onToggle} title={`${toggleLabel} (⌘\\)`} aria-label={toggleLabel}
+          className={cx('press absolute top-[7px] size-8 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink transition-opacity duration-150', c ? 'right-1 opacity-0 group-hover/nav:opacity-100' : 'right-0')}><Ic icon={PanelLeft} /></button>
       </div>
       <RecordButton />
       <span className="h-2.5 shrink-0" />
@@ -190,12 +194,11 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
       <span className="h-1.5 shrink-0" />
       {/* Every global item is always in the sidebar: no More, no Customize (Ihor Dec 7) */}
       {shown.map((it) => <NavRow key={it.id} icon={it.icon} label={it.label} count={counts[it.id]} active={active.item === it.id} onClick={it.go}>{it.id === 'ask' ? <SearchAiIcon size={16} /> : undefined}</NavRow>)}
+      <div data-nav-notifs className="shrink-0"><NavRow icon={Bell} label="Notifications" count={unread || undefined} dot={unread > 0} active={pop === 'notifs'} onClick={() => setPop(pop === 'notifs' ? null : 'notifs')} /></div>
       <span className="h-2.5 shrink-0" />
       <div className="flex-1 min-h-0 flex flex-col">
         <SpacesBrowser mode="sidebar" active={active} filter={c ? '' : filter} setFilter={setFilter} onCreate={onCreate} onMenu={c ? undefined : onMenu} menuFor={menuFor} onFind={onFind} />
       </div>
-      <span className="h-2 shrink-0" />
-      <NavRow icon={Bell} label="Notifications" count={unread || undefined} dot={unread > 0} active={pop === 'notifs'} onClick={() => setPop(pop === 'notifs' ? null : 'notifs')} />
       <span className="h-px bg-divider my-2 shrink-0" />
       <button onClick={() => setPop(pop === 'account' ? null : 'account')} title={c ? me.name : undefined}
         className={cx('h-[46px] w-full px-1 rounded-[10px] flex items-center gap-2.5 text-left shrink-0 transition-colors', pop === 'account' ? 'bg-muted' : 'hover:bg-subtle')}>
@@ -206,11 +209,6 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
         </Lbl>
         <Lbl><PlanBadge /></Lbl>
       </button>
-      <span className="h-1 shrink-0" />
-      <div className="h-8 pl-1 flex items-center gap-2 shrink-0">
-        <button onClick={onToggle} title={`${toggleLabel} (⌘\\)`} aria-label={toggleLabel} className="press size-8 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink shrink-0"><Ic icon={PanelLeft} /></button>
-        {onPin && <Lbl className="text-[12px] text-secondary">Click to keep it open</Lbl>}
-      </div>
     </>
   )
 }
