@@ -8,8 +8,9 @@ import { createPortal } from 'react-dom'
 import { me, people, type Item } from './data'
 import { Avatar, Btn, Dialog, Ic, Kbd, Menu, Quote, T, Toggle, cx, fmt, useKey, useOutside, useToast, type MenuItem } from './ui'
 import { get, go, set, useStore, type NavItemId } from './store'
-import { foldersOf, searchNav, spaceById, type Space } from './spacesData'
+import { searchNav, spaceById, type Space } from './spacesData'
 import { AskBox } from './ask'
+import { folderItems, spaceContents } from './spaceContent'
 
 /* Ask Snaplore icon (DS Icon/search-ai): ink lens, coral sparkle */
 export function SearchAiIcon({ size = 16 }: { size?: number }) {
@@ -273,6 +274,9 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   // The space you're in starts open; the hover chevron opens or closes any space (Ihor Dec 8)
   const [open, setOpen] = useState<string[]>(() => (active.space ? [active.space] : []))
   useEffect(() => { if (active.space) setOpen((o) => (o.includes(active.space!) ? o : [...o, active.space!])) }, [active.space])
+  const [openFolders, setOpenFolders] = useState<string[]>(() => (active.sfolder ? [active.sfolder] : []))
+  useEffect(() => { if (active.sfolder) setOpenFolders((o) => (o.includes(active.sfolder!) ? o : [...o, active.sfolder!])) }, [active.sfolder])
+  const toggleFolder = (id: string) => setOpenFolders((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]))
   const toggle = (id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]))
   const byId = (id: string) => spaces.find((s) => s.id === id)
   const pins = pinned.map(byId).filter((s): s is Space => !!s)
@@ -288,12 +292,18 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   const tree = (sp: Space) => {
     const rows = [spaceRow(sp, true)]
     if (!flyout && open.includes(sp.id)) {
-      const fs = foldersOf(sp.id) // no cap: every folder is listed, the sidebar scrolls (Ihor Dec 8)
+      // Mirrors the space page: everything directly in the space, in the page's order, no cap (Ihor Dec 8).
+      // A folder opens one level deeper with what's inside it, again as on its page.
       rows.push(
         <Fold key={sp.id + '-fold'}>
-          {fs.map((f) => <FolderRow key={f.id} name={f.name} right={f.count} active={active.sfolder === f.id} onClick={() => pick({ name: 'library', space: sp.id, sfolder: f.id })} />)}
-          {/* Then what sits directly in the space: videos and articles (Ihor Dec 8) */}
-          {itemsInSpace(sp.id).map((it) => <ItemRow key={it.id} it={it} onClick={() => pick({ name: 'watch', id: it.id })} />)}
+          {spaceContents(sp.id).map((it) => {
+            if (it.kind !== 'folder') return <ItemRow key={it.id} it={it} depth={1} onClick={() => pick({ name: 'watch', id: it.id })} />
+            const fo = openFolders.includes(it.id)
+            return [
+              <FolderRow key={it.id} name={it.title} right={it.count ?? 0} active={active.sfolder === it.id} open={fo} onToggle={() => toggleFolder(it.id)} onClick={() => pick({ name: 'library', space: sp.id, sfolder: it.id })} />,
+              ...(fo ? folderItems(it.id).map((x) => <ItemRow key={it.id + x.id} it={x} depth={2} onClick={() => pick({ name: 'watch', id: x.id })} />) : []),
+            ]
+          })}
         </Fold>,
       )
     }
@@ -373,31 +383,33 @@ function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu 
 }
 
 /* Folder rows: indented under their space. In A's rail they move to the icon column, drawn smaller and lighter. */
-function FolderRow({ name, right, active, flat, onClick }: { name: string; right: string | number; active?: boolean; flat?: boolean; onClick: () => void }) {
+function FolderRow({ name, right, active, flat, open, onToggle, onClick }: { name: string; right: string | number; active?: boolean; flat?: boolean; open?: boolean; onToggle?: () => void; onClick: () => void }) {
   const { c } = useNav()
+  const chev = !!onToggle && !c
   return (
-    <button onClick={onClick} title={c ? name : undefined} className={cx('nav-indent h-8 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', flat ? 'pl-3' : c ? 'pl-[14px]' : 'pl-[38px]', active ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
-      <Ic icon={Folder} size={c ? 12 : 16} className={cx('shrink-0 transition-[width,height,color] duration-200', c && 'text-secondary')} />
+    <div role="button" onClick={onClick} title={c ? name : undefined} className={cx('nav-indent group h-8 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 cursor-pointer', flat ? 'pl-3' : c ? 'pl-[14px]' : 'pl-[38px]', active ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
+      {/* Hover: the chevron takes the folder icon's place and opens the folder in the tree (same as spaces) */}
+      <span className="relative flex shrink-0">
+        <Ic icon={Folder} size={c ? 12 : 16} className={cx('shrink-0 transition-[width,height,color] duration-200', c && 'text-secondary', chev && 'group-hover:invisible')} />
+        {chev && (
+          <button onClick={(e) => { e.stopPropagation(); onToggle!() }} aria-label={open ? 'Collapse folder' : 'Expand folder'} title={open ? 'Collapse' : 'Expand'}
+            className="absolute -inset-0.5 rounded-[5px] items-center justify-center text-secondary hover:bg-muted-hover hover:text-ink hidden group-hover:flex">
+            <Ic icon={ChevronRight} size={14} className={cx('transition-transform duration-150', open && 'rotate-90')} />
+          </button>
+        )}
+      </span>
       <Lbl className="flex-1 truncate">{name}</Lbl>
       <Lbl className="text-[12px] text-secondary font-normal truncate max-w-[80px]">{right}</Lbl>
-    </button>
+    </div>
   )
 }
 
 /* ---------- Videos and articles directly in a space (sample: a stable slice of the library per space) ---------- */
-const itemCache: Record<string, Item[]> = {}
-function itemsInSpace(spaceId: string): Item[] {
-  if (itemCache[spaceId]) return itemCache[spaceId]
-  const lib = get().items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
-  const seed = Number(spaceId.slice(1)) || 0
-  const n = Math.min(lib.length, 3 + (seed % 4))
-  return (itemCache[spaceId] = Array.from({ length: n }, (_, k) => lib[(seed * 5 + k * 3) % lib.length]).filter((v, i, a) => a.indexOf(v) === i))
-}
-function ItemRow({ it, onClick }: { it: Item; onClick: () => void }) {
+function ItemRow({ it, depth = 1, onClick }: { it: Item; depth?: 1 | 2; onClick: () => void }) {
   const { c } = useNav()
   const on = useStore((s) => s.route.name === 'watch' && s.route.id === it.id)
   return (
-    <button onClick={onClick} title={c ? it.title : undefined} className={cx('nav-indent h-8 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', c ? 'pl-[14px]' : 'pl-[38px]', on ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
+    <button onClick={onClick} title={c ? it.title : undefined} className={cx('nav-indent h-8 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', c ? 'pl-[14px]' : depth === 2 ? 'pl-[64px]' : 'pl-[38px]', on ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
       <Ic icon={it.kind === 'article' ? FileText : PlayCircle} size={c ? 12 : 16} className={cx('shrink-0', c && 'text-secondary')} />
       <Lbl className="flex-1 truncate">{it.title}</Lbl>
       <Lbl className="text-[12px] text-secondary font-normal font-mono tnum">{it.kind === 'article' ? `${it.readTime}m` : fmt(it.duration)}</Lbl>

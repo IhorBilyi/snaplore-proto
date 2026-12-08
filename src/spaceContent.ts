@@ -1,0 +1,42 @@
+/* What sits inside a space or a space folder. One source for both the page and the sidebar tree,
+   so the sidebar always lists the same things in the same order as the page (Ihor Dec 8). */
+import type { Item } from './data'
+import { get } from './store'
+import { foldersOf, type SFolder } from './spacesData'
+
+const lib = () => get().items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
+const byLibOrder = (list: Item[]) => { const all = get().items; return [...list].sort((a, b) => all.indexOf(a) - all.indexOf(b)) }
+
+/* Videos and articles directly in a space (demo: a stable slice of the library) */
+const spaceItemCache: Record<string, Item[]> = {}
+export function spaceItems(spaceId: string): Item[] {
+  if (spaceItemCache[spaceId]) return spaceItemCache[spaceId]
+  const l = lib(), seed = Number(spaceId.slice(1)) || 0, n = Math.min(l.length, 3 + (seed % 4))
+  const pick = Array.from({ length: n }, (_, k) => l[(seed * 5 + k * 3) % l.length]).filter((v, i, a) => a.indexOf(v) === i)
+  return (spaceItemCache[spaceId] = byLibOrder(pick))
+}
+
+/* Videos and articles inside a space folder */
+export function folderItems(folderId: string): Item[] {
+  const seed = folderId.length + Number(folderId.split('-f')[1] ?? 0)
+  return lib().filter((_, k) => (k + seed) % 3 !== 0)
+}
+
+/* A space folder as a library folder card; slug "sf:<space>:<folder>" routes to the space folder */
+const cardCache: Record<string, Item> = {}
+export function folderCard(spaceId: string, f: SFolder): Item {
+  if (cardCache[f.id]) return cardCache[f.id]
+  const inside = folderItems(f.id)
+  return (cardCache[f.id] = { id: f.id, kind: 'folder', title: f.name, owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: f.updated, group: 'This week', count: inside.length, previews: inside.slice(0, 5).map((i) => i.img).filter(Boolean), slug: `sf:${spaceId}:${f.id}` })
+}
+
+/* Everything directly in a space, in the page's default order (folders, then videos and articles) */
+export function spaceContents(spaceId: string): Item[] {
+  return [...foldersOf(spaceId).map((f) => folderCard(spaceId, f)), ...spaceItems(spaceId)]
+}
+
+/* Folder cards open their space folder when they belong to a space */
+export function folderRoute(it: Item) {
+  if (it.slug?.startsWith('sf:')) { const [, space, sfolder] = it.slug.split(':'); return { name: 'library' as const, space, sfolder } }
+  return { name: 'library' as const, folder: it.slug }
+}

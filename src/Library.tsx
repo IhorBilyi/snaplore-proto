@@ -9,6 +9,7 @@ import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Menu, cx, fmt, useToast, type
 import { get, go, set, updateItem, useStore, type LibView } from './store'
 import { SharePopover } from './Share'
 import { SpaceActions } from './pages'
+import { folderItems, folderRoute, spaceContents } from './spaceContent'
 import { folderById } from './spacesData'
 import { spaceAvatar } from './nav'
 
@@ -74,11 +75,9 @@ export function Library() {
   // Smart views from the Library panel look across folders
   const smart = route.view === 'recent' || route.view === 'favourites' || route.view === 'later' ? route.view : undefined
   if (smart) list = items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states' && (smart === 'recent' || (smart === 'favourites' ? favourites : watchLater).includes(i.id)))
-  // Spaces (N06): demo content, every space shows the library's videos; a folder shows a slice of them
   if (route.space) {
-    const vids = items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
-    const seed = (route.sfolder ?? route.space).length + Number((route.sfolder ?? '').split('-f')[1] ?? 0)
-    list = route.sfolder ? vids.filter((_, k) => (k + seed) % 3 !== 0) : vids
+    // Same source as the sidebar tree: a space lists its folders and its own videos/articles; a folder lists what's inside it
+    list = route.sfolder ? folderItems(route.sfolder) : spaceContents(route.space)
   }
   if (sim.empty && !route.folder && !smart && !route.space) list = []
   if (filter.Type) list = list.filter((i) => i.kind === 'folder' || (filter.Type === 'Videos' ? i.kind === 'recording' && !i.chapters.length : filter.Type === 'Guides' ? i.chapters.length > 0 : i.kind === 'article'))
@@ -235,7 +234,7 @@ function useItemMenu(it: Item, onTrash: () => void, onMove: () => void, openShar
   const toast = useToast()
   const open = () => go({ name: 'watch', id: it.id })
   if (it.kind === 'folder') return [
-    { label: 'Open', icon: Folder, onClick: () => go({ name: 'library', folder: it.slug }) }, { label: 'Rename', icon: Pencil }, { label: 'Share…', icon: Share, onClick: openShare },
+    { label: 'Open', icon: Folder, onClick: () => go(folderRoute(it)) }, { label: 'Rename', icon: Pencil }, { label: 'Share…', icon: Share, onClick: openShare },
     { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
   ]
   if (it.kind === 'article') return [
@@ -308,7 +307,7 @@ function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, select
   const n = it.count ?? 0
   const [hover, setHover] = useState(false)
   return (
-    <div onClick={(e) => { e.stopPropagation(); selecting ? onToggle() : go({ name: 'library', folder: it.slug }) }}
+    <div onClick={(e) => { e.stopPropagation(); selecting ? onToggle() : go(folderRoute(it)) }}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       onDragOver={(e) => { e.preventDefault(); onDragOver() }} onDragLeave={onDragLeave} onDrop={(e) => { e.preventDefault(); onDrop(e.dataTransfer.getData('text/plain')) }}
       className={cx('relative h-full flex flex-col rounded-[16px] border p-3 cursor-pointer transition-all bg-white hover:shadow-menu', 'pb-2.5', hover && !drop && !selected && 'border-b-transparent', drop ? 'border-accent ring-2 ring-accent bg-accent-subtle scale-[1.02]' : selected ? 'border-accent ring-2 ring-accent' : 'border-[#19181828]')}>
@@ -336,7 +335,7 @@ function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, select
       <div className="flex items-center gap-2.5 mt-2.5">
         <svg width="28" height="24" viewBox="0 0 28 24"><path d="M2 5a3 3 0 0 1 3-3h5.6c.8 0 1.5.3 2.1.9L14.3 4.5H23a3 3 0 0 1 3 3V19a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5Z" fill="#908d8d" /></svg>
         <div className="flex-1 min-w-0"><div className="text-[14px] font-semibold truncate">{it.title}</div><div className="text-[13px] text-secondary">{n} items</div></div>
-        <MoreBtn bordered items={[{ label: 'Open', icon: Folder, onClick: () => go({ name: 'library', folder: it.slug }) }, { label: 'Rename', icon: Pencil }, { label: 'Share…', icon: Share }, { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash }]} />
+        <MoreBtn bordered items={[{ label: 'Open', icon: Folder, onClick: () => go(folderRoute(it)) }, { label: 'Rename', icon: Pencil }, { label: 'Share…', icon: Share }, { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash }]} />
       </div>
     </div>
   )
@@ -374,7 +373,7 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
   const folder = it.kind === 'folder'
   return (
     <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
-      onClick={() => (folder ? go({ name: 'library', folder: it.slug }) : go({ name: 'watch', id: it.id }))}
+      onClick={() => (folder ? go(folderRoute(it)) : go({ name: 'watch', id: it.id }))}
       className={cx('relative h-12 -mx-3 px-3 rounded-[10px] flex items-center text-[14px] cursor-pointer', selected ? 'bg-accent-subtle' : hover && 'bg-subtle')}>
       <span className="w-8" onClick={(e) => { e.stopPropagation(); toggle() }}><Checkbox state={selected ? 'on' : 'off'} /></span>
       <span className="w-[440px] flex items-center gap-3 min-w-0 pr-4">
