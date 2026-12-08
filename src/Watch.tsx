@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
-  LogIn, Maximize, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Sparkles, Trash2, Volume2, VolumeX, X,
+  LogIn, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Sparkles, Trash2, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
@@ -123,7 +123,7 @@ export function Watch() {
       {/* Header (Ihor Dec 7): video pages keep the top bar but without the Ask field; recipients (H1) see the logo only */}
       <div className="h-16 px-6 flex items-center gap-3 border-b border-divider shrink-0 relative">
         {recipient && <button onClick={() => go({ name: 'library' })} title="Library"><Logo height={22} /></button>}
-        {!recipient && hasVideo && <FormatSwitch value={view} onChange={setFormat} />}
+        {!recipient && hasVideo && !VP && <FormatSwitch value={view} onChange={setFormat} />}
         <span className="flex-1" />
         {signedOut ? (
           <Btn onClick={() => { set((s) => ({ sim: { ...s.sim, signedOut: false } })); toast({ text: 'Signed in' }) }}>Sign in</Btn>
@@ -181,12 +181,18 @@ export function Watch() {
               {it.intro && <p className="text-[14px] text-secondary leading-[22px] mt-4">{it.intro}</p>}
             </div>
             {/* Section dividers run the full width of the video column. Transcript removed for now (Ihor, Dec 3). */}
+            {VP ? <div className="pb-16" /> : (<>
             <div className={cx('h-px bg-divider mt-6', view === 'video' && 'max-w-[1120px] mx-auto')} />
             <div className={cx('pt-6 pb-16', view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
               <Comments it={it} t={pl.t} seek={(t) => seek(t, false)} signedOut={signedOut} />
             </div>
+            </>)}
           </div>
-          {view === 'video' ? null : W03 ? (
+          {VP ? (
+            <aside className="w-[400px] border-l border-divider shrink-0 flex flex-col min-h-0">
+              <VideoSidePanel it={it} pl={pl} ci={ci} done={done} seek={seek} signedOut={signedOut} owner={!recipient} onAdd={recipient ? undefined : () => setEdit(true)} />
+            </aside>
+          ) : view === 'video' ? null : W03 ? (
             <aside className="w-[400px] border-l border-divider shrink-0 relative overflow-hidden flex flex-col">
               <div className="flex-1 min-h-0 overflow-y-auto thin-scroll" style={{ paddingBottom: sheetPad }}>
                 <Panel it={it} pl={pl} ci={ci} done={done} seek={seek}
@@ -641,10 +647,12 @@ function TranscriptFull({ it, pl, setPl, seek, onClose, lang, setLang }: { it: I
 }
 
 /* ============ Side panel: In this video ============ */
-function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArticle, onAdd, owner }: {
+function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArticle, onAdd, owner, bare }: {
   it: Item; pl: Player; ci: number; done: number[]; seek: (t: number) => void
   finished: boolean; onRestart: () => void
   hasArticle: boolean; toArticle: () => void; onAdd?: () => void; owner: boolean
+  /* bare (Video page review, ?vpanel): no panel header and no chapter details, just the chapter rows */
+  bare?: boolean
 }) {
   const n = it.chapters.length
   /* U2 (Ihor Dec 3, under review): coral only on the playing tile outline; details sit in a 1px grey card. */
@@ -684,8 +692,8 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
   }, [ci])
 
   return (
-    <div className="px-4 pt-5 pb-8">
-      <div className="flex items-center gap-3 pl-2">
+    <div className={cx('px-4 pb-8', bare ? 'pt-1' : 'pt-5')}>
+      {!bare && <div className="flex items-center gap-3 pl-2">
         <div className="flex-1 min-w-0">
           {n ? (
             <div className="flex items-baseline gap-2"><span className="text-[18px] leading-[23px] font-semibold">Chapters</span><span className="text-[14px] text-secondary tnum">{n}</span></div>
@@ -695,10 +703,10 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
           </>)}
           {owner && <NamingLine it={it} />}
         </div>
-      </div>
+      </div>}
 
       <AnimatePresence initial={false}>
-        {finished && (
+        {finished && !bare && (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.24, ease: [0.77, 0, 0.175, 1] }} className="overflow-hidden">
             <div className="mt-4 rounded-[12px] bg-success-subtle p-4">
               <div className="flex items-center gap-2 text-[15px] font-semibold text-success"><span className="size-5 rounded-full bg-success text-white flex items-center justify-center"><Ic icon={Check} size={13} /></span>You finished all {n} chapters</div>
@@ -727,7 +735,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
                  same border + padding (transparent unless it's the playing card) and -mx-1 so rows keep their position;
                  resting rows overlap their transparent padding (-my-1) and the playing card glides that space open. */
               const on = i === ci && !q
-              const hasD = !!(c.desc || c.copy)
+              const hasD = !bare && !!(c.desc || c.copy)
               const card = on && hasD
               const outlined = on && (u2 || !hasD)
               return (
@@ -891,6 +899,111 @@ const Hl = ({ text, q }: { text: string; q: string }) => {
   const i = text.toLowerCase().indexOf(q.toLowerCase())
   if (i < 0) return <>{text}</>
   return <>{text.slice(0, i)}<mark className="bg-rec-subtle text-ink rounded-[2px]">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>
+}
+
+/* ============ Video page review (?vpanel): Video = video + chapters; chapters, transcript and comments share the right panel.
+   Figma S2a 1117:6215 (page "Video page · side panel"): title left, rounded icon-only switch right (VP/Panel switch 1117:5765). ============ */
+const VP = typeof location !== 'undefined' && new URLSearchParams(location.search).has('vpanel')
+type VTab = 'chapters' | 'transcript' | 'comments'
+const VTABS: { id: VTab; label: string; icon: (on: boolean) => React.ReactNode }[] = [
+  { id: 'chapters', label: 'Chapters', icon: (on) => <ChaptersIcon color={on ? '#191818' : '#6B6868'} /> },
+  { id: 'transcript', label: 'Transcript', icon: () => <Ic icon={FileText} size={16} /> },
+  { id: 'comments', label: 'Comments', icon: () => <Ic icon={MessageSquare} size={16} /> },
+]
+function IconSwitch({ value, onChange }: { value: VTab; onChange: (v: VTab) => void }) {
+  return (
+    <div className="h-10 p-[3px] rounded-full bg-muted flex gap-0.5" role="tablist" aria-label="Panel">
+      {VTABS.map((x) => (
+        <button key={x.id} role="tab" aria-selected={value === x.id} aria-label={x.label} title={x.label} onClick={() => onChange(x.id)}
+          className={cx('w-10 h-[34px] relative rounded-full flex items-center justify-center transition-colors', value === x.id ? 'text-ink' : 'text-secondary hover:text-ink')}>
+          {value === x.id && <motion.span layoutId="vp-pill" transition={T.ui} className="absolute inset-0 rounded-full bg-white shadow-segment" />}
+          <span className="relative flex">{x.icon(value === x.id)}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+function VideoSidePanel({ it, pl, ci, done, seek, signedOut, owner, onAdd }: {
+  it: Item; pl: Player; ci: number; done: number[]; seek: (t: number, play?: boolean) => void; signedOut: boolean; owner: boolean; onAdd?: () => void
+}) {
+  const [tab, setTab] = useState<VTab>('chapters')
+  const n = it.chapters.length
+  const head = tab === 'chapters' ? ['Chapters', n ? String(n) : ''] : tab === 'transcript' ? ['Transcript', ''] : ['Comments', String(it.comments.length)]
+  return (<>
+    <div className="shrink-0 pl-6 pr-4 pt-3 pb-1 flex items-center gap-1.5">
+      <span className="text-[18px] leading-[23px] font-semibold">{head[0]}</span>
+      {head[1] && <span className="text-[14px] text-secondary tnum">{head[1]}</span>}
+      <span className="flex-1" />
+      <IconSwitch value={tab} onChange={setTab} />
+    </div>
+    {tab === 'chapters' ? (
+      <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
+        <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare />
+      </div>
+    ) : tab === 'transcript' ? (
+      <PanelTranscript it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} />
+    ) : (
+      <PanelComments it={it} t={pl.t} seek={(t) => seek(t, false)} signedOut={signedOut} />
+    )}
+  </>)
+}
+function PanelTranscript({ it, t, seek }: { it: Item; t: number; seek: (t: number) => void }) {
+  const lines = transcriptFor(it)
+  let cur = 0; lines.forEach((l, i) => { if (l.t <= t) cur = i })
+  const curRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => { curRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [cur])
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 pt-2 pb-6 flex flex-col gap-1">
+      {lines.map((l, i) => (
+        <button key={l.t} ref={i === cur ? curRef : undefined} onClick={() => seek(l.t)}
+          className={cx('w-full flex gap-4 px-2 py-1.5 rounded-[6px] text-left transition-colors', i === cur ? 'bg-rec-subtle' : 'hover:bg-subtle')}>
+          <span className={cx('font-mono text-[12px] w-10 shrink-0 pt-[2px] tnum', i === cur ? 'text-rec' : 'text-secondary')}>{fmt(l.t)}</span>
+          <span className="text-[14px] leading-[21px]">{l.text}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+function PanelComments({ it, t, seek, signedOut }: { it: Item; t: number; seek: (t: number) => void; signedOut: boolean }) {
+  const [text, setText] = useState('')
+  const listRef = useRef<HTMLDivElement>(null)
+  const post = () => {
+    if (!text.trim()) return
+    updateItem(it.id, { comments: [...it.comments, { id: 'k' + Date.now(), who: me.id, at: t, text, ago: 'now' }], commentCount: it.commentCount + 1 })
+    setText('')
+    setTimeout(() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' }), 50)
+  }
+  return (<>
+    <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 pt-3 pb-4 flex flex-col gap-5">
+      <AnimatePresence initial={false}>
+        {it.comments.map((c) => (
+          <motion.div key={c.id} layout initial={{ opacity: 0, y: -6, filter: 'blur(2px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }} className="flex gap-3 pl-2">
+            <Avatar person={people[c.who]} size={32} />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-[14px] font-semibold">{people[c.who].name}</span>
+                <button onClick={() => seek(c.at)} className="h-5 px-1.5 rounded-[4px] bg-rec-subtle text-rec font-mono text-[12px] hover:bg-[#f8d5cf]">{fmt(c.at)}</button>
+                <span className="flex-1" />
+                <span className="text-[12px] text-secondary">{c.ago}</span>
+              </div>
+              <div className="text-[14px] mt-1 leading-[20px]">{c.text}</div>
+              {!signedOut && <button className="text-[12px] text-rec mt-1.5 hover:text-rec-hover font-medium">Reply</button>}
+            </div>
+          </motion.div>
+        ))}
+      </AnimatePresence>
+    </div>
+    {/* Comment field pinned to the bottom (VP/Comment composer 1113:2976); the time follows the playhead */}
+    <div className="shrink-0 border-t border-divider p-4">
+      {signedOut ? (
+        <Btn className="w-full" icon={LogIn} onClick={() => set((s) => ({ sim: { ...s.sim, signedOut: false } }))}>Sign in to comment</Btn>
+      ) : (
+        <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') post() }}
+          placeholder={`Add a comment at ${fmt(t)}…`}
+          className="w-full h-10 px-3 rounded-[8px] border border-line text-[14px] outline-none placeholder:text-secondary focus:border-rec-bright transition-colors" />
+      )}
+    </div>
+  </>)
 }
 
 /* ============ W03 review page (?w03): transcript peek bar that opens as a sheet over the chapters (Figma 957:66359 / 957:66599) ============ */
