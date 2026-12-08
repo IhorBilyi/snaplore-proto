@@ -179,14 +179,14 @@ export function Watch() {
               cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={(l) => { setLang(l); if (l !== LANGS[0]) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} pins={pins} />
             </div>
             {trOn && !full && <div className={cx(view === 'video' && 'max-w-[1120px] mx-auto')}><ReadAlong it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} onExpand={() => setTrFull(true)} /></div>}
-            <div className={cx(vp ? 'pt-3' : 'pt-6', vp ? '' : view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
+            <div className={cx('pt-6', vp ? '' : view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
               {!vp && <SpaceCrumbs it={it} />}
-              {vp ? null : renaming ? (
+              {renaming ? (
                 <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
                   className="w-full h-10 px-2 -mx-2 rounded-[8px] border border-rec-bright text-[24px] font-semibold tracking-[-0.3px] outline-none" />
               ) : (
-                <h1 className="text-[24px] font-semibold tracking-[-0.3px] leading-tight">{it.title}</h1>
+                <h1 title={vp ? it.title : undefined} className={cx('text-[24px] font-semibold tracking-[-0.3px] leading-tight', vp && 'line-clamp-2')}>{it.title}</h1>
               )}
               <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
               {it.intro && <p className="text-[14px] text-secondary leading-[22px] mt-4">{it.intro}</p>}
@@ -918,12 +918,15 @@ const Hl = ({ text, q }: { text: string; q: string }) => {
 const VP = typeof location !== 'undefined' && new URLSearchParams(location.search).has('vpanel')
 const VP_GUIDE = VP && new URLSearchParams(location.search).get('vpanel') === 'guide'
 /* Header breadcrumb (VP/Header title 1125:7093): "Space / Title", no space icon, title semibold and cut to one line */
+/* S04 (Ihor Dec 8): the header holds only the path (space / folder); the title lives under the video, 2 lines max.
+   Each crumb caps at 160px. */
 function HeaderCrumbs({ it }: { it: Item }) {
   const sp = useStore((s) => s.spaces.find((x) => x.id === (it.space ?? 'me')))
+  const folder = useStore((s) => (it.folder ? s.items.find((i) => i.kind === 'folder' && i.slug === it.folder) : undefined))
   return (
-    <nav aria-label="Breadcrumbs" className={cx('min-w-0 flex items-center gap-2 text-[14px]', it.entity === 'guide' || VP_GUIDE ? 'max-w-[min(540px,calc(50%-186px))]' : 'max-w-[560px]')}>
-      {sp && <><button onClick={() => go({ name: 'library', space: sp.id })} className="shrink-0 text-secondary hover:text-ink">{sp.name}</button><span className="text-secondary">/</span></>}
-      <span className="font-semibold truncate" title={it.title}>{it.title}</span>
+    <nav aria-label="Breadcrumbs" className="min-w-0 flex items-center gap-2 text-[14px] text-secondary">
+      {sp && <button onClick={() => go({ name: 'library', space: sp.id })} className="max-w-[160px] truncate hover:text-ink">{sp.name}</button>}
+      {folder && <><span>/</span><button onClick={() => go({ name: 'library', folder: folder.slug })} className="max-w-[160px] truncate hover:text-ink">{folder.title}</button></>}
     </nav>
   )
 }
