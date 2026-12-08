@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
-  LogIn, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
+  Link as LinkIcon, LogIn, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
@@ -156,7 +156,7 @@ export function Watch() {
             </div>
             <Btn icon={Pencil} onClick={() => setEdit(true)}>Edit</Btn>
             <div className="relative">
-              <Btn kind="primary" icon={Share} onClick={() => setShare(!share)}>Share</Btn>
+              {vp ? <ShareSplit onShare={() => setShare(!share)} slug={it.slug} /> : <Btn kind="primary" icon={Share} onClick={() => setShare(!share)}>Share</Btn>}
               <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className="right-0 top-12" />}</AnimatePresence>
             </div>
           </>
@@ -918,6 +918,28 @@ const Hl = ({ text, q }: { text: string; q: string }) => {
 const VP = typeof location !== 'undefined' && new URLSearchParams(location.search).has('vpanel')
 const VP_GUIDE = VP && new URLSearchParams(location.search).get('vpanel') === 'guide'
 /* Header breadcrumb (VP/Header title 1125:7093): "Space / Title", no space icon, title semibold and cut to one line */
+/* Share split button (Ihor Dec 8, VP/Share split button 1165:3026): Share opens the popover, the link half copies instantly. */
+function ShareSplit({ onShare, slug }: { onShare: () => void; slug?: string }) {
+  const [copied, setCopied] = useState(false)
+  const toast = useToast()
+  const copy = () => {
+    navigator.clipboard?.writeText(`https://snaplore.com/r/${slug ?? ''}`).catch(() => {})
+    setCopied(true); toast({ text: 'Link copied', icon: Check }); setTimeout(() => setCopied(false), 2000)
+  }
+  return (
+    <div className="h-10 inline-flex rounded-[8px] overflow-hidden bg-rec text-white">
+      <button onClick={onShare} className="press h-full pl-[14px] pr-3 inline-flex items-center gap-2 text-[14px] font-medium hover:bg-rec-hover active:bg-rec-pressed"><Ic icon={Share} size={16} />Share</button>
+      <span className="w-px bg-rec-pressed" />
+      <button onClick={copy} aria-label="Copy link" title="Copy link" className="press h-full w-9 inline-flex items-center justify-center hover:bg-rec-hover active:bg-rec-pressed">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span key={copied ? 'ok' : 'link'} initial={{ opacity: 0, scale: 0.6, filter: 'blur(2px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }} exit={{ opacity: 0, scale: 0.6, filter: 'blur(2px)' }} transition={T.pop} className="flex">
+            <Ic icon={copied ? Check : LinkIcon} size={16} />
+          </motion.span>
+        </AnimatePresence>
+      </button>
+    </div>
+  )
+}
 /* S04 (Ihor Dec 8): the header holds only the path (space / folder); the title lives under the video, 2 lines max.
    Each crumb caps at 160px. */
 function HeaderCrumbs({ it }: { it: Item }) {
