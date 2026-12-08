@@ -973,7 +973,7 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
 }) {
   const [tab, setTab] = useState<VTab>('chapters')
   const n = it.chapters.length
-  const head = tab === 'chapters' ? ['Chapters', n ? String(n) : ''] : tab === 'transcript' ? ['Transcript', ''] : ['Comments', String(it.comments.length)]
+  const head = tab === 'chapters' ? ['Chapters', n ? String(n) : ''] : tab === 'transcript' ? ['Transcript', ''] : ['Comments', '']
   return (<>
     <div className="shrink-0 pl-6 pr-4 pt-3 pb-1 flex items-center gap-1.5">
       <span className="text-[18px] leading-[23px] font-semibold">{head[0]}</span>
