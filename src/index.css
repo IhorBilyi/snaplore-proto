@@ -202,9 +202,10 @@ input, textarea { font: inherit; color: inherit; }
   .nav-label, [data-collapsed] .nav-label { transform: none; filter: none; }
 }
 
-/* Logo ⇄ toggle swap on a collapsed sidebar: quiet blur cross-fade, never abrupt.
+/* Logo ⇄ toggle swap on a collapsed sidebar: quiet blur cross-fade both ways (hover in, hover out, expand), never abrupt.
+   Symmetric ease-in-out so the way back is as gentle as the way in.
    Small delay on hover-in so passing the cursor across the rail doesn't flash it. */
-.nav-logo, .nav-toggle { transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out), filter 280ms var(--ease-out), background-color 150ms ease, color 150ms ease; }
+.nav-logo, .nav-toggle { --swap-ease: cubic-bezier(0.45, 0, 0.25, 1); transition: opacity 340ms var(--swap-ease), transform 340ms var(--swap-ease), filter 340ms var(--swap-ease), background-color 150ms ease, color 150ms ease; }
 .nav-swap-out { opacity: 1; transform: scale(1); filter: blur(0); transition-delay: 0ms; }
 .nav-swap-in { opacity: 0; transform: scale(0.92); filter: blur(3px); pointer-events: none; }
 .group\/nav:hover .nav-swap-out { opacity: 0; transform: scale(0.92); filter: blur(3px); transition-delay: 90ms; }
