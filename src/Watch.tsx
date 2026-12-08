@@ -170,10 +170,9 @@ export function Watch() {
               setLang={(l) => { setLang(l); if (l !== LANGS[0]) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} />}
           </AnimatePresence>
           <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
-            {/* L1 (Ihor Dec 8, ?vpanel): framed 12px player, centred with its details. 32px side padding so the video scales
-                with the window; on short screens its width is capped so the player and the details still fit the height. */}
-            <div className={cx(vp && !full && 'min-h-full flex flex-col justify-center py-8 px-8')}>
-            <div className={cx(vp && !full && 'w-full mx-auto')} style={vp && !full ? { maxWidth: 'calc((100vh - 300px) / 0.5508)' } : undefined}>
+            {/* L1 (Ihor Dec 8, ?vpanel): framed 12px player pinned to the top, 32px padding on all sides; the video scales with the window. */}
+            <div className={cx(vp && !full && 'p-8')}>
+            <div className={cx(vp && !full && 'w-full')}>
             {/* Video (VA): no side panel, player centred at 1120 with title and comments on the same column */}
             <div className={cx(view === 'video' && !full && 'max-w-[1120px] mx-auto mt-8 rounded-[12px] overflow-hidden', vp && !full && 'rounded-[12px] overflow-hidden')}>
             <VideoPlayer it={it} pl={pl} setPl={setPl} seek={seek} full={full} setFull={setFull} wait={wait} onNext={next} onReplay={replay} auto={auto} setAuto={(v) => { setAuto(v); if (v && wait != null) next(wait) }}
