@@ -10,15 +10,6 @@ import { foldersOf, type Space } from './spacesData'
 import { CreateSpaceDialog, Field, SpaceSettingsDialog, spaceAvatar } from './nav'
 
 /* ============ Space header bits, shared by the space page (Library) and the folders list ============ */
-export function SpaceTabs({ sp, tab }: { sp: Space; tab: 'videos' | 'folders' }) {
-  return (
-    <div className="flex gap-1 mt-4">
-      <Btn size="sm" kind={tab === 'videos' ? 'neutral' : 'ghost'} onClick={() => go({ name: 'library', space: sp.id })}>Videos · {sp.count}</Btn>
-      <Btn size="sm" kind={tab === 'folders' ? 'neutral' : 'ghost'} onClick={() => go({ name: 'space-folders', space: sp.id })}>Folders · {sp.folderCount}</Btn>
-    </div>
-  )
-}
-
 export function SpaceActions({ sp }: { sp: Space }) {
   const [open, setOpen] = useState(false)
   const toast = useToast()
@@ -65,7 +56,6 @@ export function SpaceFolders() {
           <h1 className="text-[28px] font-bold tracking-[-0.28px] flex-1 truncate">{sp.name}</h1>
           <SpaceActions sp={sp} />
         </div>
-        <SpaceTabs sp={sp} tab="folders" />
         <div className="flex items-center gap-2 mt-5">
           <SearchBox value={q} onChange={setQ} placeholder={`Search ${sp.folderCount} folders`} />
           <span className="flex-1" />

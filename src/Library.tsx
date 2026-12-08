@@ -8,7 +8,7 @@ import { favourites, people, watchLater, type Item } from './data'
 import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Menu, cx, fmt, useToast, type MenuItem } from './ui'
 import { get, go, set, updateItem, useStore, type LibView } from './store'
 import { SharePopover } from './Share'
-import { SpaceActions, SpaceTabs } from './pages'
+import { SpaceActions } from './pages'
 import { folderById } from './spacesData'
 import { spaceAvatar } from './nav'
 
@@ -145,7 +145,6 @@ export function Library() {
             </div>
           </div>
 
-          {space && !sfolder && <SpaceTabs sp={space} tab="videos" />}
           {/* Filters or selection bar */}
           {!sim.empty && !trash && (
             <div className="h-10 mt-6 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
