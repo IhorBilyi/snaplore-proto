@@ -167,13 +167,16 @@ export function Watch() {
               setLang={(l) => { setLang(l); if (l !== LANGS[0]) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} />}
           </AnimatePresence>
           <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
+            {/* L1 (Ihor Dec 8, ?vpanel): framed 12px player, 860 wide, centred with its details in the left side */}
+            <div className={cx(VP && !full && 'min-h-full flex flex-col justify-center py-8 px-6')}>
+            <div className={cx(VP && !full && 'w-full max-w-[860px] mx-auto')}>
             {/* Video (VA): no side panel, player centred at 1120 with title and comments on the same column */}
-            <div className={cx(view === 'video' && !full && 'max-w-[1120px] mx-auto mt-8 rounded-[12px] overflow-hidden')}>
+            <div className={cx(view === 'video' && !full && 'max-w-[1120px] mx-auto mt-8 rounded-[12px] overflow-hidden', VP && !full && 'rounded-[12px] overflow-hidden')}>
             <VideoPlayer it={it} pl={pl} setPl={setPl} seek={seek} full={full} setFull={setFull} wait={wait} onNext={next} onReplay={replay} auto={auto} setAuto={(v) => { setAuto(v); if (v && wait != null) next(wait) }}
               cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={(l) => { setLang(l); if (l !== LANGS[0]) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} pins={pins} />
             </div>
             {trOn && !full && <div className={cx(view === 'video' && 'max-w-[1120px] mx-auto')}><ReadAlong it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} onExpand={() => setTrFull(true)} /></div>}
-            <div className={cx(VP ? 'pt-3' : 'pt-6', view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
+            <div className={cx(VP ? 'pt-3' : 'pt-6', VP ? '' : view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
               {!VP && <SpaceCrumbs it={it} />}
               {VP ? null : renaming ? (
                 <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
@@ -186,12 +189,13 @@ export function Watch() {
               {it.intro && <p className="text-[14px] text-secondary leading-[22px] mt-4">{it.intro}</p>}
             </div>
             {/* Section dividers run the full width of the video column. Transcript removed for now (Ihor, Dec 3). */}
-            {VP ? <div className="pb-16" /> : (<>
+            {VP ? null : (<>
             <div className={cx('h-px bg-divider mt-6', view === 'video' && 'max-w-[1120px] mx-auto')} />
             <div className={cx('pt-6 pb-16', view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
               <Comments it={it} t={pl.t} seek={(t) => seek(t, false)} signedOut={signedOut} />
             </div>
             </>)}
+            </div></div>
           </div>
           {VP ? (
             <aside className="w-[400px] border-l border-divider shrink-0 flex flex-col min-h-0">
