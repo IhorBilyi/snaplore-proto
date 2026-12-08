@@ -921,7 +921,7 @@ const VP_GUIDE = VP && new URLSearchParams(location.search).get('vpanel') === 'g
 function HeaderCrumbs({ it }: { it: Item }) {
   const sp = useStore((s) => s.spaces.find((x) => x.id === (it.space ?? 'me')))
   return (
-    <nav aria-label="Breadcrumbs" className="min-w-0 max-w-[560px] flex items-center gap-2 text-[14px]">
+    <nav aria-label="Breadcrumbs" className={cx('min-w-0 flex items-center gap-2 text-[14px]', it.entity === 'guide' || VP_GUIDE ? 'max-w-[min(540px,calc(50%-136px))]' : 'max-w-[560px]')}>
       {sp && <><button onClick={() => go({ name: 'library', space: sp.id })} className="shrink-0 text-secondary hover:text-ink">{sp.name}</button><span className="text-secondary">/</span></>}
       <span className="font-semibold truncate" title={it.title}>{it.title}</span>
     </nav>
@@ -931,16 +931,21 @@ function HeaderCrumbs({ it }: { it: Item }) {
 const FMT_ICONS: { f: Format; label: string; icon: typeof Video }[] = [
   { f: 'guide', label: 'Video', icon: Video }, { f: 'article', label: 'Article', icon: FileText }, { f: 'slides', label: 'Slides', icon: Presentation },
 ]
+/* G03 (Ihor Dec 8): expanding pill centred in the top bar. Only the current format shows its label. */
 function FormatIcons({ value, onChange }: { value: Format; onChange: (f: Format) => void }) {
   return (
-    <div className="ml-2 h-10 p-[3px] rounded-full bg-muted flex gap-0.5 shrink-0" role="tablist" aria-label="Format">
-      {FMT_ICONS.map((x) => (
-        <button key={x.f} role="tab" aria-selected={value === x.f} aria-label={x.label} title={x.label} onClick={() => onChange(x.f)}
-          className={cx('w-10 h-[34px] relative rounded-full flex items-center justify-center transition-colors', value === x.f ? 'text-ink' : 'text-secondary hover:text-ink')}>
-          {value === x.f && <motion.span layoutId="fmt-icon-pill" transition={T.ui} className="absolute inset-0 rounded-full bg-white shadow-segment" />}
-          <span className="relative flex"><Ic icon={x.icon} size={16} /></span>
-        </button>
-      ))}
+    <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-10 p-[3px] rounded-full bg-muted flex gap-0.5" role="tablist" aria-label="Format">
+      {FMT_ICONS.map((x) => {
+        const on = value === x.f
+        return (
+          <motion.button layout transition={T.ui} key={x.f} role="tab" aria-selected={on} aria-label={x.label} title={on ? undefined : x.label} onClick={() => onChange(x.f)}
+            className={cx('h-[34px] relative rounded-full flex items-center justify-center gap-1.5 transition-colors', on ? 'text-ink pl-3 pr-3.5' : 'w-10 text-secondary hover:text-ink')}>
+            {on && <motion.span layoutId="fmt-icon-pill" transition={T.ui} className="absolute inset-0 rounded-full bg-white shadow-segment" />}
+            <motion.span layout="position" transition={T.ui} className="relative flex"><Ic icon={x.icon} size={16} /></motion.span>
+            {on && <motion.span layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={T.ui} className="relative text-[14px] font-medium">{x.label}</motion.span>}
+          </motion.button>
+        )
+      })}
     </div>
   )
 }
