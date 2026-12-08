@@ -60,6 +60,10 @@ export type State = {
   notifs: Notif[]
   navDemo: NavDemo
   navDemoN: number
+  /* Space the next recording saves to: set when Record is pressed inside a space. null = personal space. */
+  recordSpace: string | null
+  /* Item whose "Move to space" dialog is open */
+  moveFor: string | null
 }
 
 const init = (): State => ({
@@ -71,7 +75,8 @@ const init = (): State => ({
   gate: null,
   items: initialItems, lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
-  navOpen: true, navStyle: 'b', spaces: SPACES, pinnedSpaces: ['s0', 's1', 's2'], recentSpaces: ['s3', 's4', 's5'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
+  navOpen: true, navStyle: 'b', spaces: SPACES, pinnedSpaces: ['me', 's0', 's1', 's2'], recentSpaces: ['s3', 's4', 's5'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
+  recordSpace: null, moveFor: null,
 })
 
 let state = init()
@@ -99,7 +104,15 @@ export const chaptersFromMarkers = (markers: number[]) => {
 
 const imgs = [IMG.stripeFull, IMG.stripeReporting, IMG.stripeInvoicing, IMG.stripeCheckout, IMG.desktop]
 
-/* Called when the user stops recording: creates the new library item */
+/* Record from the app: inside a space, the recording saves to that space (Ihor Dec 8) */
+export const startRecord = () => set((s) => {
+  const r = s.route
+  const space = r.name === 'library' && r.space ? r.space : r.name === 'space-folders' ? r.space : null
+  return { activeTab: 'host', popup: true, recordSpace: space }
+})
+
+/* Called when the user stops recording: creates the new library item.
+   No chapters marked = only the video. Chapters, article and slides are generated later from placeholders. */
 export function finishRecording() {
   const s = get()
   const duration = Math.max(1, Math.round(s.time))
@@ -112,11 +125,12 @@ export function finishRecording() {
     chapters: mkChapters(draft.map((c) => [c.title, Math.min(c.start, duration - 0.5)] as [string, number]), imgs).map((c) => ({ ...c, unnamed: isPlaceholder(c.title) })),
     views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week', slug: 'billing-8f2k', fresh: true,
     intro: 'A quick walkthrough of the billing settings in Acme.',
+    space: s.recordSpace ?? 'me', article: draft.length ? undefined : false,
   }
   set((st) => ({
     items: [item, ...st.items.filter((i) => !i.fresh)],
     lastId: id, phase: 'idle', appTab: true, activeTab: 'app', route: { name: 'watch', id },
-    chapterWindow: false, popup: false,
+    chapterWindow: false, popup: false, recordSpace: null,
   }))
   startProcessing(id)
 }
@@ -124,15 +138,46 @@ export function finishRecording() {
 /* ---------- After stop: transcript, article and chapter names arrive on their own ---------- */
 const AI_NAMES = ['Open billing settings', 'Pick the plan', 'Update the card', 'Download invoices', 'Check the receipt', 'Save your changes', 'Invite the team', 'Review the result']
 export const aiName = (i: number) => AI_NAMES[i % AI_NAMES.length]
+const AI_DESCS = ['In the sidebar, open Settings and choose Billing.', 'Compare the plans and pick the one that fits your team.', 'Click Update card, enter the new card details and save.', 'Open Invoices and download the ones you need as PDFs.']
 const find = (id: string) => get().items.find((i) => i.id === id)
 const pace = (ms: number) => (get().sim.fast ? ms / 3 : ms)
 const runs: Record<string, number> = {}
 
 export function startProcessing(id: string) {
-  updateItem(id, { transcribing: true, writing: true })
+  const withArticle = find(id)?.article !== false
+  updateItem(id, { transcribing: true, writing: withArticle })
   setTimeout(() => updateItem(id, { transcribing: false }), pace(7000))
-  setTimeout(() => updateItem(id, { writing: false }), pace(14000))
+  if (withArticle) setTimeout(() => updateItem(id, { writing: false }), pace(14000))
   autoName(id) // first time: automatic
+}
+
+/* Generate chapters (placeholder CTA on Guide and Slides): AI finds the chapters, then names them one by one (A2) */
+export function generateChapters(id: string) {
+  const it = find(id)
+  if (!it || it.chapters.length || it.chaptering) return
+  updateItem(id, { chaptering: true })
+  setTimeout(() => {
+    const cur = find(id)
+    if (!cur) return
+    const d = cur.duration, k = d < 40 ? 2 : d < 90 ? 3 : 4
+    const starts = Array.from({ length: k }, (_, i) => Math.round((d / k) * i))
+    const chapters = mkChapters(starts.map((st, i) => [`Chapter ${i + 1}`, st] as [string, number]), imgs).map((c, i) => ({ ...c, unnamed: true, desc: AI_DESCS[i % AI_DESCS.length] }))
+    updateItem(id, { chaptering: false, chapters })
+    autoName(id)
+  }, pace(2600))
+}
+
+/* Generate article (placeholder CTA on Article): reuses the "Writing the article" state */
+export function generateArticle(id: string) {
+  updateItem(id, { article: true, writing: true })
+  setTimeout(() => updateItem(id, { writing: false }), pace(5000))
+}
+
+/* Move a video to another space. Returns undo. */
+export function moveToSpace(id: string, space: string) {
+  const prev = find(id)?.space
+  updateItem(id, { space })
+  return () => updateItem(id, { space: prev })
 }
 
 /* Names unnamed chapters one by one. Stop keeps the rest as “Chapter N”; Auto-name runs it again. */

@@ -60,6 +60,12 @@ export type Item = {
   writing?: boolean
   naming?: boolean
   trashed?: boolean
+  /* The space it lives in. New recordings go to the personal space ('me') unless recorded from inside a space. */
+  space?: string
+  /* false = no article generated yet (the Article tab shows a Generate article placeholder) */
+  article?: boolean
+  /* AI is finding chapters (Generate chapters) */
+  chaptering?: boolean
 }
 
 let cid = 0
@@ -103,7 +109,7 @@ export const comments: Comment[] = [
   { id: 'k3', who: 'priya', at: 0, text: 'This saved me a ticket, thanks!', ago: '30m' },
 ]
 
-export const initialItems: Item[] = [
+const seedItems: Item[] = [
   { id: 'f-onb', kind: 'folder', title: 'Onboarding', owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: 'Today', group: 'This week', count: 174, previews: [IMG.stripeReporting, IMG.okta, IMG.stripeCheckout, IMG.auth0, IMG.slackPlatform], slug: 'onboarding' },
   { id: 'f-desk', kind: 'folder', title: 'Desktop test', owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: 'Nov 21', group: 'This week', count: 3, previews: [IMG.desktop, IMG.slack, IMG.stripeReporting], slug: 'desktop-test' },
   { id: 'r-billing', kind: 'recording', title: 'Billing settings walkthrough', owner: 'marta', duration: 167, img: IMG.desktop, chapters: [], views: 24, comments: [], commentCount: 3, date: '2 days ago', group: 'This week', slug: 'billing-8f2k' },
@@ -120,6 +126,14 @@ export const initialItems: Item[] = [
   { id: 'r-desk1', kind: 'recording', title: 'Desktop – November 21', owner: 'marta', duration: 37, img: IMG.desktop, chapters: [], views: 2, comments: [], commentCount: 0, date: 'Nov 21', group: 'Earlier', folder: 'desktop-test', slug: 'desk-21aa' },
   { id: 'r-archive', kind: 'recording', title: 'Archive old projects', owner: 'marta', duration: 58, img: IMG.linear, chapters: [], views: 81, comments: [], commentCount: 6, date: 'Nov 10', group: 'Earlier', slug: 'archive-0c3f' },
 ]
+
+/* Recordings without chapters have only the video: no article until the owner generates one (Ihor Dec 8).
+   A few of Marta's own recordings sit in her personal space. */
+export const initialItems: Item[] = seedItems.map((i) => ({
+  ...i,
+  ...(i.kind === 'recording' && !i.chapters.length ? { article: false } : {}),
+  ...(['r-billing', 'r-archive'].includes(i.id) ? { space: 'me' } : {}),
+}))
 
 /* Library panel (Figma P11): smart views, pinned items and the Needs attention list. Static for now. */
 export const favourites = ['r-export', 'r-sso', 'a-billing', 'r-slack']

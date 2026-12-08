@@ -27,12 +27,17 @@ const NAMED: [string, string, string][] = [
 const TEAMS = ['Platform', 'Growth', 'Billing', 'Mobile', 'Partners', 'Enterprise', 'Payments', 'Analytics', 'Infra', 'Identity', 'Search', 'Integrations', 'Checkout', 'Reporting', 'Localization', 'QA', 'Research', 'Brand', 'Events', 'Recruiting']
 const REGIONS = ['EMEA', 'APAC', 'Americas', 'DACH', 'Nordics', 'UK', 'LATAM', 'Japan', 'India', 'France', 'Benelux', 'Iberia', 'ANZ', 'Canada', 'Korea', 'Brazil']
 
+/* Personal space: where new recordings land by default (Ihor Dec 8). Shown with the owner's avatar colour and initial. */
+export const PERSONAL: Space = { id: 'me', name: 'Personal', color: 'purple', letter: 'M', count: 0, desc: 'Your own recordings. Only you can see them until you share or move them.', access: 'joined', members: 1, folderCount: 0 }
+/* Generated sample spaces (s0…s299) come with sample folders and videos. Personal and spaces you create start empty. */
+export const isSample = (spaceId: string) => /^s\d+$/.test(spaceId)
+
 export const SPACES: Space[] = (() => {
-  const out: Space[] = []
+  const out: Space[] = [PERSONAL]
   NAMED.forEach(([name, color, desc], i) => out.push(mk(i, name, color, desc)))
-  let i = out.length
+  let i = out.length - 1
   for (const r of REGIONS) for (const t of TEAMS) {
-    if (out.length >= 300) break
+    if (out.length >= 301) break
     out.push(mk(i++, `${t} · ${r}`, COLORS[i % COLORS.length], `${t} team in ${r}`))
   }
   return out
@@ -56,6 +61,7 @@ const cache: Record<string, SFolder[]> = {}
 /* 300 folders per space, newest first */
 export function foldersOf(spaceId: string): SFolder[] {
   if (cache[spaceId]) return cache[spaceId]
+  if (!isSample(spaceId)) return (cache[spaceId] = [])
   const seed = Number(spaceId.slice(1)) || 0
   const list: SFolder[] = []
   for (let k = 0; k < 300; k++) {

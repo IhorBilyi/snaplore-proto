@@ -2,19 +2,27 @@
    so the sidebar always lists the same things in the same order as the page (Ihor Dec 8). */
 import type { Item } from './data'
 import { get } from './store'
-import { foldersOf, type SFolder } from './spacesData'
+import { foldersOf, isSample, type SFolder } from './spacesData'
 
 const lib = () => get().items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
 const byLibOrder = (list: Item[]) => { const all = get().items; return [...list].sort((a, b) => all.indexOf(a) - all.indexOf(b)) }
 
-/* Videos and articles directly in a space (demo: a stable slice of the library) */
-const spaceItemCache: Record<string, Item[]> = {}
+/* Videos and articles directly in a space: the ones saved or moved there (item.space), newest first.
+   Sample spaces also get a stable sample slice of the library (items that don't belong to a space). */
+const spaceItemCache: Record<string, string[]> = {}
 export function spaceItems(spaceId: string): Item[] {
-  if (spaceItemCache[spaceId]) return spaceItemCache[spaceId]
-  const l = lib(), seed = Number(spaceId.slice(1)) || 0, n = Math.min(l.length, 3 + (seed % 4))
-  const pick = Array.from({ length: n }, (_, k) => l[(seed * 5 + k * 3) % l.length]).filter((v, i, a) => a.indexOf(v) === i)
-  return (spaceItemCache[spaceId] = byLibOrder(pick))
+  const own = lib().filter((i) => i.space === spaceId)
+  if (!isSample(spaceId)) return own
+  if (!spaceItemCache[spaceId]) {
+    const l = lib().filter((i) => !i.space), seed = Number(spaceId.slice(1)) || 0, n = Math.min(l.length, 3 + (seed % 4))
+    const pick = Array.from({ length: n }, (_, k) => l[(seed * 5 + k * 3) % l.length]).filter((v, i, a) => a.indexOf(v) === i)
+    spaceItemCache[spaceId] = byLibOrder(pick).map((i) => i.id)
+  }
+  const sample = lib().filter((i) => !i.space && spaceItemCache[spaceId].includes(i.id))
+  return [...own, ...byLibOrder(sample)]
 }
+/* What a space row counts in the sidebar */
+export const spaceCount = (spaceId: string, fallback: number) => (isSample(spaceId) ? fallback : spaceContents(spaceId).length)
 
 /* Videos and articles inside a space folder */
 export function folderItems(folderId: string): Item[] {

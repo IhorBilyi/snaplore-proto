@@ -1,12 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
-  LogIn, Maximize, Minimize, Monitor, MoreHorizontal, Pencil, Plus, RotateCcw, RotateCw, Scissors, Share, Sparkles, Trash2, Volume2, VolumeX, X,
+  LogIn, Maximize, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Sparkles, Trash2, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
 import { Avatar, Btn, ChaptersIcon, CogIcon, EASE_OUT, Ic, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, useInterval, useKey, useToast } from './ui'
-import { autoName, go, set, stopNaming, updateItem, useStore, type Gate } from './store'
+import { autoName, generateArticle, generateChapters, go, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
 import { AnswerPins } from './ask'
@@ -22,6 +22,7 @@ type Player = { t: number; playing: boolean; speed: number; muted: boolean; vol?
 let trParam = typeof location !== 'undefined' && new URLSearchParams(location.search).has('transcript')
 const takeTrParam = () => { const v = trParam; trParam = false; return v }
 const chapterAt = (it: Item, t: number) => { let i = 0; it.chapters.forEach((c, k) => { if (c.start <= t) i = k }); return i }
+const savedToast = new Set<string>()
 const chEnd = (it: Item, i: number) => (i < it.chapters.length - 1 ? it.chapters[i + 1].start : it.duration)
 
 export function Watch() {
@@ -50,6 +51,14 @@ export function Watch() {
   const toast = useToast()
   /* Ask (Ihor Dec 4): answers come from the top bar field only (no Ask tab in the side panel); an answer pins its moments on the player */
   const [pins, setPins] = useState<{ t: number; label: string }[] | undefined>()
+
+  /* A new recording says where it was saved, with a quick way to move it (Ihor Dec 8) */
+  const spaceName = useStore((s) => s.spaces.find((x) => x.id === it?.space)?.name)
+  useEffect(() => {
+    if (!it?.fresh || savedToast.has(it.id) || !spaceName) return
+    savedToast.add(it.id)
+    toast({ text: <>Saved to <b className="font-semibold">{spaceName}</b></>, action: { label: 'Move', onClick: () => set({ moveFor: it.id }) } })
+  }, [route.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { const tr = takeTrParam(); setPl({ t: tr ? 52 : route.t ?? 0, playing: false, speed: 1, muted: false }); setDone([]); setWait(null); setFull(false); setTrFull(tr); setPins(undefined) }, [route.id])
   const markDone = (i: number) => setDone((d) => (d.includes(i) ? d : [...d, i]))
@@ -129,7 +138,7 @@ export function Watch() {
                   { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
                   { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started', icon: Download }) },
                   { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus }) },
-                  { label: 'Move to folder', icon: FolderInput },
+                  { label: 'Move to space', icon: FolderInput, onClick: () => set({ moveFor: it.id }) },
                   { divider: true, label: '' },
                   { label: 'Move to trash', icon: Trash2, danger: true, onClick: () => { updateItem(it.id, { trashed: true }); go({ name: 'library' }); toast({ text: 'Moved to trash', icon: Trash2, action: { label: 'Undo', onClick: () => updateItem(it.id, { trashed: false }) } }) } },
                 ]} />
@@ -192,7 +201,7 @@ export function Watch() {
           )}
         </div>
       ) : view === 'slides' ? (
-        <SlidesView it={it} t={pl.t} onSlide={(t) => seek(t, false)} onClip={toVideo} />
+        <SlidesView it={it} t={pl.t} onSlide={(t) => seek(t, false)} onClip={toVideo} owner={!recipient} />
       ) : (
         <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
           <ArticleView it={it} hasVideo={hasVideo} onClip={toVideo} signedOut={signedOut} owner={!recipient} />
@@ -218,10 +227,35 @@ export function Watch() {
 
 function Byline({ it, meta }: { it: Item; meta: string }) {
   const author = people[it.owner]
+  /* Where it lives: the space name opens the space (owner only) */
+  const sp = useStore((s) => (s.sim.viewer || s.sim.signedOut ? undefined : s.spaces.find((x) => x.id === it.space)))
   return (
     <div className="flex items-center gap-2.5 mt-3">
       <Avatar person={author} size={32} />
-      <div><div className="text-[14px] font-semibold">{author.name}</div><div className="text-[12px] text-secondary">{meta}</div></div>
+      <div><div className="text-[14px] font-semibold">{author.name}</div><div className="text-[12px] text-secondary">
+        {sp && <><button onClick={() => go({ name: 'library', space: sp.id })} className="hover:text-ink hover:underline underline-offset-2">{sp.name}</button> · </>}{meta}
+      </div></div>
+    </div>
+  )
+}
+
+/* Placeholder for a format that isn't generated yet: one primary Generate CTA (Ihor Dec 8).
+   While it runs, the same spot shows progress. */
+function GeneratePlaceholder({ icon, title, busyTitle, text, cta, onGenerate, busy, busyText, secondary, compact }: {
+  icon: React.ReactNode; title: string; busyTitle?: string; text: string; cta: string; onGenerate?: () => void; busy?: boolean; busyText: string
+  secondary?: { label: string; onClick: () => void }; compact?: boolean
+}) {
+  return (
+    <div className={cx('flex flex-col items-center text-center', compact ? 'mt-10 px-6' : 'pt-28 px-6')}>
+      <span className={cx('rounded-[12px] bg-muted flex items-center justify-center', compact ? 'size-10' : 'size-14')}>{icon}</span>
+      <div className={cx('font-semibold', compact ? 'text-[15px] mt-3' : 'text-[18px] mt-5')}>{busy && busyTitle ? busyTitle : title}</div>
+      <div className={cx('text-[13px] text-secondary max-w-[320px]', compact ? 'mt-1' : 'mt-1.5')}>{busy ? busyText : text}</div>
+      {onGenerate && (
+        <div className={cx('flex flex-col items-center gap-2', compact ? 'mt-4' : 'mt-5')}>
+          <Btn kind="primary" icon={busy ? undefined : Sparkles} loading={busy} disabled={busy} onClick={onGenerate}>{busy ? 'Generating…' : cta}</Btn>
+          {secondary && !busy && <Btn kind="ghost" size="sm" onClick={secondary.onClick}>{secondary.label}</Btn>}
+        </div>
+      )}
     </div>
   )
 }
@@ -663,12 +697,11 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
 
 
       {n === 0 ? (
-        <div className="mt-10 px-6 text-center">
-          <span className="mx-auto size-10 rounded-[10px] bg-muted flex items-center justify-center"><ChaptersIcon color="#191818" size={18} /></span>
-          <div className="text-[15px] font-semibold mt-3">No chapters</div>
-          <div className="text-[13px] text-secondary mt-1">Chapters help viewers jump to the part they need.</div>
-          {onAdd && <Btn className="mt-4" icon={Plus} onClick={onAdd}>Add chapters</Btn>}
-        </div>
+        /* No chapters = only the video. Generate chapters turns it into a guide (Ihor Dec 8) */
+        <GeneratePlaceholder compact icon={<ChaptersIcon color="#191818" size={18} />} title="No chapters yet" busyTitle="Generating chapters"
+          text={owner ? 'Snaplore finds the chapters in this video and names them. That makes it a guide.' : 'Chapters help viewers jump to the part they need.'}
+          cta="Generate chapters" busy={it.chaptering} busyText="Finding the chapters in your video…"
+          onGenerate={owner ? () => generateChapters(it.id) : undefined} secondary={onAdd && { label: 'Add chapters yourself', onClick: onAdd }} />
       ) : (
         <>
           <div className="mt-2 flex flex-col">
@@ -1122,6 +1155,11 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
     sc.addEventListener('scroll', fn); return () => sc.removeEventListener('scroll', fn)
   }, [])
   if (it.kind === 'article') return <ArticleOnly it={it} signedOut={signedOut} />
+  if (it.article === false && !it.writing) return (
+    <GeneratePlaceholder icon={<Ic icon={FileText} size={20} />} title="No article yet" busyText=""
+      text={owner ? 'Snaplore writes a step-by-step article from this video, with a screenshot for each part.' : 'This video doesn’t have an article.'}
+      cta="Generate article" onGenerate={owner ? () => generateArticle(it.id) : undefined} />
+  )
   const intro = [it.intro, hasVideo && n ? it.clipNote : null].filter(Boolean).join(' ')
   const off = it.before ? 1 : 0
   const reg = (idx: number) => (el: HTMLElement | null) => { refs.current[idx] = el }
@@ -1191,7 +1229,18 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
 /* ============ Slides (Figma SA 1009:85205 deck viewer, SD 1009:85493 present) ============ */
 /* One chapter = one slide (the chapter's screenshot). Moving through slides moves the shared position,
    so switching back to Guide or Video lands on the same chapter. ← → keys, P to present, Esc to leave. */
-function SlidesView({ it, t, onSlide, onClip }: { it: Item; t: number; onSlide: (t: number) => void; onClip: (t: number) => void }) {
+function SlidesView({ it, t, onSlide, onClip, owner }: { it: Item; t: number; onSlide: (t: number) => void; onClip: (t: number) => void; owner: boolean }) {
+  const n = it.chapters.length
+  if (!n) return (
+    <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
+      <GeneratePlaceholder icon={<Ic icon={Presentation} size={20} />} title="No slides yet" busyTitle="Generating slides"
+        text={owner ? 'Slides are made from chapters, one slide per chapter. Snaplore finds the chapters first.' : 'This video doesn’t have slides.'}
+        cta="Generate slides" busy={it.chaptering} busyText="Finding the chapters in your video…" onGenerate={owner ? () => generateChapters(it.id) : undefined} />
+    </div>
+  )
+  return <Slides it={it} t={t} onSlide={onSlide} onClip={onClip} />
+}
+function Slides({ it, t, onSlide, onClip }: { it: Item; t: number; onSlide: (t: number) => void; onClip: (t: number) => void }) {
   const n = it.chapters.length
   const slides = n
     ? it.chapters.map((c, i) => ({ title: c.title, start: c.start, len: chEnd(it, i) - c.start, img: c.img, desc: c.desc }))

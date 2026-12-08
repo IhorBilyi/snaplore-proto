@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
-import { AppNav, type NavActive } from './nav'
+import { AppNav, MoveToSpaceDialog, type NavActive } from './nav'
 import { AllSpaces, SettingsPage, SpaceFolders } from './pages'
 import { ChevronDown, RotateCcw, SlidersHorizontal, Wifi } from 'lucide-react'
 import { useEffect, useRef } from 'react'
@@ -10,7 +10,7 @@ import { Library } from './Library'
 import { Watch } from './Watch'
 import { AskPage } from './ask'
 import { IMG } from './data'
-import { chaptersFromMarkers, get, go, navDemo, reset, set, setSim, useStore, type Gate, type LibView, type State } from './store'
+import { chaptersFromMarkers, finishRecording, get, go, navDemo, reset, set, setSim, startRecord, useStore, type Gate, type LibView, type State } from './store'
 import { Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
 
 export default function App() {
@@ -112,6 +112,7 @@ function AppTab() {
           </motion.div>
         </AnimatePresence>
       </div>
+      <MoveToSpaceDialog />
     </div>
   )
 }
@@ -144,6 +145,18 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
       ['Library', () => { set({ phase: 'idle', popup: false }); go({ name: 'library' }) }],
       ['Folder (nested)', () => go({ name: 'library', folder: 'onboarding' })],
       ['Trash', () => go({ name: 'library', view: 'trash' })],
+    ],
+  },
+  {
+    /* Ihor Dec 8: record → plain video → generate chapters (guide) → article → new space → move */
+    group: 'Record → space flow', items: [
+      ['1 · Record (saves to Personal)', () => { reset(); set({ navOpen: true }); go({ name: 'library', space: 'me' }); startRecord() }],
+      ['2 · Stopped, no chapters → plain video', () => { const r = get().review; reset(); set({ review: r, time: 94, markers: [] }); finishRecording() }],
+      ['3 · Plain video · Article to generate', () => { plainVideo(); go({ name: 'watch', id: get().lastId!, format: 'article' }) }],
+      ['4 · Plain video · Slides to generate', () => { plainVideo(); go({ name: 'watch', id: get().lastId!, format: 'slides' }) }],
+      ['5 · Move to space', () => { plainVideo(); set({ moveFor: get().lastId }) }],
+      ['Personal space', () => { set({ navOpen: true, phase: 'idle', popup: false }); go({ name: 'library', space: 'me' }) }],
+      ['Record from inside a space (Product)', () => { reset(); set({ navOpen: true }); go({ name: 'library', space: 's0' }); startRecord() }],
     ],
   },
   {
@@ -216,6 +229,13 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
     ],
   },
 ]
+
+/* A fresh plain video (no chapters, no article) in Personal, for the flow jumps */
+function plainVideo() {
+  const s = get()
+  if (s.lastId && s.items.find((i) => i.id === s.lastId && i.fresh)) return
+  reset(); set({ review: true, time: 94, markers: [] }); finishRecording()
+}
 
 /* Open a watch page as owner, recipient or signed-out visitor */
 function watchAs(id: string, o: { t?: number; format?: 'video' | 'article' | 'guide' | 'slides'; viewer?: boolean; signedOut?: boolean; gate?: Gate; share?: { video: boolean; article: boolean } } = {}) {

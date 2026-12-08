@@ -6,7 +6,7 @@ import {
 import { useEffect, useState } from 'react'
 import { favourites, people, watchLater, type Item } from './data'
 import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Menu, cx, fmt, useToast, type MenuItem } from './ui'
-import { get, go, set, updateItem, useStore, type LibView } from './store'
+import { get, go, set, startRecord, updateItem, useStore, type LibView } from './store'
 import { SharePopover } from './Share'
 import { SpaceActions } from './pages'
 import { folderItems, folderRoute, spaceContents } from './spaceContent'
@@ -174,7 +174,7 @@ export function Library() {
           <div className="mt-5">
             {loading ? <Skeleton view={view} /> :
               trash ? <TrashList list={list} /> :
-                list.length === 0 ? (q || Object.values(filter).some(Boolean) ? <NoResults q={search} clear={() => { setSearch(''); setFilter({}) }} /> : <Empty folder={!!folder} />) :
+                list.length === 0 ? (q || Object.values(filter).some(Boolean) ? <NoResults q={search} clear={() => { setSearch(''); setFilter({}) }} /> : <Empty folder={!!folder} space={space?.name} />) :
                   view === 'grid' ? (
                     <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))' }}>
                       <AnimatePresence initial={false}>
@@ -427,14 +427,15 @@ function Skeleton({ view }: { view: 'grid' | 'list' }) {
   )
 }
 
-function Empty({ folder }: { folder: boolean }) {
+function Empty({ folder, space }: { folder: boolean; space?: string }) {
   return (
     <div className="flex flex-col items-center text-center pt-28">
       <div className="size-14 rounded-[12px] bg-muted flex items-center justify-center"><Ic icon={folder ? Folder : Video} size={20} /></div>
-      <div className="text-[18px] font-semibold mt-5">{folder ? 'This folder is empty' : 'Your library is empty'}</div>
-      <div className="text-[13px] text-secondary mt-1.5">{folder ? 'Drag recordings here, or record a new one' : 'Record your screen or upload a video'}</div>
+      <div className="text-[18px] font-semibold mt-5">{space ? 'This space is empty' : folder ? 'This folder is empty' : 'Your library is empty'}</div>
+      <div className="text-[13px] text-secondary mt-1.5">{space ? `Record here and it saves to ${space}, or move videos in from another space` : folder ? 'Drag recordings here, or record a new one' : 'Record your screen or upload a video'}</div>
       <div className="flex gap-2 mt-5">
-        <Btn kind="primary" onClick={() => set({ activeTab: 'host', popup: true })}>Record a video</Btn>
+        {/* Recording from inside a space saves it to that space (Ihor Dec 8) */}
+        <Btn kind="primary" onClick={startRecord}>Record a video</Btn>
         <Btn icon={Upload}>Upload video</Btn>
       </div>
     </div>

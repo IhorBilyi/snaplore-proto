@@ -1,16 +1,16 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Bell, Check, FileText, PlayCircle, ChevronRight, Command, Folder, Globe, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
-  Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
+  Plus, Settings, Sparkles, FolderInput as FolderInputIcon, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { me, people, type Item } from './data'
 import { Avatar, Btn, Dialog, Ic, Kbd, Menu, Quote, T, Toggle, cx, fmt, useKey, useOutside, useToast, type MenuItem } from './ui'
-import { get, go, set, useStore, type NavItemId } from './store'
+import { get, go, moveToSpace, set, startRecord, useStore, type NavItemId } from './store'
 import { searchNav, spaceById, type Space } from './spacesData'
 import { AskBox } from './ask'
-import { folderItems, spaceContents } from './spaceContent'
+import { folderItems, spaceContents, spaceCount } from './spaceContent'
 
 /* Ask Snaplore icon (DS Icon/search-ai): ink lens, coral sparkle */
 export function SearchAiIcon({ size = 16 }: { size?: number }) {
@@ -235,7 +235,7 @@ function RecordButton() {
       </button>
       <AnimatePresence>{open && (
         <Menu className="left-0 top-12" width={220} onClose={() => setOpen(false)} items={[
-          { label: 'Record a video', icon: Video, onClick: () => set({ activeTab: 'host', popup: true }) },
+          { label: 'Record a video', icon: Video, onClick: startRecord },
           { label: 'Upload a video', icon: Upload, onClick: () => toast({ text: 'Upload started · Desktop.mov', icon: Upload, action: { label: 'View', onClick: () => {} } }) },
         ]} />
       )}</AnimatePresence>
@@ -270,6 +270,7 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   const spaces = useStore((s) => s.spaces)
   const pinned = useStore((s) => s.pinnedSpaces)
   const recent = useStore((s) => s.recentSpaces)
+  useStore((s) => s.items) // the tree mirrors items saved or moved into a space
   // Only the space you're in shows its folders (Confluence logic, Ihor Dec 7)
   // The space you're in starts open; the hover chevron opens or closes any space (Ihor Dec 8)
   const [open, setOpen] = useState<string[]>(() => (active.space ? [active.space] : []))
@@ -373,7 +374,7 @@ function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu 
       </span>
       <Lbl className="flex-1 truncate">{sp.name}</Lbl>
       {sp.access === 'private' && <Lbl><Ic icon={Lock} size={12} className="text-secondary" /></Lbl>}
-      <Lbl className={cx('text-[12px] text-secondary font-normal pr-0.5', onMenu && 'group-hover:hidden', menuOpen && 'hidden')}>{sp.count}</Lbl>
+      <Lbl className={cx('text-[12px] text-secondary font-normal pr-0.5', onMenu && 'group-hover:hidden', menuOpen && 'hidden')}>{spaceCount(sp.id, sp.count)}</Lbl>
       {onMenu && (
         <button onClick={(e) => { e.stopPropagation(); onMenu() }} aria-label="Space menu" title="Space menu"
           className={cx('size-6 rounded-[6px] items-center justify-center hover:bg-muted-hover', menuOpen ? 'flex bg-muted-hover' : 'hidden group-hover:flex')}><Ic icon={MoreHorizontal} /></button>
@@ -583,7 +584,7 @@ function Choice({ icon, title, desc, on, onClick }: { icon: LucideIcon; title: s
 const SWATCHES = ['blue', 'teal', 'amber', 'purple', 'pink', 'green', 'coral']
 
 /* ---------- Create a space (G06) ---------- */
-export function CreateSpaceDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function CreateSpaceDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated?: (sp: Space) => void }) {
   const [name, setName] = useState('')
   const [desc, setDesc] = useState('')
   const [color, setColor] = useState('teal')
@@ -593,10 +594,11 @@ export function CreateSpaceDialog({ open, onClose }: { open: boolean; onClose: (
   useLayoutEffect(() => { if (open) { setName(''); setDesc(''); setColor('teal'); setPriv(false); setMembers('') } }, [open])
   const create = () => {
     const n = name.trim() || 'Untitled space'
-    const sp: Space = { id: 's' + Date.now(), name: n, color, letter: n[0].toUpperCase(), count: 0, desc: desc.trim(), access: priv ? 'private' : 'joined', members: 1 + members.split(',').filter((x) => x.trim()).length, folderCount: 300 }
+    // A new space starts empty: no sample folders or videos
+    const sp: Space = { id: 'n' + Date.now(), name: n, color, letter: n[0].toUpperCase(), count: 0, desc: desc.trim(), access: priv ? 'private' : 'joined', members: 1 + members.split(',').filter((x) => x.trim()).length, folderCount: 0 }
     set((s) => ({ spaces: [sp, ...s.spaces], pinnedSpaces: [...s.pinnedSpaces, sp.id] }))
-    go({ name: 'library', space: sp.id })
-    toast({ text: `Space “${n}” created and pinned` })
+    if (onCreated) onCreated(sp)
+    else { go({ name: 'library', space: sp.id }); toast({ text: `Space “${n}” created and pinned` }) }
     onClose()
   }
   return createPortal(
@@ -622,7 +624,7 @@ export function CreateSpaceDialog({ open, onClose }: { open: boolean; onClose: (
         </div>
         <Field label="Add members" value={members} onChange={setMembers} placeholder="Names or emails, separated by commas" />
       </div>
-      <div className="flex justify-end gap-2 mt-6"><Btn onClick={onClose}>Cancel</Btn><Btn kind="primary" onClick={create}>Create space</Btn></div>
+      <div className="flex justify-end gap-2 mt-6"><Btn onClick={onClose}>Cancel</Btn><Btn kind="primary" onClick={create}>{onCreated ? 'Create and move' : 'Create space'}</Btn></div>
     </Dialog>, document.getElementById('app-root') ?? document.body)
 }
 
@@ -687,6 +689,49 @@ export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClos
         </div>
       </>}
     </Dialog>, document.getElementById('app-root') ?? document.body)
+}
+
+/* ---------- Move to space (Ihor Dec 8): from the video page ··· menu and the "Saved to" toast ---------- */
+export function MoveToSpaceDialog() {
+  const id = useStore((s) => s.moveFor)
+  const it = useStore((s) => s.items.find((i) => i.id === s.moveFor))
+  const spaces = useStore((s) => s.spaces)
+  const pinned = useStore((s) => s.pinnedSpaces)
+  const recent = useStore((s) => s.recentSpaces)
+  const [create, setCreate] = useState(false)
+  const toast = useToast()
+  useEffect(() => { if (id) setCreate(false) }, [id])
+  const close = () => set({ moveFor: null })
+  // Your spaces: pinned, recent, then the rest you've joined
+  const order = [...pinned, ...recent, ...spaces.filter((x) => x.access === 'joined').map((x) => x.id)]
+  const list = order.filter((x, i) => order.indexOf(x) === i).map((x) => spaces.find((sp) => sp.id === x)).filter((x): x is Space => !!x).slice(0, 40)
+  const move = (sp: Space) => {
+    if (!it) return
+    const undo = moveToSpace(it.id, sp.id)
+    close()
+    toast({ text: <>Moved to <b className="font-semibold">{sp.name}</b></>, icon: FolderInputIcon, action: { label: 'Undo', onClick: undo } })
+  }
+  return createPortal(
+    <>
+      <Dialog open={!!id && !create} onClose={close} width={440}>
+        <div className="flex items-center"><span className="flex-1 text-[18px] font-semibold">Move to space</span><button onClick={close} aria-label="Close" className="size-8 rounded-[8px] flex items-center justify-center hover:bg-muted"><Ic icon={X} /></button></div>
+        {it && <div className="text-[14px] text-secondary mt-1 truncate">{it.title}</div>}
+        <div className="mt-4 -mx-2 max-h-[320px] overflow-y-auto thin-scroll flex flex-col gap-0.5">
+          {list.map((sp) => {
+            const cur = it?.space === sp.id
+            return (
+              <button key={sp.id} disabled={cur} onClick={() => move(sp)} className={cx('h-11 px-2 rounded-[8px] flex items-center gap-3 text-left text-[14px] shrink-0', cur ? 'cursor-default bg-subtle' : 'hover:bg-muted')}>
+                <Avatar person={spaceAvatar(sp)} size={24} />
+                <span className="flex-1 truncate font-medium">{sp.name}</span>
+                <span className="text-[12px] text-secondary">{cur ? 'Current' : `${spaceCount(sp.id, sp.count)} items`}</span>
+              </button>
+            )
+          })}
+        </div>
+        <div className="flex justify-between mt-4"><Btn icon={Plus} kind="ghost" onClick={() => setCreate(true)}>New space</Btn><Btn onClick={close}>Cancel</Btn></div>
+      </Dialog>
+      <CreateSpaceDialog open={!!id && create} onClose={() => setCreate(false)} onCreated={(sp) => move(sp)} />
+    </>, document.getElementById('app-root') ?? document.body)
 }
 
 export { spaceAvatar, spaceById }
