@@ -10,8 +10,8 @@ import { get, go, mySpaces, set, startRecord, updateItem, useStore, type LibView
 import { SharePopover } from './Share'
 import { SpaceActions } from './pages'
 import { folderItems, folderRoute, spaceContents, spaceCount } from './spaceContent'
-import { folderById } from './spacesData'
-import { spaceAvatar } from './nav'
+import { folderById, type Space } from './spacesData'
+import { SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
 
 /* ============ App shell: Nav rail + folders panel (S21) ============ */
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -128,6 +128,7 @@ export function Library() {
           <div className="flex items-center gap-3 h-10">
             {space && !sfolder && <Avatar person={spaceAvatar(space)} size={32} />}
             <h1 className="text-[28px] font-bold tracking-[-0.28px]">{q ? <>Results for “{search}”</> : title}</h1>
+            {space && !sfolder && <SpaceMore sp={space} />}
             {folder && <MoreBtn items={[{ label: 'Rename', icon: Pencil }, { label: 'Share…', icon: Share }, { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true }]} />}
             <span className="flex-1" />
             {space && !sfolder && <SpaceActions sp={space} />}
@@ -221,7 +222,14 @@ function FilterChip({ icon, label, options, value, onChange }: { icon: typeof Vi
 
 const Chip = ({ children }: { children: React.ReactNode }) => <span className="h-5 px-1.5 rounded-[4px] bg-[#191818cc] text-white font-mono text-[12px] leading-5 tnum">{children}</span>
 
-function MoreBtn({ items, className, bordered }: { items: MenuItem[]; className?: string; bordered?: boolean }) {
+/* Space ··· next to its name: the same menu as the sidebar row (Space settings lives here, Ihor Dec 8) */
+function SpaceMore({ sp }: { sp: Space }) {
+  const [open, setOpen] = useState(false)
+  const items = useSpaceMenu(sp.id, () => setOpen(true))
+  return <><MoreBtn items={items} alignLeft /><SpaceSettingsDialog id={open ? sp.id : null} onClose={() => setOpen(false)} /></>
+}
+
+function MoreBtn({ items, className, bordered, alignLeft }: { items: MenuItem[]; className?: string; bordered?: boolean; alignLeft?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <div className={className?.includes('absolute') ? className : cx('relative', className)} onClick={(e) => e.stopPropagation()}>
@@ -229,7 +237,7 @@ function MoreBtn({ items, className, bordered }: { items: MenuItem[]; className?
         className={cx('press size-8 rounded-[8px] flex items-center justify-center', bordered ? 'bg-white border border-line-strong hover:bg-subtle' : 'hover:bg-muted', open && 'bg-muted')}>
         <Ic icon={MoreHorizontal} />
       </button>
-      <AnimatePresence>{open && <Menu className="right-0 top-10" width={240} onClose={() => setOpen(false)} items={items} />}</AnimatePresence>
+      <AnimatePresence>{open && <Menu className={cx(alignLeft ? 'left-0' : 'right-0', 'top-10')} width={240} onClose={() => setOpen(false)} items={items} />}</AnimatePresence>
     </div>
   )
 }

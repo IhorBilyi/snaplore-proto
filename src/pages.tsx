@@ -7,19 +7,12 @@ import { me, people } from './data'
 import { Avatar, Btn, Ic, Menu, Toggle, cx, useToast } from './ui'
 import { go, set, useStore, type SettingsTab } from './store'
 import { foldersOf, type Space } from './spacesData'
-import { CreateSpaceDialog, Field, SpaceSettingsDialog, spaceAvatar } from './nav'
+import { CreateSpaceDialog, Field, spaceAvatar } from './nav'
 
 /* ============ Space header bits, shared by the space page (Library) and the folders list ============ */
 export function SpaceActions({ sp }: { sp: Space }) {
-  const [open, setOpen] = useState(false)
   const toast = useToast()
-  return (
-    <>
-      <Btn icon={Settings} onClick={() => setOpen(true)}>Space settings</Btn>
-      <Btn kind="primary" icon={FolderPlus} onClick={() => toast({ text: `Folder created in ${sp.name}`, icon: Folder })}>New folder</Btn>
-      <SpaceSettingsDialog id={open ? sp.id : null} onClose={() => setOpen(false)} />
-    </>
-  )
+  return <Btn kind="primary" icon={FolderPlus} onClick={() => toast({ text: `Folder created in ${sp.name}`, icon: Folder })}>New folder</Btn>
 }
 
 /* Lazy list: renders 50 rows and adds more near the bottom */
