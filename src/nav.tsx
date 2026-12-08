@@ -5,10 +5,11 @@ import {
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { me, people } from './data'
+import { me, people, type Item } from './data'
 import { Avatar, Btn, Dialog, Ic, Kbd, Menu, Quote, T, Toggle, cx, useKey, useOutside, useToast, type MenuItem } from './ui'
 import { get, go, set, useStore, type NavItemId } from './store'
 import { foldersOf, searchNav, spaceById, type Space } from './spacesData'
+import { AskBox } from './ask'
 
 /* Ask Snaplore icon (DS Icon/search-ai): ink lens, coral sparkle */
 export function SearchAiIcon({ size = 16 }: { size?: number }) {
@@ -58,6 +59,9 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   const [settingsFor, setSettingsFor] = useState<string | null>(null)
   const [menuFor, setMenuFor] = useState<{ id: string; top: number } | null>(null)
   const [filter, setFilter] = useState('')
+  const [ask, setAsk] = useState(false)
+  const route = useStore((s) => s.route)
+  const video = route.name === 'watch' ? get().items.find((i) => i.id === route.id) : undefined
   const box = useRef<HTMLDivElement>(null)
   const peekT = useRef<number | undefined>(undefined)
 
@@ -81,6 +85,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
     if (d === 'space-menu') setTimeout(() => openMenu('s0'), 50)
     if (d === 'filter') setFilter('release')
     if (d === 'overlay') setOverlay(true)
+    if (d === 'ask') setAsk(true)
     if (d === 'flyout') setTimeout(() => openFlyout(), 300)
     set({ navDemo: null })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -107,6 +112,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   useKey((e) => {
     const t = e.target as HTMLElement
     if ((e.metaKey || e.ctrlKey) && e.key === '\\' && !t.closest('input, textarea')) { e.preventDefault(); toggle(true) }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setAsk((a) => !a) }
   })
 
   // C · Peek: rest on the rail for 220ms to peek, leave to close
@@ -122,7 +128,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
           className={cx('nav-aside absolute inset-y-0 left-0 bg-white border-r border-divider flex flex-col px-3 pt-2 pb-3 overflow-hidden', floating && 'nav-floating')}
           style={{ width: asideW }}>
           <Sidebar active={active} filter={filter} setFilter={setFilter} pop={pop} setPop={setPop} onCreate={() => setCreate(true)} onMenu={openMenu} menuFor={menuFor?.id}
-            onToggle={() => toggle()} onFind={openFlyout} toggleLabel={open ? (peek ? 'Keep sidebar open' : 'Collapse sidebar') : 'Expand sidebar'}
+            onToggle={() => toggle()} onFind={openFlyout} onSearch={() => setAsk(true)} toggleLabel={open ? (peek ? 'Keep sidebar open' : 'Collapse sidebar') : 'Expand sidebar'}
             onPin={peek ? () => { setPeek(false); set({ navOpen: true }) } : undefined} />
         </aside>
         {onVideo && overlay && <div className="fixed inset-0 -z-10" onClick={() => setOverlay(false)} />}
@@ -137,6 +143,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
           )}
           {menuFor && <SpaceMenu key="sm" id={menuFor.id} top={menuFor.top} left={asideW + 4} onClose={() => setMenuFor(null)} openSettings={() => setSettingsFor(menuFor.id)} />}
         </AnimatePresence>
+        {ask && <AskPalette video={video} onClose={() => setAsk(false)} />}
         <CreateSpaceDialog open={create} onClose={() => setCreate(false)} />
         <SpaceSettingsDialog id={settingsFor} onClose={() => setSettingsFor(null)} />
       </div>
@@ -150,9 +157,9 @@ function Lbl({ children, className }: { children: React.ReactNode; className?: s
 }
 
 /* ---------- The sidebar, both widths ---------- */
-function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, menuFor, onToggle, onFind, toggleLabel, onPin }: {
+function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, menuFor, onToggle, onFind, toggleLabel, onPin, onSearch }: {
   active: NavActive; filter: string; setFilter: (v: string) => void; pop: string | null; setPop: (p: null | 'account' | 'notifs') => void
-  onCreate: () => void; onMenu: (id: string) => void; menuFor?: string; onToggle: () => void; onFind: () => void; toggleLabel: string; onPin?: () => void
+  onCreate: () => void; onMenu: (id: string) => void; menuFor?: string; onToggle: () => void; onFind: () => void; toggleLabel: string; onPin?: () => void; onSearch: () => void
 }) {
   const { c } = useNav()
   const libCount = useStore((s) => s.items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states').length)
@@ -167,6 +174,14 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
       </div>
       <RecordButton />
       <span className="h-2.5 shrink-0" />
+      {/* Search or ask: opens the Ask Snaplore palette (⌘K). Replaces the Ask row (Ihor Dec 8, option S1) */}
+      <button data-nav-search onClick={onSearch} title={c ? 'Search or ask (⌘K)' : undefined} aria-label="Search or ask Snaplore"
+        className={cx('nav-search h-8 w-full pl-[11px] pr-1.5 rounded-[8px] border flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', active.item === 'ask' ? 'bg-muted border-transparent font-medium' : 'border-line-strong text-secondary hover:bg-subtle hover:text-ink')}>
+        <span className="flex shrink-0"><SearchAiIcon size={16} /></span>
+        <Lbl className="flex-1 truncate">Search or ask</Lbl>
+        <Lbl><Kbd>⌘K</Kbd></Lbl>
+      </button>
+      <span className="h-1.5 shrink-0" />
       {/* Every global item is always in the sidebar: no More, no Customize (Ihor Dec 7) */}
       {shown.map((it) => <NavRow key={it.id} icon={it.icon} label={it.label} count={counts[it.id]} active={active.item === it.id} onClick={it.go}>{it.id === 'ask' ? <SearchAiIcon size={16} /> : undefined}</NavRow>)}
       <span className="h-2.5 shrink-0" />
@@ -361,9 +376,18 @@ function FolderRow({ name, right, active, flat, onClick }: { name: string; right
 const NAV_ITEMS: { id: NavItemId; label: string; icon?: LucideIcon; go: () => void }[] = [
   { id: 'library', label: 'Library', icon: Folder, go: () => go({ name: 'library' }) },
   { id: 'shared', label: 'Shared', icon: Users, go: () => go({ name: 'library', view: 'shared' }) },
-  { id: 'ask', label: 'Ask', go: () => go({ name: 'ask' }) },
   { id: 'trash', label: 'Trash', icon: Trash2, go: () => go({ name: 'library', view: 'trash' }) },
 ]
+/* ---------- Search or ask palette (⌘K). No open/close animation: it is a keyboard surface used many times a day ---------- */
+function AskPalette({ video, onClose }: { video?: Item; onClose: () => void }) {
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
+  return createPortal(
+    <div className="absolute inset-0 z-[70] flex justify-center pt-[14vh]">
+      <div className="absolute inset-0 bg-[#19181833]" />
+      <div className="relative w-[620px] max-w-[calc(100%-48px)]"><AskBox palette video={video} onClose={onClose} /></div>
+    </div>, document.getElementById('app-root') ?? document.body)
+}
+
 /* ---------- Popover shell ---------- */
 function Pop({ children, className, style, width, onClose, origin = 'bottom left' }: { children: React.ReactNode; className?: string; style?: React.CSSProperties; width: number; onClose: () => void; origin?: string }) {
   const ref = useRef<HTMLDivElement>(null)

@@ -7,7 +7,7 @@ export type Phase = 'idle' | 'starting' | 'picker' | 'countdown' | 'recording' |
 export type LibView = 'trash' | 'shared' | 'recent' | 'favourites' | 'later'
 export type SettingsTab = 'profile' | 'preferences' | 'notifications' | 'general' | 'members' | 'spaces' | 'plan' | 'integrations'
 /* Review panel opens a nav popover or dialog directly */
-export type NavDemo = null | 'account' | 'notifs' | 'create' | 'space-menu' | 'space-settings' | 'flyout' | 'filter' | 'overlay'
+export type NavDemo = null | 'account' | 'notifs' | 'create' | 'space-menu' | 'space-settings' | 'flyout' | 'filter' | 'overlay' | 'ask'
 export type NavItemId = 'library' | 'shared' | 'ask' | 'trash'
 export type Route =
   | { name: 'library'; folder?: string; view?: LibView; space?: string; sfolder?: string }

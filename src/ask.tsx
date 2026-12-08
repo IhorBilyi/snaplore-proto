@@ -272,10 +272,10 @@ function useRows(q: string, video: Item | undefined, ask: (q: string) => void, c
 
 /* Field + dropdown. On a video page it is scoped to This video: the answer stays in the dropdown (no Ask tab in the side
    panel, Ihor Dec 4) and its moments are handed to the page (onAnswer) to pin on the player; moments seek (onSeek). */
-export function AskBox({ value, onChange, video, onAnswer, onSeek }: { value?: string; onChange?: (v: string) => void; video?: Item; onAnswer?: (res: Answer | null) => void; onSeek?: (t: number) => void }) {
+export function AskBox({ value, onChange, video, onAnswer, onSeek, palette, onClose }: { value?: string; onChange?: (v: string) => void; video?: Item; onAnswer?: (res: Answer | null) => void; onSeek?: (t: number) => void; palette?: boolean; onClose?: () => void }) {
   const [local, setLocal] = useState('')
   const [scoped, setScoped] = useState(!!video)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(!!palette)
   const [mode, setMode] = useState<'typing' | 'answer'>('typing')
   const [asked, setAsked] = useState('')
   const [res, setRes] = useState<Answer | null>(null)
@@ -288,7 +288,7 @@ export function AskBox({ value, onChange, video, onAnswer, onSeek }: { value?: s
   const setV = onChange ?? setLocal
   const scope = scoped ? video : undefined
 
-  const close = useRef(() => { setOpen(false); input.current?.blur() }).current
+  const close = useRef(() => { setOpen(false); input.current?.blur(); onClose?.() }).current
   const ask = useRef((_q: string) => {}) as React.MutableRefObject<(q: string) => void>
   ask.current = (q: string) => {
     q = q.trim(); if (!q) return
@@ -304,11 +304,12 @@ export function AskBox({ value, onChange, video, onAnswer, onSeek }: { value?: s
 
   useEffect(() => {
     if (!open) return
-    const down = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false) }
+    const down = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) { setOpen(false); onClose?.() } }
     document.addEventListener('mousedown', down)
     return () => document.removeEventListener('mousedown', down)
   }, [open])
   useEffect(() => {
+    if (palette) return // the nav owns ⌘K when Ask lives in the sidebar
     const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); input.current?.focus(); setOpen(true) } }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
   }, [])
@@ -323,7 +324,7 @@ export function AskBox({ value, onChange, video, onAnswer, onSeek }: { value?: s
     }, 250)
   }, [demo, video])
 
-  const toAsk = () => { const q = (mode === 'answer' ? asked : v).trim(); setOpen(false); go({ name: 'ask', q: q || undefined, n: Date.now() }) }
+  const toAsk = () => { const q = (mode === 'answer' ? asked : v).trim(); setOpen(false); onClose?.(); go({ name: 'ask', q: q || undefined, n: Date.now() }) }
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') { close(); return }
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); toAsk(); return }
@@ -335,7 +336,7 @@ export function AskBox({ value, onChange, video, onAnswer, onSeek }: { value?: s
 
   let idx = -1
   return (
-    <div ref={box} className="absolute left-1/2 top-3 -translate-x-1/2 w-[560px] max-w-[calc(100%-360px)] z-40">
+    <div ref={box} className={palette ? 'relative w-full' : 'absolute left-1/2 top-3 -translate-x-1/2 w-[560px] max-w-[calc(100%-360px)] z-40'}>
       <div className="h-10 rounded-[10px] border border-line-strong bg-white flex items-center gap-2 pl-3 pr-1.5 focus-within:border-rec-bright focus-within:border-[1.5px] focus-within:pl-[11.5px] focus-within:pr-[5.5px]">
         <SearchAiIcon size={18} />
         {scope && (
@@ -344,10 +345,10 @@ export function AskBox({ value, onChange, video, onAnswer, onSeek }: { value?: s
             <button onClick={() => { setScoped(false); onAnswer?.(null) }} aria-label="Remove scope" className="text-secondary hover:text-ink"><Ic icon={X} size={14} /></button>
           </span>
         )}
-        <input id="ask-field" ref={input} value={v} autoComplete="off"
+        <input id="ask-field" ref={input} value={v} autoComplete="off" autoFocus={palette}
           onChange={(e) => { setV(e.target.value); setMode('typing'); setOpen(true) }}
           onFocus={() => setOpen(true)} onKeyDown={onKey}
-          placeholder={scope ? 'Ask about this video' : 'Ask Snaplore'} className="flex-1 min-w-0 outline-none text-[14px] placeholder:text-secondary bg-transparent" />
+          placeholder={scope ? 'Ask about this video' : palette ? 'Search or ask Snaplore' : 'Ask Snaplore'} className="flex-1 min-w-0 outline-none text-[14px] placeholder:text-secondary bg-transparent" />
         {v ? <button onClick={() => { setV(''); setMode('typing'); onAnswer?.(null); input.current?.focus() }} className="size-7 flex items-center justify-center text-secondary hover:text-ink" aria-label="Clear"><Ic icon={X} size={14} /></button>
           : <span className="h-[22px] px-1.5 rounded-[6px] border border-line flex items-center text-[11px] font-medium text-secondary">⌘K</span>}
       </div>
