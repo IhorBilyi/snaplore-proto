@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Bell, Check, ChevronRight, Command, Folder, Globe, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
-  Plus, Search, Settings, Sparkles, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
+  Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -241,7 +241,7 @@ function Fold({ children }: { children: React.ReactNode }) {
 }
 
 /* ---------- Spaces: filter + Pinned + Recent + All spaces (G11), results while typing (G12) ---------- */
-function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menuFor, onDone, onFind }: {
+function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menuFor, onDone }: {
   mode: 'sidebar' | 'flyout'; active: NavActive; filter: string; setFilter: (v: string) => void; onCreate: () => void
   onMenu?: (id: string) => void; menuFor?: string; onDone?: () => void; onFind?: () => void
 }) {
@@ -257,7 +257,6 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   const joined = spaces.filter((s) => s.access !== 'private' || pinned.includes(s.id))
   const res = filter.trim() ? searchNav(filter, joined) : null
   const pick = (r: Parameters<typeof go>[0]) => { go(r); setFilter(''); onDone?.() }
-  const first = res ? (res.spaces[0] ? { name: 'library' as const, space: res.spaces[0].id } : res.folders[0] ? { name: 'library' as const, space: res.folders[0].sp.id, sfolder: res.folders[0].f.id } : null) : null
   const flyout = mode === 'flyout'
   const spaceRow = (sp: Space, _caret?: boolean) => (
     <SpaceRow key={sp.id} sp={sp} caret={false} open={open.includes(sp.id)} active={active.space === sp.id && (!active.sfolder || (c && style !== 'a' && active.sfolder !== undefined))} menuOpen={menuFor === sp.id}
@@ -287,7 +286,6 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
         </Fold>
       )}
       {/* No spaces search in the sidebar (Ihor Dec 7); the field only lives in the flyout */}
-      {flyout && <FilterField value={filter} onChange={setFilter} autoFocus onEnter={() => first && pick(first)} onFind={c ? onFind : undefined} />}
       <div className={cx('flex flex-col', flyout && 'mt-2', !flyout && 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden thin-scroll -mx-1 px-1')}>
         {res ? (
           <>
@@ -300,9 +298,8 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
           </>
         ) : (
           <>
-            <Label>Pinned</Label>
-            {pins.flatMap(tree)}
-            {recents.length > 0 && <><Label>Recent</Label>{recents.flatMap(tree)}</>}
+            {/* One list, no Pinned/Recent headings (Ihor Dec 8): pinned spaces first, then recent */}
+            {[...pins, ...recents].flatMap(tree)}
           </>
         )}
       </div>
@@ -320,19 +317,6 @@ function Label({ children }: { children: React.ReactNode }) {
     </div>
   )
   return s === 'a' ? row : <Fold>{row}</Fold>
-}
-
-function FilterField({ value, onChange, autoFocus, onEnter, onFind }: { value: string; onChange: (v: string) => void; autoFocus?: boolean; onEnter: () => void; onFind?: () => void }) {
-  return (
-    <label data-nav-find onClick={(e) => { if (onFind) { e.preventDefault(); onFind() } }} title={onFind ? 'Find a space or folder ( / )' : undefined}
-      className="h-8 pl-3 pr-2.5 rounded-[8px] border border-line-strong bg-white flex items-center gap-2 shrink-0 focus-within:border-rec-bright focus-within:ring-1 focus-within:ring-rec-bright cursor-text overflow-hidden">
-      <Ic icon={Search} className="text-secondary shrink-0" />
-      <input data-nav-filter value={value} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} placeholder="Find a space or folder" tabIndex={onFind ? -1 : 0}
-        onKeyDown={(e) => { if (e.key === 'Enter') onEnter(); if (e.key === 'Escape') { onChange(''); (e.target as HTMLInputElement).blur() } }}
-        className="nav-label flex-1 min-w-0 text-[13px] outline-none placeholder:text-secondary bg-transparent" />
-      {value ? <button onClick={() => onChange('')} aria-label="Clear" className="text-secondary hover:text-ink"><Ic icon={X} size={14} /></button> : <Lbl className="text-[12px] text-disabled">/</Lbl>}
-    </label>
-  )
 }
 
 /* Avatar is the anchor (x = 10, centred in the rail); the caret lives on the right so nothing slides when labels go */
