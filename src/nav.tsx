@@ -356,15 +356,15 @@ function Label({ children }: { children: React.ReactNode }) {
 
 /* Avatar is the anchor (x = 10, centred in the rail); the caret lives on the right so nothing slides when labels go */
 function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu }: { sp: Space; caret: boolean; open: boolean; active: boolean; menuOpen?: boolean; onToggle: () => void; onOpen: () => void; onMenu?: () => void }) {
-  const { c, s } = useNav()
-  const big = c && s !== 'a' // B/C rail: spaces become 32px tiles, like the old rail (Ihor Dec 7)
+  const { c } = useNav()
+  // Same 20px icon and 32px row in both widths: no layout shift when the sidebar collapses (Ihor Dec 8)
   return (
     <div data-space-row={sp.id} title={c ? sp.name : undefined} onClick={onOpen}
-      className={cx('nav-indent group w-full pr-1 rounded-[8px] flex items-center gap-2 text-[14px] shrink-0 cursor-pointer', big ? 'h-10 pl-1' : 'h-8 pl-[10px]', active ? 'bg-muted font-medium' : 'hover:bg-subtle', menuOpen && 'bg-subtle')}>
+      className={cx('nav-indent group w-full pr-1 rounded-[8px] flex items-center gap-2 text-[14px] shrink-0 cursor-pointer', 'h-8 pl-[10px]', active ? 'bg-muted font-medium' : 'hover:bg-subtle', menuOpen && 'bg-subtle')}>
       {/* The tile grows 20 → 32 with the collapse (size, radius and letter animate together) */}
       {/* Hover (open sidebar): the chevron takes the avatar's place and opens/closes the space (Ihor Dec 8) */}
       <span className="relative flex shrink-0">
-        <Avatar person={spaceAvatar(sp)} size={big ? 32 : 20} className={cx('nav-tile', caret && !c && 'group-hover:invisible')} />
+        <Avatar person={spaceAvatar(sp)} size={20} className={cx('nav-tile', caret && !c && 'group-hover:invisible')} />
         {caret && !c && (
           <button onClick={(e) => { e.stopPropagation(); onToggle() }} aria-label={open ? 'Collapse space' : 'Expand space'} title={open ? 'Collapse' : 'Expand'}
             className="absolute inset-0 rounded-[5px] items-center justify-center text-secondary hover:bg-muted-hover hover:text-ink hidden group-hover:flex">
