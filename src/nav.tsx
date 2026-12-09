@@ -111,7 +111,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   }
   const toggle = (viaKey = false) => {
     if (viaKey) { setInstant(true); requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false))) }
-    setPeek(false)
+    if (peek) { setPeek(false); if (onVideo) setOverlay(true); else set({ navOpen: true }); return }
     if (onVideo) setOverlay((o) => !o)
     else set({ navOpen: !navOpen })
   }
@@ -123,9 +123,17 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   })
 
   // C · Peek: rest on the rail for 220ms to peek, leave to close
-  const canPeek = style === 'c' && !docked && !onVideo && !pop
-  const enter = () => { if (!canPeek) return; clearTimeout(peekT.current); peekT.current = window.setTimeout(() => setPeek(true), 220) }
-  const leave = () => { clearTimeout(peekT.current); if (peek && !pop && !menuFor) peekT.current = window.setTimeout(() => setPeek(false), 160) }
+  // N1 (Ihor Dec 9): rest on the rail 250ms → the full sidebar peeks over the page (library AND video pages),
+  // leave → closes after a 300ms grace; stays open while a menu inside is open; Esc closes; toggle / ⌘\ pins.
+  const canPeek = style === 'c' && !docked && !overlay && !pop
+  const enter = () => { clearTimeout(peekT.current); if (!canPeek) return; peekT.current = window.setTimeout(() => setPeek(true), 250) }
+  const leave = () => { clearTimeout(peekT.current); if (peek && !pop && !menuFor) peekT.current = window.setTimeout(() => setPeek(false), 300) }
+  useEffect(() => {
+    if (!peek) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPeek(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [peek])
 
   const left = asideW + 8
   return (
@@ -136,7 +144,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
           style={{ width: asideW }}>
           <Sidebar active={active} filter={filter} setFilter={setFilter} pop={pop} setPop={(p) => { if (p === 'notifs') { const r = box.current?.querySelector('[data-nav-notifs]') as HTMLElement | null; if (r && box.current) setNotifTop(Math.max(12, r.getBoundingClientRect().top - box.current.getBoundingClientRect().top - 6)) } setPop(p) }} onCreate={() => setCreate(true)} onMenu={openMenu} menuFor={menuFor?.id}
             onToggle={() => toggle()} onFind={openFlyout} onSearch={() => setAsk(true)} askOpen={ask} toggleLabel={open ? (peek ? 'Keep sidebar open' : 'Collapse sidebar') : 'Expand sidebar'}
-            onPin={peek ? () => { setPeek(false); set({ navOpen: true }) } : undefined} />
+            onPin={peek ? () => { setPeek(false); if (onVideo) setOverlay(true); else set({ navOpen: true }) } : undefined} />
         </aside>
         {onVideo && overlay && <div className="fixed inset-0 -z-10" onClick={() => setOverlay(false)} />}
 
@@ -196,7 +204,8 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
       {shown.map((it) => <NavRow key={it.id} icon={it.icon} label={it.label} count={counts[it.id]} active={active.item === it.id} onClick={it.go}>{it.id === 'ask' ? <SearchAiIcon size={16} /> : undefined}</NavRow>)}
       <div data-nav-notifs className="shrink-0"><NavRow icon={Bell} label="Notifications" count={unread || undefined} dot={unread > 0} active={pop === 'notifs'} onClick={() => setPop(pop === 'notifs' ? null : 'notifs')} /></div>
       <span className="h-2.5 shrink-0" />
-      <div className="flex-1 min-h-0 flex flex-col">
+      {/* N1: the collapsed rail shows no spaces; they live in the full sidebar (open, peek) */}
+      <div className="nav-spaces flex-1 min-h-0 flex flex-col" aria-hidden={c || undefined}>
         <SpacesBrowser mode="sidebar" active={active} filter={c ? '' : filter} setFilter={setFilter} onCreate={onCreate} onMenu={c ? undefined : onMenu} menuFor={menuFor} onFind={onFind} />
       </div>
       <span className="h-px bg-divider my-2 shrink-0" />

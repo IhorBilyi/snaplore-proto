@@ -196,6 +196,8 @@ input, textarea { font: inherit; color: inherit; }
 .nav-fold > div { overflow: hidden; }
 .nav-label.nav-rec-label { transition: opacity 160ms var(--ease-out) 110ms, filter 160ms var(--ease-out) 110ms, transform 200ms var(--ease-out) 110ms, max-width 240ms var(--ease-in-out), margin-left 240ms var(--ease-in-out); }
 [data-collapsed] .nav-label.nav-rec-label { transition: opacity 100ms var(--ease-out), filter 100ms var(--ease-out), transform 100ms var(--ease-out), max-width 240ms var(--ease-in-out), margin-left 240ms var(--ease-in-out); }
+.nav-spaces { opacity: 1; transition: opacity 160ms var(--ease-out) 110ms; }
+[data-collapsed] .nav-spaces { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 100ms var(--ease-out), visibility 0ms 100ms; }
 .nav-instant, .nav-instant * { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .nav-shell, .nav-aside, .nav-indent, .nav-fold { transition-duration: 0ms; }
