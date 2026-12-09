@@ -145,7 +145,7 @@ export function Watch() {
       <div className="flex-1 min-w-0 flex flex-col">
       {/* Header (Ihor Dec 7): video pages keep the top bar but without the Ask field; recipients (H1) see the logo only */}
       {/* H2c (Ihor Dec 9): compact 52px top bar with small controls on the Video/Guide pages */}
-      <div className="h-[52px] px-6 flex items-center gap-3 border-b border-divider shrink-0 relative">
+      <div className="h-[52px] px-6 flex items-center gap-2 border-b border-divider shrink-0 relative">
         {recipient && <button onClick={() => go({ name: 'library' })} title="Library"><Logo height={22} /></button>}
         {!recipient && hasVideo && !vp && <FormatSwitch value={view} onChange={setFormat} />}
         {/* Video page review (Figma H1/H2 1125:7099): one-line breadcrumb ending with the title; a Guide adds the icon format switch */}
@@ -640,7 +640,7 @@ function TranscriptFull({ it, pl, setPl, seek, onClose, lang, setLang }: { it: I
   const iconBtn = 'size-8 rounded-[8px] hover:bg-muted flex items-center justify-center text-secondary hover:text-ink transition-colors'
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ duration: 0.18 }} className="absolute inset-0 z-[56] bg-canvas flex flex-col">
-      <div className="h-[52px] shrink-0 border-b border-divider pl-8 pr-6 flex items-center gap-3">
+      <div className="h-[52px] shrink-0 border-b border-divider pl-8 pr-6 flex items-center gap-2">
         <span className="text-[14px] font-semibold">Transcript</span><span className="text-[14px] text-secondary truncate flex-1">{it.title}</span>
         <div className="relative">
           <button onClick={() => setLangOpen(!langOpen)} className={cx(iconBtn, langOpen && 'bg-muted text-ink')} title={`Language · ${lang}`}><Ic icon={Languages} /></button>
