@@ -135,10 +135,14 @@ export function Watch() {
         {vpG && hasVideo && <FormatIcons value={view} onChange={(f) => setFormat(f)} />}
         {/* C01 (Ihor Dec 9): a video-only page offers to become a guide, muted, where the format switch would be */}
         {vp && !vpG && hasVideo && !recipient && (
-          <button onClick={() => { updateItem(it.id, { entity: 'guide' }); toast({ text: 'Guide created: article and slides added', icon: BookOpen }) }}
-            className="press absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-8 pl-2.5 pr-3 rounded-[8px] bg-subtle text-secondary hover:text-ink hover:bg-muted inline-flex items-center gap-1.5 text-[13px] font-medium">
-            <Ic icon={BookOpen} size={16} />Make it a guide
-          </button>
+          <div className="guide-cta absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30">
+            <button onClick={() => { updateItem(it.id, { entity: 'guide' }); toast({ text: 'Guide created: article and slides added', icon: BookOpen }) }}
+              aria-describedby="guide-tip"
+              className="press h-8 pl-2.5 pr-3 rounded-[8px] bg-subtle text-secondary hover:text-ink hover:bg-muted inline-flex items-center gap-1.5 text-[13px] font-medium">
+              <Ic icon={BookOpen} size={16} />Make it a guide
+            </button>
+            <GuideTip />
+          </div>
         )}
         <span className="flex-1" />
         {signedOut ? (
@@ -1585,6 +1589,41 @@ function GateScreen({ gate, it }: { gate: NonNullable<Gate>; it: Item }) {
             {gate === 'off' && <Btn kind="primary" onClick={() => { set({ gate: null }); go({ name: 'library' }) }}>Go to Snaplore</Btn>}
           </div>
         </motion.div>
+      </div>
+    </div>
+  )
+}
+
+/* "What is a guide" tooltip on the Make it a guide button (Figma VP/Guide tooltip T1b, Ihor Dec 9):
+   bare glyphs (play, Aa, slide dots) on a grey stage + one title + one line. Shown on hover/focus after 300ms (.guide-tip in index.css). */
+function GuideTip() {
+  const glyphs: [string, React.ReactNode][] = [
+    ['Video', (
+      <span className="size-8 rounded-full bg-inverse grid place-items-center">
+        {/* triangle centred on its bounding box, nudged right 8% of its width so it reads optically centred */}
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden><path d="M12.5 11.6 L20.4 16 L12.5 20.4 Z" fill="#fff" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" /></svg>
+      </span>
+    )],
+    ['Article', <span className="text-[28px] leading-none font-semibold tracking-[-0.04em] text-ink">Aa</span>],
+    ['Slides', (
+      <span className="flex items-center gap-1.5">
+        <span className="size-[7px] rounded-full bg-n300" /><span className="size-[7px] rounded-full bg-ink" /><span className="size-[7px] rounded-full bg-n300" />
+      </span>
+    )],
+  ]
+  return (
+    <div id="guide-tip" role="tooltip" className="guide-tip absolute left-1/2 top-full mt-2 w-[300px] -ml-[150px] bg-canvas border border-line rounded-[12px] shadow-popup p-3 flex flex-col gap-3 text-left">
+      <div className="bg-subtle rounded-[8px] pt-[18px] pb-3.5 px-3 flex justify-center">
+        {glyphs.map(([label, g]) => (
+          <div key={label} className="w-[84px] flex flex-col items-center gap-2">
+            <span className="h-10 grid place-items-center">{g}</span>
+            <span className="text-[12px] font-medium text-secondary">{label}</span>
+          </div>
+        ))}
+      </div>
+      <div className="px-1 pb-1 flex flex-col gap-1">
+        <div className="text-[14px] font-semibold text-ink">One recording, three formats</div>
+        <div className="text-[13px] leading-[18px] text-secondary">A guide adds an article and slides, made from your chapters. Share whichever fits.</div>
       </div>
     </div>
   )
