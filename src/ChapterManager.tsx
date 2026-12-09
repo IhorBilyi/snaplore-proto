@@ -247,7 +247,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
         {/* Header */}
         <div className="h-[52px] px-6 flex items-center justify-between border-b border-divider shrink-0">
           <div className="text-[14px] font-semibold">{title}</div>
-          <button onClick={tryClose} aria-label="Close" className="size-8 rounded-[8px] border border-line-strong flex items-center justify-center hover:bg-subtle hover:border-line-hover"><Ic icon={X} /></button>
+          <button onClick={tryClose} aria-label="Close" className="h-8 w-9 rounded-[8px] border border-line-strong flex items-center justify-center hover:bg-subtle hover:border-line-hover"><Ic icon={X} /></button>
         </div>
         <div className="flex-1 flex min-h-0">
           {/* Chapter list */}

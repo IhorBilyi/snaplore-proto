@@ -98,13 +98,14 @@ export function Btn({ kind = 'secondary', size = 'md', icon, loading, className,
   )
 }
 
-export function IconBtn({ icon, label, onClick, size = 32, className, active, outline }: { icon: LucideIcon; label: string; onClick?: (e: React.MouseEvent) => void; size?: number; className?: string; active?: boolean; outline?: boolean }) {
+/* Top-bar icon buttons are 36 wide × 32 tall (Ihor Dec 9): pass width={36} */
+export function IconBtn({ icon, label, onClick, size = 32, width, className, active, outline }: { icon: LucideIcon; label: string; onClick?: (e: React.MouseEvent) => void; size?: number; width?: number; className?: string; active?: boolean; outline?: boolean }) {
   return (
     <button aria-label={label} title={label} onClick={onClick}
       className={cx('press inline-flex items-center justify-center rounded-[8px] text-ink shrink-0',
         outline ? 'border border-line-strong bg-canvas hover:bg-subtle hover:border-line-hover' : 'hover:bg-muted',
         active && 'bg-muted', className)}
-      style={{ width: size, height: size }}>
+      style={{ width: width ?? size, height: size }}>
       <Ic icon={icon} size={16} />
     </button>
   )

@@ -172,7 +172,7 @@ export function Watch() {
           <>
             <div className="relative">
               {/* Ihor Dec 9: ··· and Trim use the regular secondary CTA border on the Video/Guide pages */}
-              <button onClick={() => setMore(!more)} className={cx('press size-8 rounded-[8px] flex items-center justify-center', vp ? 'bg-canvas border border-line-strong hover:bg-subtle hover:border-line-hover' : 'hover:bg-muted', more && 'bg-muted')} aria-label="More"><Ic icon={MoreHorizontal} /></button>
+              <button onClick={() => setMore(!more)} className={cx('press h-8 w-9 rounded-[8px] flex items-center justify-center', vp ? 'bg-canvas border border-line-strong hover:bg-subtle hover:border-line-hover' : 'hover:bg-muted', more && 'bg-muted')} aria-label="More"><Ic icon={MoreHorizontal} /></button>
               <AnimatePresence>{more && (
                 <Menu className="right-0 top-11" width={230} onClose={() => setMore(false)} items={[
                   { label: 'Rename', icon: Pencil, onClick: () => setRenaming(true) },
@@ -190,7 +190,7 @@ export function Watch() {
             {/* Video/Guide page: no Edit button in the header for now (Ihor Dec 9); editing lives on hover and in the chapter editor */}
             {!vp && <Btn icon={Pencil} size="sm" onClick={() => setEdit(true)}>Edit</Btn>}
             {/* Ihor Dec 9 (back): Trim = scissors-only outlined icon button right before Share */}
-            {vp && <IconBtn icon={Scissors} label="Trim" outline onClick={() => setEdit(true)} />}
+            {vp && <IconBtn icon={Scissors} label="Trim" outline width={36} onClick={() => setEdit(true)} />}
             <div className="relative">
               {vp ? <ShareSplit onShare={() => setShare(!share)} slug={it.slug} /> : <Btn kind="primary" size="sm" icon={Share} onClick={() => setShare(!share)}>Share</Btn>}
               <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className="right-0 top-10" />}</AnimatePresence>
@@ -637,7 +637,7 @@ function TranscriptFull({ it, pl, setPl, seek, onClose, lang, setLang }: { it: I
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); move(e.nativeEvent)
   }
   const segs = n ? it.chapters.map((c, i) => ({ s: c.start, e: chEnd(it, i) })) : [{ s: 0, e: it.duration }]
-  const iconBtn = 'size-8 rounded-[8px] hover:bg-muted flex items-center justify-center text-secondary hover:text-ink transition-colors'
+  const iconBtn = 'h-8 w-9 rounded-[8px] hover:bg-muted flex items-center justify-center text-secondary hover:text-ink transition-colors'
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ duration: 0.18 }} className="absolute inset-0 z-[56] bg-canvas flex flex-col">
       <div className="h-[52px] shrink-0 border-b border-divider pl-8 pr-6 flex items-center gap-2">
@@ -994,7 +994,7 @@ function ShareSplit({ onShare, slug }: { onShare: () => void; slug?: string }) {
     <div className="h-8 inline-flex rounded-[7px] overflow-hidden bg-rec text-white">
       <button onClick={onShare} className="press h-full pl-3 pr-2.5 inline-flex items-center gap-1.5 text-[13px] font-medium hover:bg-rec-hover active:bg-rec-pressed"><Ic icon={Share} size={16} />Share</button>
       <span className="w-px bg-white" />
-      <button onClick={copy} aria-label="Copy link" title="Copy link" data-copied={copied} className="split-copy press h-full w-7 inline-flex items-center justify-center hover:bg-rec-hover active:bg-rec-pressed">
+      <button onClick={copy} aria-label="Copy link" title="Copy link" data-copied={copied} className="split-copy press h-full w-9 inline-flex items-center justify-center hover:bg-rec-hover active:bg-rec-pressed">
         {/* Light 14px link; on hover it morphs into a copy icon (blur cross-fade, 150ms ease-out); after copying, a check */}
         <span className="copy-swap">
           <span className="is-link"><LinkIcon size={14} strokeWidth={1.5} absoluteStrokeWidth /></span>
