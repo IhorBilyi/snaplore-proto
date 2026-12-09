@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Item } from './data'
 import { Avatar, Btn, Dialog, Ic, cx, spaceTint, useToast } from './ui'
-import { get, moveItems, set, useStore, type MoveDest } from './store'
+import { moveItems, set, useStore, type MoveDest } from './store'
 import { addFolder, folderById, foldersOf, type Space } from './spacesData'
 
 const spaceAvatar = (sp: Space) => ({ initials: sp.letter, color: sp.color })
@@ -85,10 +85,7 @@ export function MoveDialog() {
   const listRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!ids) return
-    // Header space menu → New space… opens the dialog straight on New space
-    const ns = get().moveNewSpace
-    setQ(''); setDest(null); setNewFolderIn(null); setNewSpace(!!ns); setName(''); setAll({})
-    if (ns) set({ moveNewSpace: false })
+    setQ(''); setDest(null); setNewFolderIn(null); setNewSpace(false); setName(''); setAll({})
     setOpen({ [cur.space]: true })
   }, [ids?.join()]) // eslint-disable-line react-hooks/exhaustive-deps
 
