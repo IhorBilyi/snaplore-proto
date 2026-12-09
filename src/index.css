@@ -177,7 +177,11 @@ input, textarea { font: inherit; color: inherit; }
 /* ---------- App nav: one sidebar that collapses to its icons (Ihor Dec 7) ----------
    Width is an on-screen morph → ease-in-out 240ms. Labels leave fast (100ms) and come back after the width
    has started (180ms, 60ms delay); 2px blur so the swap reads as one object. */
-.nav-shell, .nav-aside { transition: width 160ms var(--ease-in-out), padding 160ms var(--ease-in-out), box-shadow 200ms ease; }
+/* Perf (Ihor Dec 9, "feels laggy"): the holder that takes page space snaps to its new width in one step, so the page
+   reflows once instead of every frame. Only the sidebar (absolute, above the page) animates, inside its own layout/paint
+   containment. No blur filters on labels (expensive repaints). */
+.nav-shell { transition: none; }
+.nav-aside { transition: width 160ms var(--ease-in-out), padding 160ms var(--ease-in-out), box-shadow 200ms ease; contain: layout paint style; will-change: width; }
 /* R01c (Ihor Dec 9): 36px items everywhere; the rail uses 14px padding so its items are 36 wide. Icons stay at x=24 in both widths. */
 .nav-aside[data-collapsed] { padding-left: 14px; padding-right: 14px; }
 .nav-top { transition: padding 160ms var(--ease-in-out); }
@@ -193,8 +197,8 @@ input, textarea { font: inherit; color: inherit; }
 [data-collapsed] .nav-rec { padding: 0; }
 .nav-rec-label { display: inline-block; overflow: hidden; max-width: 80px; margin-left: 8px; }
 [data-collapsed] .nav-rec-label { max-width: 0; margin-left: 0; }
-.nav-label { white-space: nowrap; text-overflow: clip; transition: opacity 160ms var(--ease-out) 70ms, transform 200ms var(--ease-out) 70ms, filter 160ms var(--ease-out) 70ms; }
-[data-collapsed] .nav-label { opacity: 0; transform: translateX(-6px); filter: blur(2px); pointer-events: none; transition-duration: 100ms; transition-delay: 0ms; }
+.nav-label { white-space: nowrap; text-overflow: clip; transition: opacity 160ms var(--ease-out) 70ms, transform 200ms var(--ease-out) 70ms; }
+[data-collapsed] .nav-label { opacity: 0; transform: translateX(-6px); pointer-events: none; transition-duration: 100ms; transition-delay: 0ms; }
 .nav-rule, .nav-rail-only { opacity: 0; transition: opacity 120ms ease; }
 [data-collapsed] .nav-rule, [data-collapsed] .nav-rail-only { opacity: 1; transition: opacity 180ms ease 80ms; }
 .nav-indent { transition: padding-left 160ms var(--ease-in-out), height 160ms var(--ease-in-out), background-color 150ms ease; }
@@ -202,8 +206,8 @@ input, textarea { font: inherit; color: inherit; }
 .nav-fold { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 160ms var(--ease-in-out), opacity 160ms ease 60ms; }
 [data-collapsed] .nav-fold { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 160ms var(--ease-in-out), opacity 100ms ease; }
 .nav-fold > div { overflow: hidden; }
-.nav-label.nav-rec-label { transition: opacity 160ms var(--ease-out) 70ms, filter 160ms var(--ease-out) 70ms, transform 200ms var(--ease-out) 70ms, max-width 160ms var(--ease-in-out), margin-left 160ms var(--ease-in-out); }
-[data-collapsed] .nav-label.nav-rec-label { transition: opacity 100ms var(--ease-out), filter 100ms var(--ease-out), transform 100ms var(--ease-out), max-width 160ms var(--ease-in-out), margin-left 160ms var(--ease-in-out); }
+.nav-label.nav-rec-label { transition: opacity 160ms var(--ease-out) 70ms, transform 200ms var(--ease-out) 70ms, max-width 160ms var(--ease-in-out), margin-left 160ms var(--ease-in-out); }
+[data-collapsed] .nav-label.nav-rec-label { transition: opacity 100ms var(--ease-out), transform 100ms var(--ease-out), max-width 160ms var(--ease-in-out), margin-left 160ms var(--ease-in-out); }
 .nav-spaces { opacity: 1; transition: opacity 160ms var(--ease-out) 70ms; }
 [data-collapsed] .nav-spaces { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 100ms var(--ease-out), visibility 0ms 100ms; }
 .nav-instant, .nav-instant * { transition: none !important; }
