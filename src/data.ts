@@ -27,7 +27,11 @@ export const IMG = {
 const cycle = [IMG.stripeReporting, IMG.stripeFull, IMG.stripeInvoicing, IMG.stripeCheckout]
 
 /* unnamed: the user marked it but didn't name it, so it still says “Chapter N”. AI names these. */
-export type Chapter = { id: string; title: string; start: number; img: string; desc?: string; copy?: { label: string; value: string }; copy2?: { label: string; value: string }; unnamed?: boolean }
+/* Chapter content blocks (Ihor Dec 9, R1 editor): copy fields people copy in one click, and callouts (tip / heads up).
+   Older chapters only have copy/copy2; blocksOf() reads either. */
+export type Block = { id: string; kind: 'copy'; label: string; value: string } | { id: string; kind: 'callout'; tone: 'tip' | 'warning'; text: string }
+export type Chapter = { id: string; title: string; start: number; img: string; desc?: string; copy?: { label: string; value: string }; copy2?: { label: string; value: string }; blocks?: Block[]; unnamed?: boolean }
+export const blocksOf = (c: Chapter): Block[] => c.blocks ?? [c.copy, c.copy2].flatMap((cp, k) => (cp ? [{ id: `${c.id}-copy${k}`, kind: 'copy' as const, ...cp }] : []))
 export type Comment = { id: string; who: string; at: number; text: string; ago: string }
 export type Item = {
   id: string

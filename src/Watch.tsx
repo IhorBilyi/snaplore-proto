@@ -4,7 +4,8 @@ import {
   Link as LinkIcon, LogIn, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { IMG, me, people, transcriptFor, type Chapter, type Item } from './data'
+import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
+import { CalloutView, ChapterEditCard } from './ChapterEditor'
 import { Avatar, Btn, ChaptersIcon, CogIcon, EASE_OUT, Ic, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, useInterval, useKey, useToast } from './ui'
 import { autoName, generateArticle, generateChapters, go, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
@@ -685,6 +686,8 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
   const q = ''
   const toast = useToast()
   const list = it.chapters.map((c, i) => ({ c, i })).filter(({ c }) => c.title.toLowerCase().includes(q.toLowerCase()))
+  /* R1 editor (Ihor Dec 9): the pencil opens one chapter for editing right where its row is */
+  const [editing, setEditing] = useState<string | null>(null)
   const activeRef = useRef<HTMLDivElement>(null)
   /* The chapter name in the player bar points here: bring the playing chapter into view and pulse it once (Ihor Dec 3). */
   useEffect(() => {
@@ -759,7 +762,12 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
                  same border + padding (transparent unless it's the playing card) and -mx-1 so rows keep their position;
                  resting rows overlap their transparent padding (-my-1) and the playing card glides that space open. */
               const on = i === ci && !q
-              const hasD = (!bare || !!details) && !!(c.desc || c.copy)
+              const blocks = blocksOf(c)
+              const hasD = (!bare || !!details) && !!(c.desc || blocks.length)
+              if (editing === c.id && owner) return (
+                <ChapterEditCard key={c.id} it={it} i={i} t={pl.t} onClose={() => setEditing(null)}
+                  thumb={<Thumb it={it} c={c} i={i} done={false} />} />
+              )
               const card = on && hasD
               const outlined = on && (u2 || !hasD)
               return (
@@ -781,15 +789,15 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
                   </button>
                   {/* E1 (Ihor Dec 9): owner sees a pencil on row hover, tinted toward the row's tile colour */}
                   {owner && (
-                    <button onClick={() => toast({ text: `Edit "${c.title}": editor comes next`, icon: Pencil })} title="Edit chapter" aria-label={`Edit chapter ${i + 1}`}
+                    <button onClick={() => setEditing(c.id)} title="Edit chapter" aria-label={`Edit chapter ${i + 1}`}
                       className="ch-edit press absolute right-2 top-[40px] -translate-y-1/2 size-8 rounded-[8px] grid place-items-center">
                       <Ic icon={Pencil} size={16} />
                     </button>
                   )}
                   {hasD && <div className="ch-det" data-open={on} inert={!on}><div className="min-h-0 overflow-hidden"><div className="ch-det-pad px-2 pt-2 pb-3 flex flex-col gap-4">
                     {c.desc && <p className="text-[14px] leading-[21px] text-ink whitespace-pre-line">{c.desc}</p>}
-                    {[c.copy, c.copy2].map((cp, k) => cp && (
-                      <div key={k}>
+                    {blocks.map((cp) => cp.kind === 'callout' ? <CalloutView key={cp.id} tone={cp.tone} text={cp.text} /> : (
+                      <div key={cp.id}>
                         <div className="text-[13px] leading-[19px] text-secondary">{cp.label}</div>
                         <div className="mt-2 h-12 rounded-[8px] bg-muted flex items-center pl-3 pr-2 gap-2">
                           <span className="flex-1 font-mono text-[13px] truncate">{cp.value}</span>
@@ -1426,12 +1434,12 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
           <section key={c.id} ref={n ? reg(off + i) : undefined} className="mt-10 scroll-mt-6">
             {n > 0 && <h2 className="text-[22px] leading-[30px] tracking-[-0.11px] font-semibold flex items-center gap-3"><span className="size-7 rounded-[6px] bg-rec-subtle text-rec text-[14px] flex items-center justify-center">{i + 1}</span>{c.title}</h2>}
             <p className="text-[17px] leading-[28px] mt-3">{c.desc ?? (n ? 'Follow along on screen, then move on to the next part.' : 'This recording has no chapters, so the article is one section.')}</p>
-            {c.copy && (
-              <div className="mt-3 rounded-[8px] bg-subtle border border-line px-3 py-2.5">
-                <div className="text-[13px] text-secondary">{c.copy.label}</div>
-                <div className="font-mono text-[13px] mt-1">{c.copy.value}</div>
+            {blocksOf(c).map((b) => b.kind === 'callout' ? <div key={b.id} className="mt-3"><CalloutView tone={b.tone} text={b.text} /></div> : (
+              <div key={b.id} className="mt-3 rounded-[8px] bg-subtle border border-line px-3 py-2.5">
+                <div className="text-[13px] text-secondary">{b.label}</div>
+                <div className="font-mono text-[13px] mt-1">{b.value}</div>
               </div>
-            )}
+            ))}
             <div className="relative mt-4 aspect-[720/383] rounded-[12px] overflow-hidden border border-[#19181829]">
               <img src={c.img} className="size-full object-cover object-top" />
               {hasVideo && (
