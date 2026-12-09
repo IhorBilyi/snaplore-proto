@@ -235,3 +235,17 @@ input, textarea { font: inherit; color: inherit; }
     transition: opacity 150ms var(--ease-out) 300ms, transform 150ms var(--ease-out) 300ms, visibility 0s linear 300ms; }
 }
 @media (prefers-reduced-motion: reduce) { .guide-tip { transform: none !important; } }
+
+/* Chapter row edit pencil (E1, Ihor Dec 9): appears with the hover wash, icon tinted to the row (--ink); hovering it keeps the wash */
+.ch-edit { color: var(--ink); opacity: 0; transition: opacity 150ms var(--ease-out), background-color 150ms ease; }
+.ch-edit:hover { background: color-mix(in oklab, var(--ink) 10%, transparent); }
+.ch-edit:focus-visible { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .ch-item:hover .ch-edit { opacity: 1; }
+  .ch-item:has(.ch-edit:hover) .ch-wash { opacity: 1; clip-path: inset(0 0 0 0 round var(--r, 12px)); }
+  .ch-item:not([data-fit]):has(.ch-edit:hover) .ch-wash { clip-path: inset(0 0 0 0 round 8px); }
+  .ch-item[data-fit="fill"]:has(.ch-edit:hover) .ch-wash { clip-path: inset(0 0 0 0 round 11px 11px 8px 8px); }
+  .ch-item:has(.ch-edit:hover) .ch-time-a { transform: translateY(-100%); opacity: 0; }
+  .ch-item:has(.ch-edit:hover) .ch-time-b { transform: translateY(0); opacity: 1; }
+}
+@media (hover: none) { .ch-edit { opacity: 1; } }

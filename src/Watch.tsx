@@ -764,7 +764,8 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
               const outlined = on && (u2 || !hasD)
               return (
                 <div key={c.id} ref={on ? activeRef : undefined} data-fit={card ? 'fill' : undefined}
-                  className={cx('ch-item -mx-1 rounded-[12px]', u2 ? 'border p-[3px]' : 'border-2 p-0.5',
+                  style={{ '--ink': TILE_INK[i % 4] } as React.CSSProperties}
+                  className={cx('ch-item relative -mx-1 rounded-[12px]', u2 ? 'border p-[3px]' : 'border-2 p-0.5',
                     /* data-fit="fill": the playing card's hover wash grows out to its stroke, no gap (Ihor Dec 3) */
                     card ? cx('mt-2 first:mt-0 mb-2 bg-white', u2 ? 'border-line' : 'border-rec') : '-my-1 border-transparent')}>
                   <button onClick={(e) => { if (!on) anchor.current = { el: e.currentTarget, top: e.currentTarget.getBoundingClientRect().top }; seek(c.start) }}
@@ -773,11 +774,18 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
                     {/* Hover wash doubles as a mask: it carries the rest of the screenshot down to its bottom edge (Ihor Dec 3) */}
                     <span className="ch-wash" aria-hidden="true">{!outlined && <span className="ch-bleed"><img src={c.img} alt="" className={SHOT} /></span>}</span>
                     <Thumb it={it} c={c} i={i} done={done.includes(i)} playing={outlined} />
-                    <div className="min-w-0">
+                    <div className={cx('min-w-0', owner && 'pr-9')}>
                       <ChapterTitle it={it} c={c} i={i} q={q} active={on} />
                       <Time it={it} c={c} i={i} swap />
                     </div>
                   </button>
+                  {/* E1 (Ihor Dec 9): owner sees a pencil on row hover, tinted toward the row's tile colour */}
+                  {owner && (
+                    <button onClick={() => toast({ text: `Edit "${c.title}": editor comes next`, icon: Pencil })} title="Edit chapter" aria-label={`Edit chapter ${i + 1}`}
+                      className="ch-edit press absolute right-2 top-[40px] -translate-y-1/2 size-8 rounded-[8px] grid place-items-center">
+                      <Ic icon={Pencil} size={16} />
+                    </button>
+                  )}
                   {hasD && <div className="ch-det" data-open={on} inert={!on}><div className="min-h-0 overflow-hidden"><div className="ch-det-pad px-2 pt-2 pb-3 flex flex-col gap-4">
                     {c.desc && <p className="text-[14px] leading-[21px] text-ink whitespace-pre-line">{c.desc}</p>}
                     {[c.copy, c.copy2].map((cp, k) => cp && (
@@ -836,6 +844,8 @@ function ChapterTitle({ it, c, i, q = '', active }: { it: Item; c: Chapter; i: n
    scale cropped by the tile. Playing = 2px coral outline. */
 const TILE = ['bg-tile-blue', 'bg-tile-amber', 'bg-tile-green', 'bg-tile-purple']
 /* Row hover = its tile tint, settling in (opacity + scale .97 to 1); time line swaps to "Play from" (Ihor Dec 3, playground 03 + 18). CSS: .ch-row in index.css */
+/* Pencil tint on row hover: icon/secondary mixed 35% with the tile hue (Figma color/chapter-tile/*-ink) */
+const TILE_INK = ['#56649D', '#7E5E46', '#4D6756', '#66587B']
 const TILE_TINT = ['var(--color-tile-blue)', 'var(--color-tile-amber)', 'var(--color-tile-green)', 'var(--color-tile-purple)']
 const SHOT = 'absolute left-[10px] top-[9px] w-[128px] h-[72px] max-w-none rounded-[4px] object-cover object-top shadow-[0_2px_8px_-2px_rgba(25,24,24,0.10),0_0_0_1px_rgba(25,24,24,0.06)]'
 function Thumb({ c, i, done, playing }: { it: Item; c: Chapter; i: number; done: boolean; playing?: boolean }) {
