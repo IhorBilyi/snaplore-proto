@@ -174,8 +174,8 @@ export function Watch() {
               )}</AnimatePresence>
             </div>
             {/* Video/Guide page (Ihor Dec 9): Edit becomes a scissors-only button that opens trim */}
-            {vp ? <Btn icon={Scissors} size="sm" onClick={() => setEdit(true)} title="Trim and edit chapters" aria-label="Trim and edit chapters" className="w-8 !px-0" />
-              : <Btn icon={Pencil} size="sm" onClick={() => setEdit(true)}>Edit</Btn>}
+            {/* Video/Guide page: no Edit button in the header for now (Ihor Dec 9); editing lives on hover and in the chapter editor */}
+            {!vp && <Btn icon={Pencil} size="sm" onClick={() => setEdit(true)}>Edit</Btn>}
             <div className="relative">
               {vp ? <ShareSplit onShare={() => setShare(!share)} slug={it.slug} /> : <Btn kind="primary" size="sm" icon={Share} onClick={() => setShare(!share)}>Share</Btn>}
               <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className="right-0 top-10" />}</AnimatePresence>
@@ -1693,7 +1693,7 @@ function InlineEdit({ value, onSave, view, className, placeholder, single, label
   )
   return (
     <button type="button" onClick={() => setEditing(true)} aria-label={label}
-      className={cx('inline-edit relative block w-full text-left -mx-2 px-2 py-1 -my-1 rounded-[8px] cursor-text', className)} style={{ width: 'calc(100% + 16px)' }}>
+      className={cx('inline-edit relative block w-full text-left -mx-2 px-2 py-1 -my-1 rounded-[8px] cursor-pointer', className)} style={{ width: 'calc(100% + 16px)' }}>
       {/* I3 + I5 (Ihor Dec 9): hover draws a quiet 1px outline where the field will be, and a small pencil follows the last word */}
       {(() => { const p = <span className="inline-edit-pen inline-block align-baseline ml-1.5 text-secondary"><Ic icon={Pencil} size={14} className="inline -mb-px" /></span>; return value ? view(value, p) : <span className="text-n400">{placeholder}{p}</span> })()}
     </button>
