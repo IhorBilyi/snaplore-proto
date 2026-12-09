@@ -6,13 +6,13 @@ import { Check as CheckIcon, ChevronDown, ChevronRight, Folder, FolderInput, Plu
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Item } from './data'
-import { Avatar, Btn, Dialog, Ic, avatarColors, cx, useToast } from './ui'
+import { Avatar, Btn, Dialog, Ic, cx, spaceTint, useToast } from './ui'
 import { moveItems, set, useStore, type MoveDest } from './store'
 import { addFolder, folderById, foldersOf, type Space } from './spacesData'
 
 const spaceAvatar = (sp: Space) => ({ initials: sp.letter, color: sp.color })
 /* Current-location chip: 5% of the space colour on white (Figma color/space-tint/*, Ihor Dec 9: lighter) */
-const tint = (color: string) => `color-mix(in srgb, ${(avatarColors[color] ?? avatarColors.grey)[1]} 5%, #ffffff)`
+const tint = (color: string) => spaceTint(color)
 type F = { id: string; name: string; kind: 'sfolder' | 'lib' }
 const SHOW = 8
 

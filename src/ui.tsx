@@ -140,6 +140,11 @@ export const avatarColors: Record<string, [string, string]> = {
   purple: ['#e7e0fa', '#5b3a9e'], green: ['#d6efdd', '#166534'], amber: ['#fbe9c6', '#a14a06'],
   coral: ['#f8d5cf', '#9e3220'], teal: ['#d1eeea', '#0f7b6c'], blue: ['#dce3ff', '#1a3bbf'], pink: ['#fadce8', '#a8355f'], grey: ['#eae9e9', '#3d3b3b'],
 }
+
+/* Tinted hover for anything tied to a coloured space (Ihor Dec 9): 5% of the space colour on white
+   (Figma color/space-tint/*); nested controls on a tinted row use 10%. Use with hover:bg-[var(--tint)]. */
+export const spaceTint = (color?: string, pct = 5) => `color-mix(in srgb, ${(avatarColors[color ?? 'grey'] ?? avatarColors.grey)[1]} ${pct}%, #ffffff)`
+export const tintVars = (color?: string) => ({ '--tint': spaceTint(color), '--tint-strong': spaceTint(color, 10) }) as CSSProperties
 export function Avatar({ person, size = 20, className }: { person: { initials: string; color: string; photo?: string }; size?: number; className?: string }) {
   const [bg, fg] = avatarColors[person.color] ?? avatarColors.grey
   return (

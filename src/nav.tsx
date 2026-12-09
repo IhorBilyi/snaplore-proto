@@ -6,7 +6,7 @@ import {
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { me, people, type Item } from './data'
-import { Avatar, Btn, Dialog, Ic, Kbd, Menu, Quote, T, Toggle, cx, fmt, useKey, useOutside, useToast, type MenuItem } from './ui'
+import { Avatar, Btn, Dialog, Ic, Kbd, Menu, Quote, T, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, type MenuItem } from './ui'
 import { get, go, set, startRecord, useStore, type NavItemId } from './store'
 import { searchNav, spaceById, type Space } from './spacesData'
 import { AskBox } from './ask'
@@ -301,11 +301,11 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
       rows.push(
         <Fold key={sp.id + '-fold'}>
           {spaceContents(sp.id).map((it) => {
-            if (it.kind !== 'folder') return <ItemRow key={it.id} it={it} depth={1} onClick={() => pick({ name: 'watch', id: it.id })} />
+            if (it.kind !== 'folder') return <ItemRow key={it.id} it={it} depth={1} color={sp.color} onClick={() => pick({ name: 'watch', id: it.id })} />
             const fo = openFolders.includes(it.id)
             return [
-              <FolderRow key={it.id} name={it.title} right={it.count ?? 0} active={active.sfolder === it.id} open={fo} onToggle={() => toggleFolder(it.id)} onClick={() => pick({ name: 'library', space: sp.id, sfolder: it.id })} />,
-              ...(fo ? folderItems(it.id).map((x) => <ItemRow key={it.id + x.id} it={x} depth={2} onClick={() => pick({ name: 'watch', id: x.id })} />) : []),
+              <FolderRow key={it.id} color={sp.color} name={it.title} right={it.count ?? 0} active={active.sfolder === it.id} open={fo} onToggle={() => toggleFolder(it.id)} onClick={() => pick({ name: 'library', space: sp.id, sfolder: it.id })} />,
+              ...(fo ? folderItems(it.id).map((x) => <ItemRow key={it.id + x.id} it={x} depth={2} color={sp.color} onClick={() => pick({ name: 'watch', id: x.id })} />) : []),
             ]
           })}
         </Fold>,
@@ -329,7 +329,7 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
           <>
             {res.spaces.length > 0 && <><Label>Spaces · {res.spacesTotal}</Label>{res.spaces.map((sp) => spaceRow(sp, false))}</>}
             {res.folders.length > 0 && <><Label>Folders · {res.foldersTotal}</Label>
-              {res.folders.map(({ f, sp }) => <FolderRow key={f.id} flat name={f.name} right={sp.name} active={active.sfolder === f.id} onClick={() => pick({ name: 'library', space: sp.id, sfolder: f.id })} />)}
+              {res.folders.map(({ f, sp }) => <FolderRow key={f.id} flat color={sp.color} name={f.name} right={sp.name} active={active.sfolder === f.id} onClick={() => pick({ name: 'library', space: sp.id, sfolder: f.id })} />)}
               {res.more > 0 && <div className="h-8 px-3 flex items-center text-[13px] text-secondary">{res.more} more matches</div>}
             </>}
             {!res.spaces.length && !res.folders.length && <div className="px-3 py-3 text-[13px] text-secondary">No spaces or folders match “{filter}”.</div>}
@@ -362,15 +362,15 @@ function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu 
   const { c } = useNav()
   // Same 20px icon and 32px row in both widths: no layout shift when the sidebar collapses (Ihor Dec 8)
   return (
-    <div data-space-row={sp.id} title={c ? sp.name : undefined} onClick={onOpen}
-      className={cx('nav-indent group w-full pr-1 rounded-[8px] flex items-center gap-2 text-[14px] shrink-0 cursor-pointer', 'h-9 mb-0.5 pl-[10px]', active ? 'bg-muted font-medium' : 'hover:bg-subtle', menuOpen && 'bg-subtle')}>
+    <div data-space-row={sp.id} title={c ? sp.name : undefined} onClick={onOpen} style={tintVars(sp.color)}
+      className={cx('nav-indent group w-full pr-1 rounded-[8px] flex items-center gap-2 text-[14px] shrink-0 cursor-pointer', 'h-9 mb-0.5 pl-[10px]', active ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]', menuOpen && !active && 'bg-[var(--tint)]')}>
       {/* The tile grows 20 → 32 with the collapse (size, radius and letter animate together) */}
       {/* Hover (open sidebar): the chevron takes the avatar's place and opens/closes the space (Ihor Dec 8) */}
       <span className="relative flex shrink-0">
         <Avatar person={spaceAvatar(sp)} size={20} className={cx('nav-tile', caret && !c && 'group-hover:invisible')} />
         {caret && !c && (
           <button onClick={(e) => { e.stopPropagation(); onToggle() }} aria-label={open ? 'Collapse space' : 'Expand space'} title={open ? 'Collapse' : 'Expand'}
-            className="absolute inset-0 rounded-[5px] items-center justify-center text-secondary hover:bg-muted-hover hover:text-ink hidden group-hover:flex">
+            className={cx('absolute inset-0 rounded-[5px] items-center justify-center text-secondary hover:text-ink hidden group-hover:flex', active ? 'hover:bg-muted-hover' : 'hover:bg-[var(--tint-strong)]')}>
             <Ic icon={ChevronRight} size={14} className={cx('transition-transform duration-150', open && 'rotate-90')} />
           </button>
         )}
@@ -379,24 +379,24 @@ function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu 
       {sp.access === 'private' && <Lbl><Ic icon={Lock} size={12} className="text-secondary" /></Lbl>}
       {onMenu && (
         <button onClick={(e) => { e.stopPropagation(); onMenu() }} aria-label="Space menu" title="Space menu"
-          className={cx('size-6 rounded-[6px] items-center justify-center hover:bg-muted-hover', menuOpen ? 'flex bg-muted-hover' : 'hidden group-hover:flex')}><Ic icon={MoreHorizontal} /></button>
+          className={cx('size-6 rounded-[6px] items-center justify-center', active ? 'hover:bg-muted-hover' : 'hover:bg-[var(--tint-strong)]', menuOpen ? cx('flex', active ? 'bg-muted-hover' : 'bg-[var(--tint-strong)]') : 'hidden group-hover:flex')}><Ic icon={MoreHorizontal} /></button>
       )}
     </div>
   )
 }
 
 /* Folder rows: indented under their space. In A's rail they move to the icon column, drawn smaller and lighter. */
-function FolderRow({ name, right, active, flat, open, onToggle, onClick }: { name: string; right: string | number; active?: boolean; flat?: boolean; open?: boolean; onToggle?: () => void; onClick: () => void }) {
+function FolderRow({ name, right, active, flat, open, onToggle, onClick, color }: { name: string; right: string | number; color?: string; active?: boolean; flat?: boolean; open?: boolean; onToggle?: () => void; onClick: () => void }) {
   const { c } = useNav()
   const chev = !!onToggle && !c
   return (
-    <div role="button" onClick={onClick} title={c ? name : undefined} className={cx('nav-indent group h-9 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 cursor-pointer', flat ? 'pl-3' : c ? 'pl-[14px]' : 'pl-[38px]', active ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
+    <div role="button" onClick={onClick} title={c ? name : undefined} style={tintVars(color)} className={cx('nav-indent group h-9 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 cursor-pointer', flat ? 'pl-3' : c ? 'pl-[14px]' : 'pl-[38px]', active ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]')}>
       {/* Hover: the chevron takes the folder icon's place and opens the folder in the tree (same as spaces) */}
       <span className="relative flex shrink-0">
         <Ic icon={Folder} size={c ? 12 : 16} className={cx('shrink-0 transition-[width,height,color] duration-200', c && 'text-secondary', chev && 'group-hover:invisible')} />
         {chev && (
           <button onClick={(e) => { e.stopPropagation(); onToggle!() }} aria-label={open ? 'Collapse folder' : 'Expand folder'} title={open ? 'Collapse' : 'Expand'}
-            className="absolute -inset-0.5 rounded-[5px] items-center justify-center text-secondary hover:bg-muted-hover hover:text-ink hidden group-hover:flex">
+            className={cx('absolute -inset-0.5 rounded-[5px] items-center justify-center text-secondary hover:text-ink hidden group-hover:flex', active ? 'hover:bg-muted-hover' : 'hover:bg-[var(--tint-strong)]')}>
             <Ic icon={ChevronRight} size={14} className={cx('transition-transform duration-150', open && 'rotate-90')} />
           </button>
         )}
@@ -408,11 +408,11 @@ function FolderRow({ name, right, active, flat, open, onToggle, onClick }: { nam
 }
 
 /* ---------- Videos and articles directly in a space (sample: a stable slice of the library per space) ---------- */
-function ItemRow({ it, depth = 1, onClick }: { it: Item; depth?: 1 | 2; onClick: () => void }) {
+function ItemRow({ it, depth = 1, onClick, color }: { it: Item; depth?: 1 | 2; onClick: () => void; color?: string }) {
   const { c } = useNav()
   const on = useStore((s) => s.route.name === 'watch' && s.route.id === it.id)
   return (
-    <button onClick={onClick} title={c ? it.title : undefined} className={cx('nav-indent h-9 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', c ? 'pl-[14px]' : depth === 2 ? 'pl-[64px]' : 'pl-[38px]', on ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
+    <button onClick={onClick} title={c ? it.title : undefined} style={tintVars(color)} className={cx('nav-indent h-9 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', c ? 'pl-[14px]' : depth === 2 ? 'pl-[64px]' : 'pl-[38px]', on ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]')}>
       <Ic icon={it.kind === 'article' ? FileText : PlayCircle} size={c ? 12 : 16} className={cx('shrink-0', c && 'text-secondary')} />
       <Lbl className="flex-1 truncate">{it.title}</Lbl>
       <Lbl className="text-[12px] text-secondary font-normal font-mono tnum">{it.kind === 'article' ? `${it.readTime}m` : fmt(it.duration)}</Lbl>

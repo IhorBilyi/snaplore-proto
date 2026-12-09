@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { favourites, people, watchLater, type Item } from './data'
-import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Menu, cx, fmt, useToast, type MenuItem } from './ui'
+import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Menu, cx, fmt, useToast, tintVars, type MenuItem } from './ui'
 import { get, go, mySpaces, set, startRecord, updateItem, useStore, type LibView } from './store'
 import { SharePopover } from './Share'
 import { SpaceActions } from './pages'
@@ -421,8 +421,8 @@ function SpacesLibrary() {
         </div>
         <div className="mt-6">
           {list.map((sp) => (
-            <button key={sp.id} onClick={() => go({ name: 'library', space: sp.id })}
-              className="w-full flex items-center gap-3 px-2 py-2.5 border-t border-divider first:border-t-0 text-left rounded-[8px] hover:bg-subtle">
+            <button key={sp.id} onClick={() => go({ name: 'library', space: sp.id })} style={tintVars(sp.color)}
+              className="w-full flex items-center gap-3 px-2 py-2.5 border-t border-divider first:border-t-0 text-left rounded-[8px] hover:bg-[var(--tint)]">
               <Avatar person={spaceAvatar(sp)} size={32} />
               <span className="flex-1 min-w-0"><span className="block text-[14px] font-medium truncate">{sp.name}</span><span className="block text-[12px] text-secondary truncate">{sp.desc || 'No description'}</span></span>
               <span className="text-[13px] text-secondary whitespace-nowrap">{spaceCount(sp.id, sp.count)} items · {sp.members} {sp.members === 1 ? 'member' : 'members'}</span>
