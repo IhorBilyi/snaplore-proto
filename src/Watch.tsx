@@ -173,7 +173,9 @@ export function Watch() {
                 ]} />
               )}</AnimatePresence>
             </div>
-            <Btn icon={Pencil} size="sm" onClick={() => setEdit(true)}>Edit</Btn>
+            {/* Video/Guide page (Ihor Dec 9): Edit becomes a scissors-only button that opens trim */}
+            {vp ? <Btn icon={Scissors} size="sm" onClick={() => setEdit(true)} title="Trim and edit chapters" aria-label="Trim and edit chapters" className="w-8 !px-0" />
+              : <Btn icon={Pencil} size="sm" onClick={() => setEdit(true)}>Edit</Btn>}
             <div className="relative">
               {vp ? <ShareSplit onShare={() => setShare(!share)} slug={it.slug} /> : <Btn kind="primary" size="sm" icon={Share} onClick={() => setShare(!share)}>Share</Btn>}
               <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className="right-0 top-10" />}</AnimatePresence>
@@ -200,15 +202,24 @@ export function Watch() {
             {trOn && !full && <div className={cx(view === 'video' && 'max-w-[1120px] mx-auto')}><ReadAlong it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} onExpand={() => setTrFull(true)} /></div>}
             <div className={cx('pt-6', vp ? '' : view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
               {!vp && <SpaceCrumbs it={it} />}
-              {renaming ? (
+              {vp && !recipient ? (<>
+                {/* Hover to edit in place (Ihor Dec 9): title and description show a soft wash + pencil, click to edit */}
+                <InlineEdit value={it.title} editing={renaming} setEditing={setRenaming} single onSave={(v) => updateItem(it.id, { title: v || it.title })}
+                  className="text-[24px] tracking-[-0.3px] leading-tight font-bold" view={(v) => <h1 title={v} className="line-clamp-2">{v}</h1>} label="Edit title" />
+                <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
+                <InlineEdit value={it.intro ?? ''} onSave={(v) => updateItem(it.id, { intro: v || undefined })} placeholder="Add a description"
+                  className="mt-3 text-[14px] text-secondary leading-[22px]" view={(v) => <p className="whitespace-pre-line">{v}</p>} label="Edit description" />
+              </>) : renaming ? (
                 <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
                   className="w-full h-10 px-2 -mx-2 rounded-[8px] border border-rec-bright text-[24px] font-semibold tracking-[-0.3px] outline-none" />
               ) : (
                 <h1 title={vp ? it.title : undefined} className={cx('text-[24px] tracking-[-0.3px] leading-tight', vp ? 'font-bold line-clamp-2' : 'font-semibold')}>{it.title}</h1>
               )}
+              {!(vp && !recipient) && <>
               <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
               {it.intro && <p className="text-[14px] text-secondary leading-[22px] mt-4">{it.intro}</p>}
+              </>}
             </div>
             {/* Section dividers run the full width of the video column. Transcript removed for now (Ihor, Dec 3). */}
             {vp ? null : (<>
@@ -1652,5 +1663,39 @@ function GuideTip() {
         <div className="text-[13px] leading-[18px] text-secondary">A guide adds an article and slides, made from your chapters. Share whichever fits.</div>
       </div>
     </div>
+  )
+}
+
+/* Hover-to-edit text (Video page, Ihor Dec 9). Rest: plain text. Hover: soft wash + pencil at the end. Click: the same text
+   becomes a field in place (coral focus ring), Enter saves (⌘↵ for multi-line), Esc cancels, clicking away saves. */
+function InlineEdit({ value, onSave, view, className, placeholder, single, label, editing: ext, setEditing: setExt }: {
+  value: string; onSave: (v: string) => void; view: (v: string) => React.ReactNode; className?: string; placeholder?: string; single?: boolean; label: string
+  editing?: boolean; setEditing?: (v: boolean) => void
+}) {
+  const [own, setOwn] = useState(false)
+  const editing = ext ?? own
+  const setEditing = setExt ?? setOwn
+  const [draft, setDraft] = useState(value)
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => { if (editing) { setDraft(value); requestAnimationFrame(() => { const el = ref.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length) } }) } }, [editing]) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { const el = ref.current; if (el) { el.style.height = '0px'; el.style.height = el.scrollHeight + 'px' } }, [draft, editing])
+  const done = (save: boolean) => { if (save && draft.trim() !== value) onSave(draft.trim()); setEditing(false) }
+  if (editing) return (
+    <textarea ref={ref} rows={1} value={draft} aria-label={label} placeholder={placeholder}
+      onChange={(e) => setDraft(single ? e.target.value.replace(/\n/g, ' ') : e.target.value)}
+      onBlur={() => done(true)}
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if (e.key === 'Escape') { e.preventDefault(); done(false) }
+        if (e.key === 'Enter' && (single || e.metaKey || e.ctrlKey)) { e.preventDefault(); done(true) }
+      }}
+      className={cx('block w-full resize-none overflow-hidden -mx-2 px-2 py-1 -my-1 rounded-[8px] bg-white outline-none border border-rec shadow-[0_0_0_3px_var(--color-rec-subtle)] text-ink', className)} style={{ width: 'calc(100% + 16px)' }} />
+  )
+  return (
+    <button type="button" onClick={() => setEditing(true)} aria-label={label}
+      className={cx('inline-edit group relative block w-full text-left -mx-2 pl-2 pr-10 py-1 -my-1 rounded-[8px] cursor-text', className)} style={{ width: 'calc(100% + 16px)' }}>
+      {value ? view(value) : <span className="text-n400">{placeholder}</span>}
+      <span className="inline-edit-pen absolute right-1.5 top-1/2 -translate-y-1/2 size-6 rounded-[6px] grid place-items-center bg-white/90 text-secondary"><Ic icon={Pencil} size={14} /></span>
+    </button>
   )
 }

@@ -249,3 +249,13 @@ input, textarea { font: inherit; color: inherit; }
   .ch-item:has(.ch-edit:hover) .ch-time-b { transform: translateY(0); opacity: 1; }
 }
 @media (hover: none) { .ch-edit { opacity: 1; } }
+
+/* Hover-to-edit title/description (Ihor Dec 9): wash + pencil fade in (150ms), instant on touch */
+.inline-edit { transition: background-color 150ms ease; }
+.inline-edit-pen { opacity: 0; transition: opacity 150ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .inline-edit:hover { background: var(--color-subtle); }
+  .inline-edit:hover .inline-edit-pen { opacity: 1; }
+}
+.inline-edit:focus-visible { background: var(--color-subtle); }
+.inline-edit:focus-visible .inline-edit-pen { opacity: 1; }
