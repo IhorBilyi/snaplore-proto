@@ -1,13 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
+  BookOpen, Check, ChevronDown, Folder, Plus, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
   Link as LinkIcon, LogIn, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
 import { CalloutView, ChapterEditCard } from './ChapterEditor'
-import { Avatar, Btn, ChaptersIcon, CogIcon, EASE_OUT, Ic, IconBtn, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, useInterval, useKey, useToast } from './ui'
-import { autoName, generateArticle, generateChapters, go, makeGuide, set, stopNaming, updateItem, useStore, type Gate } from './store'
+import { Avatar, Btn, ChaptersIcon, CogIcon, EASE_OUT, Ic, IconBtn, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, tintVars, useInterval, useKey, useOutside, useToast } from './ui'
+import { autoName, generateArticle, generateChapters, go, makeGuide, moveItems, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
 import { AnswerPins } from './ask'
@@ -150,7 +150,7 @@ export function Watch() {
         {recipient && <button onClick={() => go({ name: 'library' })} title="Library"><Logo height={22} /></button>}
         {!recipient && hasVideo && !vp && <FormatSwitch value={view} onChange={setFormat} />}
         {/* Video page review (Figma H1/H2 1125:7099): one-line breadcrumb ending with the title; a Guide adds the icon format switch */}
-        {vp && <HeaderCrumbs it={it} />}
+        {vp && <HeaderCrumbs it={it} owner={!recipient} />}
         {vpG && hasVideo && <FormatIcons value={view} gen={recipient ? undefined : it.guideGen} fresh={recipient ? undefined : it.guideNew}
           onChange={(f) => { setFormat(f); if (it.guideNew?.includes(f as 'article')) updateItem(it.id, { guideNew: it.guideNew.filter((x) => x !== f) }) }} />}
         {/* C01 (Ihor Dec 9): a video-only page offers to become a guide, muted, where the format switch would be */}
@@ -1010,16 +1010,62 @@ function ShareSplit({ onShare, slug }: { onShare: () => void; slug?: string }) {
 }
 /* S04 (Ihor Dec 8): the header holds only the path (space / folder); the title lives under the video, 2 lines max.
    Each crumb caps at 160px. */
-function HeaderCrumbs({ it }: { it: Item }) {
+/* M1 (Ihor Dec 9): the space crumb is a dropdown for the owner: pick a space to move there at once (toast + Undo),
+   Choose a folder… opens the Move dialog, New space… opens it on New space. Hover/open use the space tint (Figma VP/Space crumb 1247:166023,
+   VP/Space move menu 1247:166024, screens M1a–M1d 1247:166122). */
+function HeaderCrumbs({ it, owner }: { it: Item; owner: boolean }) {
   const sp = useStore((s) => s.spaces.find((x) => x.id === (it.space ?? 'me')))
   const folder = useStore((s) => (it.folder ? s.items.find((i) => i.kind === 'folder' && i.slug === it.folder) : undefined))
   const sf = folderById(it.sfolder)
+  const [open, setOpen] = useState(false)
   return (
-    <nav aria-label="Breadcrumbs" className="min-w-0 flex items-center gap-2 text-[14px] text-secondary">
-      {sp && <button onClick={() => go({ name: 'library', space: sp.id })} className="min-w-0 flex items-center gap-2 hover:text-ink"><Avatar person={spaceAvatar(sp)} size={20} className="nav-tile shrink-0" /><span className="max-w-[160px] truncate">{sp.name}</span></button>}
+    <nav aria-label="Breadcrumbs" className="min-w-0 flex items-center gap-2 text-[14px] text-secondary relative">
+      {sp && (owner ? (
+        <button onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} style={tintVars(sp.color)}
+          className={cx('-ml-1 h-7 pl-1 pr-1.5 rounded-[6px] min-w-0 flex items-center gap-1.5 hover:bg-[var(--tint)] hover:text-ink', open && 'bg-[var(--tint)] text-ink')}>
+          <Avatar person={spaceAvatar(sp)} size={20} className="nav-tile shrink-0" /><span className="max-w-[160px] truncate">{sp.name}</span><Ic icon={ChevronDown} size={14} />
+        </button>
+      ) : <button onClick={() => go({ name: 'library', space: sp.id })} className="min-w-0 flex items-center gap-2 hover:text-ink"><Avatar person={spaceAvatar(sp)} size={20} className="nav-tile shrink-0" /><span className="max-w-[160px] truncate">{sp.name}</span></button>)}
       {folder && <><span>/</span><button onClick={() => go({ name: 'library', folder: folder.slug })} className="max-w-[160px] truncate hover:text-ink">{folder.title}</button></>}
       {sf && sp && <><span>/</span><button onClick={() => go({ name: 'library', space: sp.id, sfolder: sf.id })} className="max-w-[160px] truncate hover:text-ink">{sf.name}</button></>}
+      <AnimatePresence>{open && sp && <SpaceMoveMenu it={it} cur={sp.id} onClose={() => setOpen(false)} />}</AnimatePresence>
     </nav>
+  )
+}
+function SpaceMoveMenu({ it, cur, onClose }: { it: Item; cur: string; onClose: () => void }) {
+  const spaces = useStore((s) => s.spaces)
+  const pinned = useStore((s) => s.pinnedSpaces)
+  const recent = useStore((s) => s.recentSpaces)
+  const toast = useToast()
+  const ref = useRef<HTMLDivElement>(null)
+  useOutside(ref, onClose)
+  useKey((e) => { if (e.key === 'Escape') onClose() })
+  // Current space first, then pinned and recent, max 6 (the Move dialog has the full list)
+  const ids = [cur, ...pinned, ...recent, ...spaces.filter((x) => x.access === 'joined').map((x) => x.id)]
+  const list = [...new Set(ids)].map((id) => spaces.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => !!x && x.access !== 'open').slice(0, 6)
+  const moveTo = (id: string, name: string) => {
+    onClose()
+    const undo = moveItems([it.id], { space: id })
+    toast({ text: <>Moved to <b className="font-semibold">{name}</b></>, icon: FolderInput, action: { label: 'Undo', onClick: undo } })
+  }
+  const row = 'w-full h-9 px-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left'
+  return (
+    <motion.div ref={ref} role="menu" initial={{ opacity: 0, y: -4, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -2, scale: 0.98, transition: T.exit }} transition={T.pop}
+      className="absolute left-[-4px] top-[34px] z-50 w-[256px] bg-white rounded-[12px] shadow-menu border border-line p-1 text-ink" style={{ transformOrigin: 'top left' }}>
+      <div className="px-2 pt-2 pb-1 text-[12px] font-medium text-secondary">Move to</div>
+      {list.map((x) => x.id === cur ? (
+        <div key={x.id} className={cx(row, 'text-secondary cursor-default')}><Avatar person={spaceAvatar(x)} size={20} /><span className="flex-1 truncate">{x.name}</span><span className="text-[12px]">Current</span></div>
+      ) : (
+        <button key={x.id} role="menuitem" onClick={() => moveTo(x.id, x.name)} style={tintVars(x.color)} className={cx(row, 'hover:bg-[var(--tint)]')}>
+          <Avatar person={spaceAvatar(x)} size={20} /><span className="flex-1 truncate">{x.name}</span>
+        </button>
+      ))}
+      <div className="h-px bg-line my-1 mx-1" />
+      <button role="menuitem" onClick={() => { onClose(); set({ moveFor: [it.id] }) }} className={cx(row, 'hover:bg-subtle')}><Ic icon={Folder} size={16} className="text-secondary" /><span className="flex-1">Choose a folder…</span></button>
+      <button role="menuitem" onClick={() => { onClose(); set({ moveFor: [it.id], moveNewSpace: true }) }} className={cx(row, 'text-secondary hover:bg-subtle hover:text-ink')}>
+        <span className="size-5 rounded-[6px] border border-dashed border-line-hover flex items-center justify-center"><Plus size={12} strokeWidth={1.75} absoluteStrokeWidth /></span>New space…
+      </button>
+    </motion.div>
   )
 }
 /* Guide formats as rounded icons (VP/Format switch · icons 1125:7092): Video, Article, Slides */

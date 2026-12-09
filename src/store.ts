@@ -64,6 +64,7 @@ export type State = {
   recordSpace: string | null
   /* Item whose "Move to space" dialog is open */
   moveFor: string[] | null
+  moveNewSpace?: boolean
 }
 
 const init = (): State => ({
