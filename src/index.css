@@ -177,7 +177,15 @@ input, textarea { font: inherit; color: inherit; }
 /* ---------- App nav: one sidebar that collapses to its icons (Ihor Dec 7) ----------
    Width is an on-screen morph → ease-in-out 240ms. Labels leave fast (100ms) and come back after the width
    has started (180ms, 60ms delay); 2px blur so the swap reads as one object. */
-.nav-shell, .nav-aside { transition: width 240ms var(--ease-in-out), box-shadow 200ms ease; }
+.nav-shell, .nav-aside { transition: width 240ms var(--ease-in-out), padding 240ms var(--ease-in-out), box-shadow 200ms ease; }
+/* R01c (Ihor Dec 9): 36px items everywhere; the rail uses 14px padding so its items are 36 wide. Icons stay at x=24 in both widths. */
+.nav-aside[data-collapsed] { padding-left: 14px; padding-right: 14px; }
+.nav-top { transition: padding 240ms var(--ease-in-out); }
+[data-collapsed] .nav-top { padding-left: 6px; }
+.nav-row, .nav-search, .nav-account { transition: padding 240ms var(--ease-in-out), background-color 150ms ease, color 150ms ease; }
+[data-collapsed] .nav-row { padding-left: 10px; }
+[data-collapsed] .nav-search { padding-left: 9px; }
+[data-collapsed] .nav-account { padding-left: 6px; padding-right: 6px; }
 .nav-floating { box-shadow: 0 12px 32px -4px rgb(15 18 26 / 0.14), 0 1px 2px rgb(15 18 26 / 0.06); }
 /* Record: centred dot + label like the extension CTA; collapsed = dot centred in the 40px tile */
 /* see .nav-label.nav-rec-label below */

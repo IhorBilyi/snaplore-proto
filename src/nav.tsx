@@ -10,7 +10,7 @@ import { Avatar, Btn, Dialog, Ic, Kbd, Menu, Quote, T, Toggle, cx, fmt, useKey, 
 import { get, go, set, startRecord, useStore, type NavItemId } from './store'
 import { searchNav, spaceById, type Space } from './spacesData'
 import { AskBox } from './ask'
-import { folderItems, spaceContents, spaceCount } from './spaceContent'
+import { folderItems, spaceContents } from './spaceContent'
 
 /* Ask Snaplore icon (DS Icon/search-ai): ink lens, coral sparkle */
 export function SearchAiIcon({ size = 16 }: { size?: number }) {
@@ -140,7 +140,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
     <NavCtx.Provider value={{ c: !open, s: style }}>
       <div ref={box} className={cx('nav-shell relative shrink-0 z-30 h-full', (instant || swap) && 'nav-instant')} style={{ width: holderW }}>
         <aside onMouseEnter={enter} onMouseLeave={leave} data-collapsed={!open || undefined}
-          className={cx('nav-aside group/nav absolute inset-y-0 left-0 bg-white border-r border-divider flex flex-col px-3 pt-2 pb-3 overflow-hidden', floating && 'nav-floating')}
+          className={cx('nav-aside group/nav absolute inset-y-0 left-0 bg-white flex flex-col px-3 pt-3 pb-3 overflow-hidden after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-divider', floating && 'nav-floating')}
           style={{ width: asideW }}>
           <Sidebar active={active} filter={filter} setFilter={setFilter} pop={pop} setPop={(p) => { if (p === 'notifs') { const r = box.current?.querySelector('[data-nav-notifs]') as HTMLElement | null; if (r && box.current) setNotifTop(Math.max(12, r.getBoundingClientRect().top - box.current.getBoundingClientRect().top - 6)) } setPop(p) }} onCreate={() => setCreate(true)} onMenu={openMenu} menuFor={menuFor?.id}
             onToggle={() => toggle()} onFind={openFlyout} onSearch={() => setAsk(true)} askOpen={ask} toggleLabel={open ? (peek ? 'Keep sidebar open' : 'Collapse sidebar') : 'Expand sidebar'}
@@ -177,45 +177,41 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
   onCreate: () => void; onMenu: (id: string) => void; menuFor?: string; onToggle: () => void; onFind: () => void; toggleLabel: string; onPin?: () => void; onSearch: () => void; askOpen?: boolean
 }) {
   const { c } = useNav()
-  const libCount = useStore((s) => s.items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states').length)
-  const sharedCount = useStore((s) => s.items.filter((i) => !i.trashed && i.owner !== 'marta' && i.kind !== 'folder').length)
   const unread = useStore((s) => s.notifs.filter((n) => n.unread).length)
-  const counts: Partial<Record<NavItemId, number>> = { library: libCount, shared: sharedCount }
+  // R01c (Ihor Dec 9): counts only on Notifications
+  const counts: Partial<Record<NavItemId, number>> = {}
   const shown = NAV_ITEMS
   return (
     <>
       {/* Toggle lives in the top row (Ihor Dec 8): top right when open; on the rail it takes the logo's place while you hover the sidebar */}
-      <div className="relative h-[46px] flex items-center pl-[9px] shrink-0">
+      <div className="nav-top relative h-12 flex items-center pl-2 shrink-0">
         <button onClick={() => go({ name: 'library' })} title="Library" className={cx('nav-logo h-5 flex items-center', c && 'nav-swap-out')}><Quote size={22} /></button>
         <button onClick={onToggle} title={`${toggleLabel} (⌘\\)`} aria-label={toggleLabel}
-          className={cx('press nav-toggle absolute top-[7px] size-8 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink', c ? 'right-1 nav-swap-in' : 'right-0')}><Ic icon={PanelLeft} /></button>
+          className={cx('press nav-toggle absolute top-1.5 size-9 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink', c ? 'right-0 nav-swap-in' : 'right-0')}><Ic icon={PanelLeft} /></button>
       </div>
       <RecordButton />
-      <span className="h-2.5 shrink-0" />
+      <span className="h-2 shrink-0" />
       {/* Search or ask: opens the Ask Snaplore palette (⌘K). Replaces the Ask row (Ihor Dec 8, option S1) */}
       <button data-nav-search onClick={onSearch} title={c ? 'Search or ask (⌘K)' : undefined} aria-label="Search or ask Snaplore"
-        className={cx('nav-search h-8 w-full pl-[11px] pr-1.5 rounded-[8px] border flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', active.item === 'ask' || askOpen ? 'bg-muted border-transparent font-medium' : 'border-line-strong text-secondary hover:bg-subtle hover:text-ink')}>
+        className={cx('nav-search h-9 w-full pl-[11px] pr-1.5 rounded-[8px] border flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', active.item === 'ask' || askOpen ? 'bg-muted border-transparent font-medium' : 'border-line-strong text-secondary hover:bg-subtle hover:text-ink')}>
         <span className="flex shrink-0"><SearchAiIcon size={16} /></span>
         <Lbl className="flex-1 truncate">Search or ask</Lbl>
         <Lbl><Kbd>⌘K</Kbd></Lbl>
       </button>
-      <span className="h-1.5 shrink-0" />
+      <span className="h-3 shrink-0" />
       {/* Every global item is always in the sidebar: no More, no Customize (Ihor Dec 7) */}
       {shown.map((it) => <NavRow key={it.id} icon={it.icon} label={it.label} count={counts[it.id]} active={active.item === it.id} onClick={it.go}>{it.id === 'ask' ? <SearchAiIcon size={16} /> : undefined}</NavRow>)}
       <div data-nav-notifs className="shrink-0"><NavRow icon={Bell} label="Notifications" count={unread || undefined} dot={unread > 0} active={pop === 'notifs'} onClick={() => setPop(pop === 'notifs' ? null : 'notifs')} /></div>
-      <span className="h-2.5 shrink-0" />
+      <span className="h-[18px] shrink-0" />
       {/* N1: the collapsed rail shows no spaces; they live in the full sidebar (open, peek) */}
       <div className="nav-spaces flex-1 min-h-0 flex flex-col" aria-hidden={c || undefined}>
         <SpacesBrowser mode="sidebar" active={active} filter={c ? '' : filter} setFilter={setFilter} onCreate={onCreate} onMenu={c ? undefined : onMenu} menuFor={menuFor} onFind={onFind} />
       </div>
       <span className="h-px bg-divider my-2 shrink-0" />
       <button onClick={() => setPop(pop === 'account' ? null : 'account')} title={c ? me.name : undefined}
-        className={cx('h-[46px] w-full px-1 rounded-[10px] flex items-center gap-2.5 text-left shrink-0 transition-colors', pop === 'account' ? 'bg-muted' : 'hover:bg-subtle')}>
-        <Avatar person={me} size={32} />
-        <Lbl className="flex-1 min-w-0">
-          <span className="block text-[13px] font-medium truncate">{me.name}</span>
-          <span className="block text-[12px] text-secondary leading-4">Free plan</span>
-        </Lbl>
+        className={cx('nav-account h-10 w-full px-2 rounded-[10px] flex items-center gap-2.5 text-left shrink-0 transition-colors', pop === 'account' ? 'bg-muted' : 'hover:bg-subtle')}>
+        <Avatar person={me} size={24} />
+        <Lbl className="flex-1 min-w-0 text-[14px] font-medium truncate">{me.name}</Lbl>
         <Lbl><PlanBadge /></Lbl>
       </button>
     </>
@@ -224,7 +220,7 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
 
 function PlanBadge() {
   const n = useStore(() => usage())
-  return <span title={`${n} of 25 recordings on Free`} className="h-[22px] px-1.5 rounded-full bg-rec-subtle text-rec text-[12px] font-medium flex items-center shrink-0">{n}/25</span>
+  return <span title={`${n} of 25 recordings on Free`} className="h-5 px-1.5 rounded-full bg-rec-subtle text-rec text-[11px] font-medium flex items-center shrink-0">{n}/25</span>
 }
 
 /* Record: the white dot is the anchor; the word "Record" fades with the width */
@@ -234,7 +230,7 @@ function RecordButton() {
   return (
     <div className="relative shrink-0">
       <button onClick={() => setOpen(!open)} aria-label="Record or upload" title="Record or upload"
-        className={cx('nav-rec press h-10 w-full rounded-[10px] flex items-center justify-center text-white text-[14px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-rec-bright focus-visible:ring-offset-1 overflow-hidden',
+        className={cx('nav-rec press h-9 w-full rounded-[8px] flex items-center justify-center text-white text-[14px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-rec-bright focus-visible:ring-offset-1 overflow-hidden',
           open ? 'bg-rec ring-2 ring-rec-bright ring-offset-1' : 'bg-rec hover:bg-rec-hover')}>
         {/* Same as the extension's Start recording: small dot in a 16px box, label centred with +10px right padding (DS Button pl14 pr24) */}
         <span className="size-4 flex items-center justify-center shrink-0"><span className="size-[7px] rounded-full bg-white" /></span>
@@ -253,7 +249,7 @@ function RecordButton() {
 function NavRow({ icon, label, count, active, dot, onClick, children }: { icon?: LucideIcon; label: string; count?: number | string; active?: boolean; dot?: boolean; onClick: () => void; children?: React.ReactNode }) {
   const { c } = useNav()
   return (
-    <button onClick={onClick} title={c ? label : undefined} className={cx('h-8 w-full pl-3 pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', active ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
+    <button onClick={onClick} title={c ? label : undefined} className={cx('nav-row h-9 mb-0.5 w-full pl-3 pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', active ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
       <span className="relative flex shrink-0">{children ?? (icon && <Ic icon={icon} />)}{dot && <span className="absolute -top-0.5 -right-0.5 size-[7px] rounded-full bg-rec-bright ring-2 ring-white" />}</span>
       <Lbl className="flex-1 truncate">{label}</Lbl>
       {count !== undefined && <Lbl className="text-[12px] text-secondary font-normal">{count}</Lbl>}
@@ -321,7 +317,7 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
     <>
       {!flyout && (
         <Fold>
-          <div className="h-6 pl-[10px] flex items-center text-[12px] font-medium text-secondary shrink-0">
+          <div className="h-5 mb-1 pl-[10px] flex items-center text-[12px] font-medium text-secondary shrink-0">
             <Lbl className="flex-1"><button onClick={() => go({ name: 'spaces' })} title="All spaces" className="hover:text-ink">Spaces</button></Lbl>
             <button onClick={onCreate} title="Create a space" aria-label="Create a space" className="nav-label size-6 rounded-[6px] flex items-center justify-center hover:bg-muted hover:text-ink"><Ic icon={Plus} size={14} /></button>
           </div>
@@ -367,7 +363,7 @@ function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu 
   // Same 20px icon and 32px row in both widths: no layout shift when the sidebar collapses (Ihor Dec 8)
   return (
     <div data-space-row={sp.id} title={c ? sp.name : undefined} onClick={onOpen}
-      className={cx('nav-indent group w-full pr-1 rounded-[8px] flex items-center gap-2 text-[14px] shrink-0 cursor-pointer', 'h-8 pl-[10px]', active ? 'bg-muted font-medium' : 'hover:bg-subtle', menuOpen && 'bg-subtle')}>
+      className={cx('nav-indent group w-full pr-1 rounded-[8px] flex items-center gap-2 text-[14px] shrink-0 cursor-pointer', 'h-9 mb-0.5 pl-[10px]', active ? 'bg-muted font-medium' : 'hover:bg-subtle', menuOpen && 'bg-subtle')}>
       {/* The tile grows 20 → 32 with the collapse (size, radius and letter animate together) */}
       {/* Hover (open sidebar): the chevron takes the avatar's place and opens/closes the space (Ihor Dec 8) */}
       <span className="relative flex shrink-0">
@@ -381,7 +377,6 @@ function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu 
       </span>
       <Lbl className="flex-1 truncate">{sp.name}</Lbl>
       {sp.access === 'private' && <Lbl><Ic icon={Lock} size={12} className="text-secondary" /></Lbl>}
-      <Lbl className={cx('text-[12px] text-secondary font-normal pr-0.5', onMenu && 'group-hover:hidden', menuOpen && 'hidden')}>{spaceCount(sp.id, sp.count)}</Lbl>
       {onMenu && (
         <button onClick={(e) => { e.stopPropagation(); onMenu() }} aria-label="Space menu" title="Space menu"
           className={cx('size-6 rounded-[6px] items-center justify-center hover:bg-muted-hover', menuOpen ? 'flex bg-muted-hover' : 'hidden group-hover:flex')}><Ic icon={MoreHorizontal} /></button>
@@ -395,7 +390,7 @@ function FolderRow({ name, right, active, flat, open, onToggle, onClick }: { nam
   const { c } = useNav()
   const chev = !!onToggle && !c
   return (
-    <div role="button" onClick={onClick} title={c ? name : undefined} className={cx('nav-indent group h-8 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 cursor-pointer', flat ? 'pl-3' : c ? 'pl-[14px]' : 'pl-[38px]', active ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
+    <div role="button" onClick={onClick} title={c ? name : undefined} className={cx('nav-indent group h-9 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 cursor-pointer', flat ? 'pl-3' : c ? 'pl-[14px]' : 'pl-[38px]', active ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
       {/* Hover: the chevron takes the folder icon's place and opens the folder in the tree (same as spaces) */}
       <span className="relative flex shrink-0">
         <Ic icon={Folder} size={c ? 12 : 16} className={cx('shrink-0 transition-[width,height,color] duration-200', c && 'text-secondary', chev && 'group-hover:invisible')} />
@@ -417,7 +412,7 @@ function ItemRow({ it, depth = 1, onClick }: { it: Item; depth?: 1 | 2; onClick:
   const { c } = useNav()
   const on = useStore((s) => s.route.name === 'watch' && s.route.id === it.id)
   return (
-    <button onClick={onClick} title={c ? it.title : undefined} className={cx('nav-indent h-8 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', c ? 'pl-[14px]' : depth === 2 ? 'pl-[64px]' : 'pl-[38px]', on ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
+    <button onClick={onClick} title={c ? it.title : undefined} className={cx('nav-indent h-9 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', c ? 'pl-[14px]' : depth === 2 ? 'pl-[64px]' : 'pl-[38px]', on ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
       <Ic icon={it.kind === 'article' ? FileText : PlayCircle} size={c ? 12 : 16} className={cx('shrink-0', c && 'text-secondary')} />
       <Lbl className="flex-1 truncate">{it.title}</Lbl>
       <Lbl className="text-[12px] text-secondary font-normal font-mono tnum">{it.kind === 'article' ? `${it.readTime}m` : fmt(it.duration)}</Lbl>
