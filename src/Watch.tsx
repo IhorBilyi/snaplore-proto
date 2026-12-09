@@ -127,7 +127,7 @@ export function Watch() {
       <div className="flex-1 min-w-0 flex flex-col">
       {/* Header (Ihor Dec 7): video pages keep the top bar but without the Ask field; recipients (H1) see the logo only */}
       {/* H2c (Ihor Dec 9): compact 52px top bar with small controls on the Video/Guide pages */}
-      <div className={cx(vp ? 'h-[52px]' : 'h-16', 'px-6 flex items-center gap-3 border-b border-divider shrink-0 relative')}>
+      <div className="h-[52px] px-6 flex items-center gap-3 border-b border-divider shrink-0 relative">
         {recipient && <button onClick={() => go({ name: 'library' })} title="Library"><Logo height={22} /></button>}
         {!recipient && hasVideo && !vp && <FormatSwitch value={view} onChange={setFormat} />}
         {/* Video page review (Figma H1/H2 1125:7099): one-line breadcrumb ending with the title; a Guide adds the icon format switch */}
@@ -141,7 +141,7 @@ export function Watch() {
         ) : (
           <>
             <div className="relative">
-              <button onClick={() => setMore(!more)} className={cx(vp ? 'size-8' : 'size-9', 'rounded-[8px] hover:bg-muted flex items-center justify-center', more && 'bg-muted')} aria-label="More"><Ic icon={MoreHorizontal} /></button>
+              <button onClick={() => setMore(!more)} className={cx('size-8', 'rounded-[8px] hover:bg-muted flex items-center justify-center', more && 'bg-muted')} aria-label="More"><Ic icon={MoreHorizontal} /></button>
               <AnimatePresence>{more && (
                 <Menu className="right-0 top-11" width={230} onClose={() => setMore(false)} items={[
                   { label: 'Rename', icon: Pencil, onClick: () => setRenaming(true) },
@@ -155,10 +155,10 @@ export function Watch() {
                 ]} />
               )}</AnimatePresence>
             </div>
-            <Btn icon={Pencil} size={vp ? 'sm' : 'md'} onClick={() => setEdit(true)}>Edit</Btn>
+            <Btn icon={Pencil} size="sm" onClick={() => setEdit(true)}>Edit</Btn>
             <div className="relative">
-              {vp ? <ShareSplit onShare={() => setShare(!share)} slug={it.slug} /> : <Btn kind="primary" icon={Share} onClick={() => setShare(!share)}>Share</Btn>}
-              <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className={cx('right-0', vp ? 'top-10' : 'top-12')} />}</AnimatePresence>
+              {vp ? <ShareSplit onShare={() => setShare(!share)} slug={it.slug} /> : <Btn kind="primary" size="sm" icon={Share} onClick={() => setShare(!share)}>Share</Btn>}
+              <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className="right-0 top-10" />}</AnimatePresence>
             </div>
           </>
         )}
@@ -931,12 +931,13 @@ function ShareSplit({ onShare, slug }: { onShare: () => void; slug?: string }) {
     <div className="h-8 inline-flex rounded-[7px] overflow-hidden bg-rec text-white">
       <button onClick={onShare} className="press h-full pl-3 pr-2.5 inline-flex items-center gap-1.5 text-[13px] font-medium hover:bg-rec-hover active:bg-rec-pressed"><Ic icon={Share} size={16} />Share</button>
       <span className="w-px bg-white" />
-      <button onClick={copy} aria-label="Copy link" title="Copy link" className="press h-full w-7 inline-flex items-center justify-center hover:bg-rec-hover active:bg-rec-pressed">
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.span key={copied ? 'ok' : 'link'} initial={{ opacity: 0, scale: 0.6, filter: 'blur(2px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }} exit={{ opacity: 0, scale: 0.6, filter: 'blur(2px)' }} transition={T.pop} className="flex">
-            <Ic icon={copied ? Check : LinkIcon} size={16} />
-          </motion.span>
-        </AnimatePresence>
+      <button onClick={copy} aria-label="Copy link" title="Copy link" data-copied={copied} className="split-copy press h-full w-7 inline-flex items-center justify-center hover:bg-rec-hover active:bg-rec-pressed">
+        {/* Light 14px link; on hover it morphs into a copy icon (blur cross-fade, 150ms ease-out); after copying, a check */}
+        <span className="copy-swap">
+          <span className="is-link"><LinkIcon size={14} strokeWidth={1.5} absoluteStrokeWidth /></span>
+          <span className="is-copy"><Copy size={14} strokeWidth={1.5} absoluteStrokeWidth /></span>
+          <span className="is-check"><Check size={14} strokeWidth={1.75} absoluteStrokeWidth /></span>
+        </span>
       </button>
     </div>
   )
@@ -1563,7 +1564,7 @@ function GateScreen({ gate, it }: { gate: NonNullable<Gate>; it: Item }) {
   const enter = () => set((s) => ({ gate: null, sim: { ...s.sim, viewer: true, signedOut: false } }))
   return (
     <div className="absolute inset-0 flex flex-col bg-subtle">
-      <div className="h-16 px-6 flex items-center bg-white border-b border-divider shrink-0"><Logo height={22} /></div>
+      <div className="h-[52px] px-6 flex items-center bg-white border-b border-divider shrink-0"><Logo height={22} /></div>
       <div className="flex-1 flex items-center justify-center p-6">
         <motion.div initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }} className="w-[420px] bg-white rounded-[16px] border border-line shadow-menu p-8 text-center">
           <span className="mx-auto size-11 rounded-[12px] bg-muted flex items-center justify-center"><Ic icon={copy.icon} size={20} /></span>

@@ -494,7 +494,7 @@ export function AskPage() {
 
   return (
     <div className="absolute inset-0 flex flex-col bg-white">
-      <div className="h-16 px-6 border-b border-divider flex items-center shrink-0">
+      <div className="h-[52px] px-6 border-b border-divider flex items-center shrink-0">
         <span className="flex items-center gap-2 text-[14px] font-semibold"><SearchAiIcon size={18} />Ask Snaplore</span>
         <span className="flex-1" />
         <Btn size="sm" icon={RotateCw} onClick={() => go({ name: 'ask', n: Date.now() })}>New question</Btn>

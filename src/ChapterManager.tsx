@@ -242,7 +242,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
       <motion.div initial={{ scale: 0.97, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.98, y: 6 }} transition={{ type: 'spring', duration: 0.34, bounce: 0 }}
         className="relative w-full max-w-[1320px] h-full max-h-[820px] bg-white rounded-[16px] shadow-popup flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="h-16 px-6 flex items-center justify-between border-b border-divider shrink-0">
+        <div className="h-[52px] px-6 flex items-center justify-between border-b border-divider shrink-0">
           <div className="text-[14px] font-semibold">{title}</div>
           <button onClick={tryClose} aria-label="Close" className="size-8 rounded-[8px] border border-line-strong flex items-center justify-center hover:bg-subtle hover:border-line-hover"><Ic icon={X} /></button>
         </div>
