@@ -363,7 +363,7 @@ function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu 
   // Same 20px icon and 32px row in both widths: no layout shift when the sidebar collapses (Ihor Dec 8)
   return (
     <div data-space-row={sp.id} title={c ? sp.name : undefined} onClick={onOpen} style={tintVars(sp.color)}
-      className={cx('nav-indent group w-full pr-1 rounded-[8px] flex items-center gap-2 text-[14px] shrink-0 cursor-pointer', 'h-9 mb-0.5 pl-[10px]', active ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]', menuOpen && !active && 'bg-[var(--tint)]')}>
+      className={cx('nav-indent group w-full pr-1 rounded-[8px] flex items-center gap-2 text-[14px] shrink-0 cursor-pointer', 'h-8 mb-0.5 pl-[10px]', active ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]', menuOpen && !active && 'bg-[var(--tint)]')}>
       {/* The tile grows 20 → 32 with the collapse (size, radius and letter animate together) */}
       {/* Hover (open sidebar): the chevron takes the avatar's place and opens/closes the space (Ihor Dec 8) */}
       <span className="relative flex shrink-0">
