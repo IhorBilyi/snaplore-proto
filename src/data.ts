@@ -79,6 +79,8 @@ export type Item = {
   guideGen?: { phase: 'chapters' | 'article' | 'slides'; done: number }
   /* Formats made by the guide that the owner hasn't opened yet: coral dot on the switch (P10) */
   guideNew?: ('article' | 'slides')[]
+  /* Written articles (kind 'article'): sections with an optional screenshot */
+  sections?: { h: string; p: string; img?: string }[]
 }
 
 let cid = 0
@@ -131,6 +133,15 @@ const seedItems: Item[] = [
   { id: 'g-export', kind: 'recording', entity: 'guide', space: 'me', title: 'Monthly report export guide', owner: 'marta', duration: 167, img: IMG.stripeReporting, chapters: exportChapters, views: 12, comments, commentCount: 3, date: 'Today', group: 'This week', slug: 'export-guide-4k2p', readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
   { id: 'r-export-long', kind: 'recording', title: 'Export the monthly report', owner: 'marta', duration: 167, img: IMG.stripeReporting, chapters: longChapters, views: 128, comments, commentCount: 3, date: '2 days ago', group: 'This week', folder: '_states', slug: 'export-long', readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
   { id: 'r-sso', kind: 'recording', title: 'Set up SSO with Okta', owner: 'marta', duration: 291, img: IMG.okta, chapters: ssoChapters, views: 342, comments: [], commentCount: 27, date: 'Nov 18', group: 'Earlier', slug: 'sso-77b0' },
+  /* Example article in Personal (Ihor Dec 9) */
+  { id: 'a-invite', kind: 'article', space: 'me', title: 'How to invite your team', owner: 'marta', duration: 240, img: '', chapters: [], views: 24, comments: [], commentCount: 3, date: 'Today', group: 'This week', readTime: 4, slug: 'invite-your-team-7h2d',
+    intro: 'Bring teammates into your workspace and give each one the right access.',
+    sections: [
+      { h: 'Open Members', p: 'In the sidebar, open Settings and choose Members. You see everyone who can sign in, their role and when they were last active.', img: IMG.okta },
+      { h: 'Invite by email', p: 'Click Invite, paste one or more work emails separated by commas, and press Enter. Each person gets an email with a link that expires in 7 days.' },
+      { h: 'Pick a role', p: 'Viewers can watch and comment. Editors can record, edit and share. Admins also manage billing and members. You can change a role at any time.', img: IMG.auth0 },
+      { h: 'Resend or revoke', p: 'Pending invites stay at the top of the list. Use ··· to resend the email or revoke the invite before it is accepted.' },
+    ] },
   { id: 'a-billing', kind: 'article', title: 'How billing works', owner: 'sofia', duration: 180, img: '', chapters: [], views: 56, comments: [], commentCount: 4, date: 'Nov 17', group: 'Earlier', readTime: 3, slug: 'how-billing-works' },
   { id: 'r-reset', kind: 'recording', title: 'Reset a customer’s password', owner: 'priya', duration: 72, img: IMG.auth0, chapters: [], views: 7, comments: [], commentCount: 1, date: 'Nov 15', group: 'Earlier', slug: 'reset-1a2b' },
   { id: 'r-slack', kind: 'recording', title: 'Connect the Slack integration', owner: 'daniel', duration: 210, img: IMG.slackPlatform, chapters: [], views: 1200, comments: [], commentCount: 38, date: 'Nov 12', group: 'Earlier', slug: 'slack-55e1' },

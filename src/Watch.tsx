@@ -1707,8 +1707,15 @@ function ArticleOnly({ it, signedOut }: { it: Item; signedOut: boolean }) {
   return (
     <article className="max-w-[720px] mx-auto px-6 pt-10 pb-24">
       <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{it.title}</h1>
-      <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
-      {['How plans are billed', 'Changing seats mid-cycle', 'Invoices and receipts'].map((h, i) => (
+      <Byline it={it} meta={`Updated ${it.date} · ${it.readTime ?? 3} min read`} />
+      {it.intro && <p className="text-[16px] text-secondary leading-[26px] mt-5">{it.intro}</p>}
+      {it.sections ? it.sections.map((x, i) => (
+        <section key={x.h} className="mt-10">
+          <h2 className="text-[22px] leading-[30px] tracking-[-0.11px] font-semibold flex items-center gap-3"><span className="size-7 rounded-[6px] bg-rec-subtle text-rec text-[14px] flex items-center justify-center">{i + 1}</span>{x.h}</h2>
+          <p className="text-[17px] leading-[28px] mt-3">{x.p}</p>
+          {x.img && <div className="mt-4 aspect-[720/383] rounded-[12px] overflow-hidden border border-[#19181829]"><img src={x.img} className="size-full object-cover object-top" /></div>}
+        </section>
+      )) : ['How plans are billed', 'Changing seats mid-cycle', 'Invoices and receipts'].map((h, i) => (
         <div key={h} className="mt-8"><h2 className="text-[22px] leading-[30px] font-semibold">{h}</h2>
           <p className="text-[17px] leading-[28px] mt-3">{['Every plan is billed per seat, monthly or yearly. The first invoice covers the seats you start with; later changes are prorated to the day.', 'Add a seat and you pay for the rest of the cycle right away. Remove one and the credit shows up on your next invoice.', 'Invoices are emailed to the billing contact and stay in Settings › Billing as PDFs.'][i]}</p></div>
       ))}
