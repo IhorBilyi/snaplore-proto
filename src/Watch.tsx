@@ -157,7 +157,7 @@ export function Watch() {
           <div className="guide-cta absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30">
             <button onClick={() => makeGuide(it.id)}
               aria-describedby="guide-tip"
-              className="press h-8 pl-2.5 pr-3 rounded-[8px] bg-subtle text-secondary hover:text-ink hover:bg-muted inline-flex items-center gap-1.5 text-[13px] font-medium">
+              className="press h-8 pl-2.5 pr-3 rounded-[8px] bg-subtle text-secondary hover:text-rec hover:bg-rec-subtle transition-colors inline-flex items-center gap-1.5 text-[13px] font-medium">
               <Ic icon={BookOpen} size={16} />Make it a guide
             </button>
             <GuideTip />
