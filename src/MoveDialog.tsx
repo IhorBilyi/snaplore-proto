@@ -11,8 +11,8 @@ import { moveItems, set, useStore, type MoveDest } from './store'
 import { addFolder, folderById, foldersOf, type Space } from './spacesData'
 
 const spaceAvatar = (sp: Space) => ({ initials: sp.letter, color: sp.color })
-/* Current-location chip: muted grey with 6% of the space colour (Figma color/space-tint/*, Ihor Dec 9: "slightly") */
-const tint = (color: string) => `color-mix(in srgb, ${(avatarColors[color] ?? avatarColors.grey)[1]} 6%, #f1f0f0)`
+/* Current-location chip: 9% of the space colour on white (Figma color/space-tint/*, Ihor Dec 9: lighter, a bit more colour) */
+const tint = (color: string) => `color-mix(in srgb, ${(avatarColors[color] ?? avatarColors.grey)[1]} 9%, #ffffff)`
 type F = { id: string; name: string; kind: 'sfolder' | 'lib' }
 const SHOW = 8
 
