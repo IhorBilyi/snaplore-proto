@@ -29,7 +29,7 @@ function Hl({ text, q }: { text: string; q: string }) {
   return <>{text.slice(0, i)}<span className="text-rec font-semibold">{text.slice(i, i + q.length)}</span>{text.slice(i + q.length)}</>
 }
 
-/* Row = MV/Picker row 1218:34374 (36px, r8, Label 13 medium) */
+/* Row = MV/Picker row 1218:34374 (r8, Label 13 medium): spaces 36px, folder rows 32px (Ihor Dec 9: folder list 4px tighter) */
 function Row({ level, caret, onCaret, lead, label, meta, state, onClick, q, color }: {
   color?: string; level: 0 | 1; caret?: 'open' | 'closed'; onCaret?: () => void; lead: React.ReactNode; label: string; meta?: string
   state?: 'selected' | 'current' | 'create'; onClick?: () => void; q?: string
@@ -38,7 +38,7 @@ function Row({ level, caret, onCaret, lead, label, meta, state, onClick, q, colo
   return (
     <div role="treeitem" aria-selected={sel} onClick={state === 'current' ? undefined : onClick}
       style={{ ['--tint' as string]: tint(color ?? 'grey') }}
-      className={cx('h-9 shrink-0 rounded-[8px] flex items-center gap-2 pr-2.5 text-[13px] font-medium select-none', level ? 'pl-8' : 'pl-2',
+      className={cx('shrink-0 rounded-[8px] flex items-center gap-2 pr-2.5 text-[13px] font-medium select-none', level ? 'h-8 pl-8' : 'h-9 pl-2',
         sel ? 'bg-rec-subtle' : state === 'current' ? 'cursor-default' : 'cursor-pointer hover:bg-[var(--tint)]')}>
       <span className="size-4 shrink-0 flex items-center justify-center">
         {caret && <button aria-label={caret === 'open' ? 'Collapse' : 'Expand'} onClick={(e) => { e.stopPropagation(); onCaret?.() }} className="size-4 flex items-center justify-center text-secondary hover:text-ink">
@@ -56,7 +56,7 @@ function Row({ level, caret, onCaret, lead, label, meta, state, onClick, q, colo
 /* Inline name field (Kind=Input folder / Input space) */
 function InputRow({ level, lead, value, onChange, onEnter, onCancel, placeholder }: { level: 0 | 1; lead: React.ReactNode; value: string; onChange: (v: string) => void; onEnter: () => void; onCancel: () => void; placeholder: string }) {
   return (
-    <div className={cx('h-9 shrink-0 flex items-center gap-2 pr-2.5', level ? 'pl-8' : 'pl-2')}>
+    <div className={cx('shrink-0 flex items-center gap-2 pr-2.5', level ? 'h-8 pl-8' : 'h-9 pl-2')}>
       <span className="size-4 shrink-0" />{lead}
       <input autoFocus value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onEnter() } if (e.key === 'Escape') { e.stopPropagation(); onCancel() } }}
