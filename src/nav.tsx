@@ -123,10 +123,10 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   })
 
   // C · Peek: rest on the rail for 220ms to peek, leave to close
-  // N1 (Ihor Dec 9): rest on the rail 250ms → the full sidebar peeks over the page (library AND video pages),
+  // N1 (Ihor Dec 9): rest on the rail 180ms (was 250, Ihor asked for a bit faster) → the full sidebar peeks over the page (library AND video pages),
   // leave → closes after a 300ms grace; stays open while a menu inside is open; Esc closes; toggle / ⌘\ pins.
   const canPeek = style === 'c' && !docked && !overlay && !pop
-  const enter = () => { clearTimeout(peekT.current); if (!canPeek) return; peekT.current = window.setTimeout(() => setPeek(true), 250) }
+  const enter = () => { clearTimeout(peekT.current); if (!canPeek) return; peekT.current = window.setTimeout(() => setPeek(true), 180) }
   const leave = () => { clearTimeout(peekT.current); if (peek && !pop && !menuFor) peekT.current = window.setTimeout(() => setPeek(false), 300) }
   useEffect(() => {
     if (!peek) return
