@@ -126,7 +126,8 @@ export function Watch() {
     <div className="absolute inset-0 flex bg-white">
       <div className="flex-1 min-w-0 flex flex-col">
       {/* Header (Ihor Dec 7): video pages keep the top bar but without the Ask field; recipients (H1) see the logo only */}
-      <div className="h-16 px-6 flex items-center gap-3 border-b border-divider shrink-0 relative">
+      {/* H2c (Ihor Dec 9): compact 52px top bar with small controls on the Video/Guide pages */}
+      <div className={cx(vp ? 'h-[52px]' : 'h-16', 'px-6 flex items-center gap-3 border-b border-divider shrink-0 relative')}>
         {recipient && <button onClick={() => go({ name: 'library' })} title="Library"><Logo height={22} /></button>}
         {!recipient && hasVideo && !vp && <FormatSwitch value={view} onChange={setFormat} />}
         {/* Video page review (Figma H1/H2 1125:7099): one-line breadcrumb ending with the title; a Guide adds the icon format switch */}
@@ -140,7 +141,7 @@ export function Watch() {
         ) : (
           <>
             <div className="relative">
-              <button onClick={() => setMore(!more)} className={cx('size-9 rounded-[8px] hover:bg-muted flex items-center justify-center', more && 'bg-muted')} aria-label="More"><Ic icon={MoreHorizontal} /></button>
+              <button onClick={() => setMore(!more)} className={cx(vp ? 'size-8' : 'size-9', 'rounded-[8px] hover:bg-muted flex items-center justify-center', more && 'bg-muted')} aria-label="More"><Ic icon={MoreHorizontal} /></button>
               <AnimatePresence>{more && (
                 <Menu className="right-0 top-11" width={230} onClose={() => setMore(false)} items={[
                   { label: 'Rename', icon: Pencil, onClick: () => setRenaming(true) },
@@ -154,10 +155,10 @@ export function Watch() {
                 ]} />
               )}</AnimatePresence>
             </div>
-            <Btn icon={Pencil} onClick={() => setEdit(true)}>Edit</Btn>
+            <Btn icon={Pencil} size={vp ? 'sm' : 'md'} onClick={() => setEdit(true)}>Edit</Btn>
             <div className="relative">
               {vp ? <ShareSplit onShare={() => setShare(!share)} slug={it.slug} /> : <Btn kind="primary" icon={Share} onClick={() => setShare(!share)}>Share</Btn>}
-              <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className="right-0 top-12" />}</AnimatePresence>
+              <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className={cx('right-0', vp ? 'top-10' : 'top-12')} />}</AnimatePresence>
             </div>
           </>
         )}
@@ -927,10 +928,10 @@ function ShareSplit({ onShare, slug }: { onShare: () => void; slug?: string }) {
     setCopied(true); toast({ text: 'Link copied', icon: Check }); setTimeout(() => setCopied(false), 2000)
   }
   return (
-    <div className="h-10 inline-flex rounded-[8px] overflow-hidden bg-rec text-white">
-      <button onClick={onShare} className="press h-full pl-[14px] pr-3 inline-flex items-center gap-2 text-[14px] font-medium hover:bg-rec-hover active:bg-rec-pressed"><Ic icon={Share} size={16} />Share</button>
-      <span className="w-px bg-rec-pressed" />
-      <button onClick={copy} aria-label="Copy link" title="Copy link" className="press h-full w-9 inline-flex items-center justify-center hover:bg-rec-hover active:bg-rec-pressed">
+    <div className="h-8 inline-flex rounded-[7px] overflow-hidden bg-rec text-white">
+      <button onClick={onShare} className="press h-full pl-3 pr-2.5 inline-flex items-center gap-1.5 text-[13px] font-medium hover:bg-rec-hover active:bg-rec-pressed"><Ic icon={Share} size={16} />Share</button>
+      <span className="w-px bg-white" />
+      <button onClick={copy} aria-label="Copy link" title="Copy link" className="press h-full w-7 inline-flex items-center justify-center hover:bg-rec-hover active:bg-rec-pressed">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span key={copied ? 'ok' : 'link'} initial={{ opacity: 0, scale: 0.6, filter: 'blur(2px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }} exit={{ opacity: 0, scale: 0.6, filter: 'blur(2px)' }} transition={T.pop} className="flex">
             <Ic icon={copied ? Check : LinkIcon} size={16} />
@@ -959,12 +960,12 @@ const FMT_ICONS: { f: Format; label: string; icon: typeof Video }[] = [
 /* Ihor Dec 8: labelled segment (VP/Format segment · labels 1142:8699) centred in the top bar, full names for every format. */
 function FormatIcons({ value, onChange }: { value: Format; onChange: (f: Format) => void }) {
   return (
-    <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-10 p-[3px] rounded-full bg-muted flex gap-0.5" role="tablist" aria-label="Format">
+    <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-8 p-[3px] rounded-full bg-muted flex gap-0.5" role="tablist" aria-label="Format">
       {FMT_ICONS.map((x) => {
         const on = value === x.f
         return (
           <button key={x.f} role="tab" aria-selected={on} onClick={() => onChange(x.f)}
-            className={cx('h-[34px] pl-3 pr-3.5 relative rounded-full flex items-center gap-1.5 text-[14px] font-medium transition-colors', on ? 'text-ink' : 'text-secondary hover:text-ink')}>
+            className={cx('h-[26px] pl-2.5 pr-3 relative rounded-full flex items-center gap-1.5 text-[14px] font-medium transition-colors', on ? 'text-ink' : 'text-secondary hover:text-ink')}>
             {on && <motion.span layoutId="fmt-icon-pill" transition={T.ui} className="absolute inset-0 rounded-full bg-white shadow-segment" />}
             <span className="relative flex"><Ic icon={x.icon} size={16} /></span>
             <span className="relative">{x.label}</span>
