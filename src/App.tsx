@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
-import { AppNav, MoveToSpaceDialog, type NavActive } from './nav'
+import { AppNav, type NavActive } from './nav'
+import { MoveDialog } from './MoveDialog'
 import { AllSpaces, SettingsPage, SpaceFolders } from './pages'
 import { ChevronDown, RotateCcw, SlidersHorizontal, Wifi } from 'lucide-react'
 import { useEffect, useRef } from 'react'
@@ -112,7 +113,7 @@ function AppTab() {
           </motion.div>
         </AnimatePresence>
       </div>
-      <MoveToSpaceDialog />
+      <MoveDialog />
     </div>
   )
 }

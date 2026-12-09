@@ -1,13 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Bell, Check, FileText, PlayCircle, ChevronRight, Command, Folder, Globe, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
-  Plus, Settings, Sparkles, FolderInput as FolderInputIcon, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
+  Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { me, people, type Item } from './data'
 import { Avatar, Btn, Dialog, Ic, Kbd, Menu, Quote, T, Toggle, cx, fmt, useKey, useOutside, useToast, type MenuItem } from './ui'
-import { get, go, moveToSpace, set, startRecord, useStore, type NavItemId } from './store'
+import { get, go, set, startRecord, useStore, type NavItemId } from './store'
 import { searchNav, spaceById, type Space } from './spacesData'
 import { AskBox } from './ask'
 import { folderItems, spaceContents, spaceCount } from './spaceContent'
@@ -687,49 +687,6 @@ export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClos
         </div>
       </>}
     </Dialog>, document.getElementById('app-root') ?? document.body)
-}
-
-/* ---------- Move to space (Ihor Dec 8): from the video page ··· menu and the "Saved to" toast ---------- */
-export function MoveToSpaceDialog() {
-  const id = useStore((s) => s.moveFor)
-  const it = useStore((s) => s.items.find((i) => i.id === s.moveFor))
-  const spaces = useStore((s) => s.spaces)
-  const pinned = useStore((s) => s.pinnedSpaces)
-  const recent = useStore((s) => s.recentSpaces)
-  const [create, setCreate] = useState(false)
-  const toast = useToast()
-  useEffect(() => { if (id) setCreate(false) }, [id])
-  const close = () => set({ moveFor: null })
-  // Your spaces: pinned, recent, then the rest you've joined
-  const order = [...pinned, ...recent, ...spaces.filter((x) => x.access === 'joined').map((x) => x.id)]
-  const list = order.filter((x, i) => order.indexOf(x) === i).map((x) => spaces.find((sp) => sp.id === x)).filter((x): x is Space => !!x).slice(0, 40)
-  const move = (sp: Space) => {
-    if (!it) return
-    const undo = moveToSpace(it.id, sp.id)
-    close()
-    toast({ text: <>Moved to <b className="font-semibold">{sp.name}</b></>, icon: FolderInputIcon, action: { label: 'Undo', onClick: undo } })
-  }
-  return createPortal(
-    <>
-      <Dialog open={!!id && !create} onClose={close} width={440}>
-        <div className="flex items-center"><span className="flex-1 text-[18px] font-semibold">Move to space</span><button onClick={close} aria-label="Close" className="size-8 rounded-[8px] flex items-center justify-center hover:bg-muted"><Ic icon={X} /></button></div>
-        {it && <div className="text-[14px] text-secondary mt-1 truncate">{it.title}</div>}
-        <div className="mt-4 -mx-2 max-h-[320px] overflow-y-auto thin-scroll flex flex-col gap-0.5">
-          {list.map((sp) => {
-            const cur = it?.space === sp.id
-            return (
-              <button key={sp.id} disabled={cur} onClick={() => move(sp)} className={cx('h-11 px-2 rounded-[8px] flex items-center gap-3 text-left text-[14px] shrink-0', cur ? 'cursor-default bg-subtle' : 'hover:bg-muted')}>
-                <Avatar person={spaceAvatar(sp)} size={24} />
-                <span className="flex-1 truncate font-medium">{sp.name}</span>
-                <span className="text-[12px] text-secondary">{cur ? 'Current' : `${spaceCount(sp.id, sp.count)} items`}</span>
-              </button>
-            )
-          })}
-        </div>
-        <div className="flex justify-between mt-4"><Btn icon={Plus} kind="ghost" onClick={() => setCreate(true)}>New space</Btn><Btn onClick={close}>Cancel</Btn></div>
-      </Dialog>
-      <CreateSpaceDialog open={!!id && create} onClose={() => setCreate(false)} onCreated={(sp) => move(sp)} />
-    </>, document.getElementById('app-root') ?? document.body)
 }
 
 export { spaceAvatar, spaceById }

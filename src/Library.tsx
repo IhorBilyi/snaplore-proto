@@ -59,7 +59,6 @@ export function Library() {
   const [selected, setSelected] = useState<string[]>([])
   const [booting, setBooting] = useState(true)
   const [dropOn, setDropOn] = useState<string | null>(null)
-  const [moveDlg, setMoveDlg] = useState<string[] | null>(null)
   const [filter, setFilter] = useState<Record<string, string | undefined>>({})
   const [newFolder, setNewFolder] = useState(false)
   const toast = useToast()
@@ -158,7 +157,7 @@ export function Library() {
                   <span className="text-[14px] font-medium ml-1">{selected.length} selected</span>
                   {selected.length < selectable.length && <><span className="text-disabled">·</span><button className="text-[14px] text-link font-medium" onClick={() => setSelected(selectable.map((i) => i.id))}>Select all {selectable.length}</button></>}
                   <span className="flex-1" />
-                  <Btn icon={FolderInput} onClick={() => setMoveDlg(selected)}>Move to folder</Btn>
+                  <Btn icon={FolderInput} onClick={() => { set({ moveFor: selected }); setSelected([]) }}>Move to…</Btn>
                   <Btn icon={Download} onClick={() => toast({ text: `Downloading ${selected.length} recordings…`, icon: Download })}>Download</Btn>
                   <Btn icon={Trash2} className="text-danger" onClick={() => trashItems(selected)}>Move to trash</Btn>
                   <button onClick={() => setSelected([])} className="size-9 rounded-[8px] hover:bg-muted flex items-center justify-center" aria-label="Clear selection"><Ic icon={X} /></button>
@@ -189,17 +188,16 @@ export function Library() {
                               ? <FolderCard it={it} drop={dropOn === it.id} onDragOver={() => setDropOn(it.id)} onDragLeave={() => setDropOn(null)}
                                 onDrop={(id) => { setDropOn(null); moveTo((selected.includes(id) ? selected : [id]).filter((x) => x !== it.id), it) }} onTrash={() => trashItems([it.id])}
                                 selected={selected.includes(it.id)} selecting={selected.length > 0} onToggle={() => toggleSel(it.id)} />
-                              : <ItemCard it={it} selected={selected.includes(it.id)} selecting={selected.length > 0} onToggle={() => toggleSel(it.id)} onTrash={() => trashItems([it.id])} onMove={() => setMoveDlg([it.id])} />}
+                              : <ItemCard it={it} selected={selected.includes(it.id)} selecting={selected.length > 0} onToggle={() => toggleSel(it.id)} onTrash={() => trashItems([it.id])} onMove={() => set({ moveFor: [it.id] })} />}
                           </motion.div>
                         ))}
                       </AnimatePresence>
                     </div>
-                  ) : <ListView list={list} selected={selected} toggle={toggleSel} setSelected={setSelected} onTrash={(id) => trashItems([id])} onMove={(id) => setMoveDlg([id])} />}
+                  ) : <ListView list={list} selected={selected} toggle={toggleSel} setSelected={setSelected} onTrash={(id) => trashItems([id])} onMove={(id) => set({ moveFor: [id] })} />}
           </div>
         </div>
       </div>
       <NewFolderDialog open={newFolder} onClose={() => setNewFolder(false)} />
-      <MoveDialog ids={moveDlg} onClose={() => setMoveDlg(null)} onMove={(f) => { moveTo(moveDlg!, f); setMoveDlg(null) }} />
     </AppShell>
   )
 }
@@ -251,13 +249,13 @@ function useItemMenu(it: Item, onTrash: () => void, onMove: () => void, openShar
   ]
   if (it.kind === 'article') return [
     { label: 'Open', icon: FileText, onClick: open }, { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) }, { label: 'Share…', icon: Share, onClick: openShare },
-    { divider: true, label: '' }, { label: 'Rename', icon: Pencil }, { label: 'Move to folder', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus }) },
+    { divider: true, label: '' }, { label: 'Rename', icon: Pencil }, { label: 'Move to…', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus }) },
     { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
   ]
   return [
     { label: 'Open', icon: Play, onClick: open }, { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) }, { label: 'Share…', icon: Share, onClick: openShare },
     { label: 'Open as article', icon: FileText, onClick: () => go({ name: 'watch', id: it.id, format: 'article' }) },
-    { divider: true, label: '' }, { label: 'Rename', icon: Pencil }, { label: 'Move to folder', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus }) },
+    { divider: true, label: '' }, { label: 'Rename', icon: Pencil }, { label: 'Move to…', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus }) },
     { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started', icon: Download }) },
     { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
   ]
@@ -433,24 +431,6 @@ function SpacesLibrary() {
         </div>
       </div>
     </div>
-  )
-}
-
-function MoveDialog({ ids, onClose, onMove }: { ids: string[] | null; onClose: () => void; onMove: (f: Item) => void }) {
-  const all = useStore((s) => s.items)
-  const folders = all.filter((i) => i.kind === 'folder' && !i.trashed && !(ids ?? []).includes(i.id))
-  return (
-    <Dialog open={!!ids} onClose={onClose} width={400}>
-      <div className="text-[16px] font-semibold">Move {ids && ids.length > 1 ? `${ids.length} items` : 'to folder'}</div>
-      <div className="mt-4 flex flex-col gap-1">
-        {folders.map((f) => (
-          <button key={f.id} onClick={() => onMove(f)} className="h-11 px-3 rounded-[8px] flex items-center gap-3 hover:bg-muted text-left text-[14px]">
-            <Ic icon={Folder} className="text-secondary" />{f.title}<span className="flex-1" /><span className="text-[12px] text-secondary">{f.count} items</span>
-          </button>
-        ))}
-      </div>
-      <div className="flex justify-between mt-4"><Btn icon={FolderPlus} kind="ghost">New folder</Btn><Btn onClick={onClose}>Cancel</Btn></div>
-    </Dialog>
   )
 }
 

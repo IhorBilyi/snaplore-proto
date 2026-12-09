@@ -66,6 +66,8 @@ export type Item = {
   trashed?: boolean
   /* The space it lives in. New recordings go to the personal space ('me') unless recorded from inside a space. */
   space?: string
+  /* Folder inside that space (space folder id, Move dialog A1) */
+  sfolder?: string
   /* false = no article generated yet (the Article tab shows a Generate article placeholder) */
   article?: boolean
   /* AI is finding chapters (Generate chapters) */

@@ -63,7 +63,7 @@ export type State = {
   /* Space the next recording saves to: set when Record is pressed inside a space. null = personal space. */
   recordSpace: string | null
   /* Item whose "Move to space" dialog is open */
-  moveFor: string | null
+  moveFor: string[] | null
 }
 
 const init = (): State => ({
@@ -225,9 +225,20 @@ export function generateArticle(id: string) {
 
 /* Move a video to another space. Returns undo. */
 export function moveToSpace(id: string, space: string) {
-  const prev = find(id)?.space
-  updateItem(id, { space })
-  return () => updateItem(id, { space: prev })
+  return moveItems([id], { space })
+}
+/* Where a move lands (Move dialog A1): a space, or a folder inside it.
+   sfolder = a space folder (spacesData), folder = a library folder slug (Personal). */
+export type MoveDest = { space: string; sfolder?: string; folder?: string; folderName?: string }
+export function moveItems(ids: string[], d: MoveDest) {
+  const prev = ids.map((id) => { const it = find(id); return [id, { space: it?.space, sfolder: it?.sfolder, folder: it?.folder }] as const })
+  const libFolder = d.folder ? get().items.find((i) => i.kind === 'folder' && i.slug === d.folder) : undefined
+  ids.forEach((id) => updateItem(id, { space: d.space, sfolder: d.sfolder, folder: d.folder }))
+  if (libFolder) updateItem(libFolder.id, { count: (libFolder.count ?? 0) + ids.length })
+  return () => {
+    prev.forEach(([id, p]) => updateItem(id, p))
+    if (libFolder) updateItem(libFolder.id, { count: libFolder.count })
+  }
 }
 
 /* Names unnamed chapters one by one. Stop keeps the rest as “Chapter N”; Auto-name runs it again. */

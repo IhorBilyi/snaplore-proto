@@ -70,6 +70,12 @@ export function foldersOf(spaceId: string): SFolder[] {
   }
   return (cache[spaceId] = list)
 }
+/* A folder made from the Move dialog's "New folder" row: newest first */
+export function addFolder(spaceId: string, name: string): SFolder {
+  const f: SFolder = { id: `${spaceId}-f${Date.now()}`, name, count: 0, updated: 'Today', order: -1 }
+  foldersOf(spaceId).unshift(f)
+  return f
+}
 export const folderById = (id?: string) => {
   if (!id) return undefined
   const sp = id.split('-f')[0]

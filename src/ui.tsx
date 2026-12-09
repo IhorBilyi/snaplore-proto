@@ -349,14 +349,14 @@ export function Badge({ children, tone = 'success' }: { children: ReactNode; ton
   return <span className={cx('inline-flex items-center h-5 px-1.5 rounded-[4px] text-[12px] font-medium leading-none', t)}>{children}</span>
 }
 
-export function Dialog({ open, onClose, children, width = 420 }: { open: boolean; onClose: () => void; children: ReactNode; width?: number }) {
+export function Dialog({ open, onClose, children, width = 420, bare }: { open: boolean; onClose: () => void; children: ReactNode; width?: number; bare?: boolean }) {
   return (
     <AnimatePresence>
       {open && (
         <motion.div className="absolute inset-0 z-[70] flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={T.ui}>
           <div className="absolute inset-0 bg-[#19181873]" onClick={onClose} />
           <motion.div initial={{ scale: 0.96, y: 8, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.98, opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } }} transition={T.modal}
-            className="relative bg-white rounded-[16px] shadow-popup p-6" style={{ width }}>
+            className={cx('relative bg-white rounded-[16px] shadow-popup', bare ? 'overflow-hidden' : 'p-6')} style={{ width }}>
             {children}
           </motion.div>
         </motion.div>

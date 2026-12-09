@@ -12,6 +12,7 @@ import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
 import { AnswerPins } from './ask'
 import { spaceAvatar } from './nav'
+import { folderById } from './spacesData'
 
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
    Video = no side panel, centred player (VA). Article = A01. Slides = one screenshot per chapter (SA deck + SD present).
@@ -66,7 +67,7 @@ export function Watch() {
   useEffect(() => {
     if (!it?.fresh || savedToast.has(it.id) || !spaceName) return
     savedToast.add(it.id)
-    toast({ text: <>Saved to <b className="font-semibold">{spaceName}</b></>, action: { label: 'Move', onClick: () => set({ moveFor: it.id }) } })
+    toast({ text: <>Saved to <b className="font-semibold">{spaceName}</b></>, action: { label: 'Move', onClick: () => set({ moveFor: [it.id] }) } })
   }, [route.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { const tr = takeTrParam(); setPl({ t: tr ? 52 : route.t ?? 0, playing: false, speed: 1, muted: false }); setDone([]); setWait(null); setFull(false); setTrFull(tr); setPins(undefined) }, [route.id])
@@ -180,7 +181,7 @@ export function Watch() {
                   { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
                   { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started', icon: Download }) },
                   { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus }) },
-                  { label: 'Move to space', icon: FolderInput, onClick: () => set({ moveFor: it.id }) },
+                  { label: 'Move to…', icon: FolderInput, onClick: () => set({ moveFor: [it.id] }) },
                   { divider: true, label: '' },
                   { label: 'Move to trash', icon: Trash2, danger: true, onClick: () => { updateItem(it.id, { trashed: true }); go({ name: 'library' }); toast({ text: 'Moved to trash', icon: Trash2, action: { label: 'Undo', onClick: () => updateItem(it.id, { trashed: false }) } }) } },
                 ]} />
@@ -310,6 +311,7 @@ function Byline({ it, meta }: { it: Item; meta: string }) {
 function SpaceCrumbs({ it }: { it: Item }) {
   const sp = useStore((s) => (s.sim.viewer || s.sim.signedOut ? undefined : s.spaces.find((x) => x.id === it.space)))
   const folder = useStore((s) => (it.folder ? s.items.find((i) => i.kind === 'folder' && i.slug === it.folder) : undefined))
+  const sf = folderById(it.sfolder)
   if (!sp) return null
   return (
     <nav aria-label="Breadcrumbs" className="flex items-center gap-1 text-[13px] text-secondary mb-1.5">
@@ -317,6 +319,7 @@ function SpaceCrumbs({ it }: { it: Item }) {
         <Avatar person={spaceAvatar(sp)} size={16} />{sp.name}
       </button>
       {folder && <><span>/</span><button onClick={() => go({ name: 'library', folder: folder.slug })} className="hover:text-ink">{folder.title}</button></>}
+      {sf && <><span>/</span><button onClick={() => go({ name: 'library', space: sp.id, sfolder: sf.id })} className="hover:text-ink">{sf.name}</button></>}
     </nav>
   )
 }
@@ -1010,10 +1013,12 @@ function ShareSplit({ onShare, slug }: { onShare: () => void; slug?: string }) {
 function HeaderCrumbs({ it }: { it: Item }) {
   const sp = useStore((s) => s.spaces.find((x) => x.id === (it.space ?? 'me')))
   const folder = useStore((s) => (it.folder ? s.items.find((i) => i.kind === 'folder' && i.slug === it.folder) : undefined))
+  const sf = folderById(it.sfolder)
   return (
     <nav aria-label="Breadcrumbs" className="min-w-0 flex items-center gap-2 text-[14px] text-secondary">
       {sp && <button onClick={() => go({ name: 'library', space: sp.id })} className="min-w-0 flex items-center gap-2 hover:text-ink"><Avatar person={spaceAvatar(sp)} size={20} className="nav-tile shrink-0" /><span className="max-w-[160px] truncate">{sp.name}</span></button>}
       {folder && <><span>/</span><button onClick={() => go({ name: 'library', folder: folder.slug })} className="max-w-[160px] truncate hover:text-ink">{folder.title}</button></>}
+      {sf && sp && <><span>/</span><button onClick={() => go({ name: 'library', space: sp.id, sfolder: sf.id })} className="max-w-[160px] truncate hover:text-ink">{sf.name}</button></>}
     </nav>
   )
 }
