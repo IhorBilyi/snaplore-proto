@@ -205,10 +205,10 @@ export function Watch() {
               {vp && !recipient ? (<>
                 {/* Hover to edit in place (Ihor Dec 9): title and description show a soft wash + pencil, click to edit */}
                 <InlineEdit value={it.title} editing={renaming} setEditing={setRenaming} single onSave={(v) => updateItem(it.id, { title: v || it.title })}
-                  className="text-[24px] tracking-[-0.3px] leading-tight font-bold" view={(v) => <h1 title={v} className="line-clamp-2">{v}</h1>} label="Edit title" />
+                  className="text-[24px] tracking-[-0.3px] leading-tight font-bold" view={(v, pen) => <h1 title={v} className="line-clamp-2">{v}{pen}</h1>} label="Edit title" />
                 <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
                 <InlineEdit value={it.intro ?? ''} onSave={(v) => updateItem(it.id, { intro: v || undefined })} placeholder="Add a description"
-                  className="mt-3 text-[14px] text-secondary leading-[22px]" view={(v) => <p className="whitespace-pre-line">{v}</p>} label="Edit description" />
+                  className="mt-3 text-[14px] text-secondary leading-[22px]" view={(v, pen) => <p className="whitespace-pre-line">{v}{pen}</p>} label="Edit description" />
               </>) : renaming ? (
                 <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
@@ -1669,7 +1669,7 @@ function GuideTip() {
 /* Hover-to-edit text (Video page, Ihor Dec 9). Rest: plain text. Hover: soft wash + pencil at the end. Click: the same text
    becomes a field in place (coral focus ring), Enter saves (⌘↵ for multi-line), Esc cancels, clicking away saves. */
 function InlineEdit({ value, onSave, view, className, placeholder, single, label, editing: ext, setEditing: setExt }: {
-  value: string; onSave: (v: string) => void; view: (v: string) => React.ReactNode; className?: string; placeholder?: string; single?: boolean; label: string
+  value: string; onSave: (v: string) => void; view: (v: string, pen: React.ReactNode) => React.ReactNode; className?: string; placeholder?: string; single?: boolean; label: string
   editing?: boolean; setEditing?: (v: boolean) => void
 }) {
   const [own, setOwn] = useState(false)
@@ -1693,9 +1693,9 @@ function InlineEdit({ value, onSave, view, className, placeholder, single, label
   )
   return (
     <button type="button" onClick={() => setEditing(true)} aria-label={label}
-      className={cx('inline-edit group relative block w-full text-left -mx-2 pl-2 pr-10 py-1 -my-1 rounded-[8px] cursor-text', className)} style={{ width: 'calc(100% + 16px)' }}>
-      {value ? view(value) : <span className="text-n400">{placeholder}</span>}
-      <span className="inline-edit-pen absolute right-1.5 top-1/2 -translate-y-1/2 size-6 rounded-[6px] grid place-items-center bg-white/90 text-secondary"><Ic icon={Pencil} size={14} /></span>
+      className={cx('inline-edit relative block w-full text-left -mx-2 px-2 py-1 -my-1 rounded-[8px] cursor-text', className)} style={{ width: 'calc(100% + 16px)' }}>
+      {/* I3 + I5 (Ihor Dec 9): hover draws a quiet 1px outline where the field will be, and a small pencil follows the last word */}
+      {(() => { const p = <span className="inline-edit-pen inline-block align-baseline ml-1.5 text-secondary"><Ic icon={Pencil} size={14} className="inline -mb-px" /></span>; return value ? view(value, p) : <span className="text-n400">{placeholder}{p}</span> })()}
     </button>
   )
 }
