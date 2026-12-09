@@ -391,7 +391,7 @@ function FolderRow({ name, right, active, flat, open, onToggle, onClick, color }
   const { c } = useNav()
   const chev = !!onToggle && !c
   return (
-    <div role="button" onClick={onClick} title={c ? name : undefined} style={tintVars(color)} className={cx('nav-indent group h-8 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 cursor-pointer', flat ? 'pl-3' : c ? 'pl-[14px]' : 'pl-[38px]', active ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]')}>
+    <div role="button" onClick={onClick} title={c ? name : undefined} style={tintVars(color)} className={cx('nav-indent group h-7 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 cursor-pointer', flat ? 'pl-3' : c ? 'pl-[14px]' : 'pl-[38px]', active ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]')}>
       {/* Hover: the chevron takes the folder icon's place and opens the folder in the tree (same as spaces) */}
       <span className="relative flex shrink-0">
         <Ic icon={Folder} size={c ? 12 : 16} className={cx('shrink-0 transition-[width,height,color] duration-200', c && 'text-secondary', chev && 'group-hover:invisible')} />
@@ -413,7 +413,7 @@ function ItemRow({ it, depth = 1, onClick, color }: { it: Item; depth?: 1 | 2; o
   const { c } = useNav()
   const on = useStore((s) => s.route.name === 'watch' && s.route.id === it.id)
   return (
-    <button onClick={onClick} title={c ? it.title : undefined} style={tintVars(color)} className={cx('nav-indent h-8 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', c ? 'pl-[14px]' : depth === 2 ? 'pl-[64px]' : 'pl-[38px]', on ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]')}>
+    <button onClick={onClick} title={c ? it.title : undefined} style={tintVars(color)} className={cx('nav-indent h-7 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', c ? 'pl-[14px]' : depth === 2 ? 'pl-[64px]' : 'pl-[38px]', on ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]')}>
       <Ic icon={it.kind === 'article' ? FileText : PlayCircle} size={c ? 12 : 16} className={cx('shrink-0', c && 'text-secondary')} />
       <Lbl className="flex-1 truncate">{it.title}</Lbl>
       <Lbl className="text-[12px] text-secondary font-normal font-mono tnum">{it.kind === 'article' ? `${it.readTime}m` : fmt(it.duration)}</Lbl>
