@@ -179,7 +179,7 @@ export function generateChapters(id: string) {
   }, pace(2600))
 }
 
-/* Make it a guide (Ihor Dec 9, P01 + P06/P07 + P10): the page becomes a Guide at once and the switch carries the progress.
+/* Make a guide (Ihor Dec 9, P01 + P06/P07 + P10): the page becomes a Guide at once and the switch carries the progress.
    No chapters → find them first (side panel rows load, P08), then write the article one section per chapter,
    then make one slide per chapter. When done, the new formats get a coral dot until opened. */
 export function makeGuide(id: string) {

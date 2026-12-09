@@ -236,7 +236,7 @@ input, textarea { font: inherit; color: inherit; }
 .split-copy[data-copied="true"] .copy-swap .is-check { opacity: 1; transform: none; filter: none; }
 @media (prefers-reduced-motion: reduce) { .copy-swap > span { transition: opacity 150ms ease; transform: none !important; filter: none !important; } }
 
-/* Guide tooltip (T1b): hidden until the Make it a guide button is hovered (300ms delay) or focused; 150ms ease-out, scales from the button */
+/* Guide tooltip (T1b): hidden until the Make a guide button is hovered (300ms delay) or focused; 150ms ease-out, scales from the button */
 .guide-tip { opacity: 0; transform: translateY(-2px) scale(0.97); transform-origin: top center; pointer-events: none; visibility: hidden;
   transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out), visibility 0s linear 150ms; }
 .guide-cta:has(button:focus-visible) .guide-tip { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }

@@ -159,7 +159,7 @@ export function Watch() {
             <button onClick={() => makeGuide(it.id)}
               aria-describedby="guide-tip"
               className="press h-8 pl-2.5 pr-3 rounded-[8px] bg-subtle text-secondary hover:text-rec hover:bg-rec-subtle transition-colors inline-flex items-center gap-1.5 text-[13px] font-medium">
-              <Ic icon={BookOpen} size={16} />Make it a guide
+              <Ic icon={BookOpen} size={16} />Make a guide
             </button>
             <GuideTip />
           </div>
@@ -1742,7 +1742,7 @@ function GateScreen({ gate, it }: { gate: NonNullable<Gate>; it: Item }) {
   )
 }
 
-/* "What is a guide" tooltip on the Make it a guide button (Figma VP/Guide tooltip T1b, Ihor Dec 9):
+/* "What is a guide" tooltip on the Make a guide button (Figma VP/Guide tooltip T1b, Ihor Dec 9):
    bare glyphs (play, Aa, slide dots) on a grey stage + one title + one line. Shown on hover/focus after 300ms (.guide-tip in index.css). */
 function GuideTip() {
   const glyphs: [string, React.ReactNode][] = [
