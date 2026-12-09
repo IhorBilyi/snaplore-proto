@@ -199,7 +199,7 @@ export function MoveDialog() {
       </div>
       <div className="border-t border-divider flex items-center gap-2 pl-6 pr-4 py-3.5">
         <span className="flex-1 min-w-0 flex items-center gap-1.5 text-[13px] font-medium">
-          {footer && footSp ? <><Avatar person={footSp} size={20} /><span className="truncate">{footer}</span></> : <span className="text-secondary font-normal">Choose a space or folder</span>}
+          {footer && footSp ? <><Avatar person={footSp} size={20} /><span className="truncate">{footer}</span></> : null}
         </span>
         <Btn onClick={close}>Cancel</Btn>
         <Btn kind="primary" disabled={!ready} onClick={() => (creating === 'folder' ? createFolder() : creating === 'space' ? createSpace() : dest && doMove(dest))}>{primary}</Btn>
