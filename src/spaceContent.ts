@@ -48,3 +48,13 @@ export function folderRoute(it: Item) {
   if (it.slug?.startsWith('sf:')) { const [, space, sfolder] = it.slug.split(':'); return { name: 'library' as const, space, sfolder } }
   return { name: 'library' as const, folder: it.slug }
 }
+
+/* Which space a video belongs to, for the Library (all videos from all spaces, Ihor Dec 9):
+   its own space, else the first of your spaces whose sample slice holds it, else Personal */
+export function spaceOf(it: Item): string {
+  if (it.space) return it.space
+  const st = get()
+  const order = [...new Set([...st.pinnedSpaces, ...st.recentSpaces, ...st.spaces.filter((x) => x.access === 'joined').map((x) => x.id)])]
+  for (const id of order) if (id !== 'me' && isSample(id) && spaceItems(id).some((x) => x.id === it.id)) return id
+  return 'me'
+}

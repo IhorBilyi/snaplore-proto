@@ -5,11 +5,11 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { favourites, people, watchLater, type Item } from './data'
-import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Menu, cx, fmt, useToast, tintVars, type MenuItem } from './ui'
-import { get, go, mySpaces, set, startRecord, updateItem, useStore, type LibView } from './store'
+import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Menu, cx, fmt, useToast, type MenuItem } from './ui'
+import { get, go, set, startRecord, updateItem, useStore, type LibView } from './store'
 import { SharePopover } from './Share'
 import { SpaceActions } from './pages'
-import { folderItems, folderRoute, spaceContents, spaceCount } from './spaceContent'
+import { folderItems, folderRoute, spaceContents, spaceOf } from './spaceContent'
 import { folderById, type Space } from './spacesData'
 import { SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
 
@@ -50,8 +50,6 @@ export function Library() {
   const sfolder = folderById(route.sfolder)
   const items = useStore((s) => s.items)
   const sim = useStore((s) => s.sim)
-  const spaceN = useStore((s) => mySpaces(s).length)
-  const spacesView = !route.folder && !route.view && !route.space && !sim.empty && spaceN > 1
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState<(typeof sorts)[number]>('Newest first')
@@ -72,6 +70,9 @@ export function Library() {
 
   let list = items.filter((i) => (trash ? i.trashed : !i.trashed))
   if (!trash) list = list.filter((i) => (route.folder ? i.folder === route.folder : !i.folder))
+  // Library (Ihor Dec 9): just every video and article from all of your spaces, no folders, no spaces list
+  const allVideos = !route.folder && !route.view && !route.space
+  if (allVideos) list = items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
   if (shared) list = items.filter((i) => !i.trashed && i.owner !== 'marta' && i.kind !== 'folder')
   // Smart views from the Library panel look across folders
   const smart = route.view === 'recent' || route.view === 'favourites' || route.view === 'later' ? route.view : undefined
@@ -110,7 +111,6 @@ export function Library() {
   }
 
   // Library (Ihor Dec 8): with one space it lays out every video; with more, it's the list of your spaces
-  if (spacesView) return <AppShell><SpacesLibrary /></AppShell>
   const title = trash ? 'Trash' : shared ? 'Shared with me' : smart ? { recent: 'Recent', favourites: 'Favourites', later: 'Watch later' }[smart] : sfolder ? sfolder.name : space ? space.name : folder ? folder.title : 'Library'
 
   return (
@@ -131,7 +131,7 @@ export function Library() {
             {folder && <MoreBtn items={[{ label: 'Rename', icon: Pencil }, { label: 'Share…', icon: Share }, { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true }]} />}
             <span className="flex-1" />
             {space && !sfolder && <SpaceActions sp={space} />}
-            {!space && !trash && !shared && !smart && <Btn icon={FolderPlus} onClick={() => setNewFolder(true)}>New folder</Btn>}
+            {folder && <Btn icon={FolderPlus} onClick={() => setNewFolder(true)}>New folder</Btn>}
             {!sim.empty && !trash && (
               <div className="relative" onClick={(e) => e.stopPropagation()}>
                 <button onClick={() => setSortOpen(!sortOpen)} className={cx('h-10 px-3.5 rounded-[12px] bg-muted flex items-center gap-2.5 text-[14px] font-semibold hover:bg-muted-hover', sortOpen && 'ring-1 ring-rec-bright bg-white')}>
@@ -188,7 +188,7 @@ export function Library() {
                               ? <FolderCard it={it} drop={dropOn === it.id} onDragOver={() => setDropOn(it.id)} onDragLeave={() => setDropOn(null)}
                                 onDrop={(id) => { setDropOn(null); moveTo((selected.includes(id) ? selected : [id]).filter((x) => x !== it.id), it) }} onTrash={() => trashItems([it.id])}
                                 selected={selected.includes(it.id)} selecting={selected.length > 0} onToggle={() => toggleSel(it.id)} />
-                              : <ItemCard it={it} selected={selected.includes(it.id)} selecting={selected.length > 0} onToggle={() => toggleSel(it.id)} onTrash={() => trashItems([it.id])} onMove={() => set({ moveFor: [it.id] })} />}
+                              : <ItemCard it={it} showSpace={allVideos} selected={selected.includes(it.id)} selecting={selected.length > 0} onToggle={() => toggleSel(it.id)} onTrash={() => trashItems([it.id])} onMove={() => set({ moveFor: [it.id] })} />}
                           </motion.div>
                         ))}
                       </AnimatePresence>
@@ -275,11 +275,13 @@ function useItemMenu(it: Item, onTrash: () => void, onMove: () => void, openShar
   ]
 }
 
-function ItemCard({ it, selected, selecting, onToggle, onTrash, onMove }: { it: Item; selected: boolean; selecting: boolean; onToggle: () => void; onTrash: () => void; onMove: () => void }) {
+function ItemCard({ it, showSpace, selected, selecting, onToggle, onTrash, onMove }: { it: Item; showSpace?: boolean; selected: boolean; selecting: boolean; onToggle: () => void; onTrash: () => void; onMove: () => void }) {
   const [hover, setHover] = useState(false)
   const [share, setShare] = useState(false)
   const menu = useItemMenu(it, onTrash, onMove, () => setShare(true))
   const owner = people[it.owner]
+  // S1 (Ihor Dec 9): in Library the byline names the space ("Product · 2 days ago"); inside a space it shows the owner
+  const sp = useStore((s) => (showSpace ? s.spaces.find((x) => x.id === spaceOf(it)) : undefined))
   return (
     <div draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', it.id); e.dataTransfer.effectAllowed = 'move' }}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
@@ -300,7 +302,9 @@ function ItemCard({ it, selected, selecting, onToggle, onTrash, onMove }: { it: 
       <div className="px-3 pt-2.5 pb-3">
         <div className="text-[14px] font-semibold truncate">{it.title}</div>
         <div className="flex items-center gap-2 mt-2 text-[13px] text-secondary">
-          <Avatar person={owner} size={20} /><span className="flex-1 truncate">{it.date}</span>
+          {sp
+            ? <><Avatar person={spaceAvatar(sp)} size={20} /><span className="flex-1 truncate"><span className="text-ink">{sp.name}</span> · {it.date}</span></>
+            : <><Avatar person={owner} size={20} /><span className="flex-1 truncate">{it.date}</span></>}
           <span className="flex items-center gap-1 text-[12px]"><Ic icon={Eye} size={15} />{compact(it.views)}</span>
           <span className="flex items-center gap-1 ml-1.5 text-[12px]"><Ic icon={MessageSquare} size={15} />{it.commentCount}</span>
         </div>
@@ -431,33 +435,6 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
 }
 
 /* Library as the list of your spaces: open one to see what's in it */
-function SpacesLibrary() {
-  const spaces = useStore((s) => s.spaces)
-  const pinned = useStore((s) => s.pinnedSpaces)
-  const recent = useStore((s) => s.recentSpaces)
-  useStore((s) => s.items)
-  const list = mySpaces({ ...get(), spaces, pinnedSpaces: pinned, recentSpaces: recent })
-  return (
-    <div className="flex-1 overflow-y-auto thin-scroll">
-      <div className="px-10 pt-7 pb-16 max-w-[1400px]">
-        <div className="flex items-center gap-3 h-10">
-          <h1 className="text-[28px] font-bold tracking-[-0.28px]">Library</h1>
-          <span className="text-[14px] text-secondary mt-1.5">{list.length} spaces</span>
-        </div>
-        <div className="mt-6">
-          {list.map((sp) => (
-            <button key={sp.id} onClick={() => go({ name: 'library', space: sp.id })} style={tintVars(sp.color)}
-              className="w-full flex items-center gap-3 px-2 py-2.5 border-t border-divider first:border-t-0 text-left rounded-[8px] hover:bg-[var(--tint)]">
-              <Avatar person={spaceAvatar(sp)} size={32} />
-              <span className="flex-1 min-w-0"><span className="block text-[14px] font-medium truncate">{sp.name}</span><span className="block text-[12px] text-secondary truncate">{sp.desc || 'No description'}</span></span>
-              <span className="text-[13px] text-secondary whitespace-nowrap">{spaceCount(sp.id, sp.count)} items · {sp.members} {sp.members === 1 ? 'member' : 'members'}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
 
 function Skeleton({ view }: { view: 'grid' | 'list' }) {
   if (view === 'list') return <div className="flex flex-col gap-3 mt-2">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-10 rounded-[8px] skeleton" />)}</div>
