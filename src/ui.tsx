@@ -136,7 +136,7 @@ export function Checkbox({ state, onClick }: { state: 'off' | 'on' | 'mixed'; on
   )
 }
 
-const avatarColors: Record<string, [string, string]> = {
+export const avatarColors: Record<string, [string, string]> = {
   purple: ['#e7e0fa', '#5b3a9e'], green: ['#d6efdd', '#166534'], amber: ['#fbe9c6', '#a14a06'],
   coral: ['#f8d5cf', '#9e3220'], teal: ['#d1eeea', '#0f7b6c'], blue: ['#dce3ff', '#1a3bbf'], pink: ['#fadce8', '#a8355f'], grey: ['#eae9e9', '#3d3b3b'],
 }
