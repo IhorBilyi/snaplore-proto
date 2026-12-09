@@ -1694,8 +1694,8 @@ function InlineEdit({ value, onSave, view, className, placeholder, single, label
   return (
     <button type="button" onClick={() => setEditing(true)} aria-label={label}
       className={cx('inline-edit relative block w-full text-left -mx-2 px-2 py-1 -my-1 rounded-[8px] cursor-pointer', className)} style={{ width: 'calc(100% + 16px)' }}>
-      {/* I3 + I5 (Ihor Dec 9): hover draws a quiet 1px outline where the field will be, and a small pencil follows the last word */}
-      {(() => { const p = <span className="inline-edit-pen inline-block align-baseline ml-1.5 text-secondary"><Ic icon={Pencil} size={14} className="inline -mb-px" /></span>; return value ? view(value, p) : <span className="text-n400">{placeholder}{p}</span> })()}
+      {/* Hover (Ihor Dec 9): quiet 1px outline where the field will be + coral text, pointer cursor. No pencil. */}
+      {value ? view(value, null) : <span className="text-n400">{placeholder}</span>}
     </button>
   )
 }
