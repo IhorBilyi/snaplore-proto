@@ -30,15 +30,16 @@ function Hl({ text, q }: { text: string; q: string }) {
 }
 
 /* Row = MV/Picker row 1218:34374 (36px, r8, Label 13 medium) */
-function Row({ level, caret, onCaret, lead, label, meta, state, onClick, q }: {
-  level: 0 | 1; caret?: 'open' | 'closed'; onCaret?: () => void; lead: React.ReactNode; label: string; meta?: string
+function Row({ level, caret, onCaret, lead, label, meta, state, onClick, q, color }: {
+  color?: string; level: 0 | 1; caret?: 'open' | 'closed'; onCaret?: () => void; lead: React.ReactNode; label: string; meta?: string
   state?: 'selected' | 'current' | 'create'; onClick?: () => void; q?: string
 }) {
   const sel = state === 'selected', muted = state === 'current' || state === 'create'
   return (
     <div role="treeitem" aria-selected={sel} onClick={state === 'current' ? undefined : onClick}
+      style={{ ['--tint' as string]: tint(color ?? 'grey') }}
       className={cx('h-9 shrink-0 rounded-[8px] flex items-center gap-2 pr-2.5 text-[13px] font-medium select-none', level ? 'pl-8' : 'pl-2',
-        sel ? 'bg-rec-subtle' : state === 'current' ? 'cursor-default' : 'cursor-pointer hover:bg-muted')}>
+        sel ? 'bg-rec-subtle' : state === 'current' ? 'cursor-default' : 'cursor-pointer hover:bg-[var(--tint)]')}>
       <span className="size-4 shrink-0 flex items-center justify-center">
         {caret && <button aria-label={caret === 'open' ? 'Collapse' : 'Expand'} onClick={(e) => { e.stopPropagation(); onCaret?.() }} className="size-4 flex items-center justify-center text-secondary hover:text-ink">
           <Ic icon={caret === 'open' ? ChevronDown : ChevronRight} size={16} />
@@ -170,7 +171,7 @@ export function MoveDialog() {
           const shown = s || all[sp.id] ? folders : folders.slice(0, SHOW)
           return (
             <div key={sp.id} className="flex flex-col gap-0.5">
-              <Row level={0} caret={expanded ? 'open' : 'closed'} onCaret={() => setOpen((o) => ({ ...o, [sp.id]: !expanded }))}
+              <Row color={sp.color} level={0} caret={expanded ? 'open' : 'closed'} onCaret={() => setOpen((o) => ({ ...o, [sp.id]: !expanded }))}
                 lead={<Avatar person={spaceAvatar(sp)} size={20} />} label={sp.name} q={s}
                 meta={isCur(sp.id) ? 'Current' : undefined}
                 state={isCur(sp.id) ? 'current' : dest?.space === sp.id && !dest.sfolder && !dest.folder && !creating ? 'selected' : undefined}
@@ -182,11 +183,11 @@ export function MoveDialog() {
                   return <Row key={f.id} level={1} lead={<Ic icon={Folder} size={16} className={sel ? 'text-ink' : 'text-secondary'} />} label={f.name} q={s}
                     meta={isCur(sp.id, f.id) ? 'Current' : undefined} state={isCur(sp.id, f.id) ? 'current' : sel ? 'selected' : undefined} onClick={() => pick(d)} />
                 })}
-                {!s && !all[sp.id] && folders.length > SHOW && <Row level={1} lead={<span className="size-4" />} label={`Show all ${folders.length} folders`} state="create" onClick={() => setAll((a) => ({ ...a, [sp.id]: true }))} />}
-                {s && total > folders.length && <Row level={1} lead={<span className="size-4" />} label={`${total - folders.length} more in ${sp.name}`} state="create" onClick={() => { setQ(''); setOpen((o) => ({ ...o, [sp.id]: true })); setAll((a) => ({ ...a, [sp.id]: true })) }} />}
+                {!s && !all[sp.id] && folders.length > SHOW && <Row color={sp.color} level={1} lead={<span className="size-4" />} label={`Show all ${folders.length} folders`} state="create" onClick={() => setAll((a) => ({ ...a, [sp.id]: true }))} />}
+                {s && total > folders.length && <Row color={sp.color} level={1} lead={<span className="size-4" />} label={`${total - folders.length} more in ${sp.name}`} state="create" onClick={() => { setQ(''); setOpen((o) => ({ ...o, [sp.id]: true })); setAll((a) => ({ ...a, [sp.id]: true })) }} />}
                 {!s && (newFolderIn === sp.id
                   ? <InputRow level={1} lead={<Ic icon={Folder} size={16} className="text-secondary" />} value={name} onChange={setName} onEnter={createFolder} onCancel={() => setNewFolderIn(null)} placeholder="Folder name" />
-                  : <Row level={1} lead={<Ic icon={Plus} size={16} className="text-secondary" />} label="New folder" state="create" onClick={() => { setNewSpace(false); setName(''); setNewFolderIn(sp.id) }} />)}
+                  : <Row color={sp.color} level={1} lead={<Ic icon={Plus} size={16} className="text-secondary" />} label="New folder" state="create" onClick={() => { setNewSpace(false); setName(''); setNewFolderIn(sp.id) }} />)}
               </>}
             </div>
           )
