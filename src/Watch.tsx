@@ -6,7 +6,7 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
 import { CalloutView, ChapterEditCard } from './ChapterEditor'
-import { Avatar, Btn, ChaptersIcon, CogIcon, EASE_OUT, Ic, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, useInterval, useKey, useToast } from './ui'
+import { Avatar, Btn, ChaptersIcon, CogIcon, EASE_OUT, Ic, IconBtn, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, useInterval, useKey, useToast } from './ui'
 import { autoName, generateArticle, generateChapters, go, makeGuide, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
@@ -171,7 +171,8 @@ export function Watch() {
         ) : (
           <>
             <div className="relative">
-              <button onClick={() => setMore(!more)} className={cx('size-8', 'rounded-[8px] hover:bg-muted flex items-center justify-center', more && 'bg-muted')} aria-label="More"><Ic icon={MoreHorizontal} /></button>
+              {/* Ihor Dec 9: ··· and Trim use the regular secondary CTA border on the Video/Guide pages */}
+              <button onClick={() => setMore(!more)} className={cx('press size-8 rounded-[8px] flex items-center justify-center', vp ? 'bg-canvas border border-line-strong hover:bg-subtle hover:border-line-hover' : 'hover:bg-muted', more && 'bg-muted')} aria-label="More"><Ic icon={MoreHorizontal} /></button>
               <AnimatePresence>{more && (
                 <Menu className="right-0 top-11" width={230} onClose={() => setMore(false)} items={[
                   { label: 'Rename', icon: Pencil, onClick: () => setRenaming(true) },
@@ -188,6 +189,8 @@ export function Watch() {
             {/* Video/Guide page (Ihor Dec 9): Edit becomes a scissors-only button that opens trim */}
             {/* Video/Guide page: no Edit button in the header for now (Ihor Dec 9); editing lives on hover and in the chapter editor */}
             {!vp && <Btn icon={Pencil} size="sm" onClick={() => setEdit(true)}>Edit</Btn>}
+            {/* Ihor Dec 9 (back): Trim = scissors-only outlined icon button right before Share */}
+            {vp && <IconBtn icon={Scissors} label="Trim" outline onClick={() => setEdit(true)} />}
             <div className="relative">
               {vp ? <ShareSplit onShare={() => setShare(!share)} slug={it.slug} /> : <Btn kind="primary" size="sm" icon={Share} onClick={() => setShare(!share)}>Share</Btn>}
               <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className="right-0 top-10" />}</AnimatePresence>
