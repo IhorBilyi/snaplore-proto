@@ -42,6 +42,12 @@ Designer / owner: Ihor. Source of truth: Figma file `C3VenqQ1BEAmu9zBMB3WxU` ("[
 - `src/ui.tsx`: shared building blocks (Btn, IconBtn, Toggle, Checkbox, Avatar, Menu, Dialog, toasts, Badge, `useOutside`, `useKey`, `fmt`).
   - `useOutside` swallows the click on a popover's own trigger, so a second click closes the popover instead of reopening it.
 
+## Demo path (Dec 9): record → video → chapters → guide → move → find
+- Every recording opens the **Video page** for its owner (`vp` in `Watch.tsx`). Recipients keep the shared-link page; `?classic` shows the old watch page.
+- **Make a guide** (`store.makeGuide`) keeps the video and creates a new Guide item next to it (`Item.from` = the video's id, same space and folder), then opens it. A video that already has a guide shows **Open guide** instead.
+- Where things live: `Item.space` + `Item.sfolder` (space folder) or `Item.folder` (a Personal library folder). `spaceContent.ts` is the one source for space pages, folder pages and the sidebar tree: `spaceItems` = directly in the space, `folderItems` / `folderContents` = inside a folder. Sample spaces only pad with items nobody placed.
+- Personal lists the library folders (same ones the Move dialog shows under Personal). **New folder** on a space page really creates the folder.
+
 ## Product rules (from Ihor; don't break)
 - [ ] Formats (Ihor, Dec 2): **Video**, **Guide**, **Article**, possibly **Slides**. The switch is a four-part segmented control in the header left (Figma F02 `812:52033`); a header dropdown (F06 `812:53169`) is the adaptive fallback. Guide and Slides are placeholders in the prototype. No "Guide me".
 - [ ] Recordings are split into **chapters**. Never call them "steps" or "paragraphs". Chapters exist only if the user marks them, so always design the no-chapters case. No auto chapter naming.

@@ -100,6 +100,7 @@ function AppTab() {
     route.name === 'ask' ? { item: 'ask' } : route.name === 'watch' ? { item: 'library' } : route.name === 'settings' ? { item: 'settings' }
       : route.name === 'spaces' ? { item: 'spaces' } : route.name === 'space-folders' ? { item: null, space: route.space, sfolder: '*' }
         : lib.space ? { item: null, space: lib.space, sfolder: lib.sfolder }
+          : lib.folder ? { item: null, space: 'me', sfolder: lib.folder }
           : { item: lib.view === 'trash' ? 'trash' : lib.view === 'shared' ? 'shared' : 'library' }
   const key = route.name === 'watch' ? 'watch-' + route.id : route.name === 'library' ? 'library' : route.name
   return (

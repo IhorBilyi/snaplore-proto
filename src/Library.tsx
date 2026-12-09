@@ -82,7 +82,7 @@ export function Library() {
     list = route.sfolder ? folderItems(route.sfolder) : spaceContents(route.space)
   }
   if (sim.empty && !route.folder && !smart && !route.space) list = []
-  if (filter.Type) list = list.filter((i) => i.kind === 'folder' || (filter.Type === 'Videos' ? i.kind === 'recording' && !i.chapters.length : filter.Type === 'Guides' ? i.chapters.length > 0 : i.kind === 'article'))
+  if (filter.Type) list = list.filter((i) => i.kind === 'folder' || (filter.Type === 'Videos' ? i.kind === 'recording' && i.entity !== 'guide' : filter.Type === 'Guides' ? i.entity === 'guide' : i.kind === 'article'))
   if (filter.Owner) list = list.filter((i) => i.kind === 'folder' || (filter.Owner === 'Me' ? i.owner === 'marta' : i.owner !== 'marta'))
   const q = search.trim().toLowerCase()
   if (q) list = list.filter((i) => i.title.toLowerCase().includes(q) || i.chapters.some((c) => c.title.toLowerCase().includes(q)))
@@ -121,7 +121,7 @@ export function Library() {
             <div className="flex items-center gap-1 text-[13px] text-secondary mb-1.5">
               {sfolder && space
                 ? <><button className="hover:text-ink" onClick={() => go({ name: 'library', space: space.id })}>{space.name}</button><span>/</span><button className="hover:text-ink" onClick={() => go({ name: 'space-folders', space: space.id })}>Folders</button></>
-                : <button className="hover:text-ink" onClick={() => go({ name: 'library' })}>Library</button>}
+                : <button className="hover:text-ink" onClick={() => go({ name: 'library', space: 'me' })}>Personal</button>}
             </div>
           )}
           <div className="flex items-center gap-3 h-10">
@@ -268,7 +268,7 @@ function useItemMenu(it: Item, onTrash: () => void, onMove: () => void, openShar
   ]
   return [
     { label: 'Open', icon: Play, onClick: open }, { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) }, { label: 'Share…', icon: Share, onClick: openShare },
-    { label: 'Open as article', icon: FileText, onClick: () => go({ name: 'watch', id: it.id, format: 'article' }) },
+    ...(it.entity === 'guide' ? [{ label: 'Open as article', icon: FileText, onClick: () => go({ name: 'watch', id: it.id, format: 'article' }) }] : []),
     { divider: true, label: '' }, { label: 'Rename', icon: Pencil }, { label: 'Move to…', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus }) },
     { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started', icon: Download }) },
     { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
@@ -373,7 +373,7 @@ function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, select
       </div>
       <div className="flex items-center gap-2.5 mt-2.5">
         <svg width="28" height="24" viewBox="0 0 28 24"><path d="M2 5a3 3 0 0 1 3-3h5.6c.8 0 1.5.3 2.1.9L14.3 4.5H23a3 3 0 0 1 3 3V19a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5Z" fill="#908d8d" /></svg>
-        <div className="flex-1 min-w-0"><div className="text-[14px] font-semibold truncate">{it.title}</div><div className="text-[13px] text-secondary">{n} items</div></div>
+        <div className="flex-1 min-w-0"><div className="text-[14px] font-semibold truncate">{it.title}</div><div className="text-[13px] text-secondary">{n} {n === 1 ? 'item' : 'items'}</div></div>
         <MoreBtn bordered items={[{ label: 'Open', icon: Folder, onClick: () => go(folderRoute(it)) }, { label: 'Rename', icon: Pencil }, { label: 'Share…', icon: Share }, { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash }]} />
       </div>
     </div>
@@ -420,7 +420,7 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
           {folder ? <Ic icon={Folder} size={16} className="text-secondary" /> : it.kind === 'article' ? <Ic icon={FileText} size={14} className="text-pro" /> : <img src={it.img} className="size-full object-cover object-top" />}
         </span>
         <span className="truncate">{it.title}</span>
-        {folder && <span className="text-[13px] text-secondary shrink-0">{it.count} items</span>}
+        {folder && <span className="text-[13px] text-secondary shrink-0">{it.count} {it.count === 1 ? 'item' : 'items'}</span>}
         {!folder && it.kind !== 'article' && <KindChip it={it} />}
       </span>
       <span className="w-[76px] font-mono text-[13px] text-secondary tnum">{folder ? '' : it.kind === 'article' ? `${it.readTime} min` : fmt(it.duration)}</span>

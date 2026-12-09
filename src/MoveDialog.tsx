@@ -37,7 +37,7 @@ function Row({ level, caret, onCaret, lead, label, meta, state, onClick, q, colo
 }) {
   const sel = state === 'selected', muted = state === 'current' || state === 'create'
   return (
-    <div role="treeitem" aria-selected={sel} onClick={state === 'current' ? undefined : onClick}
+    <div role="treeitem" aria-selected={sel} data-current={state === 'current' ? '' : undefined} onClick={state === 'current' ? undefined : onClick}
       style={{ ['--tint' as string]: tint(color ?? 'grey') }}
       className={cx('shrink-0 rounded-[8px] flex items-center gap-2 pr-2.5 text-[13px] font-medium select-none', level ? 'h-[30px] pl-8' : 'h-9 pl-2',
         sel ? 'bg-rec-subtle' : state === 'current' ? 'cursor-default' : 'cursor-pointer hover:bg-[var(--tint)]')}>
@@ -88,6 +88,8 @@ export function MoveDialog() {
     if (!ids) return
     setQ(''); setDest(null); setNewFolderIn(null); setNewSpace(false); setName(''); setAll({})
     setOpen({ [cur.space]: true })
+    // start at the top, then bring the current location into view (the list keeps its old scroll otherwise)
+    requestAnimationFrame(() => { listRef.current?.scrollTo(0, 0); listRef.current?.querySelector('[data-current]')?.scrollIntoView({ block: 'nearest' }) })
   }, [ids?.join()]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Your spaces: Personal first, pinned, recent, then the rest you've joined
@@ -145,7 +147,7 @@ export function MoveDialog() {
   const ready = creating ? !!name.trim() : !!dest
   const footer = creating === 'folder' ? [spName(newFolderIn!), name.trim() || 'New folder'].join(' / ') : creating === 'space' ? (name.trim() || 'New space') : dest ? label(dest) : null
   const footSp = creating === 'space' ? { initials: (name.trim() || 'N')[0].toUpperCase(), color: 'teal' } : (() => { const sp = spaces.find((x) => x.id === (creating === 'folder' ? newFolderIn : dest?.space)); return sp ? spaceAvatar(sp) : null })()
-  const title = ids && ids.length > 1 ? `Move ${ids.length} items` : first?.kind === 'folder' ? 'Move folder' : first?.kind === 'article' ? 'Move article' : 'Move video'
+  const title = ids && ids.length > 1 ? `Move ${ids.length} items` : first?.kind === 'folder' ? 'Move folder' : first?.kind === 'article' ? 'Move article' : first?.entity === 'guide' ? 'Move guide' : 'Move video'
   const curSp = spaces.find((x) => x.id === cur.space)
   const curLabel = [curSp?.name, cur.folder ? (folderById(cur.folder)?.name ?? items.find((i) => i.slug === cur.folder)?.title) : undefined].filter(Boolean).join(' / ')
   const pick = (d: MoveDest) => { setNewFolderIn(null); setNewSpace(false); setDest(d) }

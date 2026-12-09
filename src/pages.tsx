@@ -4,15 +4,37 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { me, people } from './data'
-import { Avatar, Btn, Ic, Menu, Toggle, cx, useToast } from './ui'
+import { Avatar, Btn, Dialog, Ic, Menu, Toggle, cx, useToast } from './ui'
 import { go, set, useStore, type SettingsTab } from './store'
-import { foldersOf, type Space } from './spacesData'
+import { addFolder, foldersOf, type Space } from './spacesData'
 import { CreateSpaceDialog, Field, spaceAvatar } from './nav'
 
 /* ============ Space header bits, shared by the space page (Library) and the folders list ============ */
 export function SpaceActions({ sp }: { sp: Space }) {
   const toast = useToast()
-  return <Btn kind="primary" icon={FolderPlus} onClick={() => toast({ text: `Folder created in ${sp.name}`, icon: Folder })}>New folder</Btn>
+  const [open, setOpen] = useState(false)
+  const [name, setName] = useState('')
+  /* The folder is really created (same New folder dialog as the Library), so it shows on the page, in the sidebar and in Move to… */
+  const create = () => {
+    const title = name.trim() || 'Untitled folder'
+    if (sp.id === 'me') {
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now()
+      set((s) => ({ items: [{ id: 'f-' + slug, kind: 'folder', title, owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week', count: 0, previews: [], slug }, ...s.items] }))
+    } else {
+      addFolder(sp.id, title)
+      set((s) => ({ items: [...s.items] })) // the page and the sidebar tree re-read the space
+    }
+    toast({ text: `Folder “${title}” created in ${sp.name}`, icon: Folder }); setName(''); setOpen(false)
+  }
+  return (<>
+    <Btn kind="primary" icon={FolderPlus} onClick={() => setOpen(true)}>New folder</Btn>
+    <Dialog open={open} onClose={() => setOpen(false)} width={400}>
+      <div className="text-[16px] font-semibold">New folder</div>
+      <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && create()} placeholder="Folder name"
+        className="mt-4 w-full h-10 rounded-[8px] border border-line-strong px-3 outline-none focus:border-rec-bright text-[14px]" />
+      <div className="flex justify-end gap-2 mt-5"><Btn onClick={() => setOpen(false)}>Cancel</Btn><Btn kind="accent" onClick={create}>Create folder</Btn></div>
+    </Dialog>
+  </>)
 }
 
 /* Lazy list: renders 50 rows and adds more near the bottom */

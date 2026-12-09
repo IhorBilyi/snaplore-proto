@@ -10,37 +10,51 @@ const byLibOrder = (list: Item[]) => { const all = get().items; return [...list]
 /* Videos and articles directly in a space: the ones saved or moved there (item.space), newest first.
    Sample spaces also get a stable sample slice of the library (items that don't belong to a space). */
 const spaceItemCache: Record<string, string[]> = {}
+/* Sample content only draws from items nobody placed: no space, no folder */
+const unplaced = () => lib().filter((i) => !i.space && !i.folder && !i.sfolder)
 export function spaceItems(spaceId: string): Item[] {
-  const own = lib().filter((i) => i.space === spaceId)
+  // Directly in the space = saved or moved there and not inside one of its folders
+  const own = lib().filter((i) => i.space === spaceId && !i.sfolder && !i.folder)
   if (!isSample(spaceId)) return own
   if (!spaceItemCache[spaceId]) {
-    const l = lib().filter((i) => !i.space), seed = Number(spaceId.slice(1)) || 0, n = Math.min(l.length, 3 + (seed % 4))
+    const l = unplaced(), seed = Number(spaceId.slice(1)) || 0, n = Math.min(l.length, 3 + (seed % 4))
     const pick = Array.from({ length: n }, (_, k) => l[(seed * 5 + k * 3) % l.length]).filter((v, i, a) => a.indexOf(v) === i)
     spaceItemCache[spaceId] = byLibOrder(pick).map((i) => i.id)
   }
-  const sample = lib().filter((i) => !i.space && spaceItemCache[spaceId].includes(i.id))
+  const sample = unplaced().filter((i) => spaceItemCache[spaceId].includes(i.id))
   return [...own, ...byLibOrder(sample)]
 }
 /* What a space row counts in the sidebar */
 export const spaceCount = (spaceId: string, fallback: number) => (isSample(spaceId) ? fallback : spaceContents(spaceId).length)
 
-/* Videos and articles inside a space folder */
+/* Videos and articles inside a space folder: the ones moved there, newest first.
+   Generated sample folders (s3-f12) also keep their sample slice; folders you create start empty. */
 export function folderItems(folderId: string): Item[] {
+  const own = lib().filter((i) => i.sfolder === folderId)
+  if (!/^s\d+-f\d{1,3}$/.test(folderId)) return own
   const seed = folderId.length + Number(folderId.split('-f')[1] ?? 0)
-  return lib().filter((_, k) => (k + seed) % 3 !== 0)
+  // picked by id, so the slice doesn't reshuffle when something is recorded or moved
+  const h = (id: string) => [...id].reduce((a, ch) => a + ch.charCodeAt(0), 0)
+  return [...own, ...unplaced().filter((i) => (h(i.id) + seed) % 3 !== 0)]
+}
+/* Personal keeps the library folders (the Move dialog lists them under Personal too) */
+const personalFolders = () => get().items.filter((i) => i.kind === 'folder' && !i.trashed && !!i.slug && !i.slug.startsWith('sf:') && i.slug !== '_states')
+/* What a folder card holds, for a space folder or a Personal (library) folder */
+export function folderContents(card: Item): Item[] {
+  return card.slug?.startsWith('sf:') ? folderItems(card.id) : lib().filter((i) => i.folder === card.slug)
 }
 
 /* A space folder as a library folder card; slug "sf:<space>:<folder>" routes to the space folder */
-const cardCache: Record<string, Item> = {}
+const cardCache: Record<string, { key: string; card: Item }> = {}
 export function folderCard(spaceId: string, f: SFolder): Item {
-  if (cardCache[f.id]) return cardCache[f.id]
-  const inside = folderItems(f.id)
-  return (cardCache[f.id] = { id: f.id, kind: 'folder', title: f.name, owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: f.updated, group: 'This week', count: inside.length, previews: inside.slice(0, 5).map((i) => i.img).filter(Boolean), slug: `sf:${spaceId}:${f.id}` })
+  const inside = folderItems(f.id), key = inside.map((i) => i.id).join()
+  if (cardCache[f.id]?.key === key) return cardCache[f.id].card
+  return (cardCache[f.id] = { key, card: { id: f.id, kind: 'folder', title: f.name, owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: f.updated, group: 'This week', count: inside.length, previews: inside.slice(0, 5).map((i) => i.img).filter(Boolean), slug: `sf:${spaceId}:${f.id}` } }).card
 }
 
 /* Everything directly in a space, in the page's default order (folders, then videos and articles) */
 export function spaceContents(spaceId: string): Item[] {
-  return [...foldersOf(spaceId).map((f) => folderCard(spaceId, f)), ...spaceItems(spaceId)]
+  return [...(spaceId === 'me' ? personalFolders() : []), ...foldersOf(spaceId).map((f) => folderCard(spaceId, f)), ...spaceItems(spaceId)]
 }
 
 /* Folder cards open their space folder when they belong to a space */
@@ -53,6 +67,7 @@ export function folderRoute(it: Item) {
    its own space, else the first of your spaces whose sample slice holds it, else Personal */
 export function spaceOf(it: Item): string {
   if (it.space) return it.space
+  if (it.folder) return 'me' // library folders belong to Personal
   const st = get()
   const order = [...new Set([...st.pinnedSpaces, ...st.recentSpaces, ...st.spaces.filter((x) => x.access === 'joined').map((x) => x.id)])]
   for (const id of order) if (id !== 'me' && isSample(id) && spaceItems(id).some((x) => x.id === it.id)) return id

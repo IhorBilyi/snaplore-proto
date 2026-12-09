@@ -142,7 +142,8 @@ export function finishRecording() {
     space: s.recordSpace ?? 'me', article: draft.length ? undefined : false,
   }
   set((st) => ({
-    items: [item, ...st.items.filter((i) => !i.fresh)],
+    // earlier recordings stay; only the newest one carries the New badge
+    items: [item, ...st.items.map((i) => (i.fresh ? { ...i, fresh: false } : i))],
     lastId: id, phase: 'idle', appTab: true, activeTab: 'app', route: { name: 'watch', id },
     chapterWindow: false, popup: false, recordSpace: null,
   }))
@@ -181,12 +182,28 @@ export function generateChapters(id: string) {
   }, pace(2600))
 }
 
-/* Make a guide (Ihor Dec 9, P01 + P06/P07 + P10): the page becomes a Guide at once and the switch carries the progress.
+/* Make a guide (Ihor Dec 9, P01 + P06/P07 + P10): the video stays as it is and a Guide is created next to it
+   (same space and folder). The guide page opens at once and its switch carries the progress.
    No chapters → find them first (side panel rows load, P08), then write the article one section per chapter,
-   then make one slide per chapter. When done, the new formats get a coral dot until opened. */
-export function makeGuide(id: string) {
-  const it = find(id)
-  if (!it || it.guideGen) return
+   then make one slide per chapter. When done, the new formats get a coral check until opened.
+   Returns the guide's id; a video that already has a guide returns that one. */
+export const guideOf = (videoId: string, items = get().items) => items.find((i) => i.from === videoId && i.entity === 'guide' && !i.trashed)
+export function makeGuide(videoId: string): string | undefined {
+  const v = find(videoId)
+  if (!v) return
+  const had = guideOf(videoId)
+  if (had) return had.id
+  const id = `g-${Date.now()}`
+  const guide: Item = {
+    ...v, id, entity: 'guide', from: videoId, fresh: false, slug: `${v.slug}-guide`, share: undefined,
+    views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week',
+    chapters: v.chapters.map((c) => ({ ...c, id: `${c.id}g` })),
+    transcribing: false, writing: false, naming: false, chaptering: false, guideGen: undefined, guideNew: undefined,
+  }
+  // right before its video, so the pair sits together in the Library and in the space
+  set((s) => { const at = s.items.findIndex((i) => i.id === videoId); return { items: [...s.items.slice(0, at), guide, ...s.items.slice(at)] } })
+  const it = guide
+  autoName(id) // chapters the video hadn't named yet get their names here too
   const writeArticle = () => {
     updateItem(id, { guideGen: { phase: 'article', done: 0 }, article: true })
     const step = () => {
@@ -207,8 +224,7 @@ export function makeGuide(id: string) {
     }
     setTimeout(step, pace(1200))
   }
-  updateItem(id, { entity: 'guide' })
-  if (it.chapters.length) { writeArticle(); return }
+  if (it.chapters.length) { writeArticle(); return id }
   updateItem(id, { guideGen: { phase: 'chapters', done: 0 }, chaptering: true })
   setTimeout(() => {
     const cur = find(id); if (!cur) return
@@ -217,6 +233,7 @@ export function makeGuide(id: string) {
     updateItem(id, { chaptering: false, chapters })
     writeArticle()
   }, pace(3200))
+  return id
 }
 
 /* Generate article (placeholder CTA on Article): reuses the "Writing the article" state */

@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
 import { CalloutView, ChapterEditCard } from './ChapterEditor'
 import { Avatar, Btn, ChaptersIcon, CogIcon, EASE_OUT, Ic, IconBtn, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, tintVars, useInterval, useKey, useToast } from './ui'
-import { autoName, generateArticle, generateChapters, go, makeGuide, set, stopNaming, updateItem, useStore, type Gate } from './store'
+import { autoName, generateArticle, generateChapters, go, guideOf, makeGuide, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
 import { AnswerPins } from './ask'
@@ -65,6 +65,8 @@ export function Watch() {
 
   /* A new recording says where it was saved, with a quick way to move it (Ihor Dec 8) */
   const spaceName = useStore((s) => s.spaces.find((x) => x.id === it?.space)?.name)
+  /* Make a guide keeps the video and creates a guide next to it (Ihor Dec 9); a video that has one opens it instead */
+  const myGuide = useStore((s) => (it ? guideOf(it.id, s.items) : undefined))
   useEffect(() => {
     if (!it?.fresh || savedToast.has(it.id) || !spaceName) return
     savedToast.add(it.id)
@@ -96,8 +98,9 @@ export function Watch() {
   const hasVideo = it?.kind !== 'article' && (!recipient || shared.video || !!shared.guide)
   const hasArticle = it?.kind === 'article' || !recipient || shared.article
   /* The new Video/Guide page: ?vpanel (Video) / ?vpanel=guide, or any item that is a Guide (entity: 'guide') */
-  const vpG = VP_GUIDE || it?.entity === 'guide'
-  const vp = VP || vpG
+  const vpG = it?.kind !== 'article' && (VP_GUIDE || it?.entity === 'guide')
+  /* The Video page is what every owner sees (Ihor Dec 8 pivot); recipients keep the shared-link page; ?classic = the old watch page */
+  const vp = it?.kind !== 'article' && (VP || vpG || (!recipient && !CLASSIC))
   const view0: Format = format !== 'article' && !hasVideo ? 'article' : format === 'article' && !hasArticle ? 'guide' : format
   /* ?vpanel = a Video page: only the player + side panel. ?vpanel=guide = a Guide: Video (player + panel), Article, Slides */
   const view: Format = vp && !vpG ? 'guide' : vpG && view0 === 'video' ? 'guide' : view0
@@ -157,12 +160,18 @@ export function Watch() {
         {/* C01 (Ihor Dec 9): a video-only page offers to become a guide, muted, where the format switch would be */}
         {vp && !vpG && hasVideo && !recipient && (
           <div className="guide-cta absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30">
-            <button onClick={() => makeGuide(it.id)}
-              aria-describedby="guide-tip"
+            <button onClick={() => {
+              if (myGuide) { go({ name: 'watch', id: myGuide.id }); return }
+              const gid = makeGuide(it.id)
+              if (!gid) return
+              go({ name: 'watch', id: gid })
+              toast({ text: 'Guide created. Your video stays as it is.', icon: BookOpen, action: { label: 'Open video', onClick: () => go({ name: 'watch', id: it.id }) } })
+            }}
+              aria-describedby={myGuide ? undefined : 'guide-tip'}
               className="press h-8 pl-2.5 pr-3 rounded-[8px] bg-subtle text-secondary hover:text-rec hover:bg-rec-subtle transition-colors inline-flex items-center gap-1.5 text-[13px] font-medium">
-              <Ic icon={BookOpen} size={16} />Make a guide
+              <Ic icon={BookOpen} size={16} />{myGuide ? 'Open guide' : 'Make a guide'}
             </button>
-            <GuideTip />
+            {!myGuide && <GuideTip />}
           </div>
         )}
         <span className="flex-1" />
@@ -789,7 +798,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
       {n === 0 ? (
         /* No chapters = only the video. Generate chapters turns it into a guide (Ihor Dec 8) */
         <GeneratePlaceholder compact icon={<ChaptersIcon color="#191818" size={18} />} title="No chapters yet" busyTitle="Generating chapters"
-          text={owner ? 'Snaplore finds the chapters in this video and names them. That makes it a guide.' : 'Chapters help viewers jump to the part they need.'}
+          text={owner ? 'Snaplore finds the chapters in this video and names them.' : 'Chapters help viewers jump to the part they need.'}
           cta="Generate chapters" busy={it.chaptering} busyText="Finding the chapters in your video…"
           onGenerate={owner ? () => generateChapters(it.id) : undefined} secondary={onAdd && { label: 'Add chapters yourself', onClick: onAdd }} />
       ) : (
@@ -984,6 +993,7 @@ const Hl = ({ text, q }: { text: string; q: string }) => {
 /* ============ Video page review (?vpanel): Video = video + chapters; chapters, transcript and comments share the right panel.
    Figma S2a 1117:6215 (page "Video page · side panel"): title left, rounded icon-only switch right (VP/Panel switch 1117:5765). ============ */
 const VP = typeof location !== 'undefined' && new URLSearchParams(location.search).has('vpanel')
+const CLASSIC = typeof location !== 'undefined' && new URLSearchParams(location.search).has('classic')
 const VP_GUIDE = VP && new URLSearchParams(location.search).get('vpanel') === 'guide'
 /* Header breadcrumb (VP/Header title 1125:7093): "Space / Title", no space icon, title semibold and cut to one line */
 /* Share split button (Ihor Dec 8, VP/Share split button 1165:3026): Share opens the popover, the link half copies instantly. */
@@ -1503,7 +1513,8 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
         </nav>
       ) : <div />}
       <article className="pt-10 pb-24 min-w-0">
-        <SpaceCrumbs it={it} />
+        {/* a Guide's header already carries the path */}
+        {it.entity !== 'guide' && <SpaceCrumbs it={it} />}
         <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{it.title}</h1>
         <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
         <p className="text-[16px] text-secondary leading-[26px] mt-5">{intro || 'A written version of the recording.'}</p>
