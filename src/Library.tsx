@@ -272,7 +272,7 @@ function ItemCard({ it, selected, selecting, onToggle, onTrash, onMove }: { it: 
       onClick={(e) => { e.stopPropagation(); selecting ? onToggle() : go({ name: 'watch', id: it.id }) }}
       className={cx('relative h-full rounded-[16px] cursor-pointer transition-shadow bg-white', hover && 'shadow-menu', selected && 'ring-2 ring-accent')}>
       <div className="relative h-[146px] rounded-t-[16px] overflow-hidden bg-muted">
-        {it.kind === 'article' ? <ArticleThumb it={it} /> : <img src={it.img} className="absolute inset-0 size-full object-cover object-top" draggable={false} />}
+        {it.kind === 'article' ? <ArticleThumb it={it} hover={hover} /> : <img src={it.img} className="absolute inset-0 size-full object-cover object-top" draggable={false} />}
         {selected && <div className="absolute inset-0 bg-[#2e5bff1a]" />}
         {it.kind !== 'article' && (
           <div className="absolute right-2 bottom-2 flex gap-1">
@@ -299,14 +299,25 @@ function ItemCard({ it, selected, selecting, onToggle, onTrash, onMove }: { it: 
 }
 const compact = (n: number) => (n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + 'k' : String(n))
 
-function ArticleThumb({ it }: { it: Item }) {
+/* A1 "Mini page" (Ihor Dec 9, Figma Article card · preview): the thumbnail is a real miniature of the article —
+   space, title, byline, lead, first section and its screenshot — cropped at the bottom. The page lifts on hover. */
+const BILLING_FIRST = { h: 'How plans are billed', p: 'Every plan is billed per seat, monthly or yearly. Changes are prorated to the day.' }
+function ArticleThumb({ it, hover }: { it: Item; hover?: boolean }) {
+  const space = useStore((s) => s.spaces.find((x) => x.id === (it.space ?? 'me')))
+  const first = it.sections?.[0] ?? BILLING_FIRST
+  const img = it.sections?.find((x) => x.img)?.img
   return (
-    <div className="absolute inset-0 bg-[#f6f5f5] flex justify-center pt-3.5 px-8">
-      <div className="w-full bg-white rounded-t-[8px] shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-line border-b-0 p-3.5">
-        <div className="flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.6px] text-pro"><span className="size-1.5 rounded-full bg-pro" />ARTICLE</div>
-        <div className="text-[16px] font-semibold mt-1.5 leading-tight">{it.title}</div>
-        <div className="text-[11px] text-secondary mt-2">{it.readTime} min read</div>
-        <div className="h-1.5 rounded bg-muted mt-3" /><div className="h-1.5 w-2/3 rounded bg-muted mt-1.5" />
+    <div className={cx('absolute inset-0 transition-colors duration-200', hover ? 'bg-muted-hover' : 'bg-muted')}>
+      <div className={cx('absolute left-8 right-8 top-4 bg-white rounded-t-[6px] border border-[#19181814] border-b-0 px-3.5 pt-3.5 pb-3 transition-[transform,box-shadow] duration-200 ease-out',
+        hover ? '-translate-y-1 shadow-[0_4px_12px_rgba(25,24,24,0.10)]' : 'shadow-[0_1px_3px_rgba(25,24,24,0.06)]')}>
+        <div className="flex items-center gap-1 text-[6px] leading-[8px] text-secondary"><span className="size-2 rounded-[2px] bg-[#e8e3fa]" />{space?.name ?? 'Personal'}</div>
+        <div className="mt-1.5 text-[11px] leading-[13px] font-semibold line-clamp-2">{it.title}</div>
+        <div className="mt-1 text-[5.5px] leading-[7px] text-secondary">{people[it.owner]?.name} · {it.date} · {it.readTime ?? 3} min read</div>
+        {it.intro && <div className="mt-1.5 text-[6.5px] leading-[9px] text-secondary line-clamp-2">{it.intro}</div>}
+        <div className="mt-2 flex items-center gap-1 text-[8px] leading-[10px] font-semibold"><span className="size-[9px] rounded-[2px] bg-rec-subtle text-rec text-[5.5px] flex items-center justify-center">1</span>{first.h}</div>
+        <div className="mt-1 text-[6px] leading-[8.5px] line-clamp-2">{first.p}</div>
+        {img ? <img src={img} className="mt-1.5 w-full aspect-[1.9] object-cover object-top rounded-[3px] border border-[#19181814]" draggable={false} />
+          : <div className="mt-1.5 flex flex-col gap-1"><span className="h-[3px] rounded-full bg-muted" /><span className="h-[3px] w-4/5 rounded-full bg-muted" /><span className="h-[3px] w-3/5 rounded-full bg-muted" /></div>}
       </div>
     </div>
   )
