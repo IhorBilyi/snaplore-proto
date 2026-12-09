@@ -1021,7 +1021,8 @@ function HeaderCrumbs({ it }: { it: Item }) {
 const FMT_ICONS: { f: Format; label: string; icon: typeof Video }[] = [
   { f: 'guide', label: 'Video', icon: Video }, { f: 'article', label: 'Article', icon: FileText }, { f: 'slides', label: 'Slides', icon: Presentation },
 ]
-/* Ihor Dec 8: labelled segment (VP/Format segment · labels 1142:8699) centred in the top bar, full names for every format. */
+/* Ihor Dec 8: labelled segment (VP/Format segment · labels 1142:8699) centred in the top bar, full names for every format.
+   Ihor Dec 9: 40px tall (34px segments), same as the panel switch on the right. */
 /* While a guide is being made (Figma VP/Format segment · generating, P01) the switch carries the progress:
    Article/Slides show a spinner while being made, a dashed circle while waiting, a check once done; label stays secondary.
    When it's all ready, formats not opened yet get a coral dot (P10). */
@@ -1039,12 +1040,12 @@ function StepIcon({ s }: { s: 'working' | 'waiting' | 'done' }) {
 }
 function FormatIcons({ value, onChange, gen, fresh }: { value: Format; onChange: (f: Format) => void; gen?: Gen; fresh?: Item['guideNew'] }) {
   return (
-    <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-8 p-[3px] rounded-full bg-muted flex gap-0.5" role="tablist" aria-label="Format">
+    <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-10 p-[3px] rounded-full bg-muted flex gap-0.5" role="tablist" aria-label="Format">
       {FMT_ICONS.map((x) => {
         const on = value === x.f
         return (
           <button key={x.f} role="tab" aria-selected={on} onClick={() => onChange(x.f)}
-            className={cx('h-[26px] pl-2.5 pr-3 relative rounded-full flex items-center gap-1.5 text-[14px] font-medium transition-colors', on ? 'text-ink' : 'text-secondary hover:text-ink')}>
+            className={cx('h-[34px] pl-3 pr-3.5 relative rounded-full flex items-center gap-1.5 text-[14px] font-medium transition-colors', on ? 'text-ink' : 'text-secondary hover:text-ink')}>
             {on && <motion.span layoutId="fmt-icon-pill" transition={T.ui} className="absolute inset-0 rounded-full bg-white shadow-segment" />}
             <span className="relative flex">{genState(x.f, gen) ? <StepIcon s={genState(x.f, gen)!} /> : <Ic icon={x.icon} size={16} />}</span>
             <span className={cx('relative', genState(x.f, gen) && !on && 'text-secondary')}>{x.label}</span>
