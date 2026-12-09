@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { AppNav, type NavActive } from './nav'
 import { MoveDialog } from './MoveDialog'
+import { NavTuner, openNavTuner } from './navTuner'
 import { AllSpaces, SettingsPage, SpaceFolders } from './pages'
 import { ChevronDown, RotateCcw, SlidersHorizontal, Wifi } from 'lucide-react'
 import { useEffect, useRef } from 'react'
@@ -114,6 +115,7 @@ function AppTab() {
         </AnimatePresence>
       </div>
       <MoveDialog />
+      <NavTuner />
     </div>
   )
 }
@@ -144,6 +146,12 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
       ['Sign in to view (Acme only)', () => watchAs('r-export', { gate: 'signin' })],
       ['No access (invited only)', () => watchAs('r-export', { gate: 'noaccess' })],
       ['Link no longer works', () => watchAs('r-export', { gate: 'off' })],
+    ],
+  },
+  {
+    /* Ihor Dec 7: ideas / tuning go in Playground, always the LAST group */
+    group: 'Playground', items: [
+      ['Nav motion · timing and easing sliders', () => { if (get().route.name === 'watch' || get().activeTab !== 'app' || !get().navOpen) { set({ navOpen: true }); go({ name: 'library' }) } set({ review: false }); openNavTuner() }],
     ],
   },
 ]

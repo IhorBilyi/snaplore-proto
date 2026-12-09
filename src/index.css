@@ -174,6 +174,7 @@ input, textarea { font: inherit; color: inherit; }
 .ch-item.border-2[data-fit="fill"] .ch-wash { inset: -2px -2px 0 -2px; border-radius: 10px 10px 8px 8px; }
 .ch-item.border-2[data-fit="fill"] .ch-bleed { left: 6px; top: 6px; }
 
+:root { --nav-dur: 160ms; --nav-ease: var(--ease-in-out); --nav-label-in: 160ms; --nav-label-delay: 70ms; --nav-label-out: 100ms; --nav-label-shift: -6px; --nav-label-ease: var(--ease-out); --nav-swap: 340ms; } /* tunable live in Review → Playground → Nav motion */
 /* ---------- App nav: one sidebar that collapses to its icons (Ihor Dec 7) ----------
    Width is an on-screen morph → ease-in-out 240ms. Labels leave fast (100ms) and come back after the width
    has started (180ms, 60ms delay); 2px blur so the swap reads as one object. */
@@ -181,35 +182,35 @@ input, textarea { font: inherit; color: inherit; }
    reflows once instead of every frame. Only the sidebar (absolute, above the page) animates, inside its own layout/paint
    containment. No blur filters on labels (expensive repaints). */
 .nav-shell { transition: none; }
-.nav-aside { transition: width 160ms var(--ease-in-out), padding 160ms var(--ease-in-out), box-shadow 200ms ease; contain: layout paint style; will-change: width; }
+.nav-aside { transition: width var(--nav-dur) var(--nav-ease), padding var(--nav-dur) var(--nav-ease), box-shadow 200ms ease; contain: layout paint style; will-change: width; }
 /* R01c (Ihor Dec 9): 36px items everywhere; the rail uses 14px padding so its items are 36 wide. Icons stay at x=24 in both widths. */
 .nav-aside[data-collapsed] { padding-left: 14px; padding-right: 14px; }
-.nav-top { transition: padding 160ms var(--ease-in-out); }
+.nav-top { transition: padding var(--nav-dur) var(--nav-ease); }
 [data-collapsed] .nav-top { padding-left: 6px; }
-.nav-row, .nav-search, .nav-account { transition: padding 160ms var(--ease-in-out), background-color 150ms ease, color 150ms ease; }
+.nav-row, .nav-search, .nav-account { transition: padding var(--nav-dur) var(--nav-ease), background-color 150ms ease, color 150ms ease; }
 [data-collapsed] .nav-row { padding-left: 10px; }
 [data-collapsed] .nav-search { padding-left: 9px; }
 [data-collapsed] .nav-account { padding-left: 6px; padding-right: 6px; }
 .nav-floating { box-shadow: 0 12px 32px -4px rgb(15 18 26 / 0.14), 0 1px 2px rgb(15 18 26 / 0.06); }
 /* Record: centred dot + label like the extension CTA; collapsed = dot centred in the 40px tile */
 /* see .nav-label.nav-rec-label below */
-.nav-rec { padding: 0 24px 0 14px; transition: padding 160ms var(--ease-in-out), background-color 150ms ease; }
+.nav-rec { padding: 0 24px 0 14px; transition: padding var(--nav-dur) var(--nav-ease), background-color 150ms ease; }
 [data-collapsed] .nav-rec { padding: 0; }
 .nav-rec-label { display: inline-block; overflow: hidden; max-width: 80px; margin-left: 8px; }
 [data-collapsed] .nav-rec-label { max-width: 0; margin-left: 0; }
-.nav-label { white-space: nowrap; text-overflow: clip; transition: opacity 160ms var(--ease-out) 70ms, transform 200ms var(--ease-out) 70ms; }
-[data-collapsed] .nav-label { opacity: 0; transform: translateX(-6px); pointer-events: none; transition-duration: 100ms; transition-delay: 0ms; }
+.nav-label { white-space: nowrap; text-overflow: clip; transition: opacity var(--nav-label-in) var(--nav-label-ease) var(--nav-label-delay), transform var(--nav-label-in) var(--nav-label-ease) var(--nav-label-delay); }
+[data-collapsed] .nav-label { opacity: 0; transform: translateX(var(--nav-label-shift)); pointer-events: none; transition-duration: var(--nav-label-out); transition-delay: 0ms; }
 .nav-rule, .nav-rail-only { opacity: 0; transition: opacity 120ms ease; }
 [data-collapsed] .nav-rule, [data-collapsed] .nav-rail-only { opacity: 1; transition: opacity 180ms ease 80ms; }
-.nav-indent { transition: padding-left 160ms var(--ease-in-out), height 160ms var(--ease-in-out), background-color 150ms ease; }
-.nav-tile { transition: width 160ms var(--ease-in-out), height 160ms var(--ease-in-out), border-radius 160ms var(--ease-in-out), font-size 160ms var(--ease-in-out); }
-.nav-fold { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 160ms var(--ease-in-out), opacity 160ms ease 60ms; }
-[data-collapsed] .nav-fold { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 160ms var(--ease-in-out), opacity 100ms ease; }
+.nav-indent { transition: padding-left var(--nav-dur) var(--nav-ease), height var(--nav-dur) var(--nav-ease), background-color 150ms ease; }
+.nav-tile { transition: width var(--nav-dur) var(--nav-ease), height var(--nav-dur) var(--nav-ease), border-radius var(--nav-dur) var(--nav-ease), font-size var(--nav-dur) var(--nav-ease); }
+.nav-fold { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows var(--nav-dur) var(--nav-ease), opacity var(--nav-label-in) ease var(--nav-label-delay); }
+[data-collapsed] .nav-fold { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--nav-dur) var(--nav-ease), opacity var(--nav-label-out) ease; }
 .nav-fold > div { overflow: hidden; }
-.nav-label.nav-rec-label { transition: opacity 160ms var(--ease-out) 70ms, transform 200ms var(--ease-out) 70ms, max-width 160ms var(--ease-in-out), margin-left 160ms var(--ease-in-out); }
-[data-collapsed] .nav-label.nav-rec-label { transition: opacity 100ms var(--ease-out), transform 100ms var(--ease-out), max-width 160ms var(--ease-in-out), margin-left 160ms var(--ease-in-out); }
-.nav-spaces { opacity: 1; transition: opacity 160ms var(--ease-out) 70ms; }
-[data-collapsed] .nav-spaces { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 100ms var(--ease-out), visibility 0ms 100ms; }
+.nav-label.nav-rec-label { transition: opacity var(--nav-label-in) var(--nav-label-ease) var(--nav-label-delay), transform var(--nav-label-in) var(--nav-label-ease) var(--nav-label-delay), max-width var(--nav-dur) var(--nav-ease), margin-left var(--nav-dur) var(--nav-ease); }
+[data-collapsed] .nav-label.nav-rec-label { transition: opacity var(--nav-label-out) var(--nav-label-ease), transform var(--nav-label-out) var(--nav-label-ease), max-width var(--nav-dur) var(--nav-ease), margin-left var(--nav-dur) var(--nav-ease); }
+.nav-spaces { opacity: 1; transition: opacity var(--nav-label-in) var(--nav-label-ease) var(--nav-label-delay); }
+[data-collapsed] .nav-spaces { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--nav-label-out) var(--nav-label-ease), visibility 0ms var(--nav-label-out); }
 .nav-instant, .nav-instant * { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .nav-shell, .nav-aside, .nav-indent, .nav-fold { transition-duration: 0ms; }
@@ -219,7 +220,7 @@ input, textarea { font: inherit; color: inherit; }
 /* Logo ⇄ toggle swap on a collapsed sidebar: quiet blur cross-fade both ways (hover in, hover out, expand), never abrupt.
    Symmetric ease-in-out so the way back is as gentle as the way in.
    Small delay on hover-in so passing the cursor across the rail doesn't flash it. */
-.nav-logo, .nav-toggle { --swap-ease: cubic-bezier(0.45, 0, 0.25, 1); transition: opacity 340ms var(--swap-ease), transform 340ms var(--swap-ease), filter 340ms var(--swap-ease), background-color 150ms ease, color 150ms ease; }
+.nav-logo, .nav-toggle { --swap-ease: cubic-bezier(0.45, 0, 0.25, 1); transition: opacity var(--nav-swap) var(--swap-ease), transform var(--nav-swap) var(--swap-ease), filter var(--nav-swap) var(--swap-ease), background-color 150ms ease, color 150ms ease; }
 .nav-swap-out { opacity: 1; transform: scale(1); filter: blur(0); transition-delay: 0ms; }
 .nav-swap-in { opacity: 0; transform: scale(0.92); filter: blur(3px); pointer-events: none; }
 .group\/nav:hover .nav-swap-out { opacity: 0; transform: scale(0.92); filter: blur(3px); transition-delay: 70ms; }
@@ -282,3 +283,8 @@ input, textarea { font: inherit; color: inherit; }
 .type-caret.blink { animation: caret-blink 1s steps(1) infinite; }
 @keyframes caret-blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .type-caret.blink { animation: none; } }
+
+/* Nav motion tuner sliders */
+.tuner-range { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.18); outline: none; }
+.tuner-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / 0.4); }
+.tuner-range::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; cursor: pointer; }

@@ -10,6 +10,7 @@ import { Avatar, Btn, Dialog, Ic, Kbd, Menu, Quote, T, Toggle, cx, fmt, useKey, 
 import { get, go, set, startRecord, useStore, type NavItemId } from './store'
 import { searchNav, spaceById, type Space } from './spacesData'
 import { AskBox } from './ask'
+import { peekDelay, peekGrace } from './navTuner'
 import { folderItems, spaceContents } from './spaceContent'
 
 /* Ask Snaplore icon (DS Icon/search-ai): ink lens, coral sparkle */
@@ -126,8 +127,8 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   // N1 (Ihor Dec 9): rest on the rail 180ms (was 250, Ihor asked for a bit faster) → the full sidebar peeks over the page (library AND video pages),
   // leave → closes after a 300ms grace; stays open while a menu inside is open; Esc closes; toggle / ⌘\ pins.
   const canPeek = style === 'c' && !docked && !overlay && !pop
-  const enter = () => { clearTimeout(peekT.current); if (!canPeek) return; peekT.current = window.setTimeout(() => setPeek(true), 180) }
-  const leave = () => { clearTimeout(peekT.current); if (peek && !pop && !menuFor) peekT.current = window.setTimeout(() => setPeek(false), 300) }
+  const enter = () => { clearTimeout(peekT.current); if (!canPeek) return; peekT.current = window.setTimeout(() => setPeek(true), peekDelay()) }
+  const leave = () => { clearTimeout(peekT.current); if (peek && !pop && !menuFor) peekT.current = window.setTimeout(() => setPeek(false), peekGrace()) }
   useEffect(() => {
     if (!peek) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPeek(false) }
