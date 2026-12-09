@@ -35,7 +35,7 @@ export const focusAsk = () => (document.getElementById('ask-field') as HTMLInput
    A · Same rows  — nothing moves vertically: section labels turn into short dividers, folders stay as small icons.
    B · Tidy rail  — folders and section labels fold away while the width shrinks; spaces become a clean tile column.
    C · Peek       — B's rail, and resting the pointer on it peeks the full sidebar over the page (no layout shift).
-   Motion: width 160ms ease-in-out (was 240 → 200 → 160, Ihor Dec 9) (on-screen morph), labels 100ms out / 180ms in with a 2px blur so the swap reads as one object.
+   Motion (Ihor Dec 9, from the playground): width 160ms ease-out strong, labels 160 in after 70 / 100 out, 6px slide; peek 50ms / grace 150ms; logo⇄toggle 400ms.
    ⌘\ toggles instantly: keyboard actions never animate. Video pages keep the rail; expanding opens the sidebar over the page. */
 export type NavActive = { item: 'library' | 'shared' | 'ask' | 'trash' | 'spaces' | 'settings' | null; space?: string; sfolder?: string }
 export type NavStyle = 'a' | 'b' | 'c'
@@ -49,10 +49,13 @@ const NavCtx = createContext<{ c: boolean; s: NavStyle }>({ c: false, s: 'a' })
 const useNav = () => useContext(NavCtx)
 
 export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolean }) {
-  const navOpen = useStore((s) => s.navOpen)
+  const navLib = useStore((s) => s.navOpen)
+  const navVid = useStore((s) => s.navVideoOpen)
+  // Ihor Dec 9: Library opens expanded, Video/Guide pages start collapsed. Pinning on a video page docks the full sidebar (takes layout width) and it stays.
+  const navOpen = onVideo ? navVid : navLib
+  const pin = (v: boolean) => set(onVideo ? { navVideoOpen: v } : { navOpen: v })
   const style = useStore((s) => s.navStyle)
   const demo = useStore((s) => s.navDemoN)
-  const [overlay, setOverlay] = useState(false)
   const [peek, setPeek] = useState(false)
   const [instant, setInstant] = useState(false)
   // Library ⇄ video page: the sidebar width switches instantly, no animation (Ihor Dec 8)
@@ -73,13 +76,13 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   const box = useRef<HTMLDivElement>(null)
   const peekT = useRef<number | undefined>(undefined)
 
-  const docked = onVideo ? false : navOpen // takes layout space
-  const open = docked || (onVideo && overlay) || peek // drawn at full width
+  const docked = navOpen // takes layout space
+  const open = docked || peek // drawn at full width
   const holderW = docked ? W_OPEN : W_RAIL
   const asideW = open ? W_OPEN : W_RAIL
   const floating = open && !docked
 
-  useEffect(() => { setOverlay(false); setPeek(false) }, [onVideo])
+  useEffect(() => { setPeek(false) }, [onVideo])
   useEffect(() => { if (navOpen) setPeek(false) }, [navOpen])
   // Review panel: open a state directly
   useEffect(() => {
@@ -92,7 +95,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
     if (d === 'space-settings') setSettingsFor('s0')
     if (d === 'space-menu') setTimeout(() => openMenu('s0'), 50)
     if (d === 'filter') setFilter('release')
-    if (d === 'overlay') setOverlay(true)
+    if (d === 'overlay') pin(true)
     if (d === 'ask') setAsk(true)
     if (d === 'flyout') setTimeout(() => openFlyout(), 300)
     set({ navDemo: null })
@@ -112,9 +115,8 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   }
   const toggle = (viaKey = false) => {
     if (viaKey) { setInstant(true); requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false))) }
-    if (peek) { setPeek(false); if (onVideo) setOverlay(true); else set({ navOpen: true }); return }
-    if (onVideo) setOverlay((o) => !o)
-    else set({ navOpen: !navOpen })
+    if (peek) { setPeek(false); pin(true); return }
+    pin(!navOpen)
   }
 
   useKey((e) => {
@@ -126,7 +128,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   // C · Peek: rest on the rail for 220ms to peek, leave to close
   // N1 (Ihor Dec 9): rest on the rail 180ms (was 250, Ihor asked for a bit faster) → the full sidebar peeks over the page (library AND video pages),
   // leave → closes after a 300ms grace; stays open while a menu inside is open; Esc closes; toggle / ⌘\ pins.
-  const canPeek = style === 'c' && !docked && !overlay && !pop
+  const canPeek = style === 'c' && !docked && !pop
   const enter = () => { clearTimeout(peekT.current); if (!canPeek) return; peekT.current = window.setTimeout(() => setPeek(true), peekDelay()) }
   const leave = () => { clearTimeout(peekT.current); if (peek && !pop && !menuFor) peekT.current = window.setTimeout(() => setPeek(false), peekGrace()) }
   useEffect(() => {
@@ -145,9 +147,8 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
           style={{ width: asideW }}>
           <Sidebar active={active} filter={filter} setFilter={setFilter} pop={pop} setPop={(p) => { if (p === 'notifs') { const r = box.current?.querySelector('[data-nav-notifs]') as HTMLElement | null; if (r && box.current) setNotifTop(Math.max(12, r.getBoundingClientRect().top - box.current.getBoundingClientRect().top - 6)) } setPop(p) }} onCreate={() => setCreate(true)} onMenu={openMenu} menuFor={menuFor?.id}
             onToggle={() => toggle()} onFind={openFlyout} onSearch={() => setAsk(true)} askOpen={ask} toggleLabel={open ? (peek ? 'Keep sidebar open' : 'Collapse sidebar') : 'Expand sidebar'}
-            onPin={peek ? () => { setPeek(false); if (onVideo) setOverlay(true); else set({ navOpen: true }) } : undefined} />
+            onPin={peek ? () => { setPeek(false); pin(true) } : undefined} />
         </aside>
-        {onVideo && overlay && <div className="fixed inset-0 -z-10" onClick={() => setOverlay(false)} />}
 
         <AnimatePresence>
           {pop === 'account' && <Pop key="acc" className="bottom-3" style={{ left }} width={280} onClose={() => setPop(null)}><AccountMenu close={() => setPop(null)} /></Pop>}
@@ -187,8 +188,13 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
       {/* Toggle lives in the top row (Ihor Dec 8): top right when open; on the rail it takes the logo's place while you hover the sidebar */}
       <div className="nav-top relative h-12 flex items-center pl-2 shrink-0">
         <button onClick={() => go({ name: 'library' })} title="Library" className={cx('nav-logo h-5 flex items-center', c && 'nav-swap-out')}><Quote size={22} /></button>
-        <button onClick={onToggle} title={`${toggleLabel} (⌘\\)`} aria-label={toggleLabel}
-          className={cx('press nav-toggle absolute top-1.5 size-9 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink', c ? 'right-0 nav-swap-in' : 'right-0')}><Ic icon={PanelLeft} /></button>
+        {/* Ihor Dec 9: the toggle never slides across the logo while the width animates.
+            Open: pinned to the right edge, fades in only after the width has settled, gone at once on collapse.
+            Rail: sits on the logo's spot (left edge) and swaps with the logo on hover. */}
+        <button onClick={onToggle} tabIndex={c ? -1 : 0} aria-hidden={c || undefined} title={`${toggleLabel} (⌘\\)`} aria-label={toggleLabel}
+          className="press nav-toggle nav-tog-open absolute top-1.5 right-0 size-9 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink"><Ic icon={PanelLeft} /></button>
+        <button onClick={onToggle} tabIndex={c ? 0 : -1} aria-hidden={!c || undefined} title={`${toggleLabel} (⌘\\)`} aria-label={toggleLabel}
+          className="press nav-toggle nav-tog-rail absolute top-1.5 left-0 size-9 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink"><Ic icon={PanelLeft} /></button>
       </div>
       <RecordButton />
       <span className="h-2 shrink-0" />

@@ -17,10 +17,10 @@ export type NavMotion = {
 }
 
 export const NAV_MOTION_DEFAULTS: NavMotion = {
-  width: 160, widthEase: [0.77, 0, 0.175, 1],
+  width: 160, widthEase: [0.23, 1, 0.32, 1],
   labelIn: 160, labelDelay: 70, labelOut: 100, labelShift: 6, labelEase: [0.23, 1, 0.32, 1],
-  peekDelay: 180, peekGrace: 300,
-  swap: 340,
+  peekDelay: 50, peekGrace: 150,
+  swap: 400,
   slowmo: 1,
 }
 
@@ -151,9 +151,10 @@ export function NavTuner() {
   const [copied, setCopied] = useState(false)
   useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), 1400); return () => clearTimeout(t) }, [copied])
   const replay = () => {
-    const was = get().navOpen
-    set({ navOpen: !was })
-    window.setTimeout(() => set({ navOpen: was }), (Math.max(m.width, m.labelDelay + m.labelIn) + 450) * m.slowmo)
+    const k = get().route.name === 'watch' ? 'navVideoOpen' : 'navOpen'
+    const was = get()[k]
+    set({ [k]: !was })
+    window.setTimeout(() => set({ [k]: was }), (Math.max(m.width, m.labelDelay + m.labelIn) + 450) * m.slowmo)
   }
   const copy = async () => { try { await navigator.clipboard.writeText(valuesText(m)); setCopied(true) } catch { /* ignore */ } }
   return (
@@ -169,7 +170,7 @@ export function NavTuner() {
           </div>
           <div className="flex gap-2 px-1 pt-2">
             <button onClick={replay} className="flex-1 h-8 rounded-[8px] bg-rec-bright hover:brightness-110 flex items-center justify-center gap-1.5 font-medium"><Ic icon={Play} size={13} />Replay</button>
-            <button onClick={() => set({ navOpen: !get().navOpen })} className="flex-1 h-8 rounded-[8px] bg-white/10 hover:bg-white/15">Toggle (⌘\)</button>
+            <button onClick={() => { const k = get().route.name === 'watch' ? 'navVideoOpen' : 'navOpen'; set({ [k]: !get()[k] }) }} className="flex-1 h-8 rounded-[8px] bg-white/10 hover:bg-white/15">Toggle (⌘\)</button>
           </div>
 
           <Head>Open / close</Head>
