@@ -1047,7 +1047,7 @@ function genState(f: Format, gen?: Gen): 'working' | 'waiting' | 'done' | undefi
 }
 function StepIcon({ s }: { s: 'working' | 'waiting' | 'done' }) {
   if (s === 'working') return <Ring size={16} />
-  if (s === 'done') return <span className="size-4 rounded-full bg-success flex items-center justify-center text-white"><Check size={10} strokeWidth={3} /></span>
+  if (s === 'done') return <span className="size-4 rounded-full bg-rec flex items-center justify-center text-white"><Check size={10} strokeWidth={3} /></span>
   return <svg width={16} height={16} viewBox="0 0 16 16" className="shrink-0 text-disabled" aria-hidden><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 2.2" /></svg>
 }
 function FormatIcons({ value, onChange, gen, fresh }: { value: Format; onChange: (f: Format) => void; gen?: Gen; fresh?: Item['guideNew'] }) {
