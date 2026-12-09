@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
 import { CalloutView, ChapterEditCard } from './ChapterEditor'
 import { Avatar, Btn, ChaptersIcon, CogIcon, EASE_OUT, Ic, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, useInterval, useKey, useToast } from './ui'
-import { autoName, generateArticle, generateChapters, go, set, stopNaming, updateItem, useStore, type Gate } from './store'
+import { autoName, generateArticle, generateChapters, go, makeGuide, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
 import { AnswerPins } from './ask'
@@ -38,6 +38,7 @@ export function Watch() {
   const [sheetPad, setSheetPad] = useState(56)
   const [more, setMore] = useState(false)
   const [edit, setEdit] = useState(false)
+  const genWas = useRef(false)
   /* Trim from the chapter editor (Ihor Dec 9): opens the trim modal on that chapter; the editor stays open underneath */
   const [trimAt, setTrimAt] = useState<number | undefined>()
   useEffect(() => {
@@ -117,6 +118,16 @@ export function Watch() {
   if (gate) return <GateScreen gate={gate} it={it} />
 
   const setFormat = (f: Format) => go({ name: 'watch', id: it.id, format: f })
+  /* P10: the guide is ready → one toast that opens the article (only if you're still on the page) */
+  if (genWas.current && !it.guideGen && it.guideNew?.length) {
+    const fresh = it.guideNew.filter((x) => x !== view) /* the format you're looking at isn't new to you */
+    queueMicrotask(() => {
+      if (fresh.length !== it.guideNew!.length) updateItem(it.id, { guideNew: fresh })
+      toast(view === 'article' ? { text: 'Your guide is ready', icon: Check }
+        : { text: 'Your guide is ready', icon: Check, action: { label: 'Open article', onClick: () => { setFormat('article'); updateItem(it.id, { guideNew: fresh.filter((x) => x !== 'article') }) } }, duration: 8000 })
+    })
+  }
+  genWas.current = !!it.guideGen
   const n = it.chapters.length
   const ci = n ? chapterAt(it, pl.t) : -1
   const next = (i: number) => {
@@ -139,11 +150,12 @@ export function Watch() {
         {!recipient && hasVideo && !vp && <FormatSwitch value={view} onChange={setFormat} />}
         {/* Video page review (Figma H1/H2 1125:7099): one-line breadcrumb ending with the title; a Guide adds the icon format switch */}
         {vp && <HeaderCrumbs it={it} />}
-        {vpG && hasVideo && <FormatIcons value={view} onChange={(f) => setFormat(f)} />}
+        {vpG && hasVideo && <FormatIcons value={view} gen={recipient ? undefined : it.guideGen} fresh={recipient ? undefined : it.guideNew}
+          onChange={(f) => { setFormat(f); if (it.guideNew?.includes(f as 'article')) updateItem(it.id, { guideNew: it.guideNew.filter((x) => x !== f) }) }} />}
         {/* C01 (Ihor Dec 9): a video-only page offers to become a guide, muted, where the format switch would be */}
         {vp && !vpG && hasVideo && !recipient && (
           <div className="guide-cta absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30">
-            <button onClick={() => { updateItem(it.id, { entity: 'guide' }); toast({ text: 'Guide created: article and slides added', icon: BookOpen }) }}
+            <button onClick={() => makeGuide(it.id)}
               aria-describedby="guide-tip"
               className="press h-8 pl-2.5 pr-3 rounded-[8px] bg-subtle text-secondary hover:text-ink hover:bg-muted inline-flex items-center gap-1.5 text-[13px] font-medium">
               <Ic icon={BookOpen} size={16} />Make it a guide
@@ -1007,7 +1019,22 @@ const FMT_ICONS: { f: Format; label: string; icon: typeof Video }[] = [
   { f: 'guide', label: 'Video', icon: Video }, { f: 'article', label: 'Article', icon: FileText }, { f: 'slides', label: 'Slides', icon: Presentation },
 ]
 /* Ihor Dec 8: labelled segment (VP/Format segment · labels 1142:8699) centred in the top bar, full names for every format. */
-function FormatIcons({ value, onChange }: { value: Format; onChange: (f: Format) => void }) {
+/* While a guide is being made (Figma VP/Format segment · generating, P01) the switch carries the progress:
+   Article/Slides show a spinner while being made, a dashed circle while waiting, a check once done; label stays secondary.
+   When it's all ready, formats not opened yet get a coral dot (P10). */
+type Gen = NonNullable<Item['guideGen']>
+const ORDER = { chapters: 0, article: 1, slides: 2 } as const
+function genState(f: Format, gen?: Gen): 'working' | 'waiting' | 'done' | undefined {
+  if (!gen || f === 'guide') return undefined
+  const mine = f === 'article' ? 1 : 2, now = ORDER[gen.phase]
+  return now === mine || (mine === 1 && now === 0) ? (mine === 1 ? 'working' : 'waiting') : now < mine ? 'waiting' : 'done'
+}
+function StepIcon({ s }: { s: 'working' | 'waiting' | 'done' }) {
+  if (s === 'working') return <Ring size={16} />
+  if (s === 'done') return <span className="size-4 rounded-full bg-success flex items-center justify-center text-white"><Check size={10} strokeWidth={3} /></span>
+  return <svg width={16} height={16} viewBox="0 0 16 16" className="shrink-0 text-disabled" aria-hidden><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 2.2" /></svg>
+}
+function FormatIcons({ value, onChange, gen, fresh }: { value: Format; onChange: (f: Format) => void; gen?: Gen; fresh?: Item['guideNew'] }) {
   return (
     <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-8 p-[3px] rounded-full bg-muted flex gap-0.5" role="tablist" aria-label="Format">
       {FMT_ICONS.map((x) => {
@@ -1016,8 +1043,9 @@ function FormatIcons({ value, onChange }: { value: Format; onChange: (f: Format)
           <button key={x.f} role="tab" aria-selected={on} onClick={() => onChange(x.f)}
             className={cx('h-[26px] pl-2.5 pr-3 relative rounded-full flex items-center gap-1.5 text-[14px] font-medium transition-colors', on ? 'text-ink' : 'text-secondary hover:text-ink')}>
             {on && <motion.span layoutId="fmt-icon-pill" transition={T.ui} className="absolute inset-0 rounded-full bg-white shadow-segment" />}
-            <span className="relative flex"><Ic icon={x.icon} size={16} /></span>
-            <span className="relative">{x.label}</span>
+            <span className="relative flex">{genState(x.f, gen) ? <StepIcon s={genState(x.f, gen)!} /> : <Ic icon={x.icon} size={16} />}</span>
+            <span className={cx('relative', genState(x.f, gen) && !on && 'text-secondary')}>{x.label}</span>
+            {fresh?.includes(x.f as 'article') && <span className="relative size-1.5 rounded-full bg-rec" aria-label="New" />}
           </button>
         )
       })}
@@ -1047,6 +1075,8 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
   guide: boolean; it: Item; pl: Player; ci: number; done: number[]; seek: (t: number, play?: boolean) => void; signedOut: boolean; owner: boolean; onAdd?: () => void
 }) {
   const [tab, setTab] = useState<VTab>(it.chapters.length ? 'chapters' : 'transcript') // Ihor Dec 8: no chapters → Transcript first
+  const finding = it.guideGen?.phase === 'chapters'
+  useEffect(() => { if (finding) setTab('chapters') }, [finding])
   // Ihor Dec 8: no counters anywhere on the side panel
   const head = tab === 'chapters' ? 'Chapters' : tab === 'transcript' ? 'Transcript' : 'Comments'
   return (<>
@@ -1055,7 +1085,18 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
       <span className="flex-1" />
       <IconSwitch value={tab} onChange={setTab} />
     </div>
-    {tab === 'chapters' ? (
+    {tab === 'chapters' && it.guideGen?.phase === 'chapters' ? (
+      /* P08: no chapters yet → rows load first, the article and slides are made from them */
+      <div className="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 pt-1">
+        <div className="flex items-center gap-2 px-2 py-2 text-[13px] text-secondary"><Ring size={14} />Finding chapters in your video…</div>
+        {[1, 0.8, 0.6, 0.4].map((o, i) => (
+          <div key={i} className="flex items-center gap-3 p-2" style={{ opacity: o }} aria-hidden>
+            <span className="w-[104px] h-[58px] rounded-[8px] bg-muted shrink-0" />
+            <span className="flex flex-col gap-2"><span className="h-3 w-[150px] rounded-full bg-muted" /><span className="h-2.5 w-10 rounded-full bg-muted" /></span>
+          </div>
+        ))}
+      </div>
+    ) : tab === 'chapters' ? (
       <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
         <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare details={guide} />
       </div>
@@ -1263,6 +1304,13 @@ function Transcript({ it, t, seek }: { it: Item; t: number; seek: (t: number) =>
   )
 }
 
+/* Text arriving word by word with a coral caret (P06). Caret blinks once typing stops. */
+function TypeIn({ text }: { text: string }) {
+  const words = text.split(' ')
+  const [k, setK] = useState(0)
+  useInterval(() => setK((v) => Math.min(words.length, v + 1)), k < words.length ? 90 : null)
+  return <>{words.slice(0, k).join(' ')}<span className={cx('type-caret', k >= words.length && 'blink')} aria-hidden /></>
+}
 function Skeleton({ widths, time }: { widths: number[]; time?: boolean }) {
   return (
     <div className="flex flex-col">
@@ -1411,6 +1459,9 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
   )
   const intro = [it.intro, hasVideo && n ? it.clipNote : null].filter(Boolean).join(' ')
   const off = it.before ? 1 : 0
+  /* P06: while the guide is being made, finished sections show, the current one types in, the rest is skeleton */
+  const gen = it.guideGen
+  const written = gen?.phase === 'article' ? gen.done : n
   const reg = (idx: number) => (el: HTMLElement | null) => { refs.current[idx] = el }
 
   return (
@@ -1444,12 +1495,24 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
             <p className="text-[14px] leading-[22px] mt-1.5">{it.before}</p>
           </section>
         )}
-        {it.writing ? (
+        {it.writing || gen?.phase === 'chapters' ? (
           <div className="mt-10">
-            <div className="flex items-center gap-2 text-[14px] text-secondary"><Ring size={14} />Writing the article from your recording. About a minute.</div>
+            <div className="flex items-center gap-2 text-[14px] text-secondary"><Ring size={14} />{gen ? 'Finding the chapters first. Then each one becomes a section.' : 'Writing the article from your recording. About a minute.'}</div>
             {[0, 1, 2].map((k) => <div key={k} className="mt-5"><Skeleton time widths={[60, 100, 52, 70]} /></div>)}
           </div>
-        ) : (n ? it.chapters : [{ id: 'all', title: '', start: 0, img: it.img } as Chapter]).map((c, i) => (
+        ) : (n ? it.chapters : [{ id: 'all', title: '', start: 0, img: it.img } as Chapter]).map((c, i) => i > written ? (
+          <section key={c.id} className="mt-10" aria-hidden>
+            <div className="h-5 w-1/3 rounded-full bg-muted" />
+            <div className="mt-5"><Skeleton widths={[92, 100, 64]} /></div>
+            <div className="mt-4 aspect-[720/383] rounded-[12px] bg-subtle" />
+          </section>
+        ) : i === written && gen ? (
+          <section key={c.id} className="mt-10">
+            <h2 className="text-[22px] leading-[30px] tracking-[-0.11px] font-semibold flex items-center gap-3"><span className="size-7 rounded-[6px] bg-rec-subtle text-rec text-[14px] flex items-center justify-center">{i + 1}</span>{c.title}</h2>
+            <p className="text-[17px] leading-[28px] mt-3"><TypeIn key={c.id} text={c.desc ?? 'Follow along on screen, then move on to the next part.'} /></p>
+            <div className="flex items-center gap-2 text-[13px] text-secondary mt-4"><Ring size={14} />Writing section {i + 1} of {n}</div>
+          </section>
+        ) : (
           <section key={c.id} ref={n ? reg(off + i) : undefined} className="mt-10 scroll-mt-6">
             {n > 0 && <h2 className="text-[22px] leading-[30px] tracking-[-0.11px] font-semibold flex items-center gap-3"><span className="size-7 rounded-[6px] bg-rec-subtle text-rec text-[14px] flex items-center justify-center">{i + 1}</span>{c.title}</h2>}
             <p className="text-[17px] leading-[28px] mt-3">{c.desc ?? (n ? 'Follow along on screen, then move on to the next part.' : 'This recording has no chapters, so the article is one section.')}</p>
@@ -1481,6 +1544,7 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
    so switching back to Guide or Video lands on the same chapter. ← → keys, P to present, Esc to leave. */
 function SlidesView({ it, t, onSlide, onClip, owner }: { it: Item; t: number; onSlide: (t: number) => void; onClip: (t: number) => void; owner: boolean }) {
   const n = it.chapters.length
+  if (it.guideGen) return <SlidesMaking it={it} />
   if (!n) return (
     <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
       <GeneratePlaceholder icon={<Ic icon={Presentation} size={20} />} title="No slides yet" busyTitle="Generating slides"
@@ -1489,6 +1553,44 @@ function SlidesView({ it, t, onSlide, onClip, owner }: { it: Item; t: number; on
     </div>
   )
   return <Slides it={it} t={t} onSlide={onSlide} onClip={onClip} />
+}
+/* P07: slides fill in one by one while the guide is being made. Made = real slide, current = skeleton + spinner,
+   the rest wait. Before the slides start (chapters / article) every tile waits. */
+function SlidesMaking({ it }: { it: Item }) {
+  const gen = it.guideGen!
+  const n = it.chapters.length
+  const made = gen.phase === 'slides' ? gen.done : 0
+  const tiles = n ? it.chapters : Array.from({ length: 4 }, (_, i) => ({ id: `w${i}`, title: '', img: '' }) as unknown as Chapter)
+  const note = gen.phase === 'slides' ? `${made} of ${n} ready` : gen.phase === 'article' ? 'Starts after the article' : 'Starts after the chapters'
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
+      <div className="max-w-[960px] px-12 pt-10 pb-16">
+        <div className="flex items-baseline gap-2.5"><h2 className="text-[24px] font-bold tracking-[-0.3px]">Slides</h2><span className="font-mono text-[12px] text-secondary">{note}</span></div>
+        <div className="grid grid-cols-3 gap-4 mt-6">
+          {tiles.map((c, i) => {
+            const st = gen.phase === 'slides' && i < made ? 'ready' : gen.phase === 'slides' && i === made ? 'working' : 'waiting'
+            return (
+              <div key={c.id} className={cx('relative aspect-video rounded-[10px] border border-line overflow-hidden', st === 'ready' ? 'bg-white' : 'bg-subtle')}>
+                {st === 'ready' ? (
+                  <motion.div initial={{ opacity: 0, filter: 'blur(4px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }} transition={{ duration: 0.3, ease: EASE_OUT }} className="absolute inset-0">
+                    <img src={c.img} className="size-full object-cover object-top" />
+                    <div className="absolute inset-x-0 bottom-0 px-3 py-2 bg-gradient-to-t from-black/60 to-transparent text-white text-[13px] font-medium truncate">{i + 1}. {c.title}</div>
+                  </motion.div>
+                ) : st === 'working' ? (
+                  <div className="absolute inset-0 p-5 flex flex-col gap-2.5">
+                    <span className="h-3.5 w-3/5 rounded-full bg-muted" /><span className="h-2 w-2/5 rounded-full bg-muted mt-2" /><span className="h-2 w-1/2 rounded-full bg-muted" /><span className="h-2 w-1/3 rounded-full bg-muted" />
+                    <span className="absolute right-3 bottom-3"><Ring size={16} /></span>
+                  </div>
+                ) : (
+                  <span className="absolute inset-0 flex items-center justify-center"><StepIcon s="waiting" /></span>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
 }
 function Slides({ it, t, onSlide, onClip }: { it: Item; t: number; onSlide: (t: number) => void; onClip: (t: number) => void }) {
   const n = it.chapters.length

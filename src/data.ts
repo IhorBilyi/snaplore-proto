@@ -72,6 +72,11 @@ export type Item = {
   chaptering?: boolean
   /* Dec 8 pivot: a Guide (video + article + slides) opens the new Guide page; everything else is a Video */
   entity?: 'video' | 'guide'
+  /* Video → Guide is being made (Figma P01/P06/P07/P08, Ihor Dec 9): chapters first if there are none, then the article
+     section by section, then slides one by one. done = sections written / slides made in the current phase. */
+  guideGen?: { phase: 'chapters' | 'article' | 'slides'; done: number }
+  /* Formats made by the guide that the owner hasn't opened yet: coral dot on the switch (P10) */
+  guideNew?: ('article' | 'slides')[]
 }
 
 let cid = 0

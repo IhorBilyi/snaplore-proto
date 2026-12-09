@@ -179,6 +179,44 @@ export function generateChapters(id: string) {
   }, pace(2600))
 }
 
+/* Make it a guide (Ihor Dec 9, P01 + P06/P07 + P10): the page becomes a Guide at once and the switch carries the progress.
+   No chapters → find them first (side panel rows load, P08), then write the article one section per chapter,
+   then make one slide per chapter. When done, the new formats get a coral dot until opened. */
+export function makeGuide(id: string) {
+  const it = find(id)
+  if (!it || it.guideGen) return
+  const writeArticle = () => {
+    updateItem(id, { guideGen: { phase: 'article', done: 0 }, article: true })
+    const step = () => {
+      const cur = find(id); if (!cur?.guideGen) return
+      const done = cur.guideGen.done + 1
+      if (done < cur.chapters.length) { updateItem(id, { guideGen: { phase: 'article', done } }); setTimeout(step, pace(2600)) }
+      else makeSlides()
+    }
+    setTimeout(step, pace(2600))
+  }
+  const makeSlides = () => {
+    updateItem(id, { guideGen: { phase: 'slides', done: 0 } })
+    const step = () => {
+      const cur = find(id); if (!cur?.guideGen) return
+      const done = cur.guideGen.done + 1
+      if (done < cur.chapters.length) { updateItem(id, { guideGen: { phase: 'slides', done } }); setTimeout(step, pace(1200)) }
+      else updateItem(id, { guideGen: undefined, guideNew: ['article', 'slides'] })
+    }
+    setTimeout(step, pace(1200))
+  }
+  updateItem(id, { entity: 'guide' })
+  if (it.chapters.length) { writeArticle(); return }
+  updateItem(id, { guideGen: { phase: 'chapters', done: 0 }, chaptering: true })
+  setTimeout(() => {
+    const cur = find(id); if (!cur) return
+    const d = cur.duration, k = d < 40 ? 2 : d < 90 ? 3 : 4
+    const chapters = mkChapters(Array.from({ length: k }, (_, i) => [aiName(i), Math.round((d / k) * i), AI_DESCS[i % AI_DESCS.length]] as [string, number, string]), imgs)
+    updateItem(id, { chaptering: false, chapters })
+    writeArticle()
+  }, pace(3200))
+}
+
 /* Generate article (placeholder CTA on Article): reuses the "Writing the article" state */
 export function generateArticle(id: string) {
   updateItem(id, { article: true, writing: true })
