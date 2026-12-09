@@ -38,6 +38,12 @@ export function Watch() {
   const [sheetPad, setSheetPad] = useState(56)
   const [more, setMore] = useState(false)
   const [edit, setEdit] = useState(false)
+  /* Trim from the chapter editor (Ihor Dec 9): opens the trim modal on that chapter; the editor stays open underneath */
+  const [trimAt, setTrimAt] = useState<number | undefined>()
+  useEffect(() => {
+    const on = (e: Event) => { setTrimAt((e as CustomEvent<{ index: number }>).detail.index); setEdit(true) }
+    window.addEventListener('snaplore:trim-chapter', on); return () => window.removeEventListener('snaplore:trim-chapter', on)
+  }, [])
   const [renaming, setRenaming] = useState(false)
   const [pl, setPl] = useState<Player>({ t: route.t ?? 0, playing: false, speed: 1, muted: false })
   const [auto, setAuto] = useState(false)
@@ -244,12 +250,14 @@ export function Watch() {
 
       <AnimatePresence>
         {edit && (
-          <ChapterManager title={it.title} duration={it.duration} chapters={it.chapters} images={it.chapters.length ? it.chapters.map((c) => c.img) : [it.img, IMG.stripeReporting, IMG.stripeInvoicing, IMG.stripeCheckout]}
-            onClose={() => setEdit(false)}
+          <ChapterManager initialChapter={trimAt} title={it.title} duration={it.duration} chapters={it.chapters} images={it.chapters.length ? it.chapters.map((c) => c.img) : [it.img, IMG.stripeReporting, IMG.stripeInvoicing, IMG.stripeCheckout]}
+            onClose={() => { setEdit(false); setTrimAt(undefined) }}
             onRerecord={() => { setEdit(false); set({ activeTab: 'host', popup: true }); toast({ text: 'Re-record from the extension. Your other chapters stay.', icon: RotateCcw }) }}
             onSave={(r) => {
-              updateItem(it.id, { duration: Math.round(r.duration), chapters: r.chapters.map((c, i) => { const old = it.chapters.find((x) => x.title === c.title); return { id: `e${Date.now()}${i}`, title: c.title, start: c.start, img: c.img, desc: old?.desc, copy: old?.copy, unnamed: old ? old.unnamed : /^Chapter \d+$/.test(c.title) } }) })
-              setEdit(false); setPl((p) => ({ ...p, t: 0, playing: false })); setDone([]); setWait(null)
+              updateItem(it.id, { duration: Math.round(r.duration), chapters: r.chapters.map((c, i) => { const old = it.chapters.find((x) => x.title === c.title); return { id: old?.id ?? `e${Date.now()}${i}`, title: c.title, start: c.start, img: c.img, desc: old?.desc, copy: old?.copy, copy2: old?.copy2, blocks: old?.blocks, unnamed: old ? old.unnamed : /^Chapter \d+$/.test(c.title) } }) })
+              setEdit(false); setDone([]); setWait(null)
+              if (trimAt !== undefined) setTrimAt(undefined) /* back to the page, the chapter editor is still open */
+              else setPl((p) => ({ ...p, t: 0, playing: false }))
               toast({ text: 'Changes saved' })
             }} />
         )}
@@ -765,7 +773,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
               const blocks = blocksOf(c)
               const hasD = (!bare || !!details) && !!(c.desc || blocks.length)
               if (editing === c.id && owner) return (
-                <ChapterEditCard key={c.id} it={it} i={i} t={pl.t} onClose={() => setEditing(null)}
+                <ChapterEditCard key={c.id} it={it} i={i} onClose={() => setEditing(null)}
                   thumb={<Thumb it={it} c={c} i={i} done={false} />} />
               )
               const card = on && hasD

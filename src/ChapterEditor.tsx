@@ -1,5 +1,5 @@
 import { AnimatePresence, Reorder, useDragControls } from 'motion/react'
-import { ChevronDown, Clock, Copy, GripVertical, Info, Plus, StickyNote, Trash2, TriangleAlert } from 'lucide-react'
+import { ChevronDown, Copy, GripVertical, Info, Plus, Scissors, StickyNote, Trash2, TriangleAlert } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { blocksOf, type Block, type Chapter, type Item } from './data'
 import { Btn, Ic, Menu, cx, fmt, useToast } from './ui'
@@ -10,12 +10,6 @@ import { updateItem } from './store'
    description, copy fields and callouts (drag to reorder, delete, add). Cancel / Save sit in a bar pinned to the
    bottom of the panel. Esc cancels, ⌘↵ saves. Nothing is written until Save. */
 
-const parseTime = (v: string): number | null => {
-  const m = v.trim().match(/^(?:(\d+):)?(\d{1,2})$/)
-  if (!m) return null
-  const s = (m[1] ? +m[1] * 60 : 0) + +m[2]
-  return m[1] && +m[2] > 59 ? null : s
-}
 const uid = () => Math.random().toString(36).slice(2, 9)
 
 /* Text inputs share one look: white, 1px line, coral focus ring (focus colour is coral, Ihor Nov 25) */
@@ -27,38 +21,31 @@ function AutoText({ value, onChange, className, placeholder, autoFocus }: { valu
   return <textarea ref={ref} rows={1} value={value} placeholder={placeholder} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} className={cx('resize-none overflow-hidden block', className)} />
 }
 
-export function ChapterEditCard({ it, i, t, thumb, onClose }: { it: Item; i: number; t: number; thumb: ReactNode; onClose: () => void }) {
+export function ChapterEditCard({ it, i, thumb, onClose }: { it: Item; i: number; thumb: ReactNode; onClose: () => void }) {
   const c = it.chapters[i]
   const toast = useToast()
   const [title, setTitle] = useState(c.title)
-  const [start, setStart] = useState(fmt(c.start))
   const [desc, setDesc] = useState(c.desc ?? '')
   const [blocks, setBlocks] = useState<Block[]>(() => blocksOf(c).map((b) => ({ ...b })))
   const [adding, setAdding] = useState(false)
   const [fresh, setFresh] = useState<string | null>(null) /* a block just added gets the focus */
-  const [err, setErr] = useState<string | null>(null)
   const root = useRef<HTMLDivElement>(null)
 
   const end = i < it.chapters.length - 1 ? it.chapters[i + 1].start : it.duration
-  const playhead = Math.floor(t)
 
   /* Bring the whole card into view when it opens */
   useEffect(() => { root.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [])
 
   const save = () => {
-    const s = parseTime(start)
-    if (s === null) { setErr('Use minutes:seconds, like 1:12'); return }
-    if (s >= it.duration) { setErr(`The video ends at ${fmt(it.duration)}`); return }
-    if (it.chapters.some((o, k) => k !== i && o.start === s)) { setErr(`Another chapter already starts at ${fmt(s)}`); return }
     const clean = blocks.filter((b) => (b.kind === 'copy' ? b.value.trim() || b.label.trim() : b.text.trim()))
     const copies = clean.filter((b): b is Extract<Block, { kind: 'copy' }> => b.kind === 'copy')
     const name = title.trim() || `Chapter ${i + 1}`
     const next: Chapter = {
-      ...c, title: name, unnamed: c.unnamed && name === c.title, start: s, desc: desc.trim() || undefined, blocks: clean,
+      ...c, title: name, unnamed: c.unnamed && name === c.title, desc: desc.trim() || undefined, blocks: clean,
       /* keep the older fields in step for views that still read them (article) */
       copy: copies[0] && { label: copies[0].label, value: copies[0].value }, copy2: copies[1] && { label: copies[1].label, value: copies[1].value },
     }
-    const chapters = it.chapters.map((o, k) => (k === i ? next : o)).sort((a, b) => a.start - b.start)
+    const chapters = it.chapters.map((o, k) => (k === i ? next : o))
     updateItem(it.id, { chapters })
     toast({ text: 'Chapter saved' })
     onClose()
@@ -84,16 +71,14 @@ export function ChapterEditCard({ it, i, t, thumb, onClose }: { it: Item; i: num
         <div className="flex-1 min-w-0 flex flex-col gap-1.5">
           <input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus onFocus={(e) => e.target.select()} placeholder={`Chapter ${i + 1}`}
             aria-label="Chapter title" className={cx(FIELD, 'h-9 font-medium')} />
+          {/* Timing is read-only here; Trim opens the trim modal on this chapter and Save there comes back here (Ihor Dec 9, W1) */}
           <div className="flex items-center gap-1">
-            <label className={cx(FIELD.replace('w-full ', ''), 'h-8 w-[84px] pl-2 pr-2 flex items-center gap-1.5 focus-within:border-rec focus-within:shadow-[0_0_0_3px_var(--color-rec-subtle)]', err && 'border-danger')}>
-              <Ic icon={Clock} size={14} className="text-secondary shrink-0" />
-              <input value={start} onChange={(e) => { setStart(e.target.value); setErr(null) }} aria-label="Start time" className="w-full bg-transparent outline-none font-mono text-[13px] tnum" />
-            </label>
-            {playhead !== parseTime(start) && <Btn size="sm" kind="ghost" onClick={() => { setStart(fmt(playhead)); setErr(null) }} title="Start this chapter where the video is now">Set to {fmt(playhead)}</Btn>}
+            <span className="flex-1 font-mono text-[13px] text-secondary tnum">{fmt(c.start)} → {fmt(end)} · {fmt(end - c.start)}</span>
+            <Btn size="sm" kind="ghost" icon={Scissors} className="!text-secondary hover:!text-ink"
+              onClick={() => window.dispatchEvent(new CustomEvent('snaplore:trim-chapter', { detail: { index: i } }))}>Trim</Btn>
           </div>
         </div>
       </div>
-      {err ? <div className="mt-1.5 ml-[116px] text-[12px] text-danger">{err}</div> : <div className="mt-1.5 ml-[116px] text-[12px] text-secondary tnum">Ends at {fmt(end)}</div>}
 
       <AutoText value={desc} onChange={setDesc} placeholder="Describe what happens in this chapter (optional)"
         className={cx(FIELD, 'mt-3 py-2 text-[13px] leading-[19px]')} />

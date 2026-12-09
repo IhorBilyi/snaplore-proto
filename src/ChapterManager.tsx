@@ -22,7 +22,8 @@ const amp = (t: number) => {
   return 0.25 + 0.75 * Math.abs(Math.sin(t * 0.9) * 0.6 + r * 0.55)
 }
 
-export function ChapterManager({ title, duration, chapters, images, onClose, onSave, onRerecord }: {
+export function ChapterManager({ title, duration, chapters, images, onClose, onSave, onRerecord, initialChapter }: {
+  initialChapter?: number
   title: string
   duration: number
   chapters: { title: string; start: number }[]
@@ -41,8 +42,10 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
   const [segs, setSegsRaw] = useState<Seg[]>(init)
   const noCh = !segs.some((x) => x.ch)
   const [hist, setHist] = useState<{ past: Seg[][]; future: Seg[][] }>({ past: [], future: [] })
-  const [sel, setSel] = useState(Math.min(1, init.length - 1))
-  const [p, setP] = useState(() => (init[Math.min(1, init.length - 1)].src0 + 12 - init[0].src0) || 0) // playhead on full timeline
+  /* initialChapter: opened from a chapter's Trim (Ihor Dec 9), select that chapter and park the playhead at its start */
+  const i0 = initialChapter !== undefined ? Math.max(0, Math.min(initialChapter, init.length - 1)) : Math.min(1, init.length - 1)
+  const [sel, setSel] = useState(i0)
+  const [p, setP] = useState(() => (initialChapter !== undefined ? init[i0].src0 - init[0].src0 : (init[i0].src0 + 12 - init[0].src0)) || 0) // playhead on full timeline
   const [playing, setPlaying] = useState(false)
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
