@@ -991,10 +991,10 @@ function ShareSplit({ onShare, slug }: { onShare: () => void; slug?: string }) {
     setCopied(true); toast({ text: 'Link copied', icon: Check }); setTimeout(() => setCopied(false), 2000)
   }
   return (
-    <div className="h-8 inline-flex rounded-[7px] overflow-hidden bg-rec text-white">
-      <button onClick={onShare} className="press h-full pl-3 pr-2.5 inline-flex items-center gap-1.5 text-[13px] font-medium hover:bg-rec-hover active:bg-rec-pressed"><Ic icon={Share} size={16} />Share</button>
-      <span className="w-px bg-white" />
-      <button onClick={copy} aria-label="Copy link" title="Copy link" data-copied={copied} className="split-copy press h-full w-9 inline-flex items-center justify-center hover:bg-rec-hover active:bg-rec-pressed">
+    /* B04 (Ihor Dec 9): two coral pills with a 2px gap, outer corners 8, inner corners 3 (no divider line) */
+    <div className="h-8 inline-flex gap-0.5 text-white">
+      <button onClick={onShare} className="press h-full pl-3 pr-2.5 rounded-l-[8px] rounded-r-[3px] bg-rec inline-flex items-center gap-1.5 text-[13px] font-medium hover:bg-rec-hover active:bg-rec-pressed"><Ic icon={Share} size={16} />Share</button>
+      <button onClick={copy} aria-label="Copy link" title="Copy link" data-copied={copied} className="split-copy press h-full w-9 rounded-r-[8px] rounded-l-[3px] bg-rec inline-flex items-center justify-center hover:bg-rec-hover active:bg-rec-pressed">
         {/* Light 14px link; on hover it morphs into a copy icon (blur cross-fade, 150ms ease-out); after copying, a check */}
         <span className="copy-swap">
           <span className="is-link"><LinkIcon size={14} strokeWidth={1.5} absoluteStrokeWidth /></span>
