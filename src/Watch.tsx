@@ -13,6 +13,7 @@ import { ChapterManager } from './ChapterManager'
 import { AnswerPins } from './ask'
 import { spaceAvatar } from './nav'
 import { folderById } from './spacesData'
+import { spaceOf } from './spaceContent'
 
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
    Video = no side panel, centred player (VA). Article = A01. Slides = one screenshot per chapter (SA deck + SD present).
@@ -309,7 +310,7 @@ function Byline({ it, meta }: { it: Item; meta: string }) {
 /* Breadcrumbs above the title: the space the video is in (and its folder). They follow a move.
    Owner only; the last crumb has no separator after it (Ihor Dec 1/Dec 8). */
 function SpaceCrumbs({ it }: { it: Item }) {
-  const sp = useStore((s) => (s.sim.viewer || s.sim.signedOut ? undefined : s.spaces.find((x) => x.id === it.space)))
+  const sp = useStore((s) => (s.sim.viewer || s.sim.signedOut ? undefined : s.spaces.find((x) => x.id === spaceOf(it))))
   const folder = useStore((s) => (it.folder ? s.items.find((i) => i.kind === 'folder' && i.slug === it.folder) : undefined))
   const sf = folderById(it.sfolder)
   if (!sp) return null
@@ -1011,13 +1012,14 @@ function ShareSplit({ onShare, slug }: { onShare: () => void; slug?: string }) {
 /* S04 (Ihor Dec 8): the header holds only the path (space / folder); the title lives under the video, 2 lines max.
    Each crumb caps at 160px. */
 /* M1 (Ihor Dec 9): for the owner the space crumb opens the existing Move dialog (no separate menu). Hover uses the space tint. */
+/* Full breadcrumbs (Ihor Dec 9): space (Move dialog trigger for the owner) / folder(s) / video title (last crumb, truncates) */
 function HeaderCrumbs({ it, owner }: { it: Item; owner: boolean }) {
-  const sp = useStore((s) => s.spaces.find((x) => x.id === (it.space ?? 'me')))
+  const sp = useStore((s) => s.spaces.find((x) => x.id === spaceOf(it)))
   const folder = useStore((s) => (it.folder ? s.items.find((i) => i.kind === 'folder' && i.slug === it.folder) : undefined))
   const moving = useStore((s) => !!s.moveFor?.includes(it.id))
   const sf = folderById(it.sfolder)
   return (
-    <nav aria-label="Breadcrumbs" className="min-w-0 flex items-center gap-2 text-[14px] text-secondary">
+    <nav aria-label="Breadcrumbs" className="min-w-0 max-w-[calc(50%-120px)] flex items-center gap-2 text-[14px] text-secondary whitespace-nowrap">
       {sp && (owner ? (
         <button onClick={() => set({ moveFor: [it.id] })} aria-haspopup="dialog" title="Move to…" style={tintVars(sp.color)}
           className={cx('-ml-1 h-7 pl-1 pr-1.5 rounded-[6px] min-w-0 flex items-center gap-1.5 hover:bg-[var(--tint)] hover:text-ink', moving && 'bg-[var(--tint)] text-ink')}>
@@ -1026,6 +1028,7 @@ function HeaderCrumbs({ it, owner }: { it: Item; owner: boolean }) {
       ) : <button onClick={() => go({ name: 'library', space: sp.id })} className="min-w-0 flex items-center gap-2 hover:text-ink"><Avatar person={spaceAvatar(sp)} size={20} className="nav-tile shrink-0" /><span className="max-w-[160px] truncate">{sp.name}</span></button>)}
       {folder && <><span>/</span><button onClick={() => go({ name: 'library', folder: folder.slug })} className="max-w-[160px] truncate hover:text-ink">{folder.title}</button></>}
       {sf && sp && <><span>/</span><button onClick={() => go({ name: 'library', space: sp.id, sfolder: sf.id })} className="max-w-[160px] truncate hover:text-ink">{sf.name}</button></>}
+      <span>/</span><span className="min-w-0 truncate text-ink" title={it.title}>{it.title}</span>
     </nav>
   )
 }

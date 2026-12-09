@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom'
 import type { Item } from './data'
 import { Avatar, Btn, Dialog, Ic, cx, spaceTint, useToast } from './ui'
 import { moveItems, set, useStore, type MoveDest } from './store'
+import { spaceOf } from './spaceContent'
 import { addFolder, folderById, foldersOf, type Space } from './spacesData'
 
 const spaceAvatar = (sp: Space) => ({ initials: sp.letter, color: sp.color })
@@ -21,7 +22,7 @@ function folderList(spaceId: string, items: Item[]): F[] {
   if (spaceId === 'me') return [...items.filter((i) => i.kind === 'folder' && !i.trashed && !i.slug?.startsWith('sf:') && i.slug).map((i) => ({ id: i.slug, name: i.title, kind: 'lib' as const }))]
   return [...foldersOf(spaceId).map((f) => ({ id: f.id, name: f.name, kind: 'sfolder' as const }))]
 }
-const where = (it?: Item): { space: string; folder?: string } => ({ space: it?.space ?? 'me', folder: it?.sfolder ?? (it?.space && it.space !== 'me' ? undefined : it?.folder) })
+const where = (it?: Item): { space: string; folder?: string } => ({ space: it ? spaceOf(it) : 'me', folder: it?.sfolder ?? (it?.space && it.space !== 'me' ? undefined : it?.folder) })
 
 function Hl({ text, q }: { text: string; q: string }) {
   const i = q ? text.toLowerCase().indexOf(q) : -1
