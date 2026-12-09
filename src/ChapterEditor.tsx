@@ -90,7 +90,7 @@ export function ChapterEditCard({ it, i, thumb, onClose }: { it: Item; i: number
       </Reorder.Group>
 
       <div className="relative mt-1.5 mb-2">
-        <Btn size="sm" kind="ghost" icon={Plus} onClick={() => setAdding((v) => !v)} aria-expanded={adding}>Add copy field or callout</Btn>
+        <Btn size="sm" kind="ghost" icon={Plus} onClick={() => setAdding((v) => !v)} aria-expanded={adding}>Add element</Btn>
         <AnimatePresence>
           {adding && <Menu className="left-0 top-9" width={260} onClose={() => setAdding(false)} items={[
             { label: 'Copy field', icon: Copy, sub: 'Text people copy in one click', onClick: () => add('copy') },
