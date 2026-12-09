@@ -34,7 +34,7 @@ export const focusAsk = () => (document.getElementById('ask-field') as HTMLInput
    A · Same rows  — nothing moves vertically: section labels turn into short dividers, folders stay as small icons.
    B · Tidy rail  — folders and section labels fold away while the width shrinks; spaces become a clean tile column.
    C · Peek       — B's rail, and resting the pointer on it peeks the full sidebar over the page (no layout shift).
-   Motion: width 200ms ease-in-out (was 240, Ihor Dec 9) (on-screen morph), labels 100ms out / 180ms in with a 2px blur so the swap reads as one object.
+   Motion: width 160ms ease-in-out (was 240 → 200 → 160, Ihor Dec 9) (on-screen morph), labels 100ms out / 180ms in with a 2px blur so the swap reads as one object.
    ⌘\ toggles instantly: keyboard actions never animate. Video pages keep the rail; expanding opens the sidebar over the page. */
 export type NavActive = { item: 'library' | 'shared' | 'ask' | 'trash' | 'spaces' | 'settings' | null; space?: string; sfolder?: string }
 export type NavStyle = 'a' | 'b' | 'c'
