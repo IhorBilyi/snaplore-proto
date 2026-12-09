@@ -156,7 +156,7 @@ export function MoveDialog() {
       </div>
       {curSp && <div className="flex items-center gap-2 px-6 pb-3">
         <span className="text-[12px] text-secondary">Currently in</span>
-        <span className="inline-flex items-center gap-1.5 h-6 pl-1 pr-2 rounded-[6px] text-[12px] font-medium max-w-[300px]" style={{ background: tint(curSp.color) }}><Avatar person={spaceAvatar(curSp)} size={20} /><span className="truncate">{curLabel}</span></span>
+        <span className="inline-flex items-center gap-1.5 h-7 pl-1 pr-2 rounded-[6px] text-[12px] font-medium max-w-[300px]" style={{ background: tint(curSp.color) }}><Avatar person={spaceAvatar(curSp)} size={20} /><span className="truncate">{curLabel}</span></span>
       </div>}
       <div className="px-6 pb-2">
         <label className="h-10 rounded-[8px] border border-line-strong flex items-center gap-2 px-3 focus-within:border-rec-bright focus-within:ring-1 focus-within:ring-rec-bright">
