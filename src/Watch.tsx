@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
+  BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
   Link as LinkIcon, LogIn, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -133,6 +133,13 @@ export function Watch() {
         {/* Video page review (Figma H1/H2 1125:7099): one-line breadcrumb ending with the title; a Guide adds the icon format switch */}
         {vp && <HeaderCrumbs it={it} />}
         {vpG && hasVideo && <FormatIcons value={view} onChange={(f) => setFormat(f)} />}
+        {/* C01 (Ihor Dec 9): a video-only page offers to become a guide, muted, where the format switch would be */}
+        {vp && !vpG && hasVideo && !recipient && (
+          <button onClick={() => { updateItem(it.id, { entity: 'guide' }); toast({ text: 'Guide created: article and slides added', icon: BookOpen }) }}
+            className="press absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-8 pl-2.5 pr-3 rounded-[8px] bg-subtle text-secondary hover:text-ink hover:bg-muted inline-flex items-center gap-1.5 text-[13px] font-medium">
+            <Ic icon={BookOpen} size={16} />Make it a guide
+          </button>
+        )}
         <span className="flex-1" />
         {signedOut ? (
           <Btn onClick={() => { set((s) => ({ sim: { ...s.sim, signedOut: false } })); toast({ text: 'Signed in' }) }}>Sign in</Btn>
