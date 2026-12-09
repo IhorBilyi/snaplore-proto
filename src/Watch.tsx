@@ -1059,9 +1059,9 @@ function FormatIcons({ value, onChange, gen, fresh }: { value: Format; onChange:
           <button key={x.f} role="tab" aria-selected={on} onClick={() => onChange(x.f)}
             className={cx('h-[34px] pl-3 pr-3.5 relative rounded-full flex items-center gap-1.5 text-[14px] font-medium transition-colors', on ? 'text-ink' : 'text-secondary hover:text-ink')}>
             {on && <motion.span layoutId="fmt-icon-pill" transition={T.ui} className="absolute inset-0 rounded-full bg-white shadow-segment" />}
-            <span className="relative flex">{genState(x.f, gen) ? <StepIcon s={genState(x.f, gen)!} /> : <Ic icon={x.icon} size={16} />}</span>
+            {/* Ihor Dec 9: ready but not opened yet = check in place of the icon (same 16px, the segment never changes width) */}
+            <span className="relative flex">{genState(x.f, gen) ? <StepIcon s={genState(x.f, gen)!} /> : fresh?.includes(x.f as 'article') ? <span aria-label="New" className="flex"><StepIcon s="done" /></span> : <Ic icon={x.icon} size={16} />}</span>
             <span className={cx('relative', genState(x.f, gen) && !on && 'text-secondary')}>{x.label}</span>
-            {fresh?.includes(x.f as 'article') && <span className="relative size-1.5 rounded-full bg-rec" aria-label="New" />}
           </button>
         )
       })}
