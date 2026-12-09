@@ -1012,7 +1012,7 @@ function ShareSplit({ onShare, slug }: { onShare: () => void; slug?: string }) {
 /* S04 (Ihor Dec 8): the header holds only the path (space / folder); the title lives under the video, 2 lines max.
    Each crumb caps at 160px. */
 /* M1 (Ihor Dec 9): for the owner the space crumb opens the existing Move dialog (no separate menu). Hover uses the space tint. */
-/* Full breadcrumbs (Ihor Dec 9): space (Move dialog trigger for the owner) / folder(s) / video title (last crumb, truncates) */
+/* Breadcrumbs = the path only (Ihor Dec 9): space (Move dialog trigger for the owner) / folder(s), no video title */
 function HeaderCrumbs({ it, owner }: { it: Item; owner: boolean }) {
   const sp = useStore((s) => s.spaces.find((x) => x.id === spaceOf(it)))
   const folder = useStore((s) => (it.folder ? s.items.find((i) => i.kind === 'folder' && i.slug === it.folder) : undefined))
@@ -1028,7 +1028,6 @@ function HeaderCrumbs({ it, owner }: { it: Item; owner: boolean }) {
       ) : <button onClick={() => go({ name: 'library', space: sp.id })} className="min-w-0 flex items-center gap-2 hover:text-ink"><Avatar person={spaceAvatar(sp)} size={20} className="nav-tile shrink-0" /><span className="max-w-[160px] truncate">{sp.name}</span></button>)}
       {folder && <><span>/</span><button onClick={() => go({ name: 'library', folder: folder.slug })} className="max-w-[160px] truncate hover:text-ink">{folder.title}</button></>}
       {sf && sp && <><span>/</span><button onClick={() => go({ name: 'library', space: sp.id, sfolder: sf.id })} className="max-w-[160px] truncate hover:text-ink">{sf.name}</button></>}
-      <span>/</span><span className="min-w-0 truncate text-ink" title={it.title}>{it.title}</span>
     </nav>
   )
 }
