@@ -177,34 +177,34 @@ input, textarea { font: inherit; color: inherit; }
 /* ---------- App nav: one sidebar that collapses to its icons (Ihor Dec 7) ----------
    Width is an on-screen morph → ease-in-out 240ms. Labels leave fast (100ms) and come back after the width
    has started (180ms, 60ms delay); 2px blur so the swap reads as one object. */
-.nav-shell, .nav-aside { transition: width 240ms var(--ease-in-out), padding 240ms var(--ease-in-out), box-shadow 200ms ease; }
+.nav-shell, .nav-aside { transition: width 200ms var(--ease-in-out), padding 200ms var(--ease-in-out), box-shadow 200ms ease; }
 /* R01c (Ihor Dec 9): 36px items everywhere; the rail uses 14px padding so its items are 36 wide. Icons stay at x=24 in both widths. */
 .nav-aside[data-collapsed] { padding-left: 14px; padding-right: 14px; }
-.nav-top { transition: padding 240ms var(--ease-in-out); }
+.nav-top { transition: padding 200ms var(--ease-in-out); }
 [data-collapsed] .nav-top { padding-left: 6px; }
-.nav-row, .nav-search, .nav-account { transition: padding 240ms var(--ease-in-out), background-color 150ms ease, color 150ms ease; }
+.nav-row, .nav-search, .nav-account { transition: padding 200ms var(--ease-in-out), background-color 150ms ease, color 150ms ease; }
 [data-collapsed] .nav-row { padding-left: 10px; }
 [data-collapsed] .nav-search { padding-left: 9px; }
 [data-collapsed] .nav-account { padding-left: 6px; padding-right: 6px; }
 .nav-floating { box-shadow: 0 12px 32px -4px rgb(15 18 26 / 0.14), 0 1px 2px rgb(15 18 26 / 0.06); }
 /* Record: centred dot + label like the extension CTA; collapsed = dot centred in the 40px tile */
 /* see .nav-label.nav-rec-label below */
-.nav-rec { padding: 0 24px 0 14px; transition: padding 240ms var(--ease-in-out), background-color 150ms ease; }
+.nav-rec { padding: 0 24px 0 14px; transition: padding 200ms var(--ease-in-out), background-color 150ms ease; }
 [data-collapsed] .nav-rec { padding: 0; }
 .nav-rec-label { display: inline-block; overflow: hidden; max-width: 80px; margin-left: 8px; }
 [data-collapsed] .nav-rec-label { max-width: 0; margin-left: 0; }
-.nav-label { white-space: nowrap; text-overflow: clip; transition: opacity 160ms var(--ease-out) 110ms, transform 200ms var(--ease-out) 110ms, filter 160ms var(--ease-out) 110ms; }
+.nav-label { white-space: nowrap; text-overflow: clip; transition: opacity 160ms var(--ease-out) 90ms, transform 200ms var(--ease-out) 90ms, filter 160ms var(--ease-out) 90ms; }
 [data-collapsed] .nav-label { opacity: 0; transform: translateX(-6px); filter: blur(2px); pointer-events: none; transition-duration: 100ms; transition-delay: 0ms; }
 .nav-rule, .nav-rail-only { opacity: 0; transition: opacity 120ms ease; }
 [data-collapsed] .nav-rule, [data-collapsed] .nav-rail-only { opacity: 1; transition: opacity 180ms ease 80ms; }
-.nav-indent { transition: padding-left 240ms var(--ease-in-out), height 240ms var(--ease-in-out), background-color 150ms ease; }
-.nav-tile { transition: width 240ms var(--ease-in-out), height 240ms var(--ease-in-out), border-radius 240ms var(--ease-in-out), font-size 240ms var(--ease-in-out); }
-.nav-fold { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 240ms var(--ease-in-out), opacity 160ms ease 60ms; }
-[data-collapsed] .nav-fold { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 240ms var(--ease-in-out), opacity 100ms ease; }
+.nav-indent { transition: padding-left 200ms var(--ease-in-out), height 200ms var(--ease-in-out), background-color 150ms ease; }
+.nav-tile { transition: width 200ms var(--ease-in-out), height 200ms var(--ease-in-out), border-radius 200ms var(--ease-in-out), font-size 200ms var(--ease-in-out); }
+.nav-fold { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 200ms var(--ease-in-out), opacity 160ms ease 60ms; }
+[data-collapsed] .nav-fold { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 200ms var(--ease-in-out), opacity 100ms ease; }
 .nav-fold > div { overflow: hidden; }
-.nav-label.nav-rec-label { transition: opacity 160ms var(--ease-out) 110ms, filter 160ms var(--ease-out) 110ms, transform 200ms var(--ease-out) 110ms, max-width 240ms var(--ease-in-out), margin-left 240ms var(--ease-in-out); }
-[data-collapsed] .nav-label.nav-rec-label { transition: opacity 100ms var(--ease-out), filter 100ms var(--ease-out), transform 100ms var(--ease-out), max-width 240ms var(--ease-in-out), margin-left 240ms var(--ease-in-out); }
-.nav-spaces { opacity: 1; transition: opacity 160ms var(--ease-out) 110ms; }
+.nav-label.nav-rec-label { transition: opacity 160ms var(--ease-out) 90ms, filter 160ms var(--ease-out) 90ms, transform 200ms var(--ease-out) 90ms, max-width 200ms var(--ease-in-out), margin-left 200ms var(--ease-in-out); }
+[data-collapsed] .nav-label.nav-rec-label { transition: opacity 100ms var(--ease-out), filter 100ms var(--ease-out), transform 100ms var(--ease-out), max-width 200ms var(--ease-in-out), margin-left 200ms var(--ease-in-out); }
+.nav-spaces { opacity: 1; transition: opacity 160ms var(--ease-out) 90ms; }
 [data-collapsed] .nav-spaces { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 100ms var(--ease-out), visibility 0ms 100ms; }
 .nav-instant, .nav-instant * { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
