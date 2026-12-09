@@ -251,11 +251,14 @@ input, textarea { font: inherit; color: inherit; }
 @media (hover: none) { .ch-edit { opacity: 1; } }
 
 /* Hover-to-edit title/description (Ihor Dec 9, I3 + I5): quiet 1px outline (inset shadow, no layout shift) + pencil after the text */
-.inline-edit { transition: box-shadow 150ms ease; }
+.inline-edit { transition: box-shadow 150ms ease, color 150ms ease; }
 .inline-edit-pen { opacity: 0; transition: opacity 150ms var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
   .inline-edit:hover { box-shadow: inset 0 0 0 1px var(--color-line-strong); }
   .inline-edit:hover .inline-edit-pen { opacity: 1; }
+  /* text and pencil turn coral on hover (Ihor Dec 9) */
+  .inline-edit:hover, .inline-edit:hover .inline-edit-pen { color: var(--color-rec); }
 }
 .inline-edit:focus-visible { box-shadow: inset 0 0 0 1px var(--color-line-strong); outline: none; }
 .inline-edit:focus-visible .inline-edit-pen { opacity: 1; }
+.inline-edit:focus-visible, .inline-edit:focus-visible .inline-edit-pen { color: var(--color-rec); }
