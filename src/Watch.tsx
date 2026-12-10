@@ -27,7 +27,6 @@ type Player = { t: number; playing: boolean; speed: number; muted: boolean; vol?
 let trParam = typeof location !== 'undefined' && new URLSearchParams(location.search).has('transcript')
 const takeTrParam = () => { const v = trParam; trParam = false; return v }
 const chapterAt = (it: Item, t: number) => { let i = 0; it.chapters.forEach((c, k) => { if (c.start <= t) i = k }); return i }
-const savedToast = new Set<string>()
 const chEnd = (it: Item, i: number) => (i < it.chapters.length - 1 ? it.chapters[i + 1].start : it.duration)
 
 export function Watch() {
@@ -66,13 +65,7 @@ export function Watch() {
   /* Ask (Ihor Dec 4): answers come from the top bar field only (no Ask tab in the side panel); an answer pins its moments on the player */
   const [pins, setPins] = useState<{ t: number; label: string }[] | undefined>()
 
-  /* A new recording says where it was saved, with a quick way to move it (Ihor Dec 8) */
-  const spaceName = useStore((s) => s.spaces.find((x) => x.id === it?.space)?.name)
-  useEffect(() => {
-    if (!it?.fresh || savedToast.has(it.id) || !spaceName) return
-    savedToast.add(it.id)
-    toast({ text: <>Saved to <b className="font-semibold">{spaceName}</b></>, action: { label: 'Move', onClick: () => set({ moveFor: [it.id] }) } })
-  }, [route.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  /* No "Saved to Personal" toast after a recording (Ihor Dec 10: it's obvious). The header crumb shows the space and opens Move. */
 
   useEffect(() => { const tr = takeTrParam(); setPl({ t: tr ? 52 : route.t ?? 0, playing: false, speed: 1, muted: false }); setDone([]); setWait(null); setFull(false); setTrFull(tr); setPins(undefined) }, [route.id])
   const markDone = (i: number) => setDone((d) => (d.includes(i) ? d : [...d, i]))
