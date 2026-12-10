@@ -6,7 +6,7 @@ import {
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { me, people, type Item } from './data'
-import { Avatar, Btn, Dialog, GuideIcon, Ic, Kbd, Menu, Quote, T, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, spaceTint, type MenuItem } from './ui'
+import { Avatar, Btn, Dialog, GuideIcon, Ic, Kbd, Menu, Quote, T, Tabs, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, spaceTint, type MenuItem } from './ui'
 import { currentSpace, get, go, set, startRecord, useStore, type NavItemId } from './store'
 import { searchNav, spaceById, type Space } from './spacesData'
 import { AskBox } from './ask'
@@ -578,11 +578,7 @@ function NotificationsPanel({ close }: { close: () => void }) {
         <span className="flex-1 text-[16px] font-semibold">Notifications</span>
         <Btn kind="ghost" size="sm" icon={Check} onClick={() => read()}>Mark all as read</Btn>
       </div>
-      <div className="flex gap-1 px-1 pt-2 pb-1">
-        {([['all', 'All'], ['mention', 'Mentions'], ['comment', 'Comments']] as const).map(([k, l]) => (
-          <Btn key={k} kind={tab === k ? 'neutral' : 'ghost'} size="sm" onClick={() => setTab(k)}>{l}</Btn>
-        ))}
-      </div>
+      <Tabs className="mx-2 mt-2 mb-1" items={[['all', 'All'], ['mention', 'Mentions'], ['comment', 'Comments']] as const} value={tab} onChange={setTab} />
       {list.length === 0 && <div className="px-3 py-8 text-center text-[13px] text-secondary">Nothing here yet.</div>}
       {list.map((n) => {
         const p = people[n.who]
@@ -730,11 +726,7 @@ export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClos
     <Dialog open={!!sp} onClose={onClose} width={560}>
       {sp && <>
         <div className="flex items-center gap-2.5"><Avatar person={spaceAvatar(sp)} size={32} /><span className="flex-1 text-[18px] font-semibold truncate">{sp.name}</span><button onClick={onClose} aria-label="Close" className="size-8 rounded-[8px] flex items-center justify-center hover:bg-muted"><Ic icon={X} /></button></div>
-        <div className="flex gap-1 mt-4">
-          {([['general', 'General'], ['members', `Members · ${sp.members}`], ['notifications', 'Notifications']] as const).map(([k, l]) => (
-            <Btn key={k} size="sm" kind={tab === k ? 'neutral' : 'ghost'} onClick={() => setTab(k)}>{l}</Btn>
-          ))}
-        </div>
+        <Tabs className="mt-4" items={[['general', 'General'], ['members', `Members · ${sp.members}`], ['notifications', 'Notifications']] as const} value={tab} onChange={setTab} />
         <div className="mt-4 min-h-[260px]">
           {tab === 'general' && <div className="flex flex-col gap-4">
             <Field label="Name" value={name} onChange={setName} />

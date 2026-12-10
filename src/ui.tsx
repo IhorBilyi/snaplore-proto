@@ -377,3 +377,21 @@ export function Dialog({ open, onClose, children, width = 420, bare }: { open: b
     </AnimatePresence>
   )
 }
+
+/* Tabs · T1 Underline (Ihor picked Dec 11): grey text tabs on a hairline, active = ink + 2px ink line */
+export function Tabs<K extends string>({ items, value, onChange, className, line = true }: { items: readonly (readonly [K, ReactNode])[]; value: K; onChange: (k: K) => void; className?: string; line?: boolean }) {
+  return (
+    <div role="tablist" className={cx('flex gap-5', line && 'border-b border-divider', className)}>
+      {items.map(([k, l]) => {
+        const on = k === value
+        return (
+          <button key={k} role="tab" aria-selected={on} onClick={() => onChange(k)}
+            className={cx('relative -mb-px pt-1.5 pb-2.5 text-[14px] font-medium whitespace-nowrap transition-colors duration-150', on ? 'text-ink' : 'text-secondary hover:text-ink')}>
+            {l}
+            <span className={cx('absolute left-0 right-0 bottom-0 h-0.5 rounded-t-[2px]', on ? 'bg-ink' : 'bg-transparent')} />
+          </button>
+        )
+      })}
+    </div>
+  )
+}

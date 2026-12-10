@@ -4,7 +4,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { me, people } from './data'
-import { Avatar, Btn, Dialog, Ic, Menu, Toggle, cx, useToast } from './ui'
+import { Avatar, Btn, Dialog, Ic, Menu, Tabs, Toggle, cx, useToast } from './ui'
 import { go, set, useStore, type SettingsTab } from './store'
 import { addFolder, foldersOf, type Space } from './spacesData'
 import { folderItems, spaceTotal } from './spaceContent'
@@ -137,7 +137,7 @@ export function AllSpaces() {
         <div className="flex items-center gap-2 mt-5">
           <SearchBox value={q} onChange={setQ} placeholder={`Search ${spaces.length} spaces`} />
           <span className="w-2" />
-          {([['all', 'All'], ['joined', 'Joined'], ['open', 'Open to join']] as const).map(([k, l]) => <Btn key={k} size="sm" kind={tab === k ? 'neutral' : 'ghost'} onClick={() => setTab(k)}>{l}</Btn>)}
+          <Tabs line={false} items={[['all', 'All'], ['joined', 'Joined'], ['open', 'Open to join']] as const} value={tab} onChange={setTab} />
         </div>
         <div className="mt-4">
           {list.slice(0, n).map((sp) => (
