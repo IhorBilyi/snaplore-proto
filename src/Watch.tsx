@@ -1138,12 +1138,13 @@ function PanelTranscript({ it, t, seek }: { it: Item; t: number; seek: (t: numbe
   const curRef = useRef<HTMLButtonElement>(null)
   useEffect(() => { curRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [cur])
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 pt-2 pb-6 flex flex-col gap-1">
+    /* Ihor Dec 10: tighter — rows touch, 4px vertical padding, 10px between time and text */
+    <div className="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 pt-2 pb-6 flex flex-col">
       {lines.map((l, i) => (
         <button key={l.t} ref={i === cur ? curRef : undefined} onClick={() => seek(l.t)}
-          className={cx('w-full flex gap-4 px-2 py-1.5 rounded-[6px] text-left transition-colors', i === cur ? 'bg-rec-subtle' : 'hover:bg-subtle')}>
-          <span className={cx('font-mono text-[12px] w-10 shrink-0 pt-[2px] tnum', i === cur ? 'text-rec' : 'text-secondary')}>{fmt(l.t)}</span>
-          <span className="text-[14px] leading-[21px]">{l.text}</span>
+          className={cx('w-full flex gap-2.5 px-2 py-1 rounded-[6px] text-left transition-colors', i === cur ? 'bg-rec-subtle' : 'hover:bg-subtle')}>
+          <span className={cx('font-mono text-[12px] w-9 shrink-0 pt-[2px] tnum', i === cur ? 'text-rec' : 'text-secondary')}>{fmt(l.t)}</span>
+          <span className="text-[14px] leading-[20px]">{l.text}</span>
         </button>
       ))}
     </div>
