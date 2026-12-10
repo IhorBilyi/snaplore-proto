@@ -92,10 +92,11 @@ function Overlays() {
 
 function AppTab() {
   const route = useStore((s) => s.route)
-  const recipient = useStore((s) => s.sim.viewer || s.sim.signedOut)
+  const signedOutV = useStore((s) => s.sim.signedOut)
   const lib = route as { folder?: string; view?: LibView; space?: string; sfolder?: string }
   // Persistent shell: the nav never re-mounts. Inside the library, folders, spaces and views swap without re-mounting the page.
-  const showNav = route.name !== 'watch' || !recipient
+  /* Dec 10: view-only teammates keep the app nav; only a signed-out visitor loses it (Figma U1) */
+  const showNav = route.name !== 'watch' || !signedOutV
   const active: NavActive =
     route.name === 'ask' ? { item: 'ask' } : route.name === 'watch' ? { item: 'library' } : route.name === 'settings' ? { item: 'settings' }
       : route.name === 'spaces' ? { item: 'spaces' } : route.name === 'space-folders' ? { item: null, space: route.space, sfolder: '*' }
@@ -142,7 +143,8 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
   },
   {
     group: 'Shared link · recipient', items: [
-      ['Recipient view', () => watchAs('r-export', { viewer: true, share: { video: true, article: true } })],
+      ['Teammate · view only (Video)', () => watchAs('r-export', { viewer: true, share: { video: true, article: true } })],
+      ['Teammate · view only (Guide)', () => watchAs('g-export', { viewer: true })],
       ['Signed out visitor', () => watchAs('r-export', { signedOut: true, share: { video: true, article: true } })],
       ['Sign in to view (Acme only)', () => watchAs('r-export', { gate: 'signin' })],
       ['No access (invited only)', () => watchAs('r-export', { gate: 'noaccess' })],

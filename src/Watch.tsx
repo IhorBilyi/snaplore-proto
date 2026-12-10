@@ -1,13 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
-  Link as LinkIcon, LogIn, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
+  Link as LinkIcon, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
   Plus, ChevronUp,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
 import { CalloutView, ChapterEditCard } from './ChapterEditor'
-import { Avatar, Btn, ChaptersIcon, CogIcon, EASE_OUT, GuideIcon, Ic, IconBtn, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, tintVars, useInterval, useKey, useToast } from './ui'
+import { Avatar, Btn, ChaptersIcon, Dialog, CogIcon, EASE_OUT, GuideIcon, Ic, IconBtn, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, tintVars, useInterval, useKey, useToast } from './ui'
 import { addChapterAt, autoName, chapterStartsAt, findRestChapters, generateArticle, generateChapters, go, makeGuide, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
@@ -61,6 +61,8 @@ export function Watch() {
   const [trFull, setTrFull] = useState(false)
   const [lang, setLang] = useState(LANGS[0])
   const toast = useToast()
+  /* Signing in from a shared link: you become a signed-in teammate with view access (no app nav changes for the owner flows) */
+  const signIn = () => { set((s) => ({ signup: null, sim: { ...s.sim, signedOut: false, viewer: true } })); toast({ text: 'Signed in', icon: Check }) }
   /* Ask (Ihor Dec 4): answers come from the top bar field only (no Ask tab in the side panel); an answer pins its moments on the player */
   const [pins, setPins] = useState<{ t: number; label: string }[] | undefined>()
 
@@ -94,12 +96,13 @@ export function Watch() {
   // A plain video (no chapters) opens in Video; with chapters it opens as the Guide (Ihor Dec 8)
   const format: Format = route.format ?? (it?.kind === 'article' ? 'article' : it?.chapters.length ? 'guide' : 'video')
   const shared = it?.share ?? { video: true, article: true }
-  const hasVideo = it?.kind !== 'article' && (!recipient || shared.video || !!shared.guide)
-  const hasArticle = it?.kind === 'article' || !recipient || shared.article
+  /* A teammate with view-only access sees every format; a signed-out visitor sees what the link shares */
+  const hasVideo = it?.kind !== 'article' && (!signedOut || shared.video || !!shared.guide)
+  const hasArticle = it?.kind === 'article' || !signedOut || shared.article
   /* The new Video/Guide page: ?vpanel (Video) / ?vpanel=guide, or any item that is a Guide (entity: 'guide') */
   const vpG = it?.kind !== 'article' && (VP_GUIDE || it?.entity === 'guide')
-  /* The Video page is what every owner sees (Ihor Dec 8 pivot); recipients keep the shared-link page; ?classic = the old watch page */
-  const vp = it?.kind !== 'article' && (VP || vpG || (!recipient && !CLASSIC))
+  /* The Video page is what everyone sees (Ihor Dec 8 pivot; Dec 10: view-only teammates V01–V03 and signed-out U1 too); ?classic = the old watch page */
+  const vp = it?.kind !== 'article' && (VP || vpG || !CLASSIC)
   const view0: Format = format !== 'article' && !hasVideo ? 'article' : format === 'article' && !hasArticle ? 'guide' : format
   /* ?vpanel = a Video page: only the player + side panel. ?vpanel=guide = a Guide: Video (player + panel), Article, Slides */
   const view: Format = vp && !vpG ? 'guide' : vpG && view0 === 'video' ? 'guide' : view0
@@ -150,10 +153,12 @@ export function Watch() {
       {/* Header (Ihor Dec 7): video pages keep the top bar but without the Ask field; recipients (H1) see the logo only */}
       {/* H2c (Ihor Dec 9): compact 52px top bar with small controls on the Video/Guide pages */}
       <div className="h-[52px] px-6 flex items-center gap-2 border-b border-divider shrink-0 relative">
-        {recipient && <button onClick={() => go({ name: 'library' })} title="Library"><Logo height={22} /></button>}
+        {/* Signed out (Figma U1 1305:23953): logo only on the left, no app nav, no path */}
+        {signedOut && <span title="Snaplore"><Logo height={21} /></span>}
+        {!vp && viewer && <button onClick={() => go({ name: 'library' })} title="Library"><Logo height={22} /></button>}
         {!recipient && hasVideo && !vp && <FormatSwitch value={view} onChange={setFormat} />}
         {/* Video page review (Figma H1/H2 1125:7099): one-line breadcrumb ending with the title; a Guide adds the icon format switch */}
-        {vp && <HeaderCrumbs it={it} owner={!recipient} />}
+        {vp && !signedOut && <HeaderCrumbs it={it} owner={!recipient} />}
         {vpG && hasVideo && <FormatIcons value={view} gen={recipient ? undefined : it.guideGen} fresh={recipient ? undefined : it.guideNew}
           onChange={(f) => { setFormat(f); if (it.guideNew?.includes(f as 'article')) updateItem(it.id, { guideNew: it.guideNew.filter((x) => x !== f) }) }} />}
         {/* C01 (Ihor Dec 9): a video-only page offers to become a guide, muted, where the format switch would be */}
@@ -173,10 +178,24 @@ export function Watch() {
           </div>
         )}
         <span className="flex-1" />
-        {signedOut ? (
-          <Btn onClick={() => { set((s) => ({ sim: { ...s.sim, signedOut: false } })); toast({ text: 'Signed in' }) }}>Sign in</Btn>
-        ) : viewer ? (
-          <span title="Signed in as Dana Whitfield"><Avatar person={{ initials: 'D', color: 'blue' }} size={32} /></span>
+        {signedOut ? (<>
+          {/* U1 (Ihor Dec 10): Log in (ghost) + coral Sign up free */}
+          <Btn kind="ghost" size="sm" onClick={signIn}>Log in</Btn>
+          <Btn kind="primary" size="sm" onClick={() => set({ signup: 'header' })}>Sign up free</Btn>
+        </>) : viewer ? (
+          /* View-only teammate (Figma V01–V03, Ihor Dec 10): no Make a guide, trim or Share; ··· has Copy link + Download, plus a Copy link button */
+          <>
+            <div className="relative">
+              <button onClick={() => setMore(!more)} className={cx('press h-8 w-9 rounded-[8px] flex items-center justify-center bg-canvas border border-line-strong hover:bg-subtle hover:border-line-hover', more && 'bg-muted')} aria-label="More"><Ic icon={MoreHorizontal} /></button>
+              <AnimatePresence>{more && (
+                <Menu className="right-0 top-11" width={200} onClose={() => setMore(false)} items={[
+                  { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
+                  { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started', icon: Download }) },
+                ]} />
+              )}</AnimatePresence>
+            </div>
+            <Btn size="sm" icon={Link2} onClick={() => toast({ text: 'Link copied', icon: Check })}>Copy link</Btn>
+          </>
         ) : (
           <>
             <div className="relative">
@@ -298,7 +317,32 @@ export function Watch() {
         )}
       </AnimatePresence>
       </div>
+      {signedOut && <SignUpDialog onDone={(how) => { set((s) => ({ signup: null, sim: { ...s.sim, signedOut: false, viewer: true } })); toast({ text: how === 'login' ? 'Signed in' : 'Welcome to Snaplore', icon: Check }) }} />}
     </div>
+  )
+}
+
+/* VP/Sign-up dialog (Figma 1305:23917, U1c 1308:19031): a signed-out visitor who wants to comment, or presses Sign up free */
+function SignUpDialog({ onDone }: { onDone: (how: 'google' | 'email' | 'login') => void }) {
+  const why = useStore((s) => s.signup)
+  return (
+    <Dialog open={!!why} onClose={() => set({ signup: null })} width={400} bare>
+      <div className="px-7 pt-7 pb-6 flex flex-col gap-5">
+        <button onClick={() => set({ signup: null })} aria-label="Close" className="press absolute right-4 top-4 size-8 rounded-[8px] border border-line flex items-center justify-center hover:bg-subtle"><Ic icon={X} /></button>
+        <Logo height={23} />
+        <div className="flex flex-col gap-1.5">
+          <h2 className="text-[18px] leading-[23px] font-semibold">{why === 'comment' ? 'Sign up to comment' : 'Sign up to Snaplore'}</h2>
+          <p className="text-[14px] leading-[20px] text-secondary">{why === 'comment'
+            ? 'Your comment shows up for the author and everyone this video is shared with. Free, no card needed.'
+            : 'Record your screen once. Snaplore splits it into chapters and turns it into a guide. Free, no card needed.'}</p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Btn size="lg" className="w-full" onClick={() => onDone('google')}>Continue with Google</Btn>
+          <Btn size="lg" kind="primary" className="w-full" onClick={() => onDone('email')}>Continue with email</Btn>
+        </div>
+        <p className="text-[13px] text-secondary">Already have an account? <button onClick={() => onDone('login')} className="text-rec hover:text-rec-hover font-medium">Log in</button></p>
+      </div>
+    </Dialog>
   )
 }
 
@@ -1246,7 +1290,11 @@ function PanelComments({ it, t, seek, signedOut }: { it: Item; t: number; seek: 
     {/* Comment field pinned to the bottom (VP/Comment composer 1113:2976); the time follows the playhead */}
     <div className="shrink-0 border-t border-divider p-4">
       {signedOut ? (
-        <Btn className="w-full" icon={LogIn} onClick={() => set((s) => ({ sim: { ...s.sim, signedOut: false } }))}>Sign in to comment</Btn>
+        /* VP/Comment gate · Field (Figma U1b 1305:24134): looks like the comment field; clicking it opens the sign-up dialog */
+        <button onClick={() => set({ signup: 'comment' })} className="w-full h-10 pl-3 pr-1 rounded-[8px] border border-line flex items-center gap-2 text-left hover:border-line-hover transition-colors">
+          <span className="flex-1 text-[14px] text-secondary">Sign up to leave a comment…</span>
+          <span className="h-8 px-[10px] rounded-[6px] bg-rec text-white text-[13px] font-medium inline-flex items-center">Sign up</span>
+        </button>
       ) : (
         <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') post() }}
           placeholder={`Add a comment at ${fmt(t)}…`}
@@ -1449,8 +1497,8 @@ function Comments({ it, t, seek, signedOut, article }: { it: Item; t: number; se
       <h2 className="text-[18px] font-semibold">Comments <span className="text-secondary font-normal">{count}</span></h2>
       {signedOut ? (
         <div className="mt-3 rounded-[12px] bg-subtle p-4 flex items-center gap-3">
-          <span className="flex-1 text-[14px] text-secondary">Sign in to leave a comment.</span>
-          <Btn size="sm" icon={LogIn} onClick={() => set((s) => ({ sim: { ...s.sim, signedOut: false } }))}>Sign in</Btn>
+          <span className="flex-1 text-[14px] text-secondary">Sign up to leave a comment.</span>
+          <Btn size="sm" kind="primary" onClick={() => set({ signup: 'comment' })}>Sign up</Btn>
         </div>
       ) : (
         <div className={cx('mt-3 rounded-[12px] border p-3 transition-colors', focus ? 'border-rec-bright' : 'border-line-strong')}>

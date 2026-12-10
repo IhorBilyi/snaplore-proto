@@ -66,6 +66,8 @@ export type State = {
   recordSpace: string | null
   /* Item whose "Move to space" dialog is open */
   moveFor: string[] | null
+  /* Signed-out visitor: the sign-up dialog (Figma VP/Sign-up dialog 1305:23917). 'comment' = opened from the comment field */
+  signup: null | 'comment' | 'header'
 }
 
 const init = (): State => ({
@@ -75,6 +77,7 @@ const init = (): State => ({
   source: 'Full screen', camera: true, mic: true, cameraName: 'FaceTime HD Camera', micName: 'MacBook Air Microphone',
   sim: { cameraBlocked: false, noMic: false, offline: false, viewer: false, signedOut: false, empty: false, loading: false, fast: false },
   gate: null,
+  signup: null,
   items: initialItems, lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
   navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, pinnedSpaces: ['me', 's0', 's1', 's2'], recentSpaces: ['s3', 's4', 's5'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
