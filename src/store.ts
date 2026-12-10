@@ -134,11 +134,11 @@ export function finishRecording() {
   const isPlaceholder = (t: string) => /^Chapter \d+$/.test(t)
   const id = `r-new-${Date.now()}`
   const item: Item = {
-    id, kind: 'recording', title: 'Billing settings walkthrough', owner: 'marta', duration,
+    id, kind: 'recording', title: 'Welcome to Snaplore', owner: 'marta', duration,
     img: IMG.stripeFull,
     chapters: mkChapters(draft.map((c) => [c.title, Math.min(c.start, duration - 0.5)] as [string, number]), imgs).map((c) => ({ ...c, unnamed: isPlaceholder(c.title) })),
-    views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week', slug: 'billing-8f2k', fresh: true,
-    intro: 'A quick walkthrough of the billing settings in Acme.',
+    views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week', slug: 'welcome-8f2k', fresh: true,
+    intro: 'A quick walkthrough to get you started.',
     space: s.recordSpace ?? 'me', article: draft.length ? undefined : false,
   }
   set((st) => ({
@@ -197,8 +197,8 @@ export function makeGuide(videoId: string): string | undefined {
     chapters: v.chapters.map((c) => ({ ...c, id: `${c.id}g` })),
     transcribing: false, writing: false, naming: false, chaptering: false, guideGen: undefined, guideNew: undefined,
   }
-  // right before its video, so the pair sits together in the Library and in the space
-  set((s) => { const at = s.items.findIndex((i) => i.id === videoId); return { items: [...s.items.slice(0, at), guide, ...s.items.slice(at)] } })
+  // right after its video: the video keeps its place in the Library and in the space, the guide sits next to it (Ihor Dec 10)
+  set((s) => { const at = s.items.findIndex((i) => i.id === videoId) + 1; return { items: [...s.items.slice(0, at), guide, ...s.items.slice(at)] } })
   const it = guide
   autoName(id) // chapters the video hadn't named yet get their names here too
   const writeArticle = () => {

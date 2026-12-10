@@ -7,6 +7,7 @@ import { me, people } from './data'
 import { Avatar, Btn, Dialog, Ic, Menu, Toggle, cx, useToast } from './ui'
 import { go, set, useStore, type SettingsTab } from './store'
 import { addFolder, foldersOf, type Space } from './spacesData'
+import { folderItems, spaceTotal } from './spaceContent'
 import { CreateSpaceDialog, Field, spaceAvatar } from './nav'
 
 /* ============ Space header bits, shared by the space page (Library) and the folders list ============ */
@@ -62,7 +63,7 @@ export function SpaceFolders() {
   const s = q.trim().toLowerCase()
   if (s) list = list.filter((f) => f.name.toLowerCase().includes(s))
   if (sort === 'Name A–Z') list = [...list].sort((a, b) => a.name.localeCompare(b.name))
-  if (sort === 'Most videos') list = [...list].sort((a, b) => b.count - a.count)
+  if (sort === 'Most videos') list = [...list].sort((a, b) => folderItems(b.id).length - folderItems(a.id).length)
   return (
     <div className="absolute inset-0 overflow-y-auto thin-scroll" onScroll={onScroll}>
       <div className="px-14 pt-12 pb-16 max-w-[1200px]">
@@ -72,7 +73,7 @@ export function SpaceFolders() {
           <SpaceActions sp={sp} />
         </div>
         <div className="flex items-center gap-2 mt-5">
-          <SearchBox value={q} onChange={setQ} placeholder={`Search ${sp.folderCount} folders`} />
+          <SearchBox value={q} onChange={setQ} placeholder={`Search ${foldersOf(sp.id).length} folders`} />
           <span className="flex-1" />
           <div className="relative">
             <Btn size="sm" icon={ArrowDownUp} onClick={() => setSortOpen(!sortOpen)}>{sort}<Ic icon={ChevronDown} size={14} /></Btn>
@@ -84,7 +85,7 @@ export function SpaceFolders() {
           {list.slice(0, n).map((f) => (
             <button key={f.id} onClick={() => go({ name: 'library', space: sp.id, sfolder: f.id })} className="w-full flex items-center gap-2.5 px-2 h-11 border-t border-divider text-left hover:bg-subtle rounded-[2px]">
               <Ic icon={Folder} /><span className="flex-1 text-[14px] font-medium truncate">{f.name}</span>
-              <span className="w-20 text-[14px] text-secondary">{f.count}</span><span className="w-28 text-[14px] text-secondary">{f.updated}</span>
+              <span className="w-20 text-[14px] text-secondary">{folderItems(f.id).length}</span><span className="w-28 text-[14px] text-secondary">{f.updated}</span>
             </button>
           ))}
           {list.length === 0 && <div className="py-10 text-center text-[14px] text-secondary">No folders match “{q}”.</div>}
@@ -145,7 +146,7 @@ export function AllSpaces() {
                 <Avatar person={spaceAvatar(sp)} size={32} />
                 <span className="min-w-0"><span className="block text-[14px] font-medium truncate">{sp.name}{pinned.includes(sp.id) && <span className="ml-2 text-[12px] font-normal text-secondary">Pinned</span>}</span><span className="block text-[12px] text-secondary truncate">{sp.desc}</span></span>
               </button>
-              <span className="text-[13px] text-secondary whitespace-nowrap">{sp.count} videos · {sp.members} members</span>
+              <span className="text-[13px] text-secondary whitespace-nowrap">{spaceTotal(sp.id)} {spaceTotal(sp.id) === 1 ? 'video' : 'videos'} · {sp.members} {sp.members === 1 ? 'member' : 'members'}</span>
               {sp.access === 'private' && <Ic icon={Lock} size={14} className="text-secondary" />}
               <span className="w-[130px] flex justify-end">
                 {sp.access === 'joined' ? <Btn size="sm" icon={Check} onClick={() => go({ name: 'library', space: sp.id })}>Joined</Btn>

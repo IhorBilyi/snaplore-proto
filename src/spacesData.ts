@@ -111,6 +111,6 @@ export const NOTIFS: Notif[] = [
   { id: 'n1', who: 'daniel', text: 'commented on Set up SSO with Okta: “Can we add the SCIM step?”', meta: '2 min ago · Product', unread: true, kind: 'comment', to: 'r-sso' },
   { id: 'n2', who: 'priya', text: 'mentioned you in Export the monthly report', meta: '1 h ago · Support', unread: true, kind: 'mention', to: 'r-export' },
   { id: 'n3', who: 'oleh', text: 'added you to the Sales space', meta: 'Yesterday', unread: true, kind: 'other' },
-  { id: 'n4', who: 'sofia', text: 'watched Read your invoices and receipts', meta: 'Yesterday · 4 views', unread: false, kind: 'other', to: 'r-billing' },
+  { id: 'n4', who: 'sofia', text: 'watched Billing settings walkthrough', meta: 'Yesterday · 4 views', unread: false, kind: 'other', to: 'r-billing' },
   { id: 'n5', who: 'tom', text: 'replied to your comment on Export the monthly report', meta: 'Dec 4', unread: false, kind: 'comment', to: 'r-export' },
 ]

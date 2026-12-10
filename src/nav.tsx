@@ -11,7 +11,7 @@ import { get, go, set, startRecord, useStore, type NavItemId } from './store'
 import { searchNav, spaceById, type Space } from './spacesData'
 import { AskBox } from './ask'
 import { peekDelay, peekGrace } from './navTuner'
-import { folderContents, folderRoute, spaceContents } from './spaceContent'
+import { folderContents, folderCount, folderRoute, spaceContents } from './spaceContent'
 
 /* Ask Snaplore icon (DS Icon/search-ai): ink lens, coral sparkle */
 export function SearchAiIcon({ size = 16 }: { size?: number }) {
@@ -311,7 +311,7 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
             if (it.kind !== 'folder') return <ItemRow key={it.id} it={it} depth={1} color={sp.color} onClick={() => pick({ name: 'watch', id: it.id })} />
             const fo = openFolders.includes(it.id)
             return [
-              <FolderRow key={it.id} color={sp.color} name={it.title} right={it.count ?? 0} active={active.sfolder === (it.slug?.startsWith('sf:') ? it.id : it.slug)} open={fo} onToggle={() => toggleFolder(it.id)} onClick={() => pick(folderRoute(it))} />,
+              <FolderRow key={it.id} color={sp.color} name={it.title} right={folderCount(it)} active={active.sfolder === (it.slug?.startsWith('sf:') ? it.id : it.slug)} open={fo} onToggle={() => toggleFolder(it.id)} onClick={() => pick(folderRoute(it))} />,
               ...(fo ? folderContents(it).map((x) => <ItemRow key={it.id + x.id} it={x} depth={2} color={sp.color} onClick={() => pick({ name: 'watch', id: x.id })} />) : []),
             ]
           })}

@@ -9,7 +9,7 @@ import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Menu, cx, fmt, useToast, type
 import { get, go, set, startRecord, updateItem, useStore, type LibView } from './store'
 import { SharePopover } from './Share'
 import { SpaceActions } from './pages'
-import { folderItems, folderRoute, spaceContents, spaceOf } from './spaceContent'
+import { folderContents, folderCount, folderItems, folderRoute, spaceContents, spaceOf } from './spaceContent'
 import { folderById, type Space } from './spacesData'
 import { SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
 
@@ -342,8 +342,10 @@ function ArticleThumb({ it, hover }: { it: Item; hover?: boolean }) {
 }
 
 function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, selected, selecting, onToggle }: { it: Item; drop: boolean; onDragOver: () => void; onDragLeave: () => void; onDrop: (id: string) => void; onTrash: () => void; selected: boolean; selecting: boolean; onToggle: () => void }) {
-  const p = it.previews ?? []
-  const n = it.count ?? 0
+  // the number and the preview tiles come from what is really inside
+  const inside = folderContents(it)
+  const p = inside.map((i) => i.img).filter(Boolean).slice(0, 5)
+  const n = inside.length
   const [hover, setHover] = useState(false)
   return (
     <div onClick={(e) => { e.stopPropagation(); selecting ? onToggle() : go(folderRoute(it)) }}
@@ -420,7 +422,7 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
           {folder ? <Ic icon={Folder} size={16} className="text-secondary" /> : it.kind === 'article' ? <Ic icon={FileText} size={14} className="text-pro" /> : <img src={it.img} className="size-full object-cover object-top" />}
         </span>
         <span className="truncate">{it.title}</span>
-        {folder && <span className="text-[13px] text-secondary shrink-0">{it.count} {it.count === 1 ? 'item' : 'items'}</span>}
+        {folder && <span className="text-[13px] text-secondary shrink-0">{folderCount(it)} {folderCount(it) === 1 ? 'item' : 'items'}</span>}
         {!folder && it.kind !== 'article' && <KindChip it={it} />}
       </span>
       <span className="w-[76px] font-mono text-[13px] text-secondary tnum">{folder ? '' : it.kind === 'article' ? `${it.readTime} min` : fmt(it.duration)}</span>

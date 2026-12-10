@@ -52,6 +52,14 @@ export function folderCard(spaceId: string, f: SFolder): Item {
   return (cardCache[f.id] = { key, card: { id: f.id, kind: 'folder', title: f.name, owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: f.updated, group: 'This week', count: inside.length, previews: inside.slice(0, 5).map((i) => i.img).filter(Boolean), slug: `sf:${spaceId}:${f.id}` } }).card
 }
 
+/* Counts always come from what is really inside (Ihor Dec 10), never from a seeded number */
+export const folderCount = (card: Item) => folderContents(card).length
+/* Every video and article in a space: at its root plus inside each of its folders */
+export function spaceTotal(spaceId: string): number {
+  const inFolders = spaceId === 'me' ? personalFolders().reduce((n, f) => n + folderContents(f).length, 0) : foldersOf(spaceId).reduce((n, f) => n + folderItems(f.id).length, 0)
+  return spaceItems(spaceId).length + inFolders
+}
+
 /* Everything directly in a space, in the page's default order (folders, then videos and articles) */
 export function spaceContents(spaceId: string): Item[] {
   return [...(spaceId === 'me' ? personalFolders() : []), ...foldersOf(spaceId).map((f) => folderCard(spaceId, f)), ...spaceItems(spaceId)]

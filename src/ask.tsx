@@ -5,6 +5,7 @@ import { IMG, people, thumbFor, type Item } from './data'
 import { Btn, ChaptersIcon, Checkbox, Ic, PlayIcon, Spinner, cx, fmt, useToast } from './ui'
 import { get, go, set, useStore } from './store'
 import { SearchAiIcon } from './nav'
+import { folderCount } from './spaceContent'
 
 /* ============ Ask Snaplore (Figma "Ask Snaplore · final" 1009:88231, DS section 1009:85884, Ihor Dec 4) ============
    Top bar: typing shows suggested questions + instant results (AS01); Enter answers in the dropdown (AS02), as a clip for
@@ -552,7 +553,7 @@ function SourcesMenu({ folders, off, setOff, onClose, up, onPick }: { folders: I
       </button>
       {folders.map((f) => (
         <button key={f.id} onClick={() => toggle(f.slug!)} className="w-full h-9 px-2.5 rounded-[8px] hover:bg-muted flex items-center gap-2.5 text-[14px]">
-          <Checkbox state={off.includes(f.slug!) ? 'off' : 'on'} /><span className="flex-1 text-left truncate">{f.title}</span><span className="text-[12px] text-secondary">{f.count ?? 0}</span>
+          <Checkbox state={off.includes(f.slug!) ? 'off' : 'on'} /><span className="flex-1 text-left truncate">{f.title}</span><span className="text-[12px] text-secondary">{folderCount(f)}</span>
         </button>
       ))}
       <div className="h-px bg-line my-1 mx-1" />

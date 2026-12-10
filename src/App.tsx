@@ -57,7 +57,7 @@ function RecChapterWindow() {
         const s = get()
         const chapters = chaptersFromMarkers(s.markers).map((c, i) => ({ ...c, title: s.titles[i] || c.title }))
         return (
-          <ChapterManager key={`cm-${s.markers.join("-")}-${s.time}`} title="Billing settings walkthrough" duration={Math.max(2, s.time)} chapters={chapters}
+          <ChapterManager key={`cm-${s.markers.join("-")}-${s.time}`} title="Welcome to Snaplore" duration={Math.max(2, s.time)} chapters={chapters}
             images={[IMG.stripeFull, IMG.stripeReporting, IMG.stripeInvoicing, IMG.stripeCheckout, IMG.desktop]}
             onClose={() => set({ chapterWindow: false })}
             onSave={(r) => {
