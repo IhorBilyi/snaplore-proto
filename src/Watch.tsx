@@ -1754,51 +1754,61 @@ function Slides({ it, t, onSlide, onClip }: { it: Item; t: number; onSlide: (t: 
         transition={T.ui} className={cx('absolute inset-0 size-full object-cover object-top', className)} />
     </AnimatePresence>
   )
+  /* Slides layout (Ihor Dec 10): the current slide fills the left, every slide is listed in a vertical panel on the right
+     (same 400px slot and divider as the Video page side panel). Click a slide to jump, ← → still step through them. */
+  const listRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [i])
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
-      <div className="max-w-[1040px] mx-auto pt-6 pb-16">
-        <div className="flex items-center gap-3">
-          <div className="flex-1 min-w-0">
-            <div className="text-[14px] font-semibold truncate">{it.title}</div>
-            <div className="text-[12px] text-secondary mt-0.5">{slides.length} {slides.length === 1 ? 'slide' : 'slides'} · {author.name} · Updated {it.date}</div>
+    <div className="flex-1 min-h-0 flex">
+      <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
+        <div className="max-w-[1040px] mx-auto px-8 pt-6 pb-16">
+          <div className="flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <div className="text-[14px] font-semibold truncate">{it.title}</div>
+              <div className="text-[12px] text-secondary mt-0.5">{slides.length} {slides.length === 1 ? 'slide' : 'slides'} · {author.name} · Updated {it.date}</div>
+            </div>
+            <Btn icon={Download} onClick={() => toast({ text: 'PDF download started', icon: Download })}>Download PDF</Btn>
+            <Btn icon={Maximize} onClick={() => setPresent(true)}>Present</Btn>
           </div>
-          <Btn icon={Download} onClick={() => toast({ text: 'PDF download started', icon: Download })}>Download PDF</Btn>
-          <Btn icon={Maximize} onClick={() => setPresent(true)}>Present</Btn>
-        </div>
-        <div className="relative mt-5">
-          <div className="relative aspect-video rounded-[12px] overflow-hidden border border-line bg-subtle shadow-[0_1px_2px_rgb(15_18_26/0.06),0_4px_12px_rgb(15_18_26/0.06)]">
+          <div className="relative mt-5 aspect-video rounded-[12px] overflow-hidden border border-line bg-subtle shadow-[0_1px_2px_rgb(15_18_26/0.06),0_4px_12px_rgb(15_18_26/0.06)]">
             <Img />
           </div>
-          {slides.length > 1 && (
-            <>
-              <button aria-label="Previous slide" disabled={i === 0} onClick={() => goTo(i - 1)}
-                className="press absolute -left-14 top-1/2 -translate-y-1/2 size-10 rounded-[10px] border border-line bg-white flex items-center justify-center hover:bg-muted disabled:opacity-40 disabled:pointer-events-none"><Ic icon={ChevronLeft} /></button>
-              <button aria-label="Next slide" disabled={i === slides.length - 1} onClick={() => goTo(i + 1)}
-                className="press absolute -right-14 top-1/2 -translate-y-1/2 size-10 rounded-[10px] border border-line bg-white flex items-center justify-center hover:bg-muted disabled:opacity-40 disabled:pointer-events-none"><Ic icon={ChevronRight} /></button>
-            </>
-          )}
-        </div>
-        <div className="flex items-start gap-6 mt-5">
-          <div className="flex-1 min-w-0">
-            <div className="text-[12px] text-secondary">Slide {i + 1} of {slides.length}</div>
-            <div className="text-[18px] font-semibold mt-1.5">{s.title}</div>
-            {s.desc && <p className="text-[14px] leading-[22px] text-secondary mt-1.5 max-w-[640px]">{s.desc}</p>}
+          <div className="flex items-start gap-6 mt-5">
+            <div className="flex-1 min-w-0">
+              <div className="text-[12px] text-secondary">Slide {i + 1} of {slides.length}</div>
+              <div className="text-[18px] font-semibold mt-1.5">{s.title}</div>
+              {s.desc && <p className="text-[14px] leading-[22px] text-secondary mt-1.5 max-w-[640px]">{s.desc}</p>}
+            </div>
+            <div className="flex items-center gap-2">
+              <Btn size="sm" onClick={() => onClip(s.start)} className="gap-1.5"><PlayIcon size={12} color="currentColor" />Play clip · {fmt(s.len)}</Btn>
+              {slides.length > 1 && <>
+                <button aria-label="Previous slide" title="Previous slide (←)" disabled={i === 0} onClick={() => goTo(i - 1)}
+                  className="press h-8 w-9 rounded-[8px] border border-line-strong bg-canvas grid place-items-center hover:bg-subtle disabled:opacity-40 disabled:pointer-events-none"><Ic icon={ChevronLeft} size={16} /></button>
+                <button aria-label="Next slide" title="Next slide (→)" disabled={i === slides.length - 1} onClick={() => goTo(i + 1)}
+                  className="press h-8 w-9 rounded-[8px] border border-line-strong bg-canvas grid place-items-center hover:bg-subtle disabled:opacity-40 disabled:pointer-events-none"><Ic icon={ChevronRight} size={16} /></button>
+              </>}
+            </div>
           </div>
-          <Btn size="sm" onClick={() => onClip(s.start)} className="gap-1.5"><PlayIcon size={12} color="currentColor" />Play clip · {fmt(s.len)}</Btn>
         </div>
-        {slides.length > 1 && (
-          <div className="mt-8 overflow-x-auto thin-scroll"><div className="flex gap-3 w-max mx-auto pb-2">
-            {slides.map((x, k) => (
-              <button key={k} onClick={() => goTo(k)} aria-label={`Slide ${k + 1}: ${x.title}`} aria-current={k === i}
-                className="group press relative w-[120px] aspect-video rounded-[8px] overflow-hidden bg-subtle">
-                <img src={x.img} alt="" className="absolute inset-0 size-full object-cover object-top" />
-                <span className={cx('absolute inset-0 rounded-[8px] pointer-events-none transition-shadow', k === i ? 'shadow-[inset_0_0_0_2px_var(--color-rec-bright)]' : 'shadow-[inset_0_0_0_1px_var(--color-line)] group-hover:shadow-[inset_0_0_0_1px_var(--color-line-hover)]')} />
-                <span className={cx('absolute left-1.5 top-1.5 px-1.5 rounded-[6px] text-[12px] font-medium leading-[18px]', k === i ? 'bg-rec-bright text-white' : 'bg-white text-ink')}>{k + 1}</span>
-              </button>
-            ))}
-          </div></div>
-        )}
       </div>
+      <aside className="w-[400px] shrink-0 border-l border-divider flex flex-col min-h-0" aria-label="Slides">
+        <div className="h-14 shrink-0 flex items-center pl-6 pr-4 pt-1"><span className="text-[18px] leading-[23px] font-semibold">Slides</span></div>
+        <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 pb-6 flex flex-col gap-1">
+          {slides.map((x, k) => (
+            <button key={k} onClick={() => goTo(k)} aria-label={`Slide ${k + 1}: ${x.title}`} aria-current={k === i}
+              className={cx('group press w-full flex gap-3 p-2 rounded-[12px] text-left transition-colors', k === i ? 'bg-subtle' : 'hover:bg-subtle')}>
+              <span className={cx('w-5 pt-0.5 text-right text-[13px] font-medium tnum shrink-0', k === i ? 'text-rec' : 'text-secondary')}>{k + 1}</span>
+              <span className="flex-1 min-w-0">
+                <span className="relative block aspect-video rounded-[8px] overflow-hidden bg-muted">
+                  <img src={x.img} alt="" className="absolute inset-0 size-full object-cover object-top" />
+                  <span className={cx('absolute inset-0 rounded-[8px] pointer-events-none', k === i ? 'shadow-[inset_0_0_0_2px_var(--color-rec-bright)]' : 'shadow-[inset_0_0_0_1px_var(--color-line)]')} />
+                </span>
+                <span className={cx('block mt-2 text-[13px] leading-[18px] truncate', k === i ? 'font-semibold' : 'font-medium')}>{x.title}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </aside>
       <AnimatePresence>
         {present && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={T.ui}
