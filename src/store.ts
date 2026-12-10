@@ -139,7 +139,7 @@ export function finishRecording() {
     chapters: mkChapters(draft.map((c) => [c.title, Math.min(c.start, duration - 0.5)] as [string, number]), imgs).map((c) => ({ ...c, unnamed: isPlaceholder(c.title) })),
     views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week', slug: 'welcome-8f2k', fresh: true,
     intro: 'A quick walkthrough to get you started.',
-    space: s.recordSpace ?? 'me', article: draft.length ? undefined : false,
+    space: s.recordSpace ?? 'me', article: draft.length ? undefined : false, scanned: false,
   }
   set((st) => ({
     // earlier recordings stay; only the newest one carries the New badge
@@ -177,9 +177,42 @@ export function generateChapters(id: string) {
     const d = cur.duration, k = d < 40 ? 2 : d < 90 ? 3 : 4
     const starts = Array.from({ length: k }, (_, i) => Math.round((d / k) * i))
     const chapters = mkChapters(starts.map((st, i) => [`Chapter ${i + 1}`, st] as [string, number]), imgs).map((c, i) => ({ ...c, unnamed: true, desc: AI_DESCS[i % AI_DESCS.length] }))
-    updateItem(id, { chaptering: false, chapters })
+    updateItem(id, { chaptering: false, chapters, scanned: true, findNote: undefined })
     autoName(id)
   }, pace(2600))
+}
+
+/* Add chapter (Ihor Dec 10, C02/C17): a new chapter starts at the playhead and runs to the next one, so adding inside a
+   chapter splits it. Returns the new chapter's id (it opens in the editor with fresh: true), or null when a chapter
+   already starts at that second. */
+export const chapterStartsAt = (it: Item, t: number) => it.chapters.some((c) => Math.round(c.start) === Math.round(t))
+export function addChapterAt(id: string, t: number): string | null {
+  const it = find(id)
+  if (!it || chapterStartsAt(it, t)) return null
+  const start = Math.max(0, Math.min(Math.round(t), Math.floor(it.duration) - 1))
+  const [c] = mkChapters([['', start]], [imgs[it.chapters.length % imgs.length]])
+  const chapters = [...it.chapters, { ...c, fresh: true }].sort((a, b) => a.start - b.start)
+  updateItem(id, { chapters, findNote: undefined, ...(it.scanned === undefined && !it.chapters.length ? { scanned: false } : {}) })
+  return c.id
+}
+export const dropChapter = (id: string, cid: string) => { const it = find(id); if (it) updateItem(id, { chapters: it.chapters.filter((c) => c.id !== cid) }) }
+
+/* Find the rest (C10–C12): Snaplore adds the chapters you haven't marked; yours stay exactly as they are.
+   New ones go in the gaps (at least 20s away from any chapter you have). Calls back with the list before, for Undo. */
+export function findRestChapters(id: string, done: (added: number, before: Item['chapters']) => void) {
+  const it = find(id)
+  if (!it || it.finding) return
+  updateItem(id, { finding: true, findNote: undefined })
+  setTimeout(() => {
+    const cur = find(id); if (!cur) return
+    const before = cur.chapters, d = cur.duration
+    const slots = Array.from({ length: 6 }, (_, i) => Math.round((d / 6) * i))
+    const starts = slots.filter((t) => before.every((c) => Math.abs(c.start - t) >= 20) && t < d - 8)
+    const found = mkChapters(starts.map((t, i) => [aiName(before.length + i), t, AI_DESCS[(before.length + i) % AI_DESCS.length]] as [string, number, string]), imgs)
+    const chapters = [...before, ...found].sort((a, b) => a.start - b.start)
+    updateItem(id, { finding: false, scanned: true, chapters, findNote: found.length ? undefined : 'none' })
+    done(found.length, before)
+  }, pace(3200))
 }
 
 /* Make a guide (Ihor Dec 9, P01 + P06/P07 + P10): the video stays as it is and a Guide is created next to it
@@ -227,7 +260,7 @@ export function makeGuide(videoId: string): string | undefined {
     const cur = find(id); if (!cur) return
     const d = cur.duration, k = d < 40 ? 2 : d < 90 ? 3 : 4
     const chapters = mkChapters(Array.from({ length: k }, (_, i) => [aiName(i), Math.round((d / k) * i), AI_DESCS[i % AI_DESCS.length]] as [string, number, string]), imgs)
-    updateItem(id, { chaptering: false, chapters })
+    updateItem(id, { chaptering: false, chapters, scanned: true })
     writeArticle()
   }, pace(3200))
   return id

@@ -2,12 +2,13 @@ import { AnimatePresence, motion } from 'motion/react'
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
   Link as LinkIcon, LogIn, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
+  Plus, ChevronUp,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
 import { CalloutView, ChapterEditCard } from './ChapterEditor'
 import { Avatar, Btn, ChaptersIcon, CogIcon, EASE_OUT, GuideIcon, Ic, IconBtn, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, tintVars, useInterval, useKey, useToast } from './ui'
-import { autoName, generateArticle, generateChapters, go, makeGuide, set, stopNaming, updateItem, useStore, type Gate } from './store'
+import { addChapterAt, autoName, chapterStartsAt, findRestChapters, generateArticle, generateChapters, go, makeGuide, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
 import { AnswerPins } from './ask'
@@ -732,6 +733,11 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
   const list = it.chapters.map((c, i) => ({ c, i })).filter(({ c }) => c.title.toLowerCase().includes(q.toLowerCase()))
   /* R1 editor (Ihor Dec 9): the pencil opens one chapter for editing right where its row is */
   const [editing, setEditing] = useState<string | null>(null)
+  /* Add chapter (Ihor Dec 10, C02/C17): a new chapter at the playhead, opened right away in the editor */
+  const addHere = () => { const id = addChapterAt(it.id, pl.t); if (id) setEditing(id) }
+  const findRest = () => findRestChapters(it.id, (added, before) => {
+    if (added) toast({ text: `Added ${added} chapter${added > 1 ? 's' : ''}`, action: { label: 'Undo', onClick: () => updateItem(it.id, { chapters: before, scanned: false }) } })
+  })
   const activeRef = useRef<HTMLDivElement>(null)
   /* The chapter name in the player bar points here: bring the playing chapter into view and pulse it once (Ihor Dec 3). */
   useEffect(() => {
@@ -797,7 +803,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
         <GeneratePlaceholder compact icon={<ChaptersIcon color="var(--color-rec)" size={18} />} title="No chapters yet" busyTitle="Generating chapters"
           text={owner ? 'Snaplore can find the chapters in this video and name them.' : 'Chapters help viewers jump to the part they need.'}
           cta="Find chapters" busy={it.chaptering} busyText="Finding the chapters in your video…"
-          onGenerate={owner ? () => generateChapters(it.id) : undefined} secondary={onAdd && { label: 'Add chapter', onClick: onAdd }} />
+          onGenerate={owner ? () => generateChapters(it.id) : undefined} secondary={onAdd && { label: 'Add chapter', onClick: addHere }} />
       ) : (
         <>
           <div className="mt-2 flex flex-col">
@@ -854,7 +860,65 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
               )
             })}
           </div>
+          {/* C10: Find the rest running: your chapters stay, the new ones load after them */}
+          {it.finding && (
+            <div aria-live="polite">
+              <div className="flex items-center gap-2 px-2 pt-3 pb-1 text-[13px] text-secondary"><Ring size={14} />Finding the rest of the chapters…</div>
+              {[0.8, 0.55, 0.3].map((o, k) => (
+                <div key={k} className="flex items-center gap-3 p-1" style={{ opacity: o }} aria-hidden>
+                  <span className="w-[104px] h-[58px] rounded-[8px] bg-muted shrink-0" />
+                  <span className="flex flex-col gap-2"><span className="h-3 w-[150px] rounded-full bg-muted" /><span className="h-2.5 w-10 rounded-full bg-muted" /></span>
+                </div>
+              ))}
+            </div>
+          )}
+          {/* C12: nothing else to find */}
+          {owner && it.findNote === 'none' && !it.finding && (
+            <div className="mt-3 flex items-start gap-2.5 rounded-[10px] bg-subtle px-3 py-2.5">
+              <span className="mt-0.5"><ChaptersIcon color="var(--color-secondary)" size={16} /></span>
+              <div className="flex-1 text-[13px] leading-[19px]"><div className="font-medium">No other chapters found</div><div className="text-secondary">Your chapters already cover this video.</div></div>
+              <button onClick={() => updateItem(it.id, { findNote: undefined })} aria-label="Dismiss" className="size-6 -mr-1 rounded-[6px] grid place-items-center text-secondary hover:bg-muted hover:text-ink"><Ic icon={X} size={14} /></button>
+            </div>
+          )}
+          {owner && onAdd && !editing && !it.finding && (
+            <ChapterAddControl it={it} t={pl.t} manual={it.scanned === false} onAdd={addHere} onFindRest={findRest} />
+          )}
         </>
+      )}
+    </div>
+  )
+}
+
+/* Add chapter under the list (Ihor Dec 10, Figma C01–C23, VP/Add chapter split 1301:14775).
+   Chapters marked by hand → Secondary split, 32px like the top-bar Share split: Add at the playhead | ⌄ menu with Find the rest.
+   Once Snaplore has looked through the video → a quiet Ghost "Add chapter". Last item of the list; it sticks to the bottom
+   of the panel when the list scrolls (C19–C21). Off when a chapter already starts at the playhead (C09). */
+function ChapterAddControl({ it, t, manual, onAdd, onFindRest }: { it: Item; t: number; manual: boolean; onAdd: () => void; onFindRest: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [up, setUp] = useState(false) /* opens upward when pinned to the panel bottom (C20) */
+  const taken = chapterStartsAt(it, t)
+  const tip = taken ? `A chapter already starts at ${fmt(t)}` : `Add chapter at ${fmt(t)}`
+  return (
+    <div className="sticky bottom-0 z-10 -mx-4 px-4 pt-2 pb-3 mt-1 bg-white">
+      {manual ? (
+        <div className="relative inline-flex gap-0.5 h-8">
+          <button onClick={onAdd} disabled={taken} title={tip}
+            className="press h-full inline-flex items-center gap-1.5 pl-3 pr-2.5 rounded-l-[8px] rounded-r-[3px] border border-line-strong bg-canvas text-[13px] font-medium text-ink hover:bg-subtle hover:border-line-hover disabled:text-disabled disabled:border-line disabled:hover:bg-canvas">
+            <Ic icon={Plus} size={16} />Add chapter
+          </button>
+          <button onClick={(e) => { setUp(window.innerHeight - e.currentTarget.getBoundingClientRect().bottom < 180); setOpen((v) => !v) }} aria-expanded={open} aria-label="More ways to add chapters" title="More options"
+            className={cx('press h-full w-9 grid place-items-center rounded-r-[8px] rounded-l-[3px] border border-line-strong text-ink hover:bg-subtle hover:border-line-hover', open ? 'bg-muted' : 'bg-canvas')}>
+            <Ic icon={open ? ChevronUp : ChevronDown} size={16} />
+          </button>
+          <AnimatePresence>
+            {open && <Menu className={up ? 'left-0 bottom-10' : 'left-0 top-10'} width={280} onClose={() => setOpen(false)} items={[
+              { label: `Add chapter at ${fmt(t)}`, icon: Plus, disabled: taken, onClick: onAdd },
+              { label: 'Find the rest', glyph: <ChaptersIcon color="currentColor" size={16} />, sub: 'Snaplore adds the chapters you haven’t marked. Yours stay as they are.', onClick: onFindRest },
+            ]} />}
+          </AnimatePresence>
+        </div>
+      ) : (
+        <Btn size="sm" kind="ghost" icon={Plus} onClick={onAdd} disabled={taken} title={tip} className="-ml-1 !text-secondary hover:!text-ink">Add chapter</Btn>
       )}
     </div>
   )

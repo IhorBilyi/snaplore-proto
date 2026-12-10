@@ -3,7 +3,7 @@ import { ChevronDown, Copy, GripVertical, Info, Plus, Scissors, StickyNote, Tras
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { blocksOf, type Block, type Chapter, type Item } from './data'
 import { Btn, Ic, Menu, cx, fmt, useToast } from './ui'
-import { updateItem } from './store'
+import { dropChapter, updateItem } from './store'
 
 /* R1 "Expand in place" chapter editor (Ihor Dec 9, Figma VP/Chapter editor R1 1185:24769).
    The pencil on a chapter row opens this card right where the row was: title, start time (+ set to playhead),
@@ -23,6 +23,8 @@ function AutoText({ value, onChange, className, placeholder, autoFocus }: { valu
 
 export function ChapterEditCard({ it, i, thumb, onClose }: { it: Item; i: number; thumb: ReactNode; onClose: () => void }) {
   const c = it.chapters[i]
+  /* A chapter just added at the playhead (Ihor Dec 10, C02/C17): needs a title before Save, Cancel takes it away again */
+  const isNew = !!c.fresh
   const toast = useToast()
   const [title, setTitle] = useState(c.title)
   const [desc, setDesc] = useState(c.desc ?? '')
@@ -39,17 +41,19 @@ export function ChapterEditCard({ it, i, thumb, onClose }: { it: Item; i: number
   const save = () => {
     const clean = blocks.filter((b) => (b.kind === 'copy' ? b.value.trim() || b.label.trim() : b.text.trim()))
     const copies = clean.filter((b): b is Extract<Block, { kind: 'copy' }> => b.kind === 'copy')
+    if (isNew && !title.trim()) return
     const name = title.trim() || `Chapter ${i + 1}`
     const next: Chapter = {
-      ...c, title: name, unnamed: c.unnamed && name === c.title, desc: desc.trim() || undefined, blocks: clean,
+      ...c, title: name, fresh: undefined, unnamed: c.unnamed && name === c.title, desc: desc.trim() || undefined, blocks: clean,
       /* keep the older fields in step for views that still read them (article) */
       copy: copies[0] && { label: copies[0].label, value: copies[0].value }, copy2: copies[1] && { label: copies[1].label, value: copies[1].value },
     }
     const chapters = it.chapters.map((o, k) => (k === i ? next : o))
     updateItem(it.id, { chapters })
-    toast({ text: 'Chapter saved' })
+    toast({ text: isNew ? 'Chapter added' : 'Chapter saved' })
     onClose()
   }
+  const cancel = () => { if (isNew) dropChapter(it.id, c.id); onClose() }
   const remove = () => {
     const before = it.chapters
     updateItem(it.id, { chapters: before.filter((_, k) => k !== i) })
@@ -62,20 +66,20 @@ export function ChapterEditCard({ it, i, thumb, onClose }: { it: Item; i: number
   return (
     <div ref={root} className="ch-edit-card my-1 rounded-[12px] bg-subtle p-2 pb-0 flex flex-col"
       onKeyDown={(e) => {
-        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose() }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel() }
         if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save() }
         e.stopPropagation() /* keep player shortcuts (space, arrows) out of the fields */
       }}>
       <div className="flex gap-3">
         {thumb}
         <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-          <input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus onFocus={(e) => e.target.select()} placeholder={`Chapter ${i + 1}`}
+          <input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus onFocus={(e) => e.target.select()} placeholder={isNew ? 'Name this chapter' : `Chapter ${i + 1}`}
             aria-label="Chapter title" className={cx(FIELD, 'h-9 font-medium')} />
           {/* Timing is read-only here; Trim opens the trim modal on this chapter and Save there comes back here (Ihor Dec 9, W1) */}
           <div className="flex items-center gap-1">
             <span className="flex-1 font-mono text-[13px] text-secondary tnum">{fmt(c.start)} → {fmt(end)} · {fmt(end - c.start)}</span>
-            <Btn size="sm" kind="ghost" icon={Scissors} className="!text-secondary hover:!text-ink"
-              onClick={() => window.dispatchEvent(new CustomEvent('snaplore:trim-chapter', { detail: { index: i } }))}>Trim</Btn>
+            {!isNew && <Btn size="sm" kind="ghost" icon={Scissors} className="!text-secondary hover:!text-ink"
+              onClick={() => window.dispatchEvent(new CustomEvent('snaplore:trim-chapter', { detail: { index: i } }))}>Trim</Btn>}
           </div>
         </div>
       </div>
@@ -101,10 +105,10 @@ export function ChapterEditCard({ it, i, thumb, onClose }: { it: Item; i: number
 
       {/* Save bar: sticks to the bottom of the panel while the card is taller than the view (Figma R1 footer) */}
       <div className="sticky bottom-0 -mx-2 mt-1 px-2 py-2.5 bg-white border-t border-divider rounded-b-[12px] flex items-center gap-1.5 z-10">
-        <Btn size="sm" kind="ghost" icon={Trash2} onClick={remove}>Delete chapter</Btn>
+        {!isNew && <Btn size="sm" kind="ghost" icon={Trash2} onClick={remove}>Delete chapter</Btn>}
         <span className="flex-1" />
-        <Btn size="sm" kind="ghost" onClick={onClose}>Cancel</Btn>
-        <Btn size="sm" kind="primary" onClick={save} title="Save (⌘↵)">Save</Btn>
+        <Btn size="sm" kind="ghost" onClick={cancel}>Cancel</Btn>
+        <Btn size="sm" kind="primary" onClick={save} disabled={isNew && !title.trim()} title="Save (⌘↵)">Save</Btn>
       </div>
     </div>
   )

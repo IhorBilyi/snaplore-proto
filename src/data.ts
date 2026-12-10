@@ -30,7 +30,7 @@ const cycle = [IMG.stripeReporting, IMG.stripeFull, IMG.stripeInvoicing, IMG.str
 /* Chapter content blocks (Ihor Dec 9, R1 editor): copy fields people copy in one click, and callouts (tip / heads up).
    Older chapters only have copy/copy2; blocksOf() reads either. */
 export type Block = { id: string; kind: 'copy'; label: string; value: string } | { id: string; kind: 'callout'; tone: 'tip' | 'warning'; text: string }
-export type Chapter = { id: string; title: string; start: number; img: string; desc?: string; copy?: { label: string; value: string }; copy2?: { label: string; value: string }; blocks?: Block[]; unnamed?: boolean }
+export type Chapter = { id: string; title: string; start: number; img: string; desc?: string; copy?: { label: string; value: string }; copy2?: { label: string; value: string }; blocks?: Block[]; unnamed?: boolean; fresh?: boolean }
 export const blocksOf = (c: Chapter): Block[] => c.blocks ?? [c.copy, c.copy2].flatMap((cp, k) => (cp ? [{ id: `${c.id}-copy${k}`, kind: 'copy' as const, ...cp }] : []))
 export type Comment = { id: string; who: string; at: number; text: string; ago: string }
 export type Item = {
@@ -72,6 +72,12 @@ export type Item = {
   article?: boolean
   /* AI is finding chapters (Generate chapters) */
   chaptering?: boolean
+  /* Chapter creation (Ihor Dec 10, Figma C01–C23): scanned = Snaplore has looked through the video once (Find chapters or
+     Find the rest). false = chapters marked by hand only, so the list offers the Add chapter split with Find the rest.
+     undefined (seed videos) counts as scanned. finding = Find the rest is running; findNote = its inline outcome. */
+  scanned?: boolean
+  finding?: boolean
+  findNote?: 'none'
   /* Dec 8 pivot: a Guide (video + article + slides) opens the new Guide page; everything else is a Video */
   entity?: 'video' | 'guide'
   /* A guide made from a video keeps pointing at it: the video stays as it is, the guide is a new item next to it (Ihor Dec 9) */
