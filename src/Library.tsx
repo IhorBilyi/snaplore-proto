@@ -320,15 +320,14 @@ const compact = (n: number) => (n >= 1000 ? (n / 1000).toFixed(1).replace('.0', 
    space, title, byline, lead, first section and its screenshot — cropped at the bottom. The page lifts on hover. */
 const BILLING_FIRST = { h: 'How plans are billed', p: 'Every plan is billed per seat, monthly or yearly. Changes are prorated to the day.' }
 function ArticleThumb({ it, hover }: { it: Item; hover?: boolean }) {
-  const space = useStore((s) => s.spaces.find((x) => x.id === (it.space ?? 'me')))
   const first = it.sections?.[0] ?? BILLING_FIRST
   const img = it.sections?.find((x) => x.img)?.img
   return (
     <div className={cx('absolute inset-0 transition-colors duration-200', hover ? 'bg-muted-hover' : 'bg-muted')}>
       <div className={cx('absolute left-8 right-8 top-4 bg-white rounded-t-[6px] border border-[#19181814] border-b-0 px-3.5 pt-3.5 pb-3 transition-[transform,box-shadow] duration-200 ease-out',
         hover ? '-translate-y-1 shadow-[0_4px_12px_rgba(25,24,24,0.10)]' : 'shadow-[0_1px_3px_rgba(25,24,24,0.06)]')}>
-        <div className="flex items-center gap-1 text-[6px] leading-[8px] text-secondary"><span className="size-2 rounded-[2px] bg-[#e8e3fa]" />{space?.name ?? 'Personal'}</div>
-        <div className="mt-1.5 text-[11px] leading-[13px] font-semibold line-clamp-2">{it.title}</div>
+        {/* no space row inside the preview: the page starts at the heading (Ihor Dec 10) */}
+        <div className="text-[11px] leading-[13px] font-semibold line-clamp-2">{it.title}</div>
         <div className="mt-1 text-[5.5px] leading-[7px] text-secondary">{people[it.owner]?.name} · {it.date} · {it.readTime ?? 3} min read</div>
         {it.intro && <div className="mt-1.5 text-[6.5px] leading-[9px] text-secondary line-clamp-2">{it.intro}</div>}
         <div className="mt-2 flex items-center gap-1 text-[8px] leading-[10px] font-semibold"><span className="size-[9px] rounded-[2px] bg-rec-subtle text-rec text-[5.5px] flex items-center justify-center">1</span>{first.h}</div>
