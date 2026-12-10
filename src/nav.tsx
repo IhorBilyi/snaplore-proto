@@ -1,14 +1,15 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Bell, Check, ChevronDown, FileText, PlayCircle, ChevronRight, Command, Folder, Globe, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
+  Bell, Check, ChevronDown, FileText, PlayCircle, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
   Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { me, people, type Item } from './data'
+import { me, people, type Item, type Person } from './data'
 import { Avatar, Btn, Dialog, GuideIcon, Ic, Kbd, Menu, Quote, T, Tabs, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, spaceTint, type MenuItem } from './ui'
 import { currentSpace, get, go, set, startRecord, useStore, type NavItemId } from './store'
-import { searchNav, spaceById, type Space } from './spacesData'
+import { NOW, ROLE_LABEL, canManage, fmtDate, searchNav, spaceById, visOf, type Notif, type Space, type SpaceRole, type Visibility } from './spacesData'
+import { RoleSelect, SpaceConfirmHost, VisibilityOptions, confirmSpace } from './spaces'
 import { AskBox } from './ask'
 import { peekDelay, peekGrace } from './navTuner'
 import { folderContents, folderCount, folderRoute, spaceContents } from './spaceContent'
@@ -174,6 +175,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
         {ask && <AskPalette video={video} onClose={() => setAsk(false)} />}
         <CreateSpaceDialog open={create} onClose={() => setCreate(false)} />
         <SpaceSettingsDialog id={settingsFor} onClose={() => setSettingsFor(null)} />
+        <SpaceConfirmHost />
       </div>
     </NavCtx.Provider>
   )
@@ -455,7 +457,7 @@ function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu 
         )}
       </span>
       <Lbl className="flex-1 truncate">{sp.name}</Lbl>
-      {sp.access === 'private' && <Lbl><Ic icon={Lock} size={12} className="text-secondary" /></Lbl>}
+      {visOf(sp) === 'private' && sp.id !== 'me' && <Lbl><Ic icon={Lock} size={12} className="text-secondary" /></Lbl>}
       {onMenu && (
         <button onClick={(e) => { e.stopPropagation(); onMenu() }} aria-label="Space menu" title="Space menu"
           className={cx('size-6 rounded-[6px] items-center justify-center', active ? 'hover:bg-muted-hover' : 'hover:bg-[var(--tint-strong)]', menuOpen ? cx('flex', active ? 'bg-muted-hover' : 'bg-[var(--tint-strong)]') : 'hidden group-hover:flex')}><Ic icon={MoreHorizontal} /></button>
@@ -582,6 +584,7 @@ function NotificationsPanel({ close }: { close: () => void }) {
       {list.length === 0 && <div className="px-3 py-8 text-center text-[13px] text-secondary">Nothing here yet.</div>}
       {list.map((n) => {
         const p = people[n.who]
+        if (n.kind === 'request') return <AccessRequest key={n.id} n={n} />
         return (
           <button key={n.id} onClick={() => { read(n.id); if (n.to) go({ name: 'watch', id: n.to }); close() }}
             className="w-full flex items-start gap-3 p-2.5 rounded-[10px] hover:bg-subtle text-left">
@@ -598,7 +601,33 @@ function NotificationsPanel({ close }: { close: () => void }) {
   )
 }
 
-/* ---------- Space menu (G07) ---------- */
+/* M13: someone asks to join a private space you manage. Approve adds them with Can view. */
+function AccessRequest({ n }: { n: Notif }) {
+  const p = people[n.who]
+  const sp = useStore((s) => s.spaces.find((x) => x.id === n.space))
+  const decide = (state: 'approved' | 'declined') => {
+    set((s) => ({
+      notifs: s.notifs.map((x) => (x.id === n.id ? { ...x, state, unread: false } : x)),
+      spaces: state === 'approved' ? s.spaces.map((x) => (x.id === n.space ? { ...x, members: x.members + 1 } : x)) : s.spaces,
+    }))
+  }
+  return (
+    <div className="flex items-start gap-3 p-2.5 rounded-[10px]">
+      <Avatar person={p} size={32} />
+      <span className="flex-1 min-w-0">
+        <span className="block text-[13px] leading-[18px]"><b className="font-semibold">{p.name}</b> {n.text}</span>
+        {n.note && <span className="block mt-1.5 pl-2.5 border-l-2 border-line-strong text-[13px] leading-[18px] text-secondary">{n.note}</span>}
+        {n.state === 'pending'
+          ? <span className="flex gap-2 mt-2"><Btn size="sm" kind="neutral" onClick={() => decide('approved')}>Approve</Btn><Btn size="sm" onClick={() => decide('declined')}>Decline</Btn></span>
+          : <span className="flex items-center gap-1.5 mt-1.5 text-[12px] text-secondary">{n.state === 'approved' ? <><Ic icon={Check} size={14} className="text-success" />Approved · {p.name.split(' ')[0]} can view {sp?.name ?? 'the space'}</> : <>Declined</>}</span>}
+        <span className="block text-[12px] text-secondary mt-1.5">{n.meta}</span>
+      </span>
+      {n.unread && <span className="size-2 rounded-full bg-rec-bright mt-1.5 shrink-0" />}
+    </div>
+  )
+}
+
+/* ---------- Space menu (G07 → M15) ---------- */
 function SpaceMenu({ id, top, left, onClose, openSettings }: { id: string; top: number; left: number; onClose: () => void; openSettings: () => void }) {
   const items = useSpaceMenu(id, openSettings)
   return <Menu style={{ top, left }} width={240} onClose={onClose} items={items} />
@@ -613,30 +642,32 @@ export function useSpaceMenu(id: string, openSettings: () => void): MenuItem[] {
     set((s) => ({ pinnedSpaces: s.pinnedSpaces.filter((x) => x !== id), recentSpaces: s.recentSpaces.filter((x) => x !== id) }))
     return () => set(prev)
   }
+  const personal = id === 'me'
+  const manage = canManage(sp)
+  const leave = () => {
+    const undo = hide()
+    const before = { access: sp.access, role: sp.role }
+    set((s) => ({ spaces: s.spaces.map((x) => (x.id === id ? { ...x, access: visOf(x) === 'private' ? 'private' : 'open', role: undefined } : x)) }))
+    toast({ text: `You left ${sp.name}`, action: { label: 'Undo', onClick: () => { undo(); set((s) => ({ spaces: s.spaces.map((x) => (x.id === id ? { ...x, ...before } : x)) })) } } })
+  }
   return [
     { label: 'Space settings', icon: Settings, onClick: openSettings },
-    { label: 'Invite members', icon: UserPlus, onClick: () => toast({ text: `Invite link to ${sp.name} copied` }) },
+    ...(!personal ? [{ label: 'Invite people', icon: UserPlus, onClick: () => toast({ text: `Invite link to ${sp.name} copied` }) }] : []),
     { label: 'New folder', icon: FolderPlus, onClick: () => toast({ text: `Folder created in ${sp.name}`, icon: Folder }) },
     { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
     pinned
       ? { label: 'Unpin', icon: PinOff, onClick: () => set((s) => ({ pinnedSpaces: s.pinnedSpaces.filter((x) => x !== id), recentSpaces: [id, ...s.recentSpaces.filter((x) => x !== id)] })) }
       : { label: 'Pin to top', icon: Pin, onClick: () => set((s) => ({ pinnedSpaces: [...s.pinnedSpaces, id], recentSpaces: s.recentSpaces.filter((x) => x !== id) })) },
-    { divider: true, label: '' },
-    { label: 'Hide from sidebar', icon: EyeOff, onClick: () => { const undo = hide(); toast({ text: `${sp.name} hidden. Find it under All spaces.`, icon: EyeOff, action: { label: 'Undo', onClick: undo } }) } },
-    { label: 'Leave space', icon: LogOut, onClick: () => { const undo = hide(); set((s) => ({ spaces: s.spaces.map((x) => (x.id === id ? { ...x, access: 'open' } : x)) })); toast({ text: `You left ${sp.name}`, action: { label: 'Undo', onClick: () => { undo(); set((s) => ({ spaces: s.spaces.map((x) => (x.id === id ? { ...x, access: 'joined' } : x)) })) } } }) } },
-    { label: 'Archive space', icon: Archive, danger: true, onClick: () => archive(id, toast) },
+    ...(personal ? [] : [
+      { divider: true, label: '' },
+      { label: 'Hide from sidebar', icon: EyeOff, onClick: () => { const undo = hide(); toast({ text: `${sp.name} hidden. Find it under All spaces.`, icon: EyeOff, action: { label: 'Undo', onClick: undo } }) } },
+      ...(sp.role !== 'owner' ? [{ label: 'Leave space', icon: LogOut, onClick: leave }] : []),
+      ...(manage ? [
+        { label: 'Archive space', icon: Archive, onClick: () => confirmSpace('archive', id) },
+        { label: 'Delete space', icon: Trash2, danger: true, onClick: () => confirmSpace('delete', id) },
+      ] : []),
+    ]),
   ]
-}
-
-function archive(id: string, toast: ReturnType<typeof useToast>) {
-  const s0 = get()
-  const sp = s0.spaces.find((x) => x.id === id)
-  if (!sp) return
-  const prev = { spaces: s0.spaces, pinnedSpaces: s0.pinnedSpaces, recentSpaces: s0.recentSpaces }
-  set((s) => ({ spaces: s.spaces.filter((x) => x.id !== id), pinnedSpaces: s.pinnedSpaces.filter((x) => x !== id), recentSpaces: s.recentSpaces.filter((x) => x !== id) }))
-  const r = get().route
-  if ((r.name === 'library' && r.space === id) || (r.name === 'space-folders' && r.space === id)) go({ name: 'library' })
-  toast({ text: `${sp.name} archived`, icon: Archive, action: { label: 'Undo', onClick: () => set(prev) } })
 }
 
 /* ---------- Dialog parts ---------- */
@@ -650,30 +681,21 @@ export function Field({ label, value, onChange, placeholder, autoFocus }: { labe
   )
 }
 
-function Choice({ icon, title, desc, on, onClick }: { icon: LucideIcon; title: string; desc: string; on: boolean; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className={cx('flex-1 flex items-start gap-2.5 p-3 rounded-[12px] border text-left', on ? 'border-rec-bright ring-1 ring-rec-bright' : 'border-line-strong hover:bg-subtle')}>
-      <Ic icon={icon} className="mt-0.5" />
-      <span><span className="block text-[14px] font-medium">{title}</span><span className="block text-[12px] text-secondary mt-0.5">{desc}</span></span>
-    </button>
-  )
-}
-
 const SWATCHES = ['blue', 'teal', 'amber', 'purple', 'pink', 'green', 'coral']
 
-/* ---------- Create a space (G06) ---------- */
+/* ---------- Create a space (G06 → M07: three visibility levels) ---------- */
 export function CreateSpaceDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated?: (sp: Space) => void }) {
   const [name, setName] = useState('')
   const [desc, setDesc] = useState('')
   const [color, setColor] = useState('teal')
-  const [priv, setPriv] = useState(false)
+  const [vis, setVis] = useState<Visibility>('org')
   const [members, setMembers] = useState('')
   const toast = useToast()
-  useLayoutEffect(() => { if (open) { setName(''); setDesc(''); setColor('teal'); setPriv(false); setMembers('') } }, [open])
+  useLayoutEffect(() => { if (open) { setName(''); setDesc(''); setColor('teal'); setVis('org'); setMembers('') } }, [open])
   const create = () => {
     const n = name.trim() || 'Untitled space'
-    // A new space starts empty: no sample folders or videos
-    const sp: Space = { id: 'n' + Date.now(), name: n, color, letter: n[0].toUpperCase(), count: 0, desc: desc.trim(), access: priv ? 'private' : 'joined', members: 1 + members.split(',').filter((x) => x.trim()).length, folderCount: 0 }
+    // A new space starts empty: no sample folders or videos. You're its owner, whatever its visibility.
+    const sp: Space = { id: 'n' + Date.now(), name: n, color, letter: n[0].toUpperCase(), count: 0, desc: desc.trim(), access: 'joined', vis, role: 'owner', createdBy: 'marta', created: NOW, activity: NOW, members: 1 + members.split(',').filter((x) => x.trim()).length, folderCount: 0 }
     set((s) => ({ spaces: [sp, ...s.spaces], pinnedSpaces: [...s.pinnedSpaces, sp.id] }))
     if (onCreated) onCreated(sp)
     else { go({ name: 'library', space: sp.id }); toast({ text: `Space “${n}” created and pinned` }) }
@@ -693,73 +715,109 @@ export function CreateSpaceDialog({ open, onClose, onCreated }: { open: boolean;
           ))}</div>
         </div>
         <Field label="Description" value={desc} onChange={setDesc} placeholder="What goes in this space?" />
-        <div>
-          <span className="block text-[13px] font-medium mb-1.5">Who can see it</span>
-          <div className="flex gap-3">
-            <Choice icon={Globe} title="Open" desc="Anyone in Acme can find and join" on={!priv} onClick={() => setPriv(false)} />
-            <Choice icon={Lock} title="Private" desc="Only people you invite" on={priv} onClick={() => setPriv(true)} />
-          </div>
-        </div>
+        <VisibilityOptions value={vis} onChange={setVis} />
         <Field label="Add members" value={members} onChange={setMembers} placeholder="Names or emails, separated by commas" />
       </div>
       <div className="flex justify-end gap-2 mt-6"><Btn onClick={onClose}>Cancel</Btn><Btn kind="primary" onClick={create}>{onCreated ? 'Create and move' : 'Create space'}</Btn></div>
     </Dialog>, document.getElementById('app-root') ?? document.body)
 }
 
-/* ---------- Space settings (G08): a dialog, not a page ---------- */
+/* ---------- Space settings (G08 → M08 General, M09 Members, M16 Notifications) ---------- */
+type MemberRow = { key: string; person?: Person; email: string; role: SpaceRole; invited?: boolean }
+const NOTIF_ROWS = [
+  ['uploads', 'New videos', 'When someone adds a video, guide or document'],
+  ['comments', 'Comments', 'On videos and guides in this space'],
+  ['requests', 'Access requests', 'When someone asks to join'],
+  ['digest', 'Weekly digest', 'A summary of what changed, every Monday'],
+] as const
 export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
   const sp = useStore((s) => s.spaces.find((x) => x.id === id))
   const [tab, setTab] = useState<'general' | 'members' | 'notifications'>('general')
   const [name, setName] = useState('')
   const [desc, setDesc] = useState('')
-  const [priv, setPriv] = useState(false)
-  const [nt, setNt] = useState({ uploads: true, comments: true, digest: false })
+  const [vis, setVis] = useState<Visibility>('org')
+  const [nt, setNt] = useState({ uploads: true, comments: true, requests: true, digest: false })
+  const [rows, setRows] = useState<MemberRow[]>([])
+  const [invite, setInvite] = useState('')
+  const [inviteRole, setInviteRole] = useState<Exclude<SpaceRole, 'owner'>>('edit')
   const toast = useToast()
-  useLayoutEffect(() => { if (sp) { setTab('general'); setName(sp.name); setDesc(sp.desc); setPriv(sp.access === 'private') } }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (!sp) return
+    setTab('general'); setName(sp.name); setDesc(sp.desc); setVis(visOf(sp)); setInvite('')
+    const owner = people[sp.createdBy ?? 'marta'] ?? me
+    const others = Object.values(people).filter((p) => p.id !== owner.id).slice(0, Math.max(0, Math.min(7, sp.members - 1)))
+    const roles: SpaceRole[] = ['admin', 'edit', 'edit', 'view', 'edit', 'view', 'edit']
+    setRows([{ key: owner.id, person: owner, email: owner.email, role: 'owner' }, ...others.map((p, i) => ({ key: p.id, person: p, email: p.email, role: p.id === 'marta' && sp.role ? sp.role : roles[i] }))])
+  }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
   const save = () => {
     if (!sp) return
-    set((s) => ({ spaces: s.spaces.map((x) => (x.id === sp.id ? { ...x, name: name.trim() || x.name, letter: (name.trim() || x.name)[0].toUpperCase(), desc, access: priv ? 'private' : x.access === 'private' ? 'joined' : x.access } : x)) }))
+    set((s) => ({ spaces: s.spaces.map((x) => (x.id === sp.id ? { ...x, name: name.trim() || x.name, letter: (name.trim() || x.name)[0].toUpperCase(), desc, vis } : x)) }))
     toast({ text: 'Space settings saved' }); onClose()
   }
-  const members = Object.values(people).slice(0, Math.min(8, sp?.members ?? 8))
+  const setCount = (n: number) => sp && set((s) => ({ spaces: s.spaces.map((x) => (x.id === sp.id ? { ...x, members: n } : x)) }))
+  const add = () => {
+    const v = invite.trim()
+    if (!v) return
+    const p = Object.values(people).find((x) => x.name.toLowerCase().startsWith(v.toLowerCase()) || x.email === v)
+    if (p && rows.some((r) => r.key === p.id)) { toast({ text: `${p.name} is already in this space` }); return }
+    const email = p?.email ?? (v.includes('@') ? v : `${v.toLowerCase().replace(/\s+/g, '.')}@acme.com`)
+    setRows([...rows, { key: p?.id ?? email, person: p, email, role: inviteRole, invited: true }]); setCount(rows.length + 1)
+    setInvite(''); toast({ text: `Invite sent to ${p?.name ?? email}` })
+  }
+  const remove = (k: string) => { const r = rows.find((x) => x.key === k); setRows(rows.filter((x) => x.key !== k)); setCount(rows.length - 1); toast({ text: `${r?.person?.name ?? r?.email} removed from ${sp?.name}` }) }
+  const manage = !!sp && canManage(sp)
+  const creator = sp && (people[sp.createdBy ?? 'marta'] ?? me)
   return createPortal(
     <Dialog open={!!sp} onClose={onClose} width={560}>
       {sp && <>
         <div className="flex items-center gap-2.5"><Avatar person={spaceAvatar(sp)} size={32} /><span className="flex-1 text-[18px] font-semibold truncate">{sp.name}</span><button onClick={onClose} aria-label="Close" className="size-8 rounded-[8px] flex items-center justify-center hover:bg-muted"><Ic icon={X} /></button></div>
-        <Tabs className="mt-4" items={[['general', 'General'], ['members', `Members · ${sp.members}`], ['notifications', 'Notifications']] as const} value={tab} onChange={setTab} />
-        <div className="mt-4 min-h-[260px]">
+        <Tabs className="mt-4" items={[['general', 'General'], ['members', 'Members'], ['notifications', 'Notifications']] as const} value={tab} onChange={setTab} />
+        <div className="mt-4 min-h-[300px]">
           {tab === 'general' && <div className="flex flex-col gap-4">
             <Field label="Name" value={name} onChange={setName} />
             <Field label="Description" value={desc} onChange={setDesc} />
-            <div>
-              <span className="block text-[13px] font-medium mb-1.5">Who can see it</span>
-              <div className="flex gap-3">
-                <Choice icon={Globe} title="Open" desc="Anyone in Acme can find and join" on={!priv} onClick={() => setPriv(false)} />
-                <Choice icon={Lock} title="Private" desc="Only people you invite" on={priv} onClick={() => setPriv(true)} />
-              </div>
-            </div>
+            {sp.id !== 'me' && <VisibilityOptions value={vis} onChange={setVis} />}
+            {creator && sp.created && <div className="text-[12px] text-secondary">Created by {creator.id === 'marta' ? 'you' : creator.name} on {fmtDate(sp.created)}</div>}
           </div>}
           {tab === 'members' && <div>
-            <div className="flex gap-2"><input placeholder="Add people by name or email" className="flex-1 h-10 rounded-[8px] border border-line-strong px-3 outline-none focus:border-rec-bright text-[14px]" /><Btn kind="primary" icon={UserPlus} onClick={() => toast({ text: 'Invite sent' })}>Invite</Btn></div>
-            <div className="mt-3 max-h-[220px] overflow-y-auto thin-scroll">
-              {members.map((p, i) => (
-                <div key={p.id} className="flex items-center gap-2.5 py-2 border-t border-divider first:border-t-0">
-                  <Avatar person={p} size={32} />
-                  <span className="flex-1 min-w-0"><span className="block text-[14px] font-medium">{p.name}</span><span className="block text-[12px] text-secondary">{p.email}</span></span>
-                  <span className="text-[13px] text-secondary">{i === 0 ? 'Owner' : 'Member'}</span>
+            {manage && <div className="flex gap-2">
+              <label className="flex-1 h-10 rounded-[8px] border border-line-strong px-3 flex items-center gap-2 focus-within:border-rec-bright focus-within:ring-1 focus-within:ring-rec-bright">
+                <Ic icon={UserPlus} className="text-secondary" />
+                <input value={invite} onChange={(e) => setInvite(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder="Add people by name or email" className="flex-1 min-w-0 outline-none text-[14px] placeholder:text-secondary" />
+              </label>
+              <RoleSelect bordered value={inviteRole} onChange={setInviteRole} />
+              <Btn kind="primary" onClick={add}>Invite</Btn>
+            </div>}
+            <div className="mt-3">
+              {rows.map((r) => (
+                <div key={r.key} className="flex items-center gap-2.5 py-2 border-t border-divider first:border-t-0">
+                  <Avatar person={r.person ?? { initials: r.email[0].toUpperCase(), color: 'grey' }} size={32} />
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[14px] font-medium truncate">{r.person ? r.person.name : r.email}{r.person?.id === 'marta' && <span className="font-normal text-secondary"> (you)</span>}</span>
+                    <span className="block text-[12px] text-secondary truncate">{r.invited ? 'Invite sent · not joined yet' : r.email}</span>
+                  </span>
+                  {r.role === 'owner' || !manage || r.person?.id === 'marta'
+                    ? <span className="text-[13px] text-secondary px-2">{ROLE_LABEL[r.role]}</span>
+                    : <RoleSelect value={r.role} onChange={(role) => setRows(rows.map((x) => (x.key === r.key ? { ...x, role } : x)))} onRemove={() => remove(r.key)} />}
                 </div>
               ))}
             </div>
           </div>}
           {tab === 'notifications' && <div className="flex flex-col">
-            {([['uploads', 'New videos in this space'], ['comments', 'Comments on videos in this space'], ['digest', 'Weekly digest']] as const).map(([k, l]) => (
-              <label key={k} className="flex items-center h-11 border-t border-divider first:border-t-0 text-[14px]"><span className="flex-1">{l}</span><Toggle on={nt[k]} onChange={(v) => setNt({ ...nt, [k]: v })} /></label>
+            <div className="text-[13px] text-secondary mb-2">Only for you. Everyone picks their own.</div>
+            {NOTIF_ROWS.filter(([k]) => k !== 'requests' || manage).map(([k, l, d]) => (
+              <label key={k} className="flex items-center gap-3 py-2.5 border-t border-divider first:border-t-0">
+                <span className="flex-1"><span className="block text-[14px] font-medium">{l}</span><span className="block text-[12px] text-secondary">{d}</span></span>
+                <Toggle on={nt[k]} onChange={(v) => setNt({ ...nt, [k]: v })} />
+              </label>
             ))}
           </div>}
         </div>
         <div className="flex items-center gap-2 mt-5">
-          <Btn kind="danger" icon={Archive} onClick={() => { onClose(); archive(sp.id, toast) }}>Archive space</Btn>
-          <span className="flex-1" /><Btn onClick={onClose}>Cancel</Btn><Btn kind="primary" onClick={save}>Save</Btn>
+          {tab === 'general' ? <>
+            {manage && <><Btn icon={Archive} onClick={() => { onClose(); confirmSpace('archive', sp.id) }}>Archive</Btn><Btn kind="danger" onClick={() => { onClose(); confirmSpace('delete', sp.id) }}>Delete</Btn></>}
+            <span className="flex-1" /><Btn onClick={onClose}>Cancel</Btn><Btn kind="primary" onClick={save}>Save</Btn>
+          </> : <><span className="flex-1" /><Btn onClick={onClose}>Done</Btn></>}
         </div>
       </>}
     </Dialog>, document.getElementById('app-root') ?? document.body)

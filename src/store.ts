@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { initialItems, IMG, mkChapters, type Item } from './data'
-import { NOTIFS, PERSONAL, SPACES, type Notif, type Space } from './spacesData'
+import { ARCHIVED, NOTIFS, PERSONAL, SPACES, type Notif, type Space } from './spacesData'
 
 export type Phase = 'idle' | 'starting' | 'picker' | 'countdown' | 'recording' | 'paused' | 'saving'
 /* recent / favourites / later are the smart views in the Library panel (Figma P11) */
@@ -57,6 +57,10 @@ export type State = {
   /* Sidebar collapse idea being evaluated (Ihor Dec 7): a same rows · b tidy rail · c peek */
   navStyle: 'a' | 'b' | 'c'
   spaces: Space[]
+  /* Archived spaces (M04/M12): out of the sidebar, read-only, back via Unarchive */
+  archivedSpaces: Space[]
+  /* Archive (M10) / Delete (M11) confirmation open for a space */
+  spaceConfirm: null | { kind: 'archive' | 'delete'; id: string }
   pinnedSpaces: string[]
   recentSpaces: string[]
   notifs: Notif[]
@@ -80,7 +84,7 @@ const init = (): State => ({
   signup: null,
   items: initialItems, lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
-  navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, pinnedSpaces: ['me', 's0', 's1', 's2'], recentSpaces: ['s3', 's4', 's5'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
+  navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, archivedSpaces: ARCHIVED, spaceConfirm: null, pinnedSpaces: ['me', 's0', 's1', 's2'], recentSpaces: ['s3', 's4', 's5'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
   recordSpace: null, moveFor: null,
 })
 
@@ -112,7 +116,7 @@ const imgs = [IMG.stripeFull, IMG.stripeReporting, IMG.stripeInvoicing, IMG.stri
 /* Simple workspace (Ihor Dec 8): only the Personal space, so every video lives there and Library lays them all out.
    Once there's a second space, Library becomes the list of your spaces. */
 export const setSimple = () => set((s) => ({
-  spaces: [PERSONAL], pinnedSpaces: ['me'], recentSpaces: [],
+  spaces: [PERSONAL], archivedSpaces: [], pinnedSpaces: ['me'], recentSpaces: [],
   items: s.items.map((i) => (i.kind !== 'folder' && !i.space ? { ...i, space: 'me' } : i)),
 }))
 /* Your spaces: the ones in the sidebar plus every space you've joined */
@@ -330,7 +334,9 @@ export const stopNaming = (id: string) => { runs[id] = (runs[id] ?? 0) + 1; upda
 
 export const go = (route: Route) => set((s) => {
   const sp = route.name === 'library' ? route.space : route.name === 'space-folders' ? route.space : undefined
-  const recentSpaces = sp && !s.pinnedSpaces.includes(sp) ? [sp, ...s.recentSpaces.filter((x) => x !== sp)].slice(0, 3) : s.recentSpaces
+  // Archived spaces and private spaces you're not in never land in the sidebar's recents
+  const live = s.spaces.find((x) => x.id === sp)
+  const recentSpaces = sp && live && (live.access !== 'private' || live.role) && !s.pinnedSpaces.includes(sp) ? [sp, ...s.recentSpaces.filter((x) => x !== sp)].slice(0, 3) : s.recentSpaces
   return { route, activeTab: 'app', appTab: true, recentSpaces }
 })
 export const navDemo = (d: NavDemo) => set((s) => ({ navDemo: d, navDemoN: s.navDemoN + 1 }))

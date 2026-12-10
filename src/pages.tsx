@@ -1,14 +1,16 @@
 import { AnimatePresence } from 'motion/react'
 import {
-  ArrowDownUp, Bell, Check, ChevronDown, Folder, FolderPlus, Globe, Link2, Lock, Plug, Search, Settings, SlidersHorizontal, Sparkles, Upload, UserPlus, Users, BarChart3, LayoutGrid, type LucideIcon,
+  Archive, ArchiveRestore, ArrowDown, ArrowUp, MoreHorizontal, Pin, Plus,
+  ArrowDownUp, Bell, Check, ChevronDown, Folder, FolderPlus, Globe, Link2, Plug, Search, Settings, SlidersHorizontal, Sparkles, Upload, UserPlus, Users, BarChart3, LayoutGrid, type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { me, people } from './data'
-import { Avatar, Btn, Dialog, Ic, Menu, Tabs, Toggle, cx, useToast } from './ui'
+import { Avatar, Btn, Dialog, Ic, Menu, Toggle, cx, useOutside, useToast } from './ui'
 import { go, set, useStore, type SettingsTab } from './store'
-import { addFolder, foldersOf, type Space } from './spacesData'
-import { folderItems, spaceTotal } from './spaceContent'
-import { CreateSpaceDialog, Field, spaceAvatar } from './nav'
+import { VIS_LABEL, addFolder, canManage, fmtAgo, fmtDate, foldersOf, visOf, type Space, type Visibility } from './spacesData'
+import { VIS_ICON, unarchiveSpace } from './spaces'
+import { folderItems } from './spaceContent'
+import { CreateSpaceDialog, Field, SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
 
 /* ============ Space header bits, shared by the space page (Library) and the folders list ============ */
 export function SpaceActions({ sp }: { sp: Space }) {
@@ -109,59 +111,161 @@ function Missing() {
   return <div className="absolute inset-0 flex items-center justify-center text-[14px] text-secondary">This space was archived. <button className="ml-1 text-link" onClick={() => go({ name: 'spaces' })}>See all spaces</button></div>
 }
 
-/* ============ G09 · All spaces ============ */
+/* ============ G09 → M01–M06 · All spaces: table with filters (Ihor approved Dec 11) ============ */
+type SortKey = 'created' | 'activity'
+const COLS = 'grid grid-cols-[36px_minmax(0,1fr)_170px_128px_128px_168px_128px] items-center gap-x-3'
 export function AllSpaces() {
   const spaces = useStore((s) => s.spaces)
-  const pinned = useStore((s) => s.pinnedSpaces)
+  const archived = useStore((s) => s.archivedSpaces)
   const [q, setQ] = useState('')
-  const [tab, setTab] = useState<'all' | 'joined' | 'open'>('all')
+  const [vis, setVis] = useState<Visibility[]>([])
+  const [by, setBy] = useState<string[]>([])
+  const [status, setStatus] = useState<'active' | 'archived'>('active')
+  const [sort, setSort] = useState<{ k: SortKey; desc: boolean }>({ k: 'activity', desc: true })
   const [create, setCreate] = useState(false)
-  const [n, onScroll] = useMore(q + tab)
-  const toast = useToast()
-  let list = spaces
-  if (tab === 'joined') list = list.filter((s) => s.access === 'joined')
-  if (tab === 'open') list = list.filter((s) => s.access === 'open')
+  const [settingsFor, setSettingsFor] = useState<string | null>(null)
+  const [n, onScroll] = useMore(q + vis.join() + by.join() + status + sort.k + sort.desc)
+  let list = (status === 'archived' ? archived : spaces.filter((x) => x.id !== 'me'))
+  if (vis.length) list = list.filter((x) => vis.includes(visOf(x)))
+  if (by.length) list = list.filter((x) => by.includes(x.createdBy ?? ''))
   const s = q.trim().toLowerCase()
   if (s) list = list.filter((x) => x.name.toLowerCase().includes(s) || x.desc.toLowerCase().includes(s))
-  const join = (sp: Space) => {
-    set((st) => ({ spaces: st.spaces.map((x) => (x.id === sp.id ? { ...x, access: 'joined' } : x)), recentSpaces: [sp.id, ...st.recentSpaces.filter((y) => y !== sp.id)].slice(0, 3) }))
-    toast({ text: `You joined ${sp.name}`, action: { label: 'Pin', onClick: () => set((st) => ({ pinnedSpaces: [...st.pinnedSpaces, sp.id] })) } })
-  }
+  list = [...list].sort((a, b) => ((a[sort.k] ?? 0) - (b[sort.k] ?? 0)) * (sort.desc ? -1 : 1))
+  const filtered = !!(s || vis.length || by.length)
+  const clear = () => { setQ(''); setVis([]); setBy([]) }
+  const head = (k: SortKey, label: string) => (
+    <button onClick={() => setSort(sort.k === k ? { k, desc: !sort.desc } : { k, desc: true })} className={cx('flex items-center gap-1 hover:text-ink', sort.k === k && 'text-ink font-medium')}>
+      {label}<Ic icon={sort.k === k && !sort.desc ? ArrowUp : ArrowDown} size={14} className={sort.k === k ? '' : 'text-disabled'} />
+    </button>
+  )
   return (
     <div className="absolute inset-0 overflow-y-auto thin-scroll" onScroll={onScroll}>
-      <div className="px-14 pt-12 pb-16 max-w-[1200px]">
-        <div className="flex items-center gap-3">
+      <div className="px-10 pt-7 pb-16 max-w-[1240px]">
+        <div className="flex items-center gap-3 h-10">
           <h1 className="text-[28px] font-bold tracking-[-0.28px] flex-1">Spaces</h1>
-          <Btn kind="primary" icon={LayoutGrid} onClick={() => setCreate(true)}>New space</Btn>
+          <Btn kind="primary" icon={Plus} onClick={() => setCreate(true)}>New space</Btn>
         </div>
-        <div className="flex items-center gap-2 mt-5">
-          <SearchBox value={q} onChange={setQ} placeholder={`Search ${spaces.length} spaces`} />
+        <div className="flex items-center gap-2 mt-6">
+          <SearchBox value={q} onChange={setQ} placeholder="Search spaces" />
           <span className="w-2" />
-          <Tabs line={false} items={[['all', 'All'], ['joined', 'Joined'], ['open', 'Open to join']] as const} value={tab} onChange={setTab} />
+          <PickChip icon={Globe} label="Visibility" multi value={vis} onChange={(v) => setVis(v as Visibility[])}
+            options={(['private', 'org', 'public'] as const).map((v) => ({ value: v, label: VIS_LABEL[v], glyph: <Ic icon={VIS_ICON[v]} className="text-secondary" /> }))} />
+          <PickChip icon={Users} label="Created by" multi search value={by} onChange={setBy}
+            options={Object.values(people).map((p) => ({ value: p.id, label: p.id === 'marta' ? `${p.name} (you)` : p.name, glyph: <Avatar person={p} size={20} /> }))} />
+          <PickChip icon={Archive} label="Status" value={[status]} onChange={(v) => setStatus((v[0] as 'active' | 'archived') ?? 'active')}
+            options={[{ value: 'active', label: 'Active' }, { value: 'archived', label: 'Archived' }]} />
         </div>
-        <div className="mt-4">
-          {list.slice(0, n).map((sp) => (
-            <div key={sp.id} className="flex items-center gap-3 px-2 py-2.5 border-t border-divider first:border-t-0">
-              <button className="flex items-center gap-3 flex-1 min-w-0 text-left" onClick={() => sp.access !== 'private' && go({ name: 'library', space: sp.id })}>
-                <Avatar person={spaceAvatar(sp)} size={32} />
-                <span className="min-w-0"><span className="block text-[14px] font-medium truncate">{sp.name}{pinned.includes(sp.id) && <span className="ml-2 text-[12px] font-normal text-secondary">Pinned</span>}</span><span className="block text-[12px] text-secondary truncate">{sp.desc}</span></span>
-              </button>
-              <span className="text-[13px] text-secondary whitespace-nowrap">{spaceTotal(sp.id)} {spaceTotal(sp.id) === 1 ? 'video' : 'videos'} · {sp.members} {sp.members === 1 ? 'member' : 'members'}</span>
-              {sp.access === 'private' && <Ic icon={Lock} size={14} className="text-secondary" />}
-              <span className="w-[130px] flex justify-end">
-                {sp.access === 'joined' ? <Btn size="sm" icon={Check} onClick={() => go({ name: 'library', space: sp.id })}>Joined</Btn>
-                  : sp.access === 'open' ? <Btn size="sm" kind="neutral" onClick={() => join(sp)}>Join</Btn>
-                    : <Btn size="sm" onClick={() => toast({ text: `Access requested to ${sp.name}` })}>Request access</Btn>}
-              </span>
+        <div className="mt-5">
+          <div className={cx(COLS, 'h-10 px-2 text-[13px] text-secondary border-b border-divider')}>
+            <span /><span>Name</span><span>Created by</span>{head('created', 'Created')}{head('activity', 'Last activity')}<span>Visibility</span><span />
+          </div>
+          {list.slice(0, n).map((sp) => <SpaceTableRow key={sp.id} sp={sp} onSettings={() => setSettingsFor(sp.id)} />)}
+          {list.length === 0 && (
+            <div className="py-16 flex flex-col items-center text-center">
+              <span className="size-10 rounded-[10px] bg-muted flex items-center justify-center"><Ic icon={status === 'archived' && !filtered ? Archive : Search} /></span>
+              <div className="mt-3 text-[16px] font-semibold">{filtered ? 'No spaces match' : status === 'archived' ? 'No archived spaces' : 'No spaces yet'}</div>
+              <div className="mt-1 text-[14px] text-secondary max-w-[360px]">{filtered ? 'Try another name, or clear the filters.' : status === 'archived' ? 'Archived spaces show up here, read-only, until someone unarchives them.' : 'Create a space to share videos and guides with your team.'}</div>
+              {filtered ? <Btn className="mt-4" onClick={clear}>Clear filters</Btn> : status === 'active' && <Btn className="mt-4" kind="primary" icon={Plus} onClick={() => setCreate(true)}>New space</Btn>}
             </div>
-          ))}
-          {list.length === 0 && <div className="py-10 text-center text-[14px] text-secondary">No spaces match “{q}”.</div>}
-          <div className="pt-3 text-[12px] text-secondary">Showing {Math.min(n, list.length)} of {list.length}</div>
+          )}
+          {list.length > 0 && <div className="pt-3 px-2 text-[12px] text-secondary">{list.length > n ? `Showing ${n} of ${list.length}` : `${list.length} ${list.length === 1 ? 'space' : 'spaces'}`}</div>}
         </div>
       </div>
       <CreateSpaceDialog open={create} onClose={() => setCreate(false)} />
+      <SpaceSettingsDialog id={settingsFor} onClose={() => setSettingsFor(null)} />
     </div>
   )
+}
+
+function SpaceTableRow({ sp, onSettings }: { sp: Space; onSettings: () => void }) {
+  const pinned = useStore((s) => s.pinnedSpaces.includes(sp.id))
+  const items = useSpaceMenu(sp.id, onSettings)
+  const [menu, setMenu] = useState(false)
+  const toast = useToast()
+  const creator = people[sp.createdBy ?? 'marta']
+  const member = sp.access === 'joined' && !sp.archived
+  const v = visOf(sp)
+  const join = () => {
+    set((st) => ({ spaces: st.spaces.map((x) => (x.id === sp.id ? { ...x, access: 'joined', role: 'edit' } : x)), recentSpaces: [sp.id, ...st.recentSpaces.filter((y) => y !== sp.id)].slice(0, 3) }))
+    toast({ text: `You joined ${sp.name}`, action: { label: 'Pin', onClick: () => set((st) => ({ pinnedSpaces: [...st.pinnedSpaces, sp.id] })) } })
+  }
+  const request = () => { set((st) => ({ spaces: st.spaces.map((x) => (x.id === sp.id ? { ...x, requested: true } : x)) })); toast({ text: `Request sent to ${creator?.name ?? 'the space admin'}` }) }
+  const pin = () => set((st) => pinned
+    ? { pinnedSpaces: st.pinnedSpaces.filter((x) => x !== sp.id) }
+    : { pinnedSpaces: [...st.pinnedSpaces, sp.id], recentSpaces: st.recentSpaces.filter((x) => x !== sp.id) })
+  return (
+    <div className={cx(COLS, 'group min-h-[58px] px-2 py-2 border-b border-divider hover:bg-subtle')}>
+      <span className="flex justify-center">
+        {member && <button onClick={pin} aria-label={pinned ? 'Unpin' : 'Pin to sidebar'} title={pinned ? 'Unpin' : 'Pin to sidebar'}
+          className={cx('size-7 rounded-[6px] flex items-center justify-center hover:bg-muted', pinned ? 'text-ink' : 'text-disabled hover:text-ink')}><Ic icon={Pin} /></button>}
+      </span>
+      <button className="flex items-center gap-3 min-w-0 text-left" onClick={() => go({ name: 'library', space: sp.id })}>
+        <Avatar person={sp.archived ? { initials: sp.letter, color: 'grey' } : spaceAvatar(sp)} size={32} />
+        <span className="min-w-0">
+          <span className={cx('flex items-center gap-2 text-[14px] font-medium', sp.archived && 'text-secondary')}><span className="truncate">{sp.name}</span></span>
+          <span className="block text-[12px] text-secondary truncate">{sp.desc}</span>
+        </span>
+      </button>
+      <span className="flex items-center gap-2 min-w-0 text-[13px]">{creator && <><Avatar person={creator} size={20} /><span className="truncate">{creator.id === 'marta' ? 'You' : creator.name}</span></>}</span>
+      <span className="text-[13px] text-secondary">{sp.created ? fmtDate(sp.created) : '—'}</span>
+      <span className="text-[13px] text-secondary">{sp.archived ? `Archived ${fmtAgo(sp.archived.at)}` : sp.activity ? fmtAgo(sp.activity) : '—'}</span>
+      <span className="flex items-center gap-1.5 text-[13px] text-secondary"><Ic icon={VIS_ICON[v]} />{VIS_LABEL[v]}</span>
+      <span className="flex justify-end relative">
+        {sp.archived ? (canManage(sp) ? <Btn size="sm" icon={ArchiveRestore} onClick={() => unarchiveSpace(sp.id, toast)}>Unarchive</Btn> : <span className="text-[13px] text-secondary">Archived</span>)
+          : member ? <>
+            <button onClick={() => setMenu(!menu)} aria-label="More" className={cx('size-8 rounded-[8px] flex items-center justify-center hover:bg-muted', menu && 'bg-muted')}><Ic icon={MoreHorizontal} /></button>
+            <AnimatePresence>{menu && <Menu className="right-0 top-9" width={240} onClose={() => setMenu(false)} items={items} />}</AnimatePresence>
+          </>
+          : sp.access === 'open' ? <Btn size="sm" onClick={join}>Join</Btn>
+            : sp.requested ? <span className="h-8 px-2 flex items-center gap-1.5 text-[13px] text-secondary"><Ic icon={Check} size={15} />Requested</span>
+              : <Btn size="sm" onClick={request}>Request access</Btn>}
+      </span>
+    </div>
+  )
+}
+
+/* Filter chip with a checklist popover (M02 Visibility, M03 Created by with search, M04 Status) */
+function PickChip({ icon, label, options, value, onChange, multi, search }: {
+  icon: LucideIcon; label: string; options: { value: string; label: string; glyph?: React.ReactNode }[]; value: string[]; onChange: (v: string[]) => void; multi?: boolean; search?: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const [q, setQ] = useState('')
+  const on = multi ? value.length > 0 : value[0] !== options[0].value
+  const text = multi ? (value.length === 0 ? label : value.length === 1 ? options.find((o) => o.value === value[0])?.label.replace(' (you)', '') : `${label} · ${value.length}`) : options.find((o) => o.value === value[0])?.label ?? label
+  const shown = options.filter((o) => !q.trim() || o.label.toLowerCase().includes(q.trim().toLowerCase()))
+  const pick = (v: string) => { if (multi) onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]); else { onChange([v]); setOpen(false) } }
+  return (
+    <div className="relative">
+      <button onClick={() => { setOpen(!open); setQ('') }}
+        className={cx('h-8 pl-2.5 pr-2 rounded-[8px] flex items-center gap-1.5 text-[13px] font-medium transition-colors', on ? 'bg-ink text-white' : 'bg-muted hover:bg-muted-hover', open && !on && 'ring-1 ring-rec-bright')}>
+        <Ic icon={icon} />{multi || on ? text : label}<Ic icon={ChevronDown} size={15} />
+      </button>
+      {open && (
+        <Outside onClose={() => setOpen(false)} className="absolute z-50 top-10 left-0 w-[248px] bg-white rounded-[12px] shadow-menu border border-line p-1">
+          {search && <div className="p-1 pb-1.5"><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people" className="w-full h-8 rounded-[8px] border border-line-strong px-2.5 outline-none focus:border-rec-bright text-[13px]" /></div>}
+          <div className="max-h-[280px] overflow-y-auto thin-scroll">
+            {shown.map((o) => {
+              const c = value.includes(o.value)
+              return (
+                <button key={o.value} onClick={() => pick(o.value)} className="w-full flex items-center gap-2.5 px-2.5 h-9 rounded-[8px] text-left text-[14px] font-medium hover:bg-muted">
+                  {multi && <span className={cx('size-4 rounded-[4px] flex items-center justify-center shrink-0', c ? 'bg-rec-bright text-white' : 'border-[1.5px] border-line-hover')}>{c && <Check size={12} strokeWidth={2.5} />}</span>}
+                  {o.glyph}<span className="flex-1 truncate">{o.label}</span>
+                  {!multi && c && <Ic icon={Check} className="text-rec-bright" />}
+                </button>
+              )
+            })}
+            {shown.length === 0 && <div className="px-2.5 py-3 text-[13px] text-secondary">No one matches “{q}”.</div>}
+          </div>
+          {multi && value.length > 0 && <><div className="h-px bg-line my-1 mx-1" /><button onClick={() => onChange([])} className="w-full px-2.5 h-9 rounded-[8px] text-left text-[14px] font-medium hover:bg-muted">Clear</button></>}
+        </Outside>
+      )}
+    </div>
+  )
+}
+function Outside({ onClose, className, children }: { onClose: () => void; className?: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useOutside(ref, onClose)
+  return <div ref={ref} className={className}>{children}</div>
 }
 
 /* ============ G03–G05 · Settings: rail stays, a settings panel replaces the library panel ============ */

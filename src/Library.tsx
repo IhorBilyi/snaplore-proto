@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  ArrowDownUp, ChevronDown, Clock, CopyPlus, Download, Eye, FileText, Folder, FolderInput, FolderPlus,
+  Archive, ArchiveRestore, ArrowDownUp, ChevronDown, Clock, CopyPlus, Download, Eye, FileText, Folder, FolderInput, FolderPlus,
   Globe, LayoutGrid, Link2, List, Lock, MessageSquare, MoreHorizontal, Pencil, Play, Scissors, Search, Share, Trash2, Upload, Users, Video, X, RotateCcw,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -10,7 +10,8 @@ import { get, go, set, startRecord, updateItem, useStore, type LibView } from '.
 import { SharePopover } from './Share'
 import { SpaceActions } from './pages'
 import { folderContents, folderCount, folderItems, folderRoute, spaceContents, spaceOf } from './spaceContent'
-import { folderById, type Space } from './spacesData'
+import { VIS_LABEL, canManage, fmtDate, folderById, visOf, type Space } from './spacesData'
+import { VIS_ICON, unarchiveSpace } from './spaces'
 import { SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
 
 /* ============ App shell: Nav rail + folders panel (S21) ============ */
@@ -44,9 +45,44 @@ function NewFolderDialog({ open, onClose }: { open: boolean; onClose: () => void
 /* ============ Library ============ */
 const sorts = ['Newest first', 'Oldest first', 'Name A–Z', 'Most viewed'] as const
 
+/* M14: a private space you're not in shows a request-access page instead of its contents */
 export function Library() {
+  const route = useStore((s) => s.route) as { name: 'library'; space?: string }
+  const sp = useStore((s) => s.spaces.find((x) => x.id === route.space))
+  if (sp && sp.access === 'private' && !sp.role) return <NoAccess sp={sp} />
+  return <LibraryView />
+}
+
+function NoAccess({ sp }: { sp: Space }) {
+  const [note, setNote] = useState('')
+  const toast = useToast()
+  const admin = people[sp.createdBy ?? 'oleh'] ?? people.oleh
+  const ask = () => { set((s) => ({ spaces: s.spaces.map((x) => (x.id === sp.id ? { ...x, requested: true } : x)) })); toast({ text: `Request sent to ${admin.name}` }) }
+  return (
+    <AppShell>
+      <div className="flex-1 flex items-center justify-center px-6">
+        <div className="w-[320px] flex flex-col items-center text-center">
+          <span className="size-10 rounded-[10px] bg-muted flex items-center justify-center"><Ic icon={Lock} /></span>
+          <div className="mt-4 text-[18px] font-semibold">{sp.name} is a private space</div>
+          {sp.requested ? <>
+            <div className="mt-1.5 text-[14px] text-secondary">Request sent. You’ll get a notification when {admin.name.split(' ')[0]} responds.</div>
+            <Btn className="mt-6 w-full" onClick={() => go({ name: 'spaces' })}>Back to all spaces</Btn>
+          </> : <>
+            <div className="mt-1.5 text-[14px] text-secondary">Ask to join and {admin.name}, its admin, will get your request.</div>
+            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note (optional)"
+              className="mt-6 w-full h-10 rounded-[8px] border border-line-strong px-3 outline-none focus:border-rec-bright focus:ring-1 focus:ring-rec-bright text-[14px]" />
+            <Btn kind="primary" className="mt-2.5 w-full" onClick={ask}>Request access</Btn>
+          </>}
+        </div>
+      </div>
+    </AppShell>
+  )
+}
+
+function LibraryView() {
   const route = useStore((s) => s.route) as { name: 'library'; folder?: string; view?: LibView; space?: string; sfolder?: string }
-  const space = useStore((s) => s.spaces.find((x) => x.id === route.space))
+  const space = useStore((s) => s.spaces.find((x) => x.id === route.space) ?? s.archivedSpaces.find((x) => x.id === route.space))
+  const arch = !!space?.archived
   const sfolder = folderById(route.sfolder)
   const items = useStore((s) => s.items)
   const sim = useStore((s) => s.sim)
@@ -125,12 +161,14 @@ export function Library() {
             </div>
           )}
           <div className="flex items-center gap-3 h-10">
-            {space && !sfolder && <Avatar person={spaceAvatar(space)} size={32} />}
-            <h1 className="text-[28px] font-bold tracking-[-0.28px]">{q ? <>Results for “{search}”</> : title}</h1>
-            {space && !sfolder && <SpaceMore sp={space} />}
+            {space && !sfolder && <Avatar person={arch ? { initials: space.letter, color: 'grey' } : spaceAvatar(space)} size={32} />}
+            <h1 className={cx('text-[28px] font-bold tracking-[-0.28px]', arch && 'text-secondary')}>{q ? <>Results for “{search}”</> : title}</h1>
+            {arch && !q && <Badge tone="neutral">Archived</Badge>}
+            {space && !sfolder && !arch && <SpaceMore sp={space} />}
             {folder && <MoreBtn items={[{ label: 'Rename', icon: Pencil }, { label: 'Share…', icon: Share }, { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true }]} />}
             <span className="flex-1" />
-            {space && !sfolder && <SpaceActions sp={space} />}
+            {space && !sfolder && !arch && <SpaceActions sp={space} />}
+            {space && arch && canManage(space) && <Btn icon={ArchiveRestore} onClick={() => unarchiveSpace(space.id, toast)}>Unarchive</Btn>}
             {folder && <Btn icon={FolderPlus} onClick={() => setNewFolder(true)}>New folder</Btn>}
             {!sim.empty && !trash && (
               <div className="relative" onClick={(e) => e.stopPropagation()}>
@@ -149,6 +187,11 @@ export function Library() {
           </div>
 
           {space && !sfolder && !q && <SpaceInfo sp={space} />}
+          {space?.archived && !sfolder && (
+            <div className="mt-5 h-10 px-3 rounded-[10px] bg-subtle border border-divider flex items-center gap-2 text-[13px] text-secondary">
+              <Ic icon={Archive} />{people[space.archived.by]?.id === 'marta' ? 'You' : people[space.archived.by]?.name} archived this space on {fmtDate(space.archived.at).replace(/, \d{4}$/, '')}. It’s read-only: nobody can add, edit or comment. Videos and shared links still work.
+            </div>
+          )}
 
           {/* Filters or selection bar */}
           {!sim.empty && !trash && (
@@ -240,21 +283,23 @@ export function KindChip({ it }: { it: Item }) {
    Indented to the name (44 = 32 tile + 12 gap). No description yet = "Add a description" (opens Space settings). */
 function SpaceInfo({ sp }: { sp: Space }) {
   const [open, setOpen] = useState(false)
-  const only = sp.id === 'me' || (sp.access === 'private' && sp.members <= 1)
+  const v = visOf(sp)
+  const only = sp.id === 'me' || (v === 'private' && sp.members <= 1)
   const crowd = Object.values(people).slice(0, Math.min(3, sp.members))
-  const canEdit = sp.access !== 'open'
+  const canEdit = canManage(sp) && !sp.archived
   const dot = <span aria-hidden>·</span>
+  const click = () => !sp.archived && setOpen(true)
   return (
     <div className="pl-11 mt-1.5 flex items-center gap-2.5 text-[14px] text-secondary min-w-0" onClick={(e) => e.stopPropagation()}>
       {sp.desc
         ? <span className="truncate max-w-[560px]" title={sp.desc}>{sp.desc}</span>
         : canEdit && <button className="flex items-center gap-1.5 hover:text-ink" onClick={() => setOpen(true)}><Ic icon={Pencil} size={16} />Add a description</button>}
       {(sp.desc || canEdit) && dot}
-      <button className="flex items-center gap-1.5 shrink-0 hover:text-ink" onClick={() => setOpen(true)}>
-        <Ic icon={sp.access === 'private' || only ? Lock : Globe} size={16} />{only ? 'Only you' : sp.access === 'private' ? 'Private' : 'Everyone in Acme'}
+      <button className="flex items-center gap-1.5 shrink-0 hover:text-ink" onClick={click}>
+        <Ic icon={only ? Lock : VIS_ICON[v]} size={16} />{only ? 'Only you' : VIS_LABEL[v]}
       </button>
-      {sp.access === 'private' && !only && <>{dot}
-        <button className="flex items-center gap-2 shrink-0 hover:text-ink" onClick={() => setOpen(true)}>
+      {v === 'private' && !only && <>{dot}
+        <button className="flex items-center gap-2 shrink-0 hover:text-ink" onClick={click}>
           <span className="flex -space-x-1.5">{crowd.map((p, i) => <Avatar key={i} person={p} size={20} className="ring-2 ring-white" />)}</span>
           {sp.members} members
         </button></>}
