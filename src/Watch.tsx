@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
 import { CalloutView, ChapterEditCard } from './ChapterEditor'
 import { Avatar, Btn, ChaptersIcon, Dialog, CogIcon, EASE_OUT, GuideIcon, Ic, IconBtn, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, tintVars, useInterval, useKey, useToast } from './ui'
-import { addChapterAt, autoName, chapterStartsAt, findRestChapters, generateArticle, generateChapters, go, makeGuide, set, stopNaming, updateItem, useStore, type Gate } from './store'
+import { addChapterAt, autoName, refindChapters, chapterStartsAt, findRestChapters, generateArticle, generateChapters, go, makeGuide, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
 import { AnswerPins } from './ask'
@@ -206,6 +206,14 @@ export function Watch() {
                 <Menu className="right-0 top-11" width={230} onClose={() => setMore(false)} items={[
                   { label: 'Rename', icon: Pencil, onClick: () => setRenaming(true) },
                   { label: 'Edit chapters and trim', icon: Scissors, onClick: () => setEdit(true) },
+                  /* Ihor Dec 10: Find chapters (none yet) or Find chapters again (replaces them, with Undo). Same verb as the panel. */
+                  ...(vp ? [it.chapters.length ? {
+                    label: 'Find chapters again', sub: 'Replaces the current chapters', glyph: <ChaptersIcon color="currentColor" size={16} />, disabled: it.chaptering || it.finding,
+                    onClick: () => { showChapters(); refindChapters(it.id, (before) => toast({ text: 'Chapters found again', action: { label: 'Undo', onClick: () => updateItem(it.id, { chapters: before }) } })) },
+                  } : {
+                    label: 'Find chapters', glyph: <ChaptersIcon color="currentColor" size={16} />, disabled: it.chaptering,
+                    onClick: () => { showChapters(); generateChapters(it.id) },
+                  }] : []),
                   { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
                   { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started', icon: Download }) },
                   { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus }) },
@@ -378,10 +386,12 @@ function SpaceCrumbs({ it }: { it: Item }) {
   )
 }
 
+const showChapters = () => window.dispatchEvent(new Event('snaplore:show-chapters'))
+
 /* Placeholder for a format that isn't generated yet: one primary Generate CTA (Ihor Dec 8).
    While it runs, the same spot shows progress. */
-function GeneratePlaceholder({ icon, title, busyTitle, text, cta, onGenerate, busy, busyText, secondary, compact }: {
-  icon: React.ReactNode; title: string; busyTitle?: string; text: string; cta: string; onGenerate?: () => void; busy?: boolean; busyText: string
+function GeneratePlaceholder({ icon, title, busyTitle, text, cta, busyCta = 'Generating…', onGenerate, busy, busyText, secondary, compact }: {
+  icon: React.ReactNode; title: string; busyTitle?: string; busyCta?: string; text: string; cta: string; onGenerate?: () => void; busy?: boolean; busyText: string
   secondary?: { label: string; onClick: () => void }; compact?: boolean
 }) {
   return (
@@ -391,7 +401,7 @@ function GeneratePlaceholder({ icon, title, busyTitle, text, cta, onGenerate, bu
       <div className="text-[13px] leading-[19px] text-secondary max-w-[280px] mt-1.5">{busy ? busyText : text}</div>
       {onGenerate && (
         <div className={cx('mt-4', secondary && !busy ? 'w-full grid grid-cols-2 gap-2' : 'flex justify-center')}>
-          <Btn kind="primary" loading={busy} disabled={busy} onClick={onGenerate}>{busy ? 'Generating…' : cta}</Btn>
+          <Btn kind="primary" loading={busy} disabled={busy} onClick={onGenerate}>{busy ? busyCta : cta}</Btn>
           {secondary && !busy && <Btn kind="secondary" onClick={secondary.onClick}>{secondary.label}</Btn>}
         </div>
       )}
@@ -846,7 +856,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
 
       {n === 0 ? (
         /* No chapters = only the video. Generate chapters turns it into a guide (Ihor Dec 8) */
-        <GeneratePlaceholder compact icon={<ChaptersIcon color="var(--color-rec)" size={18} />} title="No chapters yet" busyTitle="Generating chapters"
+        <GeneratePlaceholder compact icon={<ChaptersIcon color="var(--color-rec)" size={18} />} title="No chapters yet" busyTitle="Finding chapters" busyCta="Finding…"
           text={owner ? 'Snaplore can find the chapters in this video and name them.' : 'Chapters help viewers jump to the part they need.'}
           cta="Find chapters" busy={it.chaptering} busyText="Finding the chapters in your video…"
           onGenerate={owner ? () => generateChapters(it.id) : undefined} secondary={onAdd && { label: 'Add chapter', onClick: addHere }} />
@@ -1210,6 +1220,8 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
   guide: boolean; it: Item; pl: Player; ci: number; done: number[]; seek: (t: number, play?: boolean) => void; signedOut: boolean; owner: boolean; onAdd?: () => void
 }) {
   const [tab, setTab] = useState<VTab>(it.chapters.length ? 'chapters' : 'transcript') // Ihor Dec 8: no chapters → Transcript first
+  /* ··· → Find chapters brings the Chapters tab forward so you see them load */
+  useEffect(() => { const h = () => setTab('chapters'); window.addEventListener('snaplore:show-chapters', h); return () => window.removeEventListener('snaplore:show-chapters', h) }, [])
   const finding = it.guideGen?.phase === 'chapters'
   useEffect(() => { if (finding) setTab('chapters') }, [finding])
   // Ihor Dec 8: no counters anywhere on the side panel

@@ -185,6 +185,18 @@ export function generateChapters(id: string) {
   }, pace(2600))
 }
 
+/* ··· → Find chapters again (Ihor Dec 10): Snaplore looks through the video from scratch and replaces the chapters.
+   Calls back with the list before, for Undo. */
+export function refindChapters(id: string, done: (before: Item['chapters']) => void) {
+  const it = find(id)
+  if (!it || it.chaptering || it.finding) return
+  const before = it.chapters
+  updateItem(id, { chapters: [], findNote: undefined })
+  generateChapters(id)
+  const wait = () => { const cur = find(id); if (cur && !cur.chaptering) done(before); else setTimeout(wait, 200) }
+  setTimeout(wait, 200)
+}
+
 /* Add chapter (Ihor Dec 10, C02/C17): a new chapter starts at the playhead and runs to the next one, so adding inside a
    chapter splits it. Returns the new chapter's id (it opens in the editor with fresh: true), or null when a chapter
    already starts at that second. */
