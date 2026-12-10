@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowDownUp, ChevronDown, Clock, CopyPlus, Download, Eye, FileText, Folder, FolderInput, FolderPlus,
-  Globe, LayoutGrid, Link2, List, MessageSquare, MoreHorizontal, Pencil, Play, Scissors, Search, Share, Trash2, Upload, Users, Video, X, RotateCcw,
+  Globe, LayoutGrid, Link2, List, Lock, MessageSquare, MoreHorizontal, Pencil, Play, Scissors, Search, Share, Trash2, Upload, Users, Video, X, RotateCcw,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { favourites, people, watchLater, type Item } from './data'
@@ -148,6 +148,8 @@ export function Library() {
             </div>
           </div>
 
+          {space && !sfolder && !q && <SpaceInfo sp={space} />}
+
           {/* Filters or selection bar */}
           {!sim.empty && !trash && (
             <div className="h-10 mt-6 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
@@ -231,6 +233,34 @@ export function KindChip({ it }: { it: Item }) {
   if (it.entity === 'guide') return <span className={box} title="Guide"><GlyphGuide /></span>
   if (it.chapters.length > 0) return <span className={box} title={`${it.chapters.length} chapters`}><GlyphChapters /></span>
   return null
+}
+
+/* Space info line under the name (Figma L1, Ihor Dec 10): description · who can see it.
+   Open spaces = everyone in Acme (no members shown); private = avatars + count, or "Only you" when nobody else is in it.
+   Indented to the name (44 = 32 tile + 12 gap). No description yet = "Add a description" (opens Space settings). */
+function SpaceInfo({ sp }: { sp: Space }) {
+  const [open, setOpen] = useState(false)
+  const only = sp.id === 'me' || (sp.access === 'private' && sp.members <= 1)
+  const crowd = Object.values(people).slice(0, Math.min(3, sp.members))
+  const canEdit = sp.access !== 'open'
+  const dot = <span aria-hidden>·</span>
+  return (
+    <div className="pl-11 mt-1.5 flex items-center gap-2.5 text-[14px] text-secondary min-w-0" onClick={(e) => e.stopPropagation()}>
+      {sp.desc
+        ? <span className="truncate max-w-[560px]" title={sp.desc}>{sp.desc}</span>
+        : canEdit && <button className="flex items-center gap-1.5 hover:text-ink" onClick={() => setOpen(true)}><Ic icon={Pencil} size={16} />Add a description</button>}
+      {(sp.desc || canEdit) && dot}
+      <button className="flex items-center gap-1.5 shrink-0 hover:text-ink" onClick={() => setOpen(true)}>
+        <Ic icon={sp.access === 'private' || only ? Lock : Globe} size={16} />{only ? 'Only you' : sp.access === 'private' ? 'Private' : 'Everyone in Acme'}
+      </button>
+      {sp.access === 'private' && !only && <>{dot}
+        <button className="flex items-center gap-2 shrink-0 hover:text-ink" onClick={() => setOpen(true)}>
+          <span className="flex -space-x-1.5">{crowd.map((p, i) => <Avatar key={i} person={p} size={20} className="ring-2 ring-white" />)}</span>
+          {sp.members} members
+        </button></>}
+      <SpaceSettingsDialog id={open ? sp.id : null} onClose={() => setOpen(false)} />
+    </div>
+  )
 }
 
 /* Space ··· next to its name: the same menu as the sidebar row (Space settings lives here, Ihor Dec 8) */
