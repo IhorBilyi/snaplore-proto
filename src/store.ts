@@ -122,9 +122,16 @@ export const mySpaces = (s: State) => {
 }
 
 /* Record from the app: inside a space, the recording saves to that space (Ihor Dec 8) */
-export const startRecord = () => set((s) => {
+/* The space you're in: a space page, its folders, or the space of the video you're watching. Personal ('me') otherwise. */
+export const currentSpace = (s: State): string => {
   const r = s.route
-  const space = r.name === 'library' && r.space ? r.space : r.name === 'space-folders' ? r.space : null
+  if (r.name === 'library' && r.space) return r.space
+  if (r.name === 'space-folders') return r.space
+  if (r.name === 'watch') return s.items.find((i) => i.id === r.id)?.space ?? 'me'
+  return 'me'
+}
+export const startRecord = (spaceId?: unknown) => set((s) => {
+  const space = typeof spaceId === 'string' ? spaceId : currentSpace(s)
   return { activeTab: 'host', popup: true, recordSpace: space }
 })
 

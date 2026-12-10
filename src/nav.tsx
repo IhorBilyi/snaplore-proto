@@ -1,13 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Bell, Check, FileText, PlayCircle, ChevronRight, Command, Folder, Globe, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
+  Bell, Check, ChevronDown, FileText, PlayCircle, ChevronRight, Command, Folder, Globe, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
   Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { me, people, type Item } from './data'
-import { Avatar, Btn, Dialog, GuideIcon, Ic, Kbd, Menu, Quote, T, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, type MenuItem } from './ui'
-import { get, go, set, startRecord, useStore, type NavItemId } from './store'
+import { Avatar, Btn, Dialog, GuideIcon, Ic, Kbd, Menu, Quote, T, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, spaceTint, type MenuItem } from './ui'
+import { currentSpace, get, go, set, startRecord, useStore, type NavItemId } from './store'
 import { searchNav, spaceById, type Space } from './spacesData'
 import { AskBox } from './ask'
 import { peekDelay, peekGrace } from './navTuner'
@@ -63,7 +63,8 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   const [swap, setSwap] = useState(false)
   if (prevVideo.current !== onVideo) { prevVideo.current = onVideo; if (!swap) setSwap(true) }
   useEffect(() => { if (swap) requestAnimationFrame(() => requestAnimationFrame(() => setSwap(false))) }, [swap])
-  const [pop, setPop] = useState<null | 'account' | 'notifs' | 'flyout'>(null)
+  const [pop, setPop] = useState<null | 'account' | 'notifs' | 'flyout' | 'create'>(null)
+  const [createPos, setCreatePos] = useState({ top: 100, left: 12 })
   const [flyTop, setFlyTop] = useState(200)
   const [create, setCreate] = useState(false)
   const [settingsFor, setSettingsFor] = useState<string | null>(null)
@@ -107,6 +108,15 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
     const top = row && box.current ? row.getBoundingClientRect().top - box.current.getBoundingClientRect().top - 4 : 240
     setMenuFor({ id, top })
   }
+  // Create menu (Ihor Dec 10): opens under the split button; on the rail it opens to the right of the + tile
+  function openCreate() {
+    if (pop === 'create') { setPop(null); return }
+    clearTimeout(peekT.current)
+    const b = box.current?.querySelector('[data-nav-rec]') as HTMLElement | null
+    const r = b?.getBoundingClientRect(), o = box.current?.getBoundingClientRect()
+    if (r && o) setCreatePos(open ? { top: r.bottom - o.top + 4, left: r.left - o.left } : { top: r.top - o.top, left: asideW + 8 })
+    setPop('create')
+  }
   function openFlyout() {
     const b = box.current?.querySelector('[data-nav-find]') as HTMLElement | null
     const top = b && box.current ? b.getBoundingClientRect().top - box.current.getBoundingClientRect().top - 6 : 200
@@ -146,7 +156,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
           className={cx('nav-aside group/nav absolute inset-y-0 left-0 bg-white flex flex-col px-3 pt-3 pb-3 overflow-hidden after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-divider', floating && 'nav-floating')}
           style={{ width: asideW }}>
           <Sidebar active={active} filter={filter} setFilter={setFilter} pop={pop} setPop={(p) => { if (p === 'notifs') { const r = box.current?.querySelector('[data-nav-notifs]') as HTMLElement | null; if (r && box.current) setNotifTop(Math.max(12, r.getBoundingClientRect().top - box.current.getBoundingClientRect().top - 6)) } setPop(p) }} onCreate={() => setCreate(true)} onMenu={openMenu} menuFor={menuFor?.id}
-            onToggle={() => toggle()} onFind={openFlyout} onSearch={() => setAsk(true)} askOpen={ask} toggleLabel={open ? (peek ? 'Keep sidebar open' : 'Collapse sidebar') : 'Expand sidebar'}
+            onToggle={() => toggle()} onFind={openFlyout} onSearch={() => setAsk(true)} askOpen={ask} onCreateMenu={openCreate} createOpen={pop === 'create'} toggleLabel={open ? (peek ? 'Keep sidebar open' : 'Collapse sidebar') : 'Expand sidebar'}
             onPin={peek ? () => { setPeek(false); pin(true) } : undefined} />
         </aside>
 
@@ -158,6 +168,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
               <div className="p-1.5"><NavCtx.Provider value={{ c: false, s: style }}><SpacesBrowser mode="flyout" active={active} filter={filter} setFilter={setFilter} onCreate={() => { setPop(null); setCreate(true) }} onDone={() => { setPop(null); setFilter('') }} /></NavCtx.Provider></div>
             </Pop>
           )}
+          {pop === 'create' && <CreateMenu key="create" style={createPos} onClose={() => setPop(null)} />}
           {menuFor && <SpaceMenu key="sm" id={menuFor.id} top={menuFor.top} left={asideW + 4} onClose={() => setMenuFor(null)} openSettings={() => setSettingsFor(menuFor.id)} />}
         </AnimatePresence>
         {ask && <AskPalette video={video} onClose={() => setAsk(false)} />}
@@ -174,9 +185,10 @@ function Lbl({ children, className }: { children: React.ReactNode; className?: s
 }
 
 /* ---------- The sidebar, both widths ---------- */
-function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, menuFor, onToggle, onFind, toggleLabel, onSearch, askOpen }: {
+function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, menuFor, onToggle, onFind, toggleLabel, onSearch, askOpen, onCreateMenu, createOpen }: {
   active: NavActive; filter: string; setFilter: (v: string) => void; pop: string | null; setPop: (p: null | 'account' | 'notifs') => void
   onCreate: () => void; onMenu: (id: string) => void; menuFor?: string; onToggle: () => void; onFind: () => void; toggleLabel: string; onPin?: () => void; onSearch: () => void; askOpen?: boolean
+  onCreateMenu: () => void; createOpen: boolean
 }) {
   const { c } = useNav()
   const unread = useStore((s) => s.notifs.filter((n) => n.unread).length)
@@ -196,7 +208,7 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
         <button onClick={onToggle} tabIndex={c ? 0 : -1} aria-hidden={!c || undefined} title={`${toggleLabel} (⌘\\)`} aria-label={toggleLabel}
           className="press nav-toggle nav-tog-rail absolute top-1.5 left-0 size-9 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink"><Ic icon={PanelLeft} /></button>
       </div>
-      <RecordButton />
+      <RecordButton onMenu={onCreateMenu} menuOpen={createOpen} />
       <span className="h-2 shrink-0" />
       {/* Search or ask: opens the Ask Snaplore palette (⌘K). Replaces the Ask row (Ihor Dec 8, option S1) */}
       <button data-nav-search onClick={onSearch} title={c ? 'Search or ask (⌘K)' : undefined} aria-label="Search or ask Snaplore"
@@ -230,26 +242,100 @@ function PlanBadge() {
   return <span title={`${n} of 25 recordings on Free`} className="h-5 px-1.5 rounded-full bg-rec-subtle text-rec text-[11px] font-medium flex items-center shrink-0">{n}/25</span>
 }
 
-/* Record: the white dot is the anchor; the word "Record" fades with the width */
-function RecordButton() {
-  const [open, setOpen] = useState(false)
-  const toast = useToast()
+/* Record (Ihor Dec 10, split action): "● Record" records a video right away in the space you're in; the chevron opens the Create menu.
+   Collapsed rail: one coral + tile that opens the Create menu. */
+function RecordButton({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean }) {
+  const { c } = useNav()
+  const ring = 'outline-none focus-visible:ring-2 focus-visible:ring-rec-bright focus-visible:ring-offset-1'
+  if (c) return (
+    <button data-nav-rec onClick={onMenu} aria-label="Create" title="Create" aria-expanded={menuOpen}
+      className={cx('press h-9 w-full rounded-[8px] flex items-center justify-center text-white shrink-0 bg-rec hover:bg-rec-hover', ring, menuOpen && 'bg-rec-hover')}>
+      <Ic icon={Plus} />
+    </button>
+  )
   return (
-    <div className="relative shrink-0">
-      <button onClick={() => setOpen(!open)} aria-label="Record or upload" title="Record or upload"
-        className={cx('nav-rec press h-9 w-full rounded-[8px] flex items-center justify-center text-white text-[14px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-rec-bright focus-visible:ring-offset-1 overflow-hidden',
-          open ? 'bg-rec ring-2 ring-rec-bright ring-offset-1' : 'bg-rec hover:bg-rec-hover')}>
-        {/* Same as the extension's Start recording: small dot in a 16px box, label centred with +10px right padding (DS Button pl14 pr24) */}
+    <div data-nav-rec className="h-9 w-full flex gap-px shrink-0">
+      <button onClick={() => startRecord()} aria-label="Record a video" title="Record a video in this space"
+        className={cx('nav-rec press h-9 flex-1 min-w-0 rounded-l-[8px] flex items-center justify-center text-white text-[14px] font-medium overflow-hidden bg-rec hover:bg-rec-hover', ring)}>
+        {/* Same as the extension's Start recording: small dot in a 16px box */}
         <span className="size-4 flex items-center justify-center shrink-0"><span className="size-[7px] rounded-full bg-white" /></span>
         <Lbl className="nav-rec-label">Record</Lbl>
       </button>
-      <AnimatePresence>{open && (
-        <Menu className="left-0 top-12" width={220} onClose={() => setOpen(false)} items={[
-          { label: 'Record a video', icon: Video, onClick: startRecord },
-          { label: 'Upload a video', icon: Upload, onClick: () => toast({ text: 'Upload started · Desktop.mov', icon: Upload, action: { label: 'View', onClick: () => {} } }) },
-        ]} />
-      )}</AnimatePresence>
+      <button onClick={onMenu} aria-label="Create" title="Create" aria-expanded={menuOpen}
+        className={cx('press h-9 w-[34px] rounded-r-[8px] flex items-center justify-center text-white shrink-0', ring, menuOpen ? 'bg-rec-hover' : 'bg-rec hover:bg-rec-hover')}>
+        <Ic icon={ChevronDown} />
+      </button>
     </div>
+  )
+}
+
+/* "Select existing videos" icon (Figma Icon/select-videos A, Ihor Dec 10): two stacked boxes, the front one ticked */
+const SelectVideosIcon = (({ size = 16, className, style }: { size?: number | string; className?: string; style?: React.CSSProperties }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className={className} style={style}>
+    <path d="M5 2h6.5a2.5 2.5 0 0 1 2.5 2.5V11" /><rect x="2" y="5" width="9" height="9" rx="2" /><path d="M4.5 9.5l1.5 1.5L8.75 8" />
+  </svg>
+)) as unknown as LucideIcon
+
+/* ---------- Create menu = Figma "Create menu" 1324:132814 (Ihor Dec 10) ----------
+   Header "Create in <space>" sits on the space's own tint (like Move dialog rows); click it to pick another space. */
+function CreateMenu({ style, onClose }: { style: React.CSSProperties; onClose: () => void }) {
+  const toast = useToast()
+  const spaces = useStore((s) => s.spaces)
+  const here = useStore((s) => currentSpace(s))
+  const [target, setTarget] = useState(here)
+  const [picking, setPicking] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useOutside(ref, onClose)
+  const sp = spaces.find((x) => x.id === target) ?? spaces[0]
+  const mine = [spaces[0], ...get().pinnedSpaces.map((id) => spaces.find((x) => x.id === id)), ...get().recentSpaces.map((id) => spaces.find((x) => x.id === id))]
+    .filter((x, i, a): x is Space => !!x && a.findIndex((y) => y?.id === x.id) === i)
+  const run = (fn: () => void) => () => { fn(); onClose() }
+  const upload = () => toast({ text: 'Upload started · Desktop.mov', icon: Upload, action: { label: 'View', onClick: () => {} } })
+  const row = (icon: LucideIcon, label: string, fn: () => void) => (
+    <button onClick={run(fn)} className="w-full h-[30px] px-2 rounded-[8px] flex items-center gap-2.5 text-left text-[14px] font-medium text-ink hover:bg-muted">
+      <Ic icon={icon} /><span className="flex-1 truncate">{label}</span>
+    </button>
+  )
+  const label = (t: string) => <div className="px-2 pt-2 pb-1 text-[11px] font-medium text-secondary">{t}</div>
+  const line = <div className="py-2"><div className="h-px bg-divider" /></div>
+  return (
+    <motion.div ref={ref} initial={{ opacity: 0, y: -4, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -2, scale: 0.98, transition: T.exit }} transition={T.pop}
+      className="absolute z-50 w-[264px] bg-white rounded-[12px] shadow-menu border border-line p-1.5" style={{ transformOrigin: 'top left', ...style }}>
+      <button onClick={() => setPicking(!picking)} aria-expanded={picking}
+        style={{ background: spaceTint(sp.color, picking ? 10 : 5), ...tintVars(sp.color) }}
+        className="w-full h-9 px-2 rounded-[8px] flex items-center gap-2 text-left hover:!bg-[var(--tint-strong)]">
+        <span className="text-[13px] text-secondary">Create in</span>
+        <Avatar person={spaceAvatar(sp)} size={20} />
+        <span className="flex-1 min-w-0 truncate text-[14px] font-semibold text-ink">{sp.name}</span>
+        <Ic icon={ChevronDown} className={cx('text-secondary transition-transform', picking && 'rotate-180')} />
+      </button>
+      {picking ? (
+        <div className="pt-1 max-h-[320px] overflow-y-auto thin-scroll">
+          {mine.map((x) => (
+            <button key={x.id} onClick={() => { setTarget(x.id); setPicking(false) }} style={tintVars(x.color)}
+              className="w-full h-9 px-2 rounded-[8px] flex items-center gap-2 text-left text-[14px] font-medium text-ink hover:bg-[var(--tint)]">
+              <Avatar person={spaceAvatar(x)} size={20} /><span className="flex-1 truncate">{x.name}</span>
+              {x.id === target && <Ic icon={Check} className="text-rec" />}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <>
+          <span className="block h-1" />
+          {label('Video')}
+          {row(Video, 'Record', () => startRecord(target))}
+          {row(Upload, 'Upload', upload)}
+          <span className="block h-1" />
+          {line}
+          {label('Guide')}
+          {row(Upload, 'Upload', upload)}
+          {row(SelectVideosIcon, 'Select existing videos', () => go({ name: 'library', space: target }))}
+          {line}
+          {label('Text')}
+          {row(FileText, 'Document', () => toast({ text: 'Documents are not in the prototype yet', icon: FileText }))}
+        </>
+      )}
+    </motion.div>
   )
 }
 
