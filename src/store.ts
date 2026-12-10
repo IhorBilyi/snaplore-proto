@@ -230,13 +230,11 @@ export function makeGuide(videoId: string): string | undefined {
   const guide: Item = {
     ...v, id, entity: 'guide', from: videoId, fresh: false, slug: `${v.slug}-guide`, share: undefined,
     views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week',
-    chapters: v.chapters.map((c) => ({ ...c, id: `${c.id}g` })),
+    chapters: [], scanned: false, // the guide's chapters are always found from scratch, never copied from the video (Ihor Dec 10)
     transcribing: false, writing: false, naming: false, chaptering: false, guideGen: undefined, guideNew: undefined,
   }
   // right after its video: the video keeps its place in the Library and in the space, the guide sits next to it (Ihor Dec 10)
   set((s) => { const at = s.items.findIndex((i) => i.id === videoId) + 1; return { items: [...s.items.slice(0, at), guide, ...s.items.slice(at)] } })
-  const it = guide
-  autoName(id) // chapters the video hadn't named yet get their names here too
   const writeArticle = () => {
     updateItem(id, { guideGen: { phase: 'article', done: 0 }, article: true })
     const step = () => {
@@ -257,7 +255,6 @@ export function makeGuide(videoId: string): string | undefined {
     }
     setTimeout(step, pace(1200))
   }
-  if (it.chapters.length) { writeArticle(); return id }
   updateItem(id, { guideGen: { phase: 'chapters', done: 0 }, chaptering: true })
   setTimeout(() => {
     const cur = find(id); if (!cur) return
