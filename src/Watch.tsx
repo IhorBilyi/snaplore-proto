@@ -1611,8 +1611,7 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
         </nav>
       ) : <div />}
       <article className="pt-10 pb-24 min-w-0">
-        {/* a Guide's header already carries the path */}
-        {it.entity !== 'guide' && <SpaceCrumbs it={it} />}
+        {/* no space above the title (Ihor Dec 10): the header already carries the path */}
         <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{it.title}</h1>
         <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
         <p className="text-[16px] text-secondary leading-[26px] mt-5">{intro || 'A written version of the recording.'}</p>
