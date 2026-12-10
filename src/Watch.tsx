@@ -59,6 +59,7 @@ export function Watch() {
   const [trOn, setTrOn] = useState(false)
   const [trFull, setTrFull] = useState(false)
   const [lang, setLang] = useState(LANGS[0])
+  const [langOpen, setLangOpen] = useState(false)
   const toast = useToast()
   /* Signing in from a shared link: you become a signed-in teammate with view access (no app nav changes for the owner flows) */
   const signIn = () => { set((s) => ({ signup: null, sim: { ...s.sim, signedOut: false, viewer: true } })); toast({ text: 'Signed in', icon: Check }) }
@@ -166,6 +167,16 @@ export function Watch() {
           </div>
         )}
         <span className="flex-1" />
+        {/* Language (Ihor Dec 10): outlined icon button, first on the right, on Video and Guide pages for everyone.
+            Same list as the player's settings menu; it sets the language of captions, transcript and the article. */}
+        {vp && (
+          <div className="relative">
+            <IconBtn icon={Languages} label={`Language: ${lang}`} outline width={36} active={langOpen} onClick={() => setLangOpen(!langOpen)} />
+            <AnimatePresence>{langOpen && (
+              <Menu className="right-0 top-11" width={220} onClose={() => setLangOpen(false)} items={LANGS.map((l) => ({ label: l, checked: l === lang, onClick: () => setLang(l) }))} />
+            )}</AnimatePresence>
+          </div>
+        )}
         {signedOut ? (<>
           {/* U1 (Ihor Dec 10): Log in (ghost) + coral Sign up free */}
           <Btn kind="ghost" size="sm" onClick={signIn}>Log in</Btn>
