@@ -137,6 +137,14 @@ export function Watch() {
   const toVideo = (t: number) => { setFormat('video'); seek(t) }
 
 
+  const langBtn = vp && (
+    <div className="relative">
+      <IconBtn icon={Languages} label={`Language: ${lang}`} outline width={36} active={langOpen} onClick={() => setLangOpen(!langOpen)} />
+      <AnimatePresence>{langOpen && (
+        <Menu className="right-0 top-11" width={220} onClose={() => setLangOpen(false)} items={LANGS.map((l) => ({ label: l, checked: l === lang, onClick: () => setLang(l) }))} />
+      )}</AnimatePresence>
+    </div>
+  )
   return (
     <div className="absolute inset-0 flex bg-white">
       <div className="flex-1 min-w-0 flex flex-col">
@@ -167,16 +175,9 @@ export function Watch() {
           </div>
         )}
         <span className="flex-1" />
-        {/* Language (Ihor Dec 10): outlined icon button, first on the right, on Video and Guide pages for everyone.
+        {/* Language (Ihor Dec 10): outlined icon button, right after ···, on Video and Guide pages for everyone.
             Same list as the player's settings menu; it sets the language of captions, transcript and the article. */}
-        {vp && (
-          <div className="relative">
-            <IconBtn icon={Languages} label={`Language: ${lang}`} outline width={36} active={langOpen} onClick={() => setLangOpen(!langOpen)} />
-            <AnimatePresence>{langOpen && (
-              <Menu className="right-0 top-11" width={220} onClose={() => setLangOpen(false)} items={LANGS.map((l) => ({ label: l, checked: l === lang, onClick: () => setLang(l) }))} />
-            )}</AnimatePresence>
-          </div>
-        )}
+        {signedOut && langBtn}
         {signedOut ? (<>
           {/* U1 (Ihor Dec 10): Log in (ghost) + coral Sign up free */}
           <Btn kind="ghost" size="sm" onClick={signIn}>Log in</Btn>
@@ -193,6 +194,7 @@ export function Watch() {
                 ]} />
               )}</AnimatePresence>
             </div>
+            {langBtn}
             <Btn size="sm" icon={Link2} onClick={() => toast({ text: 'Link copied', icon: Check })}>Copy link</Btn>
           </>
         ) : (
@@ -213,6 +215,7 @@ export function Watch() {
                 ]} />
               )}</AnimatePresence>
             </div>
+            {langBtn}
             {/* Video/Guide page (Ihor Dec 9): Edit becomes a scissors-only button that opens trim */}
             {/* Video/Guide page: no Edit button in the header for now (Ihor Dec 9); editing lives on hover and in the chapter editor */}
             {!vp && <Btn icon={Pencil} size="sm" onClick={() => setEdit(true)}>Edit</Btn>}
