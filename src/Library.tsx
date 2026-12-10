@@ -222,14 +222,13 @@ const Chip = ({ children }: { children: React.ReactNode }) => <span className="h
 
 /* 14px glyphs drawn for thumbnail chips (Figma GV/Chip glyph, Ihor Dec 9): 1.75 stroke, round caps */
 const G = ({ children }: { children: React.ReactNode }) => <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="shrink-0">{children}</svg>
-const GlyphVideo = () => <G><rect x="1" y="3.75" width="8" height="6.5" rx="1.5" /><path d="M9 6.25 12.75 4.25v5.5L9 7.75" /></G>
-const GlyphArticle = () => <G><rect x="2.5" y="1.5" width="9" height="11" rx="1.5" /><path d="M5 5.5h4M5 8.5h2.5" /></G>
-const GlyphSlides = () => <G><rect x="1.5" y="2" width="11" height="7.5" rx="1.25" /><path d="M7 9.5v3M5 12.5h4" /></G>
+/* Guide = the stacked video icon (Ihor Dec 10), the only mark on a guide's thumbnail */
+const GlyphGuide = () => <G><path d="M4.1 2.3h7a1.2 1.2 0 0 1 1.2 1.2v5.2" /><rect x="1.75" y="4.7" width="8.2" height="7" rx="1.2" /><path d="M5 6.8v2.8l2.3-1.4z" /></G>
 const GlyphChapters = () => <G><path d="M1.5 9.75h11M4 8v3.5M10 8v3.5M5.5 3h3L7 5.5z" /></G>
-/* D2: guides show what's inside (Video · Article · Slides); videos with chapters show only the chapters glyph */
+/* Guides show the guide icon (Ihor Dec 10, was the three-format chip); videos with chapters show only the chapters glyph */
 export function KindChip({ it }: { it: Item }) {
   const box = 'h-5 px-[5px] rounded-[4px] bg-[#191818cc] text-white flex items-center gap-1 shrink-0'
-  if (it.entity === 'guide') return <span className={box} title="Guide: video, article and slides"><GlyphVideo /><GlyphArticle /><GlyphSlides /></span>
+  if (it.entity === 'guide') return <span className={box} title="Guide"><GlyphGuide /></span>
   if (it.chapters.length > 0) return <span className={box} title={`${it.chapters.length} chapters`}><GlyphChapters /></span>
   return null
 }
