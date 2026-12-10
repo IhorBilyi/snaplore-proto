@@ -338,14 +338,14 @@ function GeneratePlaceholder({ icon, title, busyTitle, text, cta, onGenerate, bu
   secondary?: { label: string; onClick: () => void }; compact?: boolean
 }) {
   return (
-    <div className={cx('flex flex-col items-center text-center', compact ? 'mt-10 px-6' : 'pt-28 px-6')}>
-      <span className={cx('rounded-[12px] bg-muted flex items-center justify-center', compact ? 'size-10' : 'size-14')}>{icon}</span>
-      <div className={cx('font-semibold', compact ? 'text-[15px] mt-3' : 'text-[18px] mt-5')}>{busy && busyTitle ? busyTitle : title}</div>
-      <div className={cx('text-[13px] text-secondary max-w-[320px]', compact ? 'mt-1' : 'mt-1.5')}>{busy ? busyText : text}</div>
+    <div className={cx('flex flex-col items-center text-center', compact ? 'pt-5' : 'pt-28 px-6')}>
+      <span className="size-9 rounded-[9px] bg-rec-subtle text-rec flex items-center justify-center">{icon}</span>
+      <div className="text-[14px] leading-[20px] font-semibold mt-1.5">{busy && busyTitle ? busyTitle : title}</div>
+      <div className="text-[13px] leading-[19px] text-secondary max-w-[280px] mt-1.5">{busy ? busyText : text}</div>
       {onGenerate && (
-        <div className={cx('flex flex-col items-center gap-2', compact ? 'mt-4' : 'mt-5')}>
+        <div className={cx('mt-4', secondary && !busy ? 'w-full grid grid-cols-2 gap-2' : 'flex justify-center')}>
           <Btn kind="primary" loading={busy} disabled={busy} onClick={onGenerate}>{busy ? 'Generating…' : cta}</Btn>
-          {secondary && !busy && <Btn kind="ghost" size="sm" onClick={secondary.onClick}>{secondary.label}</Btn>}
+          {secondary && !busy && <Btn kind="secondary" onClick={secondary.onClick}>{secondary.label}</Btn>}
         </div>
       )}
     </div>
@@ -794,10 +794,10 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
 
       {n === 0 ? (
         /* No chapters = only the video. Generate chapters turns it into a guide (Ihor Dec 8) */
-        <GeneratePlaceholder compact icon={<ChaptersIcon color="#191818" size={18} />} title="No chapters yet" busyTitle="Generating chapters"
-          text={owner ? 'Snaplore finds the chapters in this video and names them.' : 'Chapters help viewers jump to the part they need.'}
-          cta="Generate chapters" busy={it.chaptering} busyText="Finding the chapters in your video…"
-          onGenerate={owner ? () => generateChapters(it.id) : undefined} secondary={onAdd && { label: 'Add chapters yourself', onClick: onAdd }} />
+        <GeneratePlaceholder compact icon={<ChaptersIcon color="var(--color-rec)" size={18} />} title="No chapters yet" busyTitle="Generating chapters"
+          text={owner ? 'Snaplore can find the chapters in this video and name them.' : 'Chapters help viewers jump to the part they need.'}
+          cta="Find chapters" busy={it.chaptering} busyText="Finding the chapters in your video…"
+          onGenerate={owner ? () => generateChapters(it.id) : undefined} secondary={onAdd && { label: 'Add chapter', onClick: onAdd }} />
       ) : (
         <>
           <div className="mt-2 flex flex-col">
@@ -1479,8 +1479,8 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
   }, [])
   if (it.kind === 'article') return <ArticleOnly it={it} signedOut={signedOut} />
   if (it.article === false && !it.writing) return (
-    <GeneratePlaceholder icon={<Ic icon={FileText} size={20} />} title="No article yet" busyText=""
-      text={owner ? 'Snaplore writes a step-by-step article from this video, with a screenshot for each part.' : 'This video doesn’t have an article.'}
+    <GeneratePlaceholder icon={<Ic icon={FileText} size={18} />} title="No article yet" busyText=""
+      text={owner ? 'Snaplore can write a step-by-step article from this video, with a screenshot for each part.' : 'This video doesn’t have an article.'}
       cta="Generate article" onGenerate={owner ? () => generateArticle(it.id) : undefined} />
   )
   const intro = [it.intro, hasVideo && n ? it.clipNote : null].filter(Boolean).join(' ')
@@ -1574,8 +1574,8 @@ function SlidesView({ it, t, onSlide, onClip, owner }: { it: Item; t: number; on
   if (it.guideGen) return <SlidesMaking it={it} />
   if (!n) return (
     <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
-      <GeneratePlaceholder icon={<Ic icon={Presentation} size={20} />} title="No slides yet" busyTitle="Generating slides"
-        text={owner ? 'Slides are made from chapters, one slide per chapter. Snaplore finds the chapters first.' : 'This video doesn’t have slides.'}
+      <GeneratePlaceholder icon={<Ic icon={Presentation} size={18} />} title="No slides yet" busyTitle="Generating slides"
+        text={owner ? 'Snaplore can make one slide per chapter. It finds the chapters first.' : 'This video doesn’t have slides.'}
         cta="Generate slides" busy={it.chaptering} busyText="Finding the chapters in your video…" onGenerate={owner ? () => generateChapters(it.id) : undefined} />
     </div>
   )
