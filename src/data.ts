@@ -176,9 +176,10 @@ export const pinned = ['r-billing', 'a-billing']
 /* Spoken lines for the transcript. Items without their own get a simple one built from chapters. */
 export const transcriptFor = (it: Item): { t: number; text: string }[] => {
   if (it.transcript) return it.transcript
-  if (it.chapters.length) return it.chapters.flatMap((c, i) => {
+  // a chapter that is still being named has no title yet: it says nothing until it's saved
+  if (it.chapters.some((c) => c.title.trim())) return it.chapters.flatMap((c, i) => {
     const end = i < it.chapters.length - 1 ? it.chapters[i + 1].start : it.duration
-    return [{ t: c.start, text: `${c.title}.` }, { t: c.start + Math.max(1, (end - c.start) / 2), text: 'Follow along on screen, then move on to the next part.' }]
+    return [...(c.title.trim() ? [{ t: c.start, text: `${c.title}.` }] : []), { t: c.start + Math.max(1, (end - c.start) / 2), text: 'Follow along on screen, then move on to the next part.' }]
   })
   const lines = ['Here’s a quick walkthrough.', 'Open the page from the sidebar.', 'Check the settings at the top.', 'Change what you need and save.', 'That’s all there is to it.']
   return lines.map((text, i) => ({ t: Math.round((it.duration / lines.length) * i), text }))

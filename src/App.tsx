@@ -76,9 +76,10 @@ function Overlays() {
   const phase = useStore((s) => s.phase)
   const offline = useStore((s) => s.sim.offline)
   const toast = useToast()
-  const first = useRef(true)
+  const was = useRef(offline)
   useEffect(() => {
-    if (first.current) { first.current = false; return }
+    if (was.current === offline) return // only when the connection really changes (never on load)
+    was.current = offline
     if (offline) toast({ text: 'Upload paused. You’re offline.', kind: 'error', action: { label: 'Retry', onClick: () => setSim('offline', false) } })
     else toast({ text: 'Back online. Upload resumed.', icon: Wifi })
   }, [offline, toast])

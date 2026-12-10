@@ -501,7 +501,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
           <PTip label="Show in chapters" className="min-w-0 -my-2 -ml-2" lift={24}>
             <button className="h-8 px-2 rounded-[8px] text-[14px] font-medium flex items-center min-w-0 max-w-full transition-colors hover:bg-inv-control active:bg-inv-control-pressed"
               onClick={() => window.dispatchEvent(new CustomEvent('snaplore:reveal-chapter'))} aria-label="Show in chapters">
-              <span className="truncate">{ci + 1} · {it.chapters[ci].title}</span>
+              <span className="truncate">{ci + 1}{it.chapters[ci].title.trim() && ` · ${it.chapters[ci].title}`}</span>
             </button>
           </PTip>
         )}
