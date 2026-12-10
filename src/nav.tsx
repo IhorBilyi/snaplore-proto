@@ -242,30 +242,16 @@ function PlanBadge() {
   return <span title={`${n} of 25 recordings on Free`} className="h-5 px-1.5 rounded-full bg-rec-subtle text-rec text-[11px] font-medium flex items-center shrink-0">{n}/25</span>
 }
 
-/* Record (Ihor Dec 10, split action): "● Record" records a video right away in the space you're in; the chevron opens the Create menu.
-   Collapsed rail: one coral + tile that opens the Create menu. */
+/* Create (Ihor Dec 10): one solid coral "Create" button that opens the Create menu. Collapsed rail: the coral + tile. */
 function RecordButton({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean }) {
   const { c } = useNav()
-  const ring = 'outline-none focus-visible:ring-2 focus-visible:ring-rec-bright focus-visible:ring-offset-1'
-  if (c) return (
-    <button data-nav-rec onClick={onMenu} aria-label="Create" title="Create" aria-expanded={menuOpen}
-      className={cx('press h-9 w-full rounded-[8px] flex items-center justify-center text-white shrink-0 bg-rec hover:bg-rec-hover', ring, menuOpen && 'bg-rec-hover')}>
-      <Ic icon={Plus} />
-    </button>
-  )
   return (
-    <div data-nav-rec className="h-9 w-full flex gap-px shrink-0">
-      <button onClick={() => startRecord()} aria-label="Record a video" title="Record a video in this space"
-        className={cx('nav-rec press h-9 flex-1 min-w-0 rounded-l-[8px] flex items-center justify-center text-white text-[14px] font-medium overflow-hidden bg-rec hover:bg-rec-hover', ring)}>
-        {/* Same as the extension's Start recording: small dot in a 16px box */}
-        <span className="size-4 flex items-center justify-center shrink-0"><span className="size-[7px] rounded-full bg-white" /></span>
-        <Lbl className="nav-rec-label">Record</Lbl>
-      </button>
-      <button onClick={onMenu} aria-label="Create" title="Create" aria-expanded={menuOpen}
-        className={cx('press h-9 w-[34px] rounded-r-[8px] flex items-center justify-center text-white shrink-0', ring, menuOpen ? 'bg-rec-hover' : 'bg-rec hover:bg-rec-hover')}>
-        <Ic icon={ChevronDown} />
-      </button>
-    </div>
+    <button data-nav-rec onClick={onMenu} aria-label="Create" title={c ? 'Create' : undefined} aria-expanded={menuOpen}
+      className={cx('nav-rec press h-9 w-full rounded-[8px] flex items-center justify-center text-white text-[14px] font-medium shrink-0 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-rec-bright focus-visible:ring-offset-1',
+        menuOpen ? 'bg-rec-hover' : 'bg-rec hover:bg-rec-hover')}>
+      <Ic icon={Plus} />
+      <Lbl className="nav-rec-label">Create</Lbl>
+    </button>
   )
 }
 
