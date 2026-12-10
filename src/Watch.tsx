@@ -118,14 +118,10 @@ export function Watch() {
   if (gate) return <GateScreen gate={gate} it={it} />
 
   const setFormat = (f: Format) => go({ name: 'watch', id: it.id, format: f })
-  /* P10: the guide is ready → one toast that opens the article (only if you're still on the page) */
-  if (genWas.current && !it.guideGen && it.guideNew?.length) {
-    const fresh = it.guideNew.filter((x) => x !== view) /* the format you're looking at isn't new to you */
-    queueMicrotask(() => {
-      if (fresh.length !== it.guideNew!.length) updateItem(it.id, { guideNew: fresh })
-      toast(view === 'article' ? { text: 'Your guide is ready', icon: Check }
-        : { text: 'Your guide is ready', icon: Check, action: { label: 'Open article', onClick: () => { setFormat('article'); updateItem(it.id, { guideNew: fresh.filter((x) => x !== 'article') }) } }, duration: 8000 })
-    })
+  /* No toast when the guide is ready (Ihor Dec 10): the coral checks on the switch say it. The format you're looking at isn't new to you. */
+  if (genWas.current && !it.guideGen && it.guideNew?.includes(view as 'article')) {
+    const fresh = it.guideNew.filter((x) => x !== view)
+    queueMicrotask(() => updateItem(it.id, { guideNew: fresh }))
   }
   genWas.current = !!it.guideGen
   const n = it.chapters.length
@@ -160,8 +156,7 @@ export function Watch() {
             <button onClick={() => {
               const gid = makeGuide(it.id)
               if (!gid) return
-              go({ name: 'watch', id: gid })
-              toast({ text: 'Guide created. Your video stays as it is.', icon: GuideIcon, action: { label: 'Open video', onClick: () => go({ name: 'watch', id: it.id }) } })
+              go({ name: 'watch', id: gid }) // no toast (Ihor Dec 10)
             }}
               aria-describedby="guide-tip"
               className="press h-8 pl-2.5 pr-3 rounded-[8px] bg-subtle text-secondary hover:text-rec hover:bg-rec-subtle transition-colors inline-flex items-center gap-1.5 text-[13px] font-medium">
