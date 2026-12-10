@@ -25,6 +25,14 @@ export function Ic({ icon: Icon, size = 16, className, style }: { icon: LucideIc
   return <Icon size={size} strokeWidth={1.75} absoluteStrokeWidth className={cx('shrink-0', className)} style={style} />
 }
 
+/* Guide icon (Ihor Dec 10, Figma G03 "Stacked video" 1280:42253): a video frame with a sheet behind it. Drawn on a 24 grid;
+   the stroke is always 1.75 px on screen. Takes the same props Ic passes, so it works as <Ic icon={GuideIcon} />. */
+export const GuideIcon = (({ size = 16, className, style }: { size?: number | string; className?: string; style?: CSSProperties }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={(1.75 * 24) / Number(size)} strokeLinecap="round" strokeLinejoin="round" className={className} style={style} aria-hidden>
+    <path d="M7 4h12a2 2 0 0 1 2 2v9" /><rect x="3" y="8" width="14" height="12" rx="2" /><path d="M8.5 11.5v5l4-2.5z" />
+  </svg>
+)) as unknown as LucideIcon
+
 /* Cog for player settings: Figma DS Icon/cog 1005:2748 (Lucide classic cog at 0.96 size so it sits with play, skip, volume and maximize). Stroke stays 1.75 px. */
 export function CogIcon({ size = 16, className }: { size?: number; className?: string }) {
   return (

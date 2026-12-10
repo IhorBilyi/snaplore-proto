@@ -1,12 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
+  Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
   Link as LinkIcon, LogIn, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
 import { CalloutView, ChapterEditCard } from './ChapterEditor'
-import { Avatar, Btn, ChaptersIcon, CogIcon, EASE_OUT, Ic, IconBtn, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, tintVars, useInterval, useKey, useToast } from './ui'
+import { Avatar, Btn, ChaptersIcon, CogIcon, EASE_OUT, GuideIcon, Ic, IconBtn, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, tintVars, useInterval, useKey, useToast } from './ui'
 import { autoName, generateArticle, generateChapters, go, makeGuide, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
@@ -162,11 +162,11 @@ export function Watch() {
               const gid = makeGuide(it.id)
               if (!gid) return
               go({ name: 'watch', id: gid })
-              toast({ text: 'Guide created. Your video stays as it is.', icon: BookOpen, action: { label: 'Open video', onClick: () => go({ name: 'watch', id: it.id }) } })
+              toast({ text: 'Guide created. Your video stays as it is.', icon: GuideIcon, action: { label: 'Open video', onClick: () => go({ name: 'watch', id: it.id }) } })
             }}
               aria-describedby="guide-tip"
               className="press h-8 pl-2.5 pr-3 rounded-[8px] bg-subtle text-secondary hover:text-rec hover:bg-rec-subtle transition-colors inline-flex items-center gap-1.5 text-[13px] font-medium">
-              <Ic icon={BookOpen} size={16} />Make a guide
+              <Ic icon={GuideIcon} size={16} />Make a guide
             </button>
             <GuideTip />
           </div>

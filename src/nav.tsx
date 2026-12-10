@@ -6,7 +6,7 @@ import {
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { me, people, type Item } from './data'
-import { Avatar, Btn, Dialog, Ic, Kbd, Menu, Quote, T, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, type MenuItem } from './ui'
+import { Avatar, Btn, Dialog, GuideIcon, Ic, Kbd, Menu, Quote, T, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, type MenuItem } from './ui'
 import { get, go, set, startRecord, useStore, type NavItemId } from './store'
 import { searchNav, spaceById, type Space } from './spacesData'
 import { AskBox } from './ask'
@@ -421,7 +421,7 @@ function ItemRow({ it, depth = 1, onClick, color }: { it: Item; depth?: 1 | 2; o
   const on = useStore((s) => s.route.name === 'watch' && s.route.id === it.id)
   return (
     <button onClick={onClick} title={c ? it.title : undefined} style={tintVars(color)} className={cx('nav-indent h-7 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', c ? 'pl-[14px]' : depth === 2 ? 'pl-[64px]' : 'pl-[38px]', on ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]')}>
-      <Ic icon={it.kind === 'article' ? FileText : PlayCircle} size={c ? 12 : 16} className={cx('shrink-0', c && 'text-secondary')} />
+      <Ic icon={it.kind === 'article' ? FileText : it.entity === 'guide' ? GuideIcon : PlayCircle} size={c ? 12 : 16} className={cx('shrink-0', c && 'text-secondary')} />
       <Lbl className="flex-1 truncate">{it.title}</Lbl>
       <Lbl className="text-[12px] text-secondary font-normal font-mono tnum">{it.kind === 'article' ? `${it.readTime}m` : fmt(it.duration)}</Lbl>
     </button>
