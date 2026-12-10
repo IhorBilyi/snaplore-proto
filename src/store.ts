@@ -186,13 +186,10 @@ export function generateChapters(id: string) {
    (same space and folder). The guide page opens at once and its switch carries the progress.
    No chapters → find them first (side panel rows load, P08), then write the article one section per chapter,
    then make one slide per chapter. When done, the new formats get a coral check until opened.
-   Returns the guide's id; a video that already has a guide returns that one. */
-export const guideOf = (videoId: string, items = get().items) => items.find((i) => i.from === videoId && i.entity === 'guide' && !i.trashed)
+   Returns the guide's id. The video always keeps its Make a guide button (Ihor Dec 10: no "Open guide"). */
 export function makeGuide(videoId: string): string | undefined {
   const v = find(videoId)
   if (!v) return
-  const had = guideOf(videoId)
-  if (had) return had.id
   const id = `g-${Date.now()}`
   const guide: Item = {
     ...v, id, entity: 'guide', from: videoId, fresh: false, slug: `${v.slug}-guide`, share: undefined,

@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
 import { CalloutView, ChapterEditCard } from './ChapterEditor'
 import { Avatar, Btn, ChaptersIcon, CogIcon, EASE_OUT, Ic, IconBtn, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, tintVars, useInterval, useKey, useToast } from './ui'
-import { autoName, generateArticle, generateChapters, go, guideOf, makeGuide, set, stopNaming, updateItem, useStore, type Gate } from './store'
+import { autoName, generateArticle, generateChapters, go, makeGuide, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
 import { AnswerPins } from './ask'
@@ -65,8 +65,6 @@ export function Watch() {
 
   /* A new recording says where it was saved, with a quick way to move it (Ihor Dec 8) */
   const spaceName = useStore((s) => s.spaces.find((x) => x.id === it?.space)?.name)
-  /* Make a guide keeps the video and creates a guide next to it (Ihor Dec 9); a video that has one opens it instead */
-  const myGuide = useStore((s) => (it ? guideOf(it.id, s.items) : undefined))
   useEffect(() => {
     if (!it?.fresh || savedToast.has(it.id) || !spaceName) return
     savedToast.add(it.id)
@@ -161,17 +159,16 @@ export function Watch() {
         {vp && !vpG && hasVideo && !recipient && (
           <div className="guide-cta absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30">
             <button onClick={() => {
-              if (myGuide) { go({ name: 'watch', id: myGuide.id }); return }
               const gid = makeGuide(it.id)
               if (!gid) return
               go({ name: 'watch', id: gid })
               toast({ text: 'Guide created. Your video stays as it is.', icon: BookOpen, action: { label: 'Open video', onClick: () => go({ name: 'watch', id: it.id }) } })
             }}
-              aria-describedby={myGuide ? undefined : 'guide-tip'}
+              aria-describedby="guide-tip"
               className="press h-8 pl-2.5 pr-3 rounded-[8px] bg-subtle text-secondary hover:text-rec hover:bg-rec-subtle transition-colors inline-flex items-center gap-1.5 text-[13px] font-medium">
-              <Ic icon={BookOpen} size={16} />{myGuide ? 'Open guide' : 'Make a guide'}
+              <Ic icon={BookOpen} size={16} />Make a guide
             </button>
-            {!myGuide && <GuideTip />}
+            <GuideTip />
           </div>
         )}
         <span className="flex-1" />
