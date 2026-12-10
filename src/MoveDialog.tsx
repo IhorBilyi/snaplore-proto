@@ -147,7 +147,7 @@ export function MoveDialog() {
   const ready = creating ? !!name.trim() : !!dest
   const footer = creating === 'folder' ? [spName(newFolderIn!), name.trim() || 'New folder'].join(' / ') : creating === 'space' ? (name.trim() || 'New space') : dest ? label(dest) : null
   const footSp = creating === 'space' ? { initials: (name.trim() || 'N')[0].toUpperCase(), color: 'teal' } : (() => { const sp = spaces.find((x) => x.id === (creating === 'folder' ? newFolderIn : dest?.space)); return sp ? spaceAvatar(sp) : null })()
-  const title = ids && ids.length > 1 ? `Move ${ids.length} items` : first?.kind === 'folder' ? 'Move folder' : first?.kind === 'article' ? 'Move article' : first?.entity === 'guide' ? 'Move guide' : 'Move video'
+  const title = ids && ids.length > 1 ? `Move ${ids.length} items` : first?.kind === 'folder' ? 'Move folder' : first?.kind === 'article' ? 'Move document' : first?.entity === 'guide' ? 'Move guide' : 'Move video'
   const curSp = spaces.find((x) => x.id === cur.space)
   const curLabel = [curSp?.name, cur.folder ? (folderById(cur.folder)?.name ?? items.find((i) => i.slug === cur.folder)?.title) : undefined].filter(Boolean).join(' / ')
   const pick = (d: MoveDest) => { setNewFolderIn(null); setNewSpace(false); setDest(d) }

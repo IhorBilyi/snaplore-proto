@@ -223,7 +223,7 @@ function EmbedView({ item, fm, onToggle, pro, onBack, onClose }: { item: Item; f
                 {(chapters && n ? item.chapters : [item.chapters[0]]).map((_, i) => <span key={i} className={cx('h-[2px] flex-1 rounded-full', i === 0 ? 'bg-rec-bright' : 'bg-white/30')} />)}
               </div>
               {kind === 'both' && (
-                <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 text-[11px] font-medium"><Ic icon={FileText} size={12} /><span className="flex-1 truncate">Read the article</span><Ic icon={ExternalLink} size={11} className="text-secondary" /></div>
+                <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 text-[11px] font-medium"><Ic icon={FileText} size={12} /><span className="flex-1 truncate">{item.kind === 'article' ? 'Read the document' : 'Read the article'}</span><Ic icon={ExternalLink} size={11} className="text-secondary" /></div>
               )}
             </div>
           ) : (

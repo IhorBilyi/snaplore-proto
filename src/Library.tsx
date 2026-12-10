@@ -164,7 +164,7 @@ export function Library() {
                 </>
               ) : (
                 <>
-                  <FilterChip icon={Video} label="Type" options={['Videos', 'Guides', 'Articles']} value={filter.Type} onChange={(v) => setFilter({ ...filter, Type: v })} />
+                  <FilterChip icon={Video} label="Type" options={['Videos', 'Guides', 'Documents']} value={filter.Type} onChange={(v) => setFilter({ ...filter, Type: v })} />
                   <FilterChip icon={Users} label="Owner" options={['Me', 'Others']} value={filter.Owner} onChange={(v) => setFilter({ ...filter, Owner: v })} />
                   <FilterChip icon={Clock} label="Updated" options={['Today', 'This week', 'This month']} value={filter.Updated} onChange={(v) => setFilter({ ...filter, Updated: v })} />
                   <FilterChip icon={Scissors} label="Length" options={['Under 1 min', '1–5 min', 'Over 5 min']} value={filter.Length} onChange={(v) => setFilter({ ...filter, Length: v })} />

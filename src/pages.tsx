@@ -319,7 +319,7 @@ function Integrations() {
   const [on, setOn] = useState<string[]>(['Slack'])
   return (
     <div className="w-[640px]">
-      {[['Slack', 'Post new videos and comments to a channel'], ['Notion', 'Embed guides and articles'], ['Confluence', 'Embed guides in pages'], ['Google Drive', 'Import videos from Drive']].map(([n, d]) => (
+      {[['Slack', 'Post new videos and comments to a channel'], ['Notion', 'Embed guides and documents'], ['Confluence', 'Embed guides in pages'], ['Google Drive', 'Import videos from Drive']].map(([n, d]) => (
         <div key={n} className="flex items-center gap-3 py-3 border-t border-divider first:border-t-0">
           <span className="size-9 rounded-[8px] bg-muted flex items-center justify-center"><Ic icon={Plug} /></span>
           <span className="flex-1"><span className="block text-[14px] font-medium">{n}</span><span className="block text-[12px] text-secondary">{d}</span></span>

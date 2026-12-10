@@ -261,7 +261,7 @@ function useRows(q: string, video: Item | undefined, ask: (q: string) => void, c
     const match = (s: string) => full.some((t) => s.toLowerCase().includes(t))
     if (!video) {
       const vids = library().filter((i) => match(i.title)).slice(0, 2)
-      if (vids.length) sections.push({ label: 'Videos', rows: vids.map((i) => ({ kind: 'video', title: i.title, img: i.img, article: i.kind === 'article', meta: `${people[i.owner].name} · ${i.kind === 'article' ? 'Article' : fmt(i.duration)} · ${i.date}`, act: () => { close(); go({ name: 'watch', id: i.id }) } })) })
+      if (vids.length) sections.push({ label: 'Videos', rows: vids.map((i) => ({ kind: 'video', title: i.title, img: i.img, article: i.kind === 'article', meta: `${people[i.owner].name} · ${i.kind === 'article' ? 'Document' : fmt(i.duration)} · ${i.date}`, act: () => { close(); go({ name: 'watch', id: i.id }) } })) })
     }
     const chs = (video ? [video] : library()).flatMap((i) => i.chapters.map((c, k) => ({ i, c, k }))).filter(({ c }) => match(c.title)).slice(0, 2)
     if (chs.length) sections.push({ label: 'Chapters', rows: chs.map(({ i, c, k }) => ({ kind: 'chapter', title: `${k + 1}. ${c.title}`, meta: video ? `Chapter ${k + 1} of ${i.chapters.length}` : i.title, t: c.start, act: () => { close(); openAt(i.id, c.start) } })) })
@@ -410,7 +410,7 @@ function TopAnswer({ q, res, ask, close, video, onSeek, askAll }: { q: string; r
       </div>
       {res?.none && !video && (<>
         <Label>Closest videos</Label>
-        {res.closest?.map((i) => <AskRow key={i.id} r={{ kind: 'video', title: i.title, img: i.img, article: i.kind === 'article', meta: `${people[i.owner].name} · ${i.kind === 'article' ? 'Article' : fmt(i.duration)} · ${i.date}`, act: () => { close(); go({ name: 'watch', id: i.id }) } }} sel={false} onHover={() => {}} />)}
+        {res.closest?.map((i) => <AskRow key={i.id} r={{ kind: 'video', title: i.title, img: i.img, article: i.kind === 'article', meta: `${people[i.owner].name} · ${i.kind === 'article' ? 'Document' : fmt(i.duration)} · ${i.date}`, act: () => { close(); go({ name: 'watch', id: i.id }) } }} sel={false} onHover={() => {}} />)}
         <AskRow r={{ kind: 'action', title: 'Record a video about this', act: () => { close(); set({ activeTab: 'host', popup: true }); toast({ text: 'Start recording from the extension' }) } }} sel={false} onHover={() => {}} />
       </>)}
       {!res && !video && (<>

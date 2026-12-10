@@ -49,6 +49,7 @@ Designer / owner: Ihor. Source of truth: Figma file `C3VenqQ1BEAmu9zBMB3WxU` ("[
 - Personal lists the library folders (same ones the Move dialog shows under Personal). **New folder** on a space page really creates the folder.
 
 ## Product rules (from Ihor; don't break)
+- Naming (Dec 10): a standalone written item (`kind: 'article'`) is called a **Document** everywhere in the UI. Inside a Guide the format is still **Article** (format switch, share chips, generating states).
 - [ ] Formats (Ihor, Dec 2): **Video**, **Guide**, **Article**, possibly **Slides**. The switch is a four-part segmented control in the header left (Figma F02 `812:52033`); a header dropdown (F06 `812:53169`) is the adaptive fallback. Guide and Slides are placeholders in the prototype. No "Guide me".
 - [ ] Recordings are split into **chapters**. Never call them "steps" or "paragraphs". Chapters exist only if the user marks them, so always design the no-chapters case. No auto chapter naming.
 - [ ] Recording controls: timer, pause, mark chapter, stop. No mic or camera toggles.
