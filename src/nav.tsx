@@ -1,12 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Bell, Check, ChevronDown, FileText, PlayCircle, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
+  ArrowUp, Bell, Check, CheckCheck, ChevronDown, FileText, PlayCircle, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
   Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { me, people, type Item, type Person } from './data'
-import { Avatar, Btn, Dialog, GuideIcon, Ic, Kbd, Menu, Quote, T, Tabs, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, spaceTint, type MenuItem } from './ui'
+import { me, people, thumbFor, type Item, type Person } from './data'
+import { Avatar, Btn, Dialog, IconBtn, GuideIcon, Ic, Kbd, Menu, Quote, T, Tabs, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, spaceTint, type MenuItem } from './ui'
 import { currentSpace, get, go, set, startRecord, useStore, type NavItemId } from './store'
 import { NOW, ROLE_LABEL, canManage, fmtDate, searchNav, spaceById, visOf, type Notif, type Space, type SpaceRole, type Visibility } from './spacesData'
 import { RoleSelect, SpaceConfirmHost, VisibilityOptions, confirmSpace } from './spaces'
@@ -71,7 +71,6 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   const [settingsFor, setSettingsFor] = useState<string | null>(null)
   const [menuFor, setMenuFor] = useState<{ id: string; top: number } | null>(null)
   const [filter, setFilter] = useState('')
-  const [notifTop, setNotifTop] = useState(160)
   const [ask, setAsk] = useState(false)
   const route = useStore((s) => s.route)
   const video = route.name === 'watch' ? get().items.find((i) => i.id === route.id) : undefined
@@ -156,14 +155,14 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
         <aside onMouseEnter={enter} onMouseLeave={leave} data-collapsed={!open || undefined}
           className={cx('nav-aside group/nav absolute inset-y-0 left-0 bg-white flex flex-col px-3 pt-3 pb-3 overflow-hidden after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-divider', floating && 'nav-floating')}
           style={{ width: asideW }}>
-          <Sidebar active={active} filter={filter} setFilter={setFilter} pop={pop} setPop={(p) => { if (p === 'notifs') { const r = box.current?.querySelector('[data-nav-notifs]') as HTMLElement | null; if (r && box.current) setNotifTop(Math.max(12, r.getBoundingClientRect().top - box.current.getBoundingClientRect().top - 6)) } setPop(p) }} onCreate={() => setCreate(true)} onMenu={openMenu} menuFor={menuFor?.id}
+          <Sidebar active={active} filter={filter} setFilter={setFilter} pop={pop} setPop={setPop} onCreate={() => setCreate(true)} onMenu={openMenu} menuFor={menuFor?.id}
             onToggle={() => toggle()} onFind={openFlyout} onSearch={() => setAsk(true)} askOpen={ask} onCreateMenu={openCreate} createOpen={pop === 'create'} toggleLabel={open ? (peek ? 'Keep sidebar open' : 'Collapse sidebar') : 'Expand sidebar'}
             onPin={peek ? () => { setPeek(false); pin(true) } : undefined} />
         </aside>
 
         <AnimatePresence>
           {pop === 'account' && <Pop key="acc" className="bottom-3" style={{ left }} width={280} onClose={() => setPop(null)}><AccountMenu close={() => setPop(null)} /></Pop>}
-          {pop === 'notifs' && <Pop key="ntf" style={{ left, top: notifTop }} origin="top left" width={380} onClose={() => setPop(null)}><NotificationsPanel close={() => setPop(null)} /></Pop>}
+          {pop === 'notifs' && <NotificationsSheet key="ntf" close={() => setPop(null)} />}
           {pop === 'flyout' && (
             <Pop key="fly" style={{ left, top: flyTop }} width={264} origin="top left" onClose={() => { setPop(null); setFilter('') }}>
               <div className="p-1.5"><NavCtx.Provider value={{ c: false, s: style }}><SpacesBrowser mode="flyout" active={active} filter={filter} setFilter={setFilter} onCreate={() => { setPop(null); setCreate(true) }} onDone={() => { setPop(null); setFilter('') }} /></NavCtx.Provider></div>
@@ -568,61 +567,135 @@ function AccountMenu({ close }: { close: () => void }) {
   )
 }
 
-/* ---------- Notifications panel (G10) ---------- */
-function NotificationsPanel({ close }: { close: () => void }) {
+/* ---------- Notifications sheet (N6, Ihor Dec 11) ----------
+   N3's sheet from the right edge over a dimmed page + N2's plain list grouped by day.
+   Rows: 20 side padding, 32 avatar, names + object in Medium ink, verb in grey, meta under the title,
+   quote as a 2px rule (2 lines max), unread = 6px coral dot in the gutter, thumbnail only for shared / ready. */
+const DAYS = ['Today', 'Yesterday', 'Earlier'] as const
+type NotifTab = 'all' | 'mention' | 'request'
+function NotificationsSheet({ close }: { close: () => void }) {
   const notifs = useStore((s) => s.notifs)
-  const [tab, setTab] = useState<'all' | 'mention' | 'comment'>('all')
-  const list = notifs.filter((n) => tab === 'all' || n.kind === tab)
-  const read = (id?: string) => set((s) => ({ notifs: s.notifs.map((n) => (!id || n.id === id ? { ...n, unread: false } : n)) }))
+  const [tab, setTab] = useState<NotifTab>('all')
+  const [unreadOnly, setUnreadOnly] = useState(false)
+  const [replyTo, setReplyTo] = useState<string | null>(null)
+  useKey((e) => { if (e.key === 'Escape') { if (replyTo) setReplyTo(null); else close() } })
+  const readAll = () => set((s) => ({ notifs: s.notifs.map((n) => ({ ...n, unread: false })) }))
+  let list = notifs.filter((n) => tab === 'all' || n.kind === tab)
+  if (unreadOnly) list = list.filter((n) => n.unread)
+  const groups: [string, Notif[]][] = tab === 'request'
+    ? [['Waiting for you', list.filter((n) => n.state === 'pending')], ['Answered', list.filter((n) => n.state !== 'pending')]]
+    : DAYS.map((d) => [d, list.filter((n) => n.day === d)])
+  const shown = groups.filter(([, l]) => l.length)
+  const open = (n: Notif) => {
+    set((s) => ({ notifs: s.notifs.map((x) => (x.id === n.id ? { ...x, unread: false } : x)) }))
+    if (n.to) { go({ name: 'watch', id: n.to }); close() }
+  }
+  return createPortal(
+    <div className="absolute inset-0 z-[60]">
+      <motion.div className="absolute inset-0 bg-[#19181873]" onClick={close}
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: T.exit }} transition={T.ui} />
+      <motion.aside role="dialog" aria-label="Notifications"
+        initial={{ x: 32, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 32, opacity: 0, transition: T.exit }} transition={T.ui}
+        className="absolute inset-y-0 right-0 w-[440px] max-w-full bg-white shadow-popup flex flex-col">
+        <div className="h-16 shrink-0 flex items-center gap-0.5 pl-5 pr-3.5">
+          <h2 className="flex-1 text-[18px] leading-6 font-semibold tracking-[-0.5px]">Notifications</h2>
+          <IconBtn icon={CheckCheck} label="Mark all as read" onClick={readAll} />
+          <IconBtn icon={Settings} label="Notification settings" onClick={() => { go({ name: 'settings', tab: 'notifications' }); close() }} />
+          <span className="w-px h-4 bg-line mx-1.5" />
+          <IconBtn icon={X} label="Close" onClick={close} />
+        </div>
+        <div className="shrink-0 flex items-center px-5 border-b border-divider">
+          <Tabs line={false} className="flex-1" items={[['all', 'All'], ['mention', 'Mentions'], ['request', 'Requests']] as const} value={tab} onChange={(k) => { setTab(k); setReplyTo(null) }} />
+          <label className="flex items-center gap-2 pb-1 cursor-pointer select-none">
+            <span className="text-[12px] font-medium text-secondary">Unread only</span>
+            <Toggle on={unreadOnly} onChange={setUnreadOnly} />
+          </label>
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto thin-scroll pb-6">
+          {shown.length === 0 && (
+            <div className="h-full flex flex-col items-center justify-center text-center px-10 pb-20">
+              <span className="size-10 rounded-full bg-muted flex items-center justify-center text-secondary"><Ic icon={CheckCheck} /></span>
+              <div className="mt-3 text-[14px] font-medium">{tab === 'mention' && !unreadOnly ? 'No mentions yet' : tab === 'request' && !unreadOnly ? 'No requests' : 'You’re all caught up'}</div>
+              <div className="mt-1.5 max-w-[260px] text-[13px] leading-[19px] text-secondary">
+                {tab === 'mention' ? 'When someone @mentions you in a comment, it shows up here.' : tab === 'request' ? 'Requests to join spaces you manage show up here.' : 'New comments, mentions and requests will show up here.'}
+              </div>
+              {unreadOnly && <Btn size="sm" className="mt-4" onClick={() => setUnreadOnly(false)}>Show read notifications</Btn>}
+            </div>
+          )}
+          {shown.map(([label, l], gi) => (
+            <div key={label}>
+              <div className={cx('px-5 pb-0.5 text-[12px] font-medium text-secondary', gi === 0 ? 'pt-4' : 'pt-5')}>{label}</div>
+              {l.map((n) => <NotifRow key={n.id} n={n} onOpen={() => open(n)} replying={replyTo === n.id} onReply={() => setReplyTo(replyTo === n.id ? null : n.id)} onReplied={() => setReplyTo(null)} />)}
+            </div>
+          ))}
+        </div>
+      </motion.aside>
+    </div>,
+    document.getElementById('app-root') ?? document.body)
+}
+
+function NotifRow({ n, onOpen, replying, onReply, onReplied }: { n: Notif; onOpen: () => void; replying: boolean; onReply: () => void; onReplied: () => void }) {
+  const p = n.who ? people[n.who] : undefined
+  const item = useStore((s) => (n.to ? s.items.find((i) => i.id === n.to) : undefined))
+  const sp = useStore((s) => (n.space ? s.spaces.find((x) => x.id === n.space) : undefined))
+  const thumb = (n.kind === 'share' || n.kind === 'ready') && item ? thumbFor(item) : undefined
+  const canReply = n.kind === 'comment' || n.kind === 'mention'
+  const stop = (fn: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); fn() }
+  const decide = (state: 'approved' | 'declined') => set((s) => ({
+    notifs: s.notifs.map((x) => (x.id === n.id ? { ...x, state, unread: false } : x)),
+    spaces: state === 'approved' ? s.spaces.map((x) => (x.id === n.space ? { ...x, members: x.members + 1 } : x)) : s.spaces,
+  }))
+  const status = n.kind === 'request' && n.state !== 'pending' ? (n.state === 'approved' ? 'Approved as Can view · ' : 'Declined · ') : ''
   return (
-    <div className="p-2">
-      <div className="flex items-center pl-2 pr-1 pt-1">
-        <span className="flex-1 text-[16px] font-semibold">Notifications</span>
-        <Btn kind="ghost" size="sm" icon={Check} onClick={() => read()}>Mark all as read</Btn>
+    <>
+      <div onClick={onOpen} className={cx('group relative flex items-start gap-3 px-5 py-3.5 transition-colors duration-150', (n.to || n.kind === 'request') && 'cursor-pointer hover:bg-subtle')}>
+        {n.unread && <span className="absolute left-[7px] top-[27px] size-1.5 rounded-full bg-rec-bright" />}
+        {p ? <Avatar person={p} size={32} /> : <span className="size-8 rounded-full bg-muted flex items-center justify-center shrink-0 text-ink"><Ic icon={Check} /></span>}
+        <div className="flex-1 min-w-0">
+          <div className="text-[13px] leading-[19px] text-secondary">
+            {p && <><span className="font-medium text-ink">{p.name}</span> {n.verb} </>}
+            <span className="font-medium text-ink">{n.obj}</span>{n.tail}
+          </div>
+          {n.sub && <div className="text-[13px] leading-[19px] text-secondary">{n.sub}</div>}
+          <div className="mt-0.5 flex items-center gap-2 text-[12px] leading-4 text-secondary">
+            <span className="truncate">{status}{n.where} · {n.when}</span>
+            {canReply && <button onClick={stop(onReply)} className={cx('font-medium text-rec hover:text-rec-hover transition-opacity duration-150', replying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100')}>Reply</button>}
+          </div>
+          {n.quote && <div className="mt-2 pl-2.5 border-l-2 border-line-strong text-[13px] leading-[19px] text-ink line-clamp-2">{n.quote}</div>}
+          {n.replied && <div className="mt-2 text-[12px] leading-4 text-secondary">You replied: <span className="text-ink">{n.replied}</span></div>}
+          {n.kind === 'request' && n.state === 'pending' && (
+            <div className="flex gap-2 mt-3" title={sp ? `Adds ${p?.name.split(' ')[0]} to ${sp.name} with Can view` : undefined}>
+              <Btn size="sm" kind="primary" onClick={stop(() => decide('approved'))}>Approve</Btn>
+              <Btn size="sm" onClick={stop(() => decide('declined'))}>Decline</Btn>
+            </div>
+          )}
+        </div>
+        {thumb && <img src={thumb} alt="" className="w-14 h-8 rounded-[4px] object-cover object-top border border-line shrink-0" />}
       </div>
-      <Tabs className="mx-2 mt-2 mb-1" items={[['all', 'All'], ['mention', 'Mentions'], ['comment', 'Comments']] as const} value={tab} onChange={setTab} />
-      {list.length === 0 && <div className="px-3 py-8 text-center text-[13px] text-secondary">Nothing here yet.</div>}
-      {list.map((n) => {
-        const p = people[n.who]
-        if (n.kind === 'request') return <AccessRequest key={n.id} n={n} />
-        return (
-          <button key={n.id} onClick={() => { read(n.id); if (n.to) go({ name: 'watch', id: n.to }); close() }}
-            className="w-full flex items-start gap-3 p-2.5 rounded-[10px] hover:bg-subtle text-left">
-            <Avatar person={p} size={32} />
-            <span className="flex-1 min-w-0">
-              <span className="block text-[13px] leading-[18px]"><b className="font-semibold">{p.name}</b> {n.text}</span>
-              <span className="block text-[12px] text-secondary mt-0.5">{n.meta}</span>
-            </span>
-            {n.unread && <span className="size-2 rounded-full bg-rec-bright mt-1.5 shrink-0" />}
-          </button>
-        )
-      })}
-    </div>
+      {replying && <NotifReply n={n} onDone={onReplied} />}
+    </>
   )
 }
 
-/* M13: someone asks to join a private space you manage. Approve adds them with Can view. */
-function AccessRequest({ n }: { n: Notif }) {
-  const p = people[n.who]
-  const sp = useStore((s) => s.spaces.find((x) => x.id === n.space))
-  const decide = (state: 'approved' | 'declined') => {
-    set((s) => ({
-      notifs: s.notifs.map((x) => (x.id === n.id ? { ...x, state, unread: false } : x)),
-      spaces: state === 'approved' ? s.spaces.map((x) => (x.id === n.space ? { ...x, members: x.members + 1 } : x)) : s.spaces,
-    }))
+function NotifReply({ n, onDone }: { n: Notif; onDone: () => void }) {
+  const [text, setText] = useState('')
+  const send = () => {
+    const t = text.trim(); if (!t) return
+    set((s) => ({ notifs: s.notifs.map((x) => (x.id === n.id ? { ...x, replied: t, unread: false } : x)) }))
+    onDone()
   }
   return (
-    <div className="flex items-start gap-3 p-2.5 rounded-[10px]">
-      <Avatar person={p} size={32} />
-      <span className="flex-1 min-w-0">
-        <span className="block text-[13px] leading-[18px]"><b className="font-semibold">{p.name}</b> {n.text}</span>
-        {n.note && <span className="block mt-1.5 pl-2.5 border-l-2 border-line-strong text-[13px] leading-[18px] text-secondary">{n.note}</span>}
-        {n.state === 'pending'
-          ? <span className="flex gap-2 mt-2"><Btn size="sm" kind="neutral" onClick={() => decide('approved')}>Approve</Btn><Btn size="sm" onClick={() => decide('declined')}>Decline</Btn></span>
-          : <span className="flex items-center gap-1.5 mt-1.5 text-[12px] text-secondary">{n.state === 'approved' ? <><Ic icon={Check} size={14} className="text-success" />Approved · {p.name.split(' ')[0]} can view {sp?.name ?? 'the space'}</> : <>Declined</>}</span>}
-        <span className="block text-[12px] text-secondary mt-1.5">{n.meta}</span>
-      </span>
-      {n.unread && <span className="size-2 rounded-full bg-rec-bright mt-1.5 shrink-0" />}
+    <div className="pl-16 pr-5 pb-4 -mt-1">
+      <div className="flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-[8px] border border-line-strong bg-canvas focus-within:border-rec-bright transition-colors">
+        <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={`Reply to ${n.who ? people[n.who].name.split(' ')[0] : ''}…`}
+          onKeyDown={(e) => { if (e.key === 'Enter') send(); if (e.key === 'Escape') { e.stopPropagation(); onDone() } }}
+          className="flex-1 min-w-0 bg-transparent outline-none text-[13px] placeholder:text-disabled" />
+        <button aria-label="Send" onClick={send} disabled={!text.trim()}
+          className={cx('press size-7 rounded-[6px] flex items-center justify-center shrink-0 transition-colors', text.trim() ? 'bg-rec text-white hover:bg-rec-hover' : 'bg-muted text-disabled')}>
+          <Ic icon={ArrowUp} />
+        </button>
+      </div>
+      <div className="mt-1.5 text-[12px] leading-4 text-secondary">Posts as a reply on the video at {n.at ?? '0:00'} · Esc to cancel</div>
     </div>
   )
 }

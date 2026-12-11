@@ -152,12 +152,22 @@ export const ARCHIVED: Space[] = [
   archived: { by: by as string, at: NOW - ((ago as number) - 2) * DAY },
 }))
 
-export type Notif = { id: string; who: string; text: string; meta: string; unread: boolean; kind: 'comment' | 'mention' | 'other' | 'request'; to?: string; space?: string; note?: string; state?: 'pending' | 'approved' | 'declined' }
+/* Notifications (N6, Ihor Dec 11). Title reads: <who> <verb> <obj><tail>; names + object in ink, verb in grey. */
+export type NotifKind = 'comment' | 'mention' | 'share' | 'request' | 'ready'
+export type NotifDay = 'Today' | 'Yesterday' | 'Earlier'
+export type Notif = {
+  id: string; kind: NotifKind; who?: string; verb: string; obj: string; tail?: string; sub?: string; quote?: string
+  where: string; when: string; day: NotifDay; unread: boolean; to?: string; at?: string
+  space?: string; state?: 'pending' | 'approved' | 'declined'; replied?: string
+}
 export const NOTIFS: Notif[] = [
-  { id: 'n0', who: 'dana', text: 'asked to join Design', meta: '10 min ago', unread: true, kind: 'request', space: 's4', note: 'I’m picking up the onboarding redesign next week.', state: 'pending' },
-  { id: 'n1', who: 'daniel', text: 'commented on Set up SSO with Okta: “Can we add the SCIM step?”', meta: '2 min ago · Product', unread: true, kind: 'comment', to: 'r-sso' },
-  { id: 'n2', who: 'priya', text: 'mentioned you in Export the monthly report', meta: '1 h ago · Support', unread: true, kind: 'mention', to: 'r-export' },
-  { id: 'n3', who: 'oleh', text: 'added you to the Sales space', meta: 'Yesterday', unread: true, kind: 'other' },
-  { id: 'n4', who: 'sofia', text: 'watched Billing settings walkthrough', meta: 'Yesterday · 4 views', unread: false, kind: 'other', to: 'r-billing' },
-  { id: 'n5', who: 'tom', text: 'replied to your comment on Export the monthly report', meta: 'Dec 4', unread: false, kind: 'comment', to: 'r-export' },
+  { id: 'n1', kind: 'comment', who: 'daniel', verb: 'commented on', obj: 'Set up SSO with Okta', quote: 'Can we add the SCIM step after 2:14? IT asked for it.', where: 'Product', when: '2m ago', day: 'Today', unread: true, to: 'r-sso', at: '2:14' },
+  { id: 'n0', kind: 'request', who: 'dana', verb: 'asked to join', obj: 'Design', quote: 'I’m picking up the onboarding redesign next week.', where: 'Design', when: '10m ago', day: 'Today', unread: true, space: 's4', state: 'pending' },
+  { id: 'n3', kind: 'request', who: 'oleh', verb: 'asked to join', obj: 'Sales', quote: 'I need the demo videos for a call on Friday.', where: 'Sales', when: '40m ago', day: 'Today', unread: true, space: 's1', state: 'pending' },
+  { id: 'n2', kind: 'mention', who: 'priya', verb: 'mentioned you in', obj: 'Export the monthly report', quote: '@Marta could you re-record chapter 3? The menu moved.', where: 'Support', when: '1h ago', day: 'Today', unread: true, to: 'r-export', at: '3:40' },
+  { id: 'n4', kind: 'ready', verb: '', obj: 'Billing settings walkthrough', tail: ' is ready', sub: 'Transcript and chapters are done.', where: 'Personal', when: 'Yesterday', day: 'Yesterday', unread: false, to: 'r-billing' },
+  { id: 'n5', kind: 'share', who: 'tom', verb: 'shared', obj: 'Onboard a new teammate', tail: ' with you', where: 'Product · Can edit', when: 'Yesterday', day: 'Yesterday', unread: false, to: 'r-onboard' },
+  { id: 'n8', kind: 'mention', who: 'tom', verb: 'mentioned you in', obj: 'Set up SSO with Okta', quote: '@Marta is this still the right SAML screen?', where: 'Product', when: 'Tue', day: 'Earlier', unread: false, to: 'r-sso', at: '1:05' },
+  { id: 'n6', kind: 'comment', who: 'sofia', verb: 'replied to your comment on', obj: 'Close the books for October', quote: 'Fixed, the new screen is in chapter 2 now.', where: 'Product', when: 'Mon', day: 'Earlier', unread: false, to: 'r-close', at: '4:12' },
+  { id: 'n7', kind: 'request', who: 'adam', verb: 'asked to join', obj: 'Design', quote: 'Want to reuse the Figma walkthroughs.', where: 'Design', when: 'Mon', day: 'Earlier', unread: false, space: 's4', state: 'approved' },
 ]
