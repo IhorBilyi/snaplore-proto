@@ -157,7 +157,7 @@ function LibraryView() {
             <div className="flex items-center gap-1 text-[13px] text-secondary mb-1.5">
               {sfolder && space
                 ? <><button className="hover:text-ink" onClick={() => go({ name: 'library', space: space.id })}>{space.name}</button><span>/</span><button className="hover:text-ink" onClick={() => go({ name: 'space-folders', space: space.id })}>Folders</button></>
-                : <button className="hover:text-ink" onClick={() => go({ name: 'library', space: 'me' })}>Personal</button>}
+                : <button className="hover:text-ink" onClick={() => go({ name: 'library', space: 'me' })}>My drafts</button>}
             </div>
           )}
           <div className="flex items-center gap-3 h-10">

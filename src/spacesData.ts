@@ -56,8 +56,9 @@ const NAMED: [string, string, string][] = [
 const TEAMS = ['Platform', 'Growth', 'Billing', 'Mobile', 'Partners', 'Enterprise', 'Payments', 'Analytics', 'Infra', 'Identity', 'Search', 'Integrations', 'Checkout', 'Reporting', 'Localization', 'QA', 'Research', 'Brand', 'Events', 'Recruiting']
 const REGIONS = ['EMEA', 'APAC', 'Americas', 'DACH', 'Nordics', 'UK', 'LATAM', 'Japan', 'India', 'France', 'Benelux', 'Iberia', 'ANZ', 'Canada', 'Korea', 'Brazil']
 
-/* Personal space: where new recordings land by default (Ihor Dec 8). Shown with the owner's avatar colour and initial. */
-export const PERSONAL: Space = { id: 'me', name: 'Personal', color: 'purple', letter: 'M', count: 0, desc: 'Your own recordings. Only you can see them until you share or move them.', access: 'joined', members: 1, folderCount: 0, vis: 'private', role: 'owner', createdBy: 'marta', created: NOW - 400 * DAY, activity: NOW - 2 * 3600000 }
+/* My drafts (was Personal space): where new recordings land by default (Ihor Dec 8). Since Dec 11 it is its own top nav item
+   "My drafts" (first, above Library) and is no longer listed under Spaces; shown with a file-pen glyph on a neutral tile. */
+export const PERSONAL: Space = { id: 'me', name: 'My drafts', color: 'grey', letter: 'M', count: 0, desc: 'Your own recordings. Only you can see them until you share or move them.', access: 'joined', members: 1, folderCount: 0, vis: 'private', role: 'owner', createdBy: 'marta', created: NOW - 400 * DAY, activity: NOW - 2 * 3600000 }
 /* Generated sample spaces (s0…s299) come with sample folders and videos. Personal and spaces you create start empty. */
 export const isSample = (spaceId: string) => /^s\d+$/.test(spaceId)
 
@@ -165,7 +166,7 @@ export const NOTIFS: Notif[] = [
   { id: 'n0', kind: 'request', who: 'dana', verb: 'asked to join', obj: 'Design', quote: 'I’m picking up the onboarding redesign next week.', where: 'Design', when: '10m ago', day: 'Today', unread: true, space: 's4', state: 'pending' },
   { id: 'n3', kind: 'request', who: 'oleh', verb: 'asked to join', obj: 'Sales', quote: 'I need the demo videos for a call on Friday.', where: 'Sales', when: '40m ago', day: 'Today', unread: true, space: 's1', state: 'pending' },
   { id: 'n2', kind: 'mention', who: 'priya', verb: 'mentioned you in', obj: 'Export the monthly report', quote: '@Marta could you re-record chapter 3? The menu moved.', where: 'Support', when: '1h ago', day: 'Today', unread: true, to: 'r-export', at: '3:40' },
-  { id: 'n4', kind: 'ready', verb: '', obj: 'Billing settings walkthrough', tail: ' is ready', sub: 'Transcript and chapters are done.', where: 'Personal', when: 'Yesterday', day: 'Yesterday', unread: false, to: 'r-billing' },
+  { id: 'n4', kind: 'ready', verb: '', obj: 'Billing settings walkthrough', tail: ' is ready', sub: 'Transcript and chapters are done.', where: 'My drafts', when: 'Yesterday', day: 'Yesterday', unread: false, to: 'r-billing' },
   { id: 'n5', kind: 'share', who: 'tom', verb: 'shared', obj: 'Onboard a new teammate', tail: ' with you', where: 'Product · Can edit', when: 'Yesterday', day: 'Yesterday', unread: false, to: 'r-onboard' },
   { id: 'n8', kind: 'mention', who: 'tom', verb: 'mentioned you in', obj: 'Set up SSO with Okta', quote: '@Marta is this still the right SAML screen?', where: 'Product', when: 'Tue', day: 'Earlier', unread: false, to: 'r-sso', at: '1:05' },
   { id: 'n6', kind: 'comment', who: 'sofia', verb: 'replied to your comment on', obj: 'Close the books for October', quote: 'Fixed, the new screen is in chapter 2 now.', where: 'Product', when: 'Mon', day: 'Earlier', unread: false, to: 'r-close', at: '4:12' },

@@ -2,7 +2,7 @@
    One dialog for every move: video page ··· → Move to…, the "Saved to" toast, library card menus and the selection bar.
    Tree of spaces → folders; the current location is muted; search keeps the hierarchy (matches in coral);
    New folder / New space are inline rows; the footer always names the destination. */
-import { Check as CheckIcon, ChevronDown, ChevronRight, Folder, FolderInput, Plus, Search, X } from 'lucide-react'
+import { Check as CheckIcon, ChevronDown, ChevronRight, FilePen, Folder, FolderInput, Plus, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Item } from './data'
@@ -11,7 +11,7 @@ import { moveItems, set, useStore, type MoveDest } from './store'
 import { spaceOf } from './spaceContent'
 import { addFolder, folderById, foldersOf, type Space } from './spacesData'
 
-const spaceAvatar = (sp: Space) => ({ initials: sp.letter, color: sp.color })
+const spaceAvatar = (sp: Space) => ({ initials: sp.letter, color: sp.color, icon: sp.id === 'me' ? FilePen : undefined })
 /* Current-location chip: 5% of the space colour on white (Figma color/space-tint/*, Ihor Dec 9: lighter) */
 const tint = (color: string) => spaceTint(color)
 type F = { id: string; name: string; kind: 'sfolder' | 'lib' }

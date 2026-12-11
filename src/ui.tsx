@@ -153,8 +153,10 @@ export const avatarColors: Record<string, [string, string]> = {
    (Figma color/space-tint/*); nested controls on a tinted row use 10%. Use with hover:bg-[var(--tint)]. */
 export const spaceTint = (color?: string, pct = 5) => `color-mix(in srgb, ${(avatarColors[color ?? 'grey'] ?? avatarColors.grey)[1]} ${pct}%, #ffffff)`
 export const tintVars = (color?: string) => ({ '--tint': spaceTint(color), '--tint-strong': spaceTint(color, 10) }) as CSSProperties
-export function Avatar({ person, size = 20, className }: { person: { initials: string; color: string; photo?: string }; size?: number; className?: string }) {
-  const [bg, fg] = avatarColors[person.color] ?? avatarColors.grey
+/* person.icon (Ihor Dec 11): My drafts shows a glyph on a neutral tile instead of a coloured letter, so it never looks like a team space */
+export function Avatar({ person, size = 20, className }: { person: { initials: string; color: string; photo?: string; icon?: LucideIcon }; size?: number; className?: string }) {
+  const [bg, fg] = person.icon ? ['#f1f0f0', '#191818'] : avatarColors[person.color] ?? avatarColors.grey
+  if (person.icon) { const I = person.icon; return <span className={cx('inline-flex items-center justify-center shrink-0 overflow-hidden', className)} style={{ width: size, height: size, borderRadius: size <= 20 ? 5 : 8, background: bg, color: fg }}><I size={Math.round(size * 0.7)} strokeWidth={1.75} absoluteStrokeWidth /></span> }
   return (
     <span className={cx('inline-flex items-center justify-center shrink-0 font-medium overflow-hidden', className)}
       style={{ width: size, height: size, borderRadius: size <= 20 ? 5 : 8, background: person.photo ? `url(${person.photo}) center/cover` : bg, color: fg, fontSize: size <= 20 ? 11 : 13 }}>

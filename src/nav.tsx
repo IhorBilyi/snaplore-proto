@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  ArrowUp, Bell, Check, CheckCheck, ChevronDown, FileText, PlayCircle, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
+  ArrowUp, Bell, Check, CheckCheck, ChevronDown, FilePen, FileText, PlayCircle, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
   Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -38,10 +38,10 @@ export const focusAsk = () => (document.getElementById('ask-field') as HTMLInput
    C · Peek       — B's rail, and resting the pointer on it peeks the full sidebar over the page (no layout shift).
    Motion (Ihor Dec 9, from the playground): width 160ms ease-out strong, labels 160 in after 70 / 100 out, 6px slide; peek 50ms / grace 150ms; logo⇄toggle 400ms.
    ⌘\ toggles instantly: keyboard actions never animate. Video pages keep the rail; expanding opens the sidebar over the page. */
-export type NavActive = { item: 'library' | 'shared' | 'ask' | 'trash' | 'spaces' | 'settings' | null; space?: string; sfolder?: string }
+export type NavActive = { item: 'drafts' | 'library' | 'shared' | 'ask' | 'trash' | 'spaces' | 'settings' | null; space?: string; sfolder?: string }
 export type NavStyle = 'a' | 'b' | 'c'
 
-const spaceAvatar = (sp: Space) => ({ initials: sp.letter, color: sp.color })
+const spaceAvatar = (sp: Space) => ({ initials: sp.letter, color: sp.color, icon: sp.id === 'me' ? FilePen : undefined })
 const usage = () => get().items.filter((i) => i.kind === 'recording' && !i.trashed && i.owner === 'marta').length
 const W_OPEN = 240, W_RAIL = 64
 
@@ -363,9 +363,10 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   const toggleFolder = (id: string) => setOpenFolders((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]))
   const toggle = (id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]))
   const byId = (id: string) => spaces.find((s) => s.id === id)
-  const pins = pinned.map(byId).filter((s): s is Space => !!s)
-  const recents = recent.filter((id) => !pinned.includes(id)).map(byId).filter((s): s is Space => !!s).slice(0, mode === 'flyout' ? 4 : 3)
-  const joined = spaces.filter((s) => s.access !== 'private' || pinned.includes(s.id))
+  // My drafts has its own nav item (Ihor Dec 11), so it never shows in the Spaces list
+  const pins = pinned.filter((id) => id !== 'me').map(byId).filter((s): s is Space => !!s)
+  const recents = recent.filter((id) => id !== 'me' && !pinned.includes(id)).map(byId).filter((s): s is Space => !!s).slice(0, mode === 'flyout' ? 4 : 3)
+  const joined = spaces.filter((s) => s.id !== 'me' && (s.access !== 'private' || pinned.includes(s.id)))
   const res = filter.trim() ? searchNav(filter, joined) : null
   const pick = (r: Parameters<typeof go>[0]) => { go(r); setFilter(''); onDone?.() }
   const flyout = mode === 'flyout'
@@ -503,6 +504,8 @@ function ItemRow({ it, depth = 1, onClick, color }: { it: Item; depth?: 1 | 2; o
 
 /* ---------- Global items ---------- */
 const NAV_ITEMS: { id: NavItemId; label: string; icon?: LucideIcon; go: () => void }[] = [
+  /* My drafts (Ihor Dec 11, Figma P02 as first item): your own space, private until you move things into a team space */
+  { id: 'drafts', label: 'My drafts', icon: FilePen, go: () => go({ name: 'library', space: 'me' }) },
   { id: 'library', label: 'Library', icon: Folder, go: () => go({ name: 'library' }) },
   { id: 'shared', label: 'Shared', icon: Users, go: () => go({ name: 'library', view: 'shared' }) },
   { id: 'trash', label: 'Trash', icon: Trash2, go: () => go({ name: 'library', view: 'trash' }) },
