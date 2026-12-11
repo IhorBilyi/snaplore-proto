@@ -1,15 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { AlertTriangle, AppWindow, ArrowLeft, BookOpen, Check, ChevronDown, ChevronRight, Download, ExternalLink, FileText, Globe, Link2, Lock, Presentation, Printer, QrCode, Sparkles, Users, Video, X } from 'lucide-react'
+import { AlertTriangle, AppWindow, ArrowLeft, Check, ChevronDown, ChevronRight, Download, ExternalLink, FileText, Globe, Link2, Lock, Presentation, Printer, QrCode, Sparkles, Users, Video, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { people, type Item, type ShareFormats } from './data'
 import { Avatar, Btn, EASE_OUT, Ic, Swap, T, Logo, PlayIcon, Quote, Spinner, Toggle, cx, useOutside, useToast } from './ui'
 import { updateItem, useStore } from './store'
 
-/* Share popover v3 (Figma: Share states SH01–SH18, Dec 3 I01a). Four format chips (Video, Guide, Article, Slides) pick what the link opens. */
+/* Share popover v3 (Figma: Share states SH01–SH18). Dec 11: three format chips (Video, Article, Slides) pick what the link opens; a Guide = video + article + slides. */
 type Fmt = 'video' | 'guide' | 'article' | 'slides'
 const FORMATS: { k: Fmt; label: string; icon: typeof Globe }[] = [
   { k: 'video', label: 'Video', icon: Video },
-  { k: 'guide', label: 'Guide', icon: BookOpen },
   { k: 'article', label: 'Article', icon: FileText },
   { k: 'slides', label: 'Slides', icon: Presentation },
 ]
@@ -36,7 +35,7 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
   const isArticle = item.kind === 'article'
   const fm: Fm = isArticle
     ? { video: false, guide: false, article: true, slides: false }
-    : { video: true, guide: true, article: true, slides: false, ...item.share } as Fm
+    : { video: true, article: true, slides: false, ...item.share, guide: false } as Fm
   const none = !FORMATS.some((f) => fm[f.k])
   const toggle = (k: Fmt) => updateItem(item.id, { share: { ...fm, [k]: !fm[k] } })
 
@@ -58,7 +57,7 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
             <div className="flex flex-col gap-2">
             {!isArticle && <FormatChips fm={fm} onToggle={toggle} />}
             {/* Link card */}
-            <div className="rounded-[12px] bg-subtle p-3">
+            <div className="rounded-[12px] bg-muted p-3">
               <div className="flex items-center gap-3">
                 <span className="size-8 rounded-[8px] bg-white border border-line flex items-center justify-center shrink-0"><Ic icon={AccIcon} /></span>
                 <div className="relative flex-1 min-w-0">
@@ -142,10 +141,10 @@ function Header({ title, onBack, onClose }: { title: string; onBack?: () => void
   )
 }
 
-/* Format chips (Figma Format chip 630:1452): 2 × 2 grid, or one row of 4 in the wider Embed view */
-function FormatChips({ fm, onToggle, row }: { fm: Fm; onToggle: (k: Fmt) => void; row?: boolean }) {
+/* Format chips (Figma Format chip 630:1452): one row of 3, in the popover and the wider Embed view */
+function FormatChips({ fm, onToggle }: { fm: Fm; onToggle: (k: Fmt) => void; row?: boolean }) {
   return (
-    <div className={cx('grid gap-2', row ? 'grid-cols-4' : 'grid-cols-2')}>
+    <div className="grid grid-cols-3 gap-2">
       {FORMATS.map((f) => <FormatChip key={f.k} on={fm[f.k]} icon={f.icon} label={f.label} onClick={() => onToggle(f.k)} />)}
     </div>
   )
@@ -154,8 +153,8 @@ function FormatChip({ on, icon, label, onClick }: { on: boolean; icon: typeof Gl
   return (
     <button onClick={onClick} role="checkbox" aria-checked={on}
       className={cx('h-10 pl-3 pr-3.5 rounded-[10px] border flex items-center gap-2 text-[14px] font-medium text-ink transition-colors min-w-0',
-        on ? 'bg-subtle border-transparent hover:bg-muted' : 'bg-white border-line hover:bg-subtle hover:border-line-hover')}>
-      <span className={cx('size-4 rounded-[4px] flex items-center justify-center shrink-0 transition-colors', on ? 'bg-rec text-white' : 'bg-white border-[1.5px] border-line-strong')}>
+        on ? 'bg-muted border-transparent hover:bg-muted-hover' : 'bg-white border-line-strong hover:bg-subtle hover:border-line-hover')}>
+      <span className={cx('size-4 rounded-[4px] flex items-center justify-center shrink-0 transition-colors', on ? 'bg-rec text-white' : 'bg-white border-[1.5px] border-line-hover')}>
         {on && <Check size={12} strokeWidth={2.5} />}
       </span>
       <Ic icon={icon} className="text-ink shrink-0" /><span className="truncate">{label}</span>
@@ -183,7 +182,7 @@ function AccessMenu({ value, onPick, onClose }: { value: Access; onPick: (a: Acc
 function WayRow({ icon, label, onClick, disabled }: { icon: typeof Globe; label: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button disabled={disabled} onClick={onClick} className="h-12 px-3 rounded-[10px] flex items-center gap-3 hover:bg-muted disabled:opacity-45 disabled:hover:bg-transparent text-left">
-      <span className="size-8 rounded-[8px] bg-white flex items-center justify-center"><Ic icon={icon} /></span>
+      <span className="size-8 rounded-[8px] bg-white border border-line flex items-center justify-center"><Ic icon={icon} /></span>
       <span className="flex-1 text-[14px] font-medium">{label}</span>
       <Ic icon={ChevronRight} className="text-secondary" />
     </button>
