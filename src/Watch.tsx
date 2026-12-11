@@ -1789,7 +1789,9 @@ function Slides({ it, t, onSlide, onClip }: { it: Item; t: number; onSlide: (t: 
         </div>
       </aside>
       <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
-        <div className="max-w-[1040px] mx-auto px-8 pt-6 pb-16">
+        {/* Slide scales with the page (Ihor Dec 11): as wide as fits, but never taller than the space left under the
+            meta row and above the title/description, so the whole block fills the screen without scrolling. */}
+        <div className="mx-auto px-8 pt-6 pb-8" style={{ maxWidth: 'max(624px, calc((100dvh - 258px) * 16 / 9 + 64px))' }}>
           <div className="flex items-center gap-3">
             <div className="flex-1 min-w-0">
               <div className="text-[14px] font-semibold truncate">{it.title}</div>
