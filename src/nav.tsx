@@ -10,7 +10,7 @@ import { Avatar, Btn, Dialog, IconBtn, GuideIcon, Ic, Kbd, Menu, Quote, T, Tabs,
 import { currentSpace, get, go, set, startRecord, useStore, type NavItemId } from './store'
 import { NOW, ROLE_LABEL, canManage, fmtDate, searchNav, spaceById, visOf, type Notif, type Space, type SpaceRole, type Visibility } from './spacesData'
 import { RoleSelect, SpaceConfirmHost, VisibilityOptions, confirmSpace } from './spaces'
-import { AskBox } from './ask'
+import { SearchPalette } from './searchPalette'
 import { peekDelay, peekGrace } from './navTuner'
 import { folderContents, folderCount, folderRoute, spaceContents } from './spaceContent'
 
@@ -512,12 +512,7 @@ const NAV_ITEMS: { id: NavItemId; label: string; icon?: LucideIcon; go: () => vo
 ]
 /* ---------- Search or ask palette (⌘K). No open/close animation: it is a keyboard surface used many times a day ---------- */
 function AskPalette({ video, onClose }: { video?: Item; onClose: () => void }) {
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
-  return createPortal(
-    <div className="absolute inset-0 z-[70] flex justify-center pt-[14vh]">
-      <div className="absolute inset-0 bg-[#19181833]" />
-      <div className="relative w-[620px] max-w-[calc(100%-48px)]"><AskBox palette video={video} onClose={onClose} /></div>
-    </div>, document.getElementById('app-root') ?? document.body)
+  return <SearchPalette video={video} onClose={onClose} />
 }
 
 /* ---------- Popover shell ---------- */

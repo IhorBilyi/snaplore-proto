@@ -62,6 +62,12 @@ function hits(q: string, list: Item[]) {
 
 /* ---------- Answers across the library (canned for the demo questions, transcript search for anything else) ---------- */
 export function answerAll(q: string): Answer {
+  const c = cannedAnswer(q)
+  if (c) return c
+  return fallbackAnswer(q)
+}
+/* The demo questions have written answers (they quote real chapters). Anything else is answered from the transcripts. */
+export function cannedAnswer(q: string): Answer | null {
   const s = q.toLowerCase()
   const n = library().filter((i) => i.kind === 'recording').length
   const steps = [`Searched ${n} videos`]
@@ -93,6 +99,11 @@ export function answerAll(q: string): Answer {
     moments: [momentFor('r-onboard', 192), momentFor('r-tools', 65)],
     followups: ['Where is the expense policy doc?', 'What about meals?'], steps: ['Searched Onboarding and 3 more', 'Read 3 chapters in 2 videos'],
   }
+  return null
+}
+function fallbackAnswer(q: string): Answer {
+  const s = q.toLowerCase()
+  const steps = [`Searched ${library().filter((i) => i.kind === 'recording').length} videos`]
   const h = hits(q, library())
   if (!h.length || /refund|paddle/.test(s)) return {
     none: true,
@@ -143,7 +154,7 @@ export function answerVideo(q: string, it: Item): Answer {
   return { text: `“${h[0].text}” {${fmt(h[0].t)}}`, sources: [], moments: h.slice(0, 2).map((x) => momentFor(it.id, x.t, true)), followups: [], steps }
 }
 
-const GLOBAL_SUGGEST = ['Who can change the billing email?', 'How do I update the billing email in Stripe?', 'How do I export the monthly report?', 'How do we set up SSO with Okta?', 'What did we tell new hires about expenses?', 'How do we handle refunds in Paddle?']
+export const GLOBAL_SUGGEST = ['Who can change the billing email?', 'How do I update the billing email in Stripe?', 'How do I export the monthly report?', 'How do we set up SSO with Okta?', 'What did we tell new hires about expenses?', 'How do we handle refunds in Paddle?']
 export const videoSuggest = (it: Item) => it.id.startsWith('r-export')
   ? ['Where do I find the CSV if I’m on Starter?', 'Which columns does the finance team need?', 'Can I schedule this export?']
   : ['What does this video cover?', 'What are the steps?']
@@ -245,7 +256,7 @@ export function Thinking({ steps }: { steps: string[] }) {
 }
 
 const openAt = (id: string, t: number) => go({ name: 'watch', id, t })
-const remember = (q: string) => set((s) => ({ askHistory: [q, ...s.askHistory.filter((x) => x !== q)].slice(0, 6) }))
+export const remember = (q: string) => set((s) => ({ askHistory: [q, ...s.askHistory.filter((x) => x !== q)].slice(0, 6) }))
 
 /* ---------- Top bar dropdown ---------- */
 function useRows(q: string, video: Item | undefined, ask: (q: string) => void, close: () => void) {
