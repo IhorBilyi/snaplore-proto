@@ -1769,12 +1769,25 @@ function Slides({ it, t, onSlide, onClip }: { it: Item; t: number; onSlide: (t: 
         transition={T.ui} className={cx('absolute inset-0 size-full object-cover object-top', className)} />
     </AnimatePresence>
   )
-  /* Slides layout (Ihor Dec 10): the current slide fills the left, every slide is listed in a vertical panel on the right
-     (same 400px slot and divider as the Video page side panel). Click a slide to jump, ← → still step through them. */
+  /* Slides layout (Ihor Dec 11, SL1): a narrow 140px rail on the LEFT lists every slide as a 112px thumb with its
+     number in a badge (coral + coral ring = current). The current slide fills the rest. ← → still step through them. */
   const listRef = useRef<HTMLDivElement>(null)
   useEffect(() => { listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [i])
   return (
     <div className="flex-1 min-h-0 flex">
+      <aside className="w-[140px] shrink-0 border-r border-divider flex flex-col min-h-0" aria-label="Slides">
+        <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto thin-scroll px-[14px] pt-4 pb-6 flex flex-col gap-3">
+          {slides.map((x, k) => (
+            <button key={k} onClick={() => goTo(k)} aria-label={`Slide ${k + 1}: ${x.title}`} title={x.title} aria-current={k === i}
+              className="group press relative shrink-0 w-[112px] aspect-video rounded-[6px] bg-muted">
+              <img src={x.img} alt="" className="absolute inset-0 size-full rounded-[6px] object-cover object-top" />
+              <span className={cx('absolute rounded-[6px] pointer-events-none transition-shadow', k === i ? '-inset-[2px] rounded-[8px] shadow-[inset_0_0_0_2px_var(--color-rec)]' : 'inset-0 shadow-[inset_0_0_0_1px_var(--color-line)] group-hover:shadow-[inset_0_0_0_1px_var(--color-line-strong)]')} />
+              <span className={cx('absolute left-1 bottom-1 min-w-4 h-4 px-1 rounded-[4px] grid place-items-center text-[11px] leading-none font-medium tnum',
+                k === i ? 'bg-rec text-white' : 'bg-canvas text-ink shadow-[inset_0_0_0_1px_var(--color-line)]')}>{k + 1}</span>
+            </button>
+          ))}
+        </div>
+      </aside>
       <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
         <div className="max-w-[1040px] mx-auto px-8 pt-6 pb-16">
           <div className="flex items-center gap-3">
@@ -1806,24 +1819,6 @@ function Slides({ it, t, onSlide, onClip }: { it: Item; t: number; onSlide: (t: 
           </div>
         </div>
       </div>
-      <aside className="w-[400px] shrink-0 border-l border-divider flex flex-col min-h-0" aria-label="Slides">
-        <div className="h-14 shrink-0 flex items-center pl-6 pr-4 pt-1"><span className="text-[18px] leading-[23px] font-semibold">Slides</span></div>
-        <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 pb-6 flex flex-col gap-1">
-          {slides.map((x, k) => (
-            <button key={k} onClick={() => goTo(k)} aria-label={`Slide ${k + 1}: ${x.title}`} aria-current={k === i}
-              className={cx('group press w-full flex gap-3 p-2 rounded-[12px] text-left transition-colors', k === i ? 'bg-subtle' : 'hover:bg-subtle')}>
-              <span className={cx('w-5 pt-0.5 text-right text-[13px] font-medium tnum shrink-0', k === i ? 'text-rec' : 'text-secondary')}>{k + 1}</span>
-              <span className="flex-1 min-w-0">
-                <span className="relative block aspect-video rounded-[8px] overflow-hidden bg-muted">
-                  <img src={x.img} alt="" className="absolute inset-0 size-full object-cover object-top" />
-                  <span className={cx('absolute inset-0 rounded-[8px] pointer-events-none', k === i ? 'shadow-[inset_0_0_0_2px_var(--color-rec-bright)]' : 'shadow-[inset_0_0_0_1px_var(--color-line)]')} />
-                </span>
-                <span className={cx('block mt-2 text-[13px] leading-[18px] truncate', k === i ? 'font-semibold' : 'font-medium')}>{x.title}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </aside>
       <AnimatePresence>
         {present && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={T.ui}
