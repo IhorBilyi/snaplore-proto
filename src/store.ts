@@ -74,8 +74,11 @@ export type State = {
   signup: null | 'comment' | 'header'
 }
 
-const init = (): State => ({
-  playStyle: 'u2', ...(typeof location !== 'undefined' && (new URLSearchParams(location.search).has('w03') || new URLSearchParams(location.search).has('vpanel') || new URLSearchParams(location.search).has('tilehover') || new URLSearchParams(location.search).has('transcript')) ? { activeTab: 'app' as const, appTab: true, route: { name: 'watch' as const, id: 'r-export', format: 'guide' as const } } : { activeTab: 'host' as const, appTab: false, route: { name: 'library' as const } }),
+/* ?start=library (Ihor Dec 11): open straight on the signed-in Library, skipping the extension start page.
+   Only for the first load (and reloads of that link); Review panel resets still go back to the normal start. */
+const startLibrary = typeof location !== 'undefined' && new URLSearchParams(location.search).get('start') === 'library'
+const init = (first = false): State => ({
+  playStyle: 'u2', ...(typeof location !== 'undefined' && (new URLSearchParams(location.search).has('w03') || new URLSearchParams(location.search).has('vpanel') || new URLSearchParams(location.search).has('tilehover') || new URLSearchParams(location.search).has('transcript')) ? { activeTab: 'app' as const, appTab: true, route: { name: 'watch' as const, id: 'r-export', format: 'guide' as const } } : first && startLibrary ? { activeTab: 'app' as const, appTab: true, route: { name: 'library' as const } } : { activeTab: 'host' as const, appTab: false, route: { name: 'library' as const } }),
   popup: false, phase: 'idle', time: 0, markers: [], countdown: 3, micLost: false,
   chapterWindow: false, rerecord: null,
   source: 'Full screen', camera: true, mic: true, cameraName: 'FaceTime HD Camera', micName: 'MacBook Air Microphone',
@@ -88,7 +91,7 @@ const init = (): State => ({
   recordSpace: null, moveFor: null,
 })
 
-let state = init()
+let state = init(true)
 const subs = new Set<() => void>()
 export const get = () => state
 export const set = (p: Partial<State> | ((s: State) => Partial<State>)) => {
