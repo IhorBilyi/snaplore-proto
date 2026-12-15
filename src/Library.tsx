@@ -372,12 +372,8 @@ export function ItemCard({ it, showSpace, selected, selecting, onToggle, onTrash
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       onClick={(e) => { e.stopPropagation(); selecting ? onToggle() : go({ name: 'watch', id: it.id }) }}
       className={cx('relative h-full rounded-[16px] cursor-pointer transition-colors', hover && !selected ? KIND_BG[kindKey(it)] : 'bg-white', selected && 'ring-2 ring-accent')}>
-      {/* K2 (Ihor Dec 15, Figma 1491:3974): coloured kind glyph + title above the preview, like Google Drive; hover = faint kind wash */}
-      <div className="flex items-center gap-2 px-3 pt-2.5 pb-2 min-w-0">
-        <KindIc it={it} />
-        <div className="text-[14px] font-semibold truncate">{it.title}</div>
-      </div>
-      <div className="relative h-[146px] mx-2 rounded-[10px] overflow-hidden bg-muted">
+      {/* I03 (Dec 15, Figma 1505:4544): preview first, kind mark in a white chip on the preview's top-left, title below with nothing in front */}
+      <div className="relative h-[146px] mx-2 mt-2 rounded-[10px] overflow-hidden bg-muted">
         {it.kind === 'article' ? <ArticleThumb it={it} hover={hover} /> : <img src={it.img} className="absolute inset-0 size-full object-cover object-top" draggable={false} />}
         {selected && <div className="absolute inset-0 bg-[#2e5bff1a]" />}
         {it.kind !== 'article' && (
@@ -395,10 +391,14 @@ export function ItemCard({ it, showSpace, selected, selecting, onToggle, onTrash
             {expiring && <Badge tone="warning">{expiryText(daysLeft(it)!)}</Badge>}
           </span>
         )}
-        {(hover || selected || selecting) && <div className="absolute left-2 top-2" onClick={(e) => { e.stopPropagation(); onToggle() }}><Checkbox state={selected ? 'on' : 'off'} /></div>}
+        {/* the checkbox takes the kind chip's corner while hovering or selecting */}
+        {(hover || selected || selecting)
+          ? <div className="absolute left-2 top-2" onClick={(e) => { e.stopPropagation(); onToggle() }}><Checkbox state={selected ? 'on' : 'off'} /></div>
+          : <span className="absolute left-2 top-2 size-6 rounded-[6px] bg-white flex items-center justify-center shadow-[0_1px_2px_rgba(25,24,24,0.08)]"><KindIc it={it} /></span>}
         {hover && !selecting && <MoreBtn items={menu} bordered className="absolute right-2 top-2" />}
       </div>
-      <div className="px-3 pt-2.5 pb-3">
+      <div className="px-3 pt-2.5 text-[14px] font-semibold truncate">{it.title}</div>
+      <div className="px-3 pt-1.5 pb-3">
         <div className="flex items-center gap-2 text-[13px] text-secondary">
           {sp
             ? <><Avatar person={spaceAvatar(sp)} size={20} /><span className="flex-1 truncate"><span className="text-ink">{sp.name}</span> · {it.date}</span></>
