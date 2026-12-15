@@ -362,6 +362,16 @@ function NavRow({ icon, label, count, active, dot, onClick, children }: { icon?:
 }
 
 /* B/C fold this away when collapsed (grid rows 1fr → 0fr); A keeps it */
+/* Tree guide (Ihor Dec 15): each level steps in 18px instead of 26px, and a thin line under the parent's icon shows what belongs where */
+function Guide({ x, children }: { x: number; children: React.ReactNode }) {
+  const { c } = useNav()
+  return (
+    <div className="relative flex flex-col">
+      {!c && <span aria-hidden className="absolute top-0 bottom-0.5 w-px bg-line pointer-events-none" style={{ left: x }} />}
+      {children}
+    </div>
+  )
+}
 function Fold({ children }: { children: React.ReactNode }) {
   const { s } = useNav()
   if (s === 'a') return <>{children}</>
@@ -407,16 +417,16 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
       // Mirrors the space page: everything directly in the space, in the page's order, no cap (Ihor Dec 8).
       // A folder opens one level deeper with what's inside it, again as on its page.
       rows.push(
-        <Fold key={sp.id + '-fold'}>
+        <Fold key={sp.id + '-fold'}><Guide x={19.5}>
           {spaceContents(sp.id).map((it) => {
             if (it.kind !== 'folder') return <ItemRow key={it.id} it={it} depth={1} color={sp.color} onClick={() => pick({ name: 'watch', id: it.id })} />
             const fo = openFolders.includes(it.id)
             return [
               <FolderRow key={it.id} color={sp.color} name={it.title} right={folderCount(it)} active={active.sfolder === (it.slug?.startsWith('sf:') ? it.id : it.slug)} open={fo} onToggle={() => toggleFolder(it.id)} onClick={() => pick(folderRoute(it))} />,
-              ...(fo ? folderContents(it).map((x) => <ItemRow key={it.id + x.id} it={x} depth={2} color={sp.color} onClick={() => pick({ name: 'watch', id: x.id })} />) : []),
+              fo ? <Guide key={it.id + '-g'} x={37.5}>{folderContents(it).map((x) => <ItemRow key={it.id + x.id} it={x} depth={2} color={sp.color} onClick={() => pick({ name: 'watch', id: x.id })} />)}</Guide> : null,
             ]
           })}
-        </Fold>,
+        </Guide></Fold>,
       )
     }
     return rows
@@ -494,7 +504,7 @@ function PrivateSection({ active, onNew }: { active: NavActive; onNew: (el: HTML
         return [
           <FolderRow key={f.id} top name={f.title} right={folderCount(f)} active={active.item === 'private' && active.sfolder === f.slug} open={fo}
             onToggle={() => setOpenF((o) => (fo ? o.filter((x) => x !== f.id) : [...o, f.id]))} onClick={() => go(folderRoute(f))} />,
-          ...(fo ? folderContents(f).slice(0, 20).map((x) => <ItemRow key={f.id + x.id} it={x} depth={1} onClick={() => go({ name: 'watch', id: x.id })} />) : []),
+          fo ? <Guide key={f.id + '-g'} x={19.5}>{folderContents(f).slice(0, 20).map((x) => <ItemRow key={f.id + x.id} it={x} depth={1} onClick={() => go({ name: 'watch', id: x.id })} />)}</Guide> : null,
         ]
       })}
       {mine.slice(0, SIDEBAR_FILES).map((it) => {
@@ -593,7 +603,7 @@ function FolderRow({ name, right, active, flat, top, open, onToggle, onClick, co
   const { c } = useNav()
   const chev = !!onToggle && !c
   return (
-    <div role="button" onClick={onClick} title={c ? name : undefined} style={tintVars(color)} className={cx('nav-indent group h-7 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 cursor-pointer', flat || top ? 'pl-3' : c ? 'pl-[14px]' : 'pl-[38px]', active ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]')}>
+    <div role="button" onClick={onClick} title={c ? name : undefined} style={tintVars(color)} className={cx('nav-indent group h-7 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 cursor-pointer', flat || top ? 'pl-3' : c ? 'pl-[14px]' : 'pl-[30px]', active ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]')}>
       {/* Hover: the chevron takes the folder icon's place and opens the folder in the tree (same as spaces) */}
       <span className="relative flex shrink-0">
         <Ic icon={Folder} size={c ? 12 : 16} className={cx('shrink-0 transition-[width,height,color] duration-200', c && 'text-secondary', chev && 'group-hover:invisible')} />
@@ -615,7 +625,7 @@ function ItemRow({ it, depth = 1, onClick, color }: { it: Item; depth?: 1 | 2; o
   const { c } = useNav()
   const on = useStore((s) => s.route.name === 'watch' && s.route.id === it.id)
   return (
-    <button onClick={onClick} title={c ? it.title : undefined} style={tintVars(color)} className={cx('nav-indent h-7 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', c ? 'pl-[14px]' : depth === 2 ? 'pl-[64px]' : 'pl-[38px]', on ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]')}>
+    <button onClick={onClick} title={c ? it.title : undefined} style={tintVars(color)} className={cx('nav-indent h-7 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', c ? 'pl-[14px]' : depth === 2 ? 'pl-[48px]' : 'pl-[30px]', on ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]')}>
       <Ic icon={it.kind === 'article' ? FileText : it.entity === 'guide' ? GuideIcon : PlayCircle} size={c ? 12 : 16} className={cx('shrink-0', c && 'text-secondary')} />
       <Lbl className="flex-1 truncate">{it.title}</Lbl>
       <Lbl className="text-[12px] text-secondary font-normal font-mono tnum">{it.kind === 'article' ? `${it.readTime}m` : fmt(it.duration)}</Lbl>
