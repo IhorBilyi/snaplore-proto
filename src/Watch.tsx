@@ -4,7 +4,7 @@ import {
   Link as LinkIcon, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
   Plus, ChevronUp, SmilePlus, Sparkles,
 } from 'lucide-react'
-import { DocPage, WriteDocDialog } from './Doc'
+import { DocPage, LinkedList, WriteDocDialog } from './Doc'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
 import { CalloutView, ChapterEditCard } from './ChapterEditor'
@@ -269,6 +269,8 @@ export function Watch() {
                     className="text-[24px] tracking-[-0.3px] leading-tight font-bold" view={(v, pen) => <h1 title={v} className="line-clamp-2">{v}{pen}</h1>} label="Edit title" />
                 ) : <h1 title={it.title} className="text-[24px] tracking-[-0.3px] leading-tight font-bold line-clamp-2">{it.title}</h1>}
                 <Byline it={it} className="mt-4" meta={<>Updated {it.date} · <ViewsLink it={it} owner={!recipient} /></>} />
+                {/* Version B: what's linked to this video or guide, with Add document */}
+                {!signedOut && <LinkedList it={it} owner={!recipient} onWrite={() => setWriteDoc(true)} />}
               </>) : renaming ? (
                 <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}

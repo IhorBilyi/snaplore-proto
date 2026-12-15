@@ -363,7 +363,14 @@ export function ItemCard({ it, showSpace, selected, selecting, onToggle, onTrash
             <Chip>{fmt(it.duration)}</Chip>
           </div>
         )}
-        {it.fresh && <span className="absolute left-2 bottom-2"><Badge tone="success">New</Badge></span>}
+        {(it.fresh || (it.kind === 'article' && it.state && it.state !== 'published' && it.state !== 'approved')) && (
+          <span className="absolute left-2 bottom-2 flex gap-1">
+            {it.fresh && <Badge tone="success">New</Badge>}
+            {/* Version B: Draft / Waiting for review on documents not out yet */}
+            {it.state === 'draft' && <Badge tone="warning">Draft</Badge>}
+            {it.state === 'waiting' && <Badge tone="warning">Waiting for review</Badge>}
+          </span>
+        )}
         {(hover || selected || selecting) && <div className="absolute left-2 top-2" onClick={(e) => { e.stopPropagation(); onToggle() }}><Checkbox state={selected ? 'on' : 'off'} /></div>}
         {hover && !selecting && <MoreBtn items={menu} bordered className="absolute right-2 top-2" />}
       </div>
@@ -490,6 +497,8 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
           {folder ? <Ic icon={Folder} size={16} className="text-secondary" /> : <KindIc it={it} />}
         </span>
         <span className="truncate">{it.title}</span>
+        {it.state === 'draft' && <Badge tone="warning">Draft</Badge>}
+        {it.state === 'waiting' && <span className="shrink-0"><Badge tone="warning">Waiting for review</Badge></span>}
         {folder && <span className="text-[13px] text-secondary shrink-0">{folderCount(it)} {folderCount(it) === 1 ? 'item' : 'items'}</span>}
       </span>
       <span className="w-[76px] font-mono text-[13px] text-secondary tnum">{folder ? '' : it.kind === 'article' ? `${it.readTime} min` : fmt(it.duration)}</span>

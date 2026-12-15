@@ -946,6 +946,7 @@ export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClos
   const [name, setName] = useState('')
   const [desc, setDesc] = useState('')
   const [vis, setVis] = useState<Visibility>('org')
+  const [appr, setAppr] = useState(false)
   const [nt, setNt] = useState({ uploads: true, comments: true, requests: true, digest: false })
   const [rows, setRows] = useState<MemberRow[]>([])
   const [invite, setInvite] = useState('')
@@ -953,7 +954,7 @@ export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClos
   const toast = useToast()
   useLayoutEffect(() => {
     if (!sp) return
-    setTab('general'); setName(sp.name); setDesc(sp.desc); setVis(visOf(sp)); setInvite('')
+    setTab('general'); setName(sp.name); setDesc(sp.desc); setVis(visOf(sp)); setAppr(!!sp.approvals); setInvite('')
     const owner = people[sp.createdBy ?? 'marta'] ?? me
     const others = Object.values(people).filter((p) => p.id !== owner.id).slice(0, Math.max(0, Math.min(7, sp.members - 1)))
     const roles: SpaceRole[] = ['admin', 'edit', 'edit', 'view', 'edit', 'view', 'edit']
@@ -961,7 +962,7 @@ export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClos
   }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
   const save = () => {
     if (!sp) return
-    set((s) => ({ spaces: s.spaces.map((x) => (x.id === sp.id ? { ...x, name: name.trim() || x.name, letter: (name.trim() || x.name)[0].toUpperCase(), desc, vis } : x)) }))
+    set((s) => ({ spaces: s.spaces.map((x) => (x.id === sp.id ? { ...x, name: name.trim() || x.name, letter: (name.trim() || x.name)[0].toUpperCase(), desc, vis, approvals: appr } : x)) }))
     toast({ text: 'Space settings saved' }); onClose()
   }
   const setCount = (n: number) => sp && set((s) => ({ spaces: s.spaces.map((x) => (x.id === sp.id ? { ...x, members: n } : x)) }))
@@ -987,6 +988,13 @@ export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClos
             <Field label="Name" value={name} onChange={setName} />
             <Field label="Description" value={desc} onChange={setDesc} />
             {sp.id !== 'me' && <VisibilityOptions value={vis} onChange={setVis} />}
+            {/* Version B approvals: documents wait for an admin before the space sees them */}
+            {sp.id !== 'me' && (
+              <label className="flex items-center gap-3">
+                <span className="flex-1"><span className="block text-[14px] font-medium">Approvals</span><span className="block text-[13px] text-secondary mt-0.5">New documents need an admin’s approval before everyone in the space can see them</span></span>
+                <Toggle on={appr} onChange={manage ? setAppr : undefined} disabled={!manage} />
+              </label>
+            )}
             {creator && sp.created && <div className="text-[12px] text-secondary">Created by {creator.id === 'marta' ? 'you' : creator.name} on {fmtDate(sp.created)}</div>}
           </div>}
           {tab === 'members' && <div>

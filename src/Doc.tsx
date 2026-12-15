@@ -3,16 +3,16 @@
    See docs.ts for the model and the flow. */
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  CopyPlus, Download, FileDown, FolderInput, Heading, Image as ImageIcon, Link2, List, MoreHorizontal, Pencil, Search, Sparkles, Trash2, Upload, Video, X,
+  ChevronRight, CopyPlus, FileText, Lock, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, Link2, List, MoreHorizontal, Pencil, Search, Sparkles, Trash2, Upload, Video, X,
 } from 'lucide-react'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { IMG, people, type DocBlock, type Item } from './data'
-import { Btn, Dialog, GuideIcon, Ic, KindIc, Logo, Menu, T, cx, fmt, useToast } from './ui'
+import { Badge, Btn, Dialog, GuideIcon, Ic, KindIc, Logo, Menu, T, cx, fmt, useToast } from './ui'
 import { go, set, updateItem, useStore } from './store'
 import { SharePopover } from './Share'
 import { Byline, Comments, HeaderCrumbs, ShareSplit } from './Watch'
-import { PRESETS, UNTITLED, WRITING_MS, docBody, embeddable, saveDocBody, takeTitleFocus, writeDocFromVideo, writeFromVideo, type Preset } from './docs'
+import { PRESETS, UNTITLED, WRITING_MS, approve, canApprove, createLinkedDocument, docBody, docState, embeddable, isOut, linkedTo, needsApproval, publish, requestChanges, saveDocBody, sendForApproval, titleFocused, wantsTitleFocus, writeDocFromVideo, writeFromVideo, type Preset } from './docs'
 import { spaceOf } from './spaceContent'
 
 type PickOf = Extract<DocBlock, { kind: 'pick' }>['of']
@@ -28,6 +28,24 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
   const editorRef = useRef<EditorHandle>(null)
   const from = useStore((s) => (it.from ? s.items.find((i) => i.id === it.from && !i.trashed) : undefined))
   const body = docBody(it)
+  const st = docState(it)
+  const approvals = needsApproval(it)
+  const reviewer = owner && st === 'waiting' && canApprove(it)
+  const space = useStore((s) => s.spaces.find((x) => x.id === spaceOf(it)))
+
+  /* Not out yet: a shared link or a view-only teammate gets nothing to read (Version B: drafts are the author's alone) */
+  if (!owner && !isOut(it)) return (
+    <div className="absolute inset-0 flex flex-col bg-subtle">
+      <div className="h-[52px] px-6 flex items-center bg-white border-b border-divider shrink-0"><Logo height={22} /></div>
+      <div className="flex-1 flex items-center justify-center p-6">
+        <div className="w-[420px] bg-white rounded-[16px] border border-line shadow-menu p-8 text-center">
+          <span className="mx-auto size-11 rounded-[12px] bg-accent-subtle text-kind-doc flex items-center justify-center"><Ic icon={Lock} size={20} /></span>
+          <div className="text-[20px] font-semibold mt-4">This document isn’t published yet</div>
+          <p className="text-[14px] text-secondary leading-[21px] mt-2">{people[it.owner]?.name ?? 'The author'} is still working on it. You can open it once it’s published.</p>
+        </div>
+      </div>
+    </div>
+  )
 
   return (
     <div className="absolute inset-0 flex flex-col bg-white">
@@ -54,8 +72,12 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
           </div>
         )}
         {owner && (
-          <div className="relative">
-            <ShareSplit onShare={() => setShare(!share)} slug={it.slug} />
+          <div className="relative flex items-center gap-2">
+            {/* One filled button (Version B): Publish or Send for approval while it's a draft, with Share beside it; Share otherwise */}
+            {st === 'draft' ? (<>
+              <Btn size="sm" icon={Share} onClick={() => setShare(!share)}>Share</Btn>
+              <Btn size="sm" kind="primary" onClick={() => (approvals ? sendForApproval(it.id) : publish(it.id))}>{approvals ? 'Send for approval' : 'Publish'}</Btn>
+            </>) : <ShareSplit onShare={() => setShare(!share)} slug={it.slug} />}
             <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className="right-0 top-10" />}</AnimatePresence>
           </div>
         )}
@@ -66,10 +88,22 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
           {owner ? <TitleField it={it} onEnter={() => editorRef.current?.focusStart()} />
             : <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{it.title}</h1>}
           <Byline it={it} meta={<>
+            {owner && st === 'draft' && <><Badge tone="warning">Draft</Badge>{' '}</>}
+            {owner && st === 'waiting' && <><Badge tone="warning">Waiting for review</Badge>{' '}</>}
             Updated {it.date} · {it.readTime ?? 1} min read
-            {/* B: a document written from a video says so in its meta line (Linked to) */}
-            {from && !signedOut && <> · Made from <button onClick={() => go({ name: 'watch', id: from.id })} className="inline-flex items-center gap-1 align-bottom font-medium text-ink hover:underline"><KindIc it={from} size={14} />{from.title}</button></>}
+            {/* B: a document linked to a video or guide says so in its meta line */}
+            {from && !signedOut && <> · Linked to <button onClick={() => go({ name: 'watch', id: from.id })} className="inline-flex items-center gap-1 align-bottom font-medium text-ink hover:underline"><KindIc it={from} size={14} />{from.title}</button></>}
           </>} />
+          {reviewer && (
+            <div className="mt-6 rounded-[12px] border border-line bg-subtle px-4 py-3 flex items-center gap-4">
+              <div className="flex-1 min-w-0">
+                <div className="text-[14px] font-semibold">Sent for approval by {people[it.owner]?.id === 'marta' ? 'you' : people[it.owner]?.name}</div>
+                <div className="text-[13px] text-secondary mt-0.5">Once approved, everyone who can open {space?.name ?? 'the space'} can see it.</div>
+              </div>
+              <Btn size="sm" onClick={() => requestChanges(it.id)}>Request changes</Btn>
+              <Btn size="sm" onClick={() => approve(it.id)}>Approve</Btn>
+            </div>
+          )}
           <div className="mt-8">
             {owner ? <DocEditor key={it.id} ref={editorRef} docId={it.id} body={body} /> : <DocRead blocks={body} />}
           </div>
@@ -87,7 +121,11 @@ function TitleField({ it, onEnter }: { it: Item; onEnter: () => void }) {
   const [v, setV] = useState(it.title === UNTITLED ? '' : it.title)
   useEffect(() => { setV(it.title === UNTITLED ? '' : it.title) }, [it.title])
   useLayoutEffect(() => { const el = ref.current; if (el) { el.style.height = '0px'; el.style.height = el.scrollHeight + 'px' } }, [v])
-  useEffect(() => { if (takeTitleFocus(it.id)) requestAnimationFrame(() => ref.current?.focus()) }, [it.id])
+  useEffect(() => {
+    if (!wantsTitleFocus(it.id)) return
+    const t = window.setTimeout(() => { const el = ref.current; if (el?.isConnected) { el.focus(); el.select(); if (document.activeElement === el) titleFocused(it.id) } }, 60)
+    return () => window.clearTimeout(t)
+  }, [it.id])
   const save = () => { const t = v.trim() || UNTITLED; if (t !== it.title) updateItem(it.id, { title: t, date: 'Just now' }) }
   return (
     <textarea id="doc-title" ref={ref} rows={1} value={v} placeholder="Untitled" aria-label="Title"
@@ -639,5 +677,43 @@ export function WriteDocDialog({ video, open, onClose }: { video: Item; open: bo
         <Btn kind="accent" loading={writing} disabled={!ready} onClick={write} className="shrink-0 disabled:opacity-50 min-w-[136px]">{writing ? 'Writing…' : 'Write document'}</Btn>
       </div>
     </Dialog>
+  )
+}
+
+/* ============ Linked (Version B LinkedList), under a video's or guide's byline ============
+   Guides made from the video and documents linked to it, each opening its page. Owners get Add document: under a video it
+   opens Write a document with AI, under a guide it makes an untitled document linked to it. */
+export function LinkedList({ it, owner, onWrite }: { it: Item; owner: boolean; onWrite: () => void }) {
+  const items = useStore((s) => s.items)
+  const guide = it.entity === 'guide'
+  const list = linkedTo(items, it.id).filter((i) => owner || i.kind !== 'article' || isOut(i))
+  if (!list.length && !owner) return null
+  return (
+    <section className="mt-6">
+      <h2 className="text-[13px] font-medium text-secondary">{guide ? 'Linked documents' : 'Linked'}</h2>
+      {list.length > 0 && (
+        <ul className="mt-1">
+          {list.map((i) => (
+            <li key={i.id} className="border-t border-divider first:border-t-0">
+              <button onClick={() => go({ name: 'watch', id: i.id })}
+                className={cx('group w-full h-10 -mx-2 px-2 rounded-[8px] flex items-center gap-2.5 text-left text-[14px]', i.kind === 'article' ? 'hover:bg-kind-doc-hover' : 'hover:bg-kind-guide-hover')} style={{ width: 'calc(100% + 16px)' }}>
+                <KindIc it={i} />
+                <span className="min-w-0 truncate font-medium">{i.title}</span>
+                {owner && i.kind === 'article' && docState(i) === 'draft' && <Badge tone="warning">Draft</Badge>}
+                <span className="shrink-0 text-[13px] text-secondary">{i.kind === 'article' ? 'Linked document' : 'Guide made from this video'}</span>
+                <span className="flex-1" />
+                <Ic icon={ChevronRight} className="text-n500" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {owner && (
+        <button onClick={() => (guide ? createLinkedDocument(it.id) : onWrite())}
+          className="mt-1 -ml-2 h-8 px-2 rounded-[8px] inline-flex items-center gap-1.5 text-[13px] font-medium text-secondary hover:bg-kind-doc-hover hover:text-ink">
+          <Ic icon={Plus} size={14} /><Ic icon={FileText} size={14} className="text-kind-doc" />Add document
+        </button>
+      )}
+    </section>
   )
 }

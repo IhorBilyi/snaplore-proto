@@ -92,7 +92,11 @@ export type Item = {
   /* Documents (Dec 15, from Version B's notes): the editable page, block by block. sections/intro/readTime are kept in step for
      search, Ask and the Library thumbnail. Older seed documents only have sections; docBody() reads either. */
   body?: DocBlock[]
+  /* Documents are drafted and published (Version B spec 15.3). undefined = published. In a space with approvals on,
+     a draft is sent for approval (waiting) and an admin approves it (approved) or sends it back (draft). */
+  state?: DocState
 }
+export type DocState = 'draft' | 'waiting' | 'published' | 'approved'
 
 /* A document's blocks (Version B note editor): text you type in place, screenshots, embedded videos or guides that open at a
    moment, and "pick" blocks the slash menu drops in while you choose an image, a video or what the AI writer should write. */
@@ -160,6 +164,18 @@ const seedItems: Item[] = [
       { h: 'Invite by email', p: 'Click Invite, paste one or more work emails separated by commas, and press Enter. Each person gets an email with a link that expires in 7 days.' },
       { h: 'Pick a role', p: 'Viewers can watch and comment. Editors can record, edit and share. Admins also manage billing and members. You can change a role at any time.', img: IMG.auth0 },
       { h: 'Resend or revoke', p: 'Pending invites stay at the top of the list. Use ··· to resend the email or revoke the invite before it is accepted.' },
+    ] },
+  /* Waiting for review (Version B): Tom sent it for approval in Onboarding, where approvals are on and Ihor is an admin */
+  { id: 'd-weekone', kind: 'article', space: 's3', state: 'waiting', title: 'Your first week at Acme', owner: 'tom', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: 'Today', group: 'This week', readTime: 2, slug: 'first-week-3k9a',
+    body: [
+      { kind: 'p', text: 'Everything you need in your first five days, in the order you’ll need it.' },
+      { kind: 'h', text: 'Day one' },
+      { kind: 'li', text: 'Sign in with Okta and set up two-step verification.' },
+      { kind: 'li', text: 'Join #general, #help-it and your team’s channel in Slack.' },
+      { kind: 'embed', itemId: 'r-tools', t: 42 },
+      { kind: 'h', text: 'By Friday' },
+      { kind: 'p', text: 'Book a 30-minute intro with your buddy and watch the Welcome to Acme video.' },
+      { kind: 'embed', itemId: 'r-welcome' },
     ] },
   { id: 'a-billing', kind: 'article', title: 'How billing works', owner: 'sofia', duration: 180, img: '', chapters: [], views: 56, comments: [], commentCount: 4, date: 'Nov 17', group: 'Earlier', readTime: 3, slug: 'how-billing-works' },
   { id: 'r-reset', kind: 'recording', title: 'Reset a customer’s password', owner: 'priya', duration: 72, img: IMG.auth0, chapters: [], views: 7, comments: [], commentCount: 1, date: 'Nov 15', group: 'Earlier', slug: 'reset-1a2b' },

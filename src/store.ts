@@ -309,10 +309,20 @@ export function moveToSpace(id: string, space: string) {
 /* Where a move lands (Move dialog A1): a space, or a folder inside it.
    sfolder = a space folder (spacesData), folder = a library folder slug (Personal). */
 export type MoveDest = { space: string; sfolder?: string; folder?: string; folderName?: string }
+/* A document's state once it moves (Version B stateAfterMove): Private has only Draft and Published, so Waiting becomes Draft
+   and Approved becomes Published; one published where it needed no approval becomes a draft in a space that needs one. */
+function stateAfterMove(it: Item | undefined, to: string): Partial<Item> {
+  if (!it || it.kind !== 'article' || it.space === to) return {}
+  const st = it.state ?? 'published'
+  const needs = !!get().spaces.find((s) => s.id === to)?.approvals
+  if (to === 'me') return st === 'waiting' ? { state: 'draft' } : st === 'approved' ? { state: 'published' } : {}
+  if (st === 'published' && needs) return { state: 'draft' }
+  return {}
+}
 export function moveItems(ids: string[], d: MoveDest) {
-  const prev = ids.map((id) => { const it = find(id); return [id, { space: it?.space, sfolder: it?.sfolder, folder: it?.folder }] as const })
+  const prev = ids.map((id) => { const it = find(id); return [id, { space: it?.space, sfolder: it?.sfolder, folder: it?.folder, state: it?.state }] as const })
   const libFolder = d.folder ? get().items.find((i) => i.kind === 'folder' && i.slug === d.folder) : undefined
-  ids.forEach((id) => updateItem(id, { space: d.space, sfolder: d.sfolder, folder: d.folder }))
+  ids.forEach((id) => updateItem(id, { space: d.space, sfolder: d.sfolder, folder: d.folder, ...stateAfterMove(find(id), d.space) }))
   if (libFolder) updateItem(libFolder.id, { count: (libFolder.count ?? 0) + ids.length })
   return () => {
     prev.forEach(([id, p]) => updateItem(id, p))

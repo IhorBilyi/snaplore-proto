@@ -109,6 +109,9 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
             <div className="bg-subtle border-t border-line-strong rounded-b-[15px] px-1 pt-2 pb-3 flex flex-col">
               <WayRow icon={AppWindow} label="Embed on a website" disabled={none} onClick={() => setView('embed')} />
               <WayRow icon={QrCode} label="Print a QR code" disabled={none} onClick={() => setView('qr')} />
+              {/* Version B Export, for documents: the whole page as a PDF, or on paper */}
+              {isArticle && <WayRow icon={Download} label="Download as PDF" onClick={() => toast({ text: `Downloaded ${item.slug}.pdf`, icon: Download })} />}
+              {isArticle && <WayRow icon={Printer} label="Print" onClick={() => toast({ text: 'Opening print dialog', icon: Printer })} />}
               <div className="px-3 pt-2"><WatermarkLine pro={pro} onUpgrade={() => { setPro(true); toast({ text: 'You’re on Pro. Watermark removed.', icon: Sparkles }) }} /></div>
             </div>
           </motion.div>

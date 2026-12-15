@@ -10,6 +10,8 @@ export type Space = {
   id: string; name: string; color: string; letter: string; count: number; desc: string; access: Access; members: number; folderCount: number
   vis?: Visibility; createdBy?: string; created?: number; activity?: number; role?: SpaceRole; requested?: boolean
   archived?: { by: string; at: number }
+  /* Approvals (Version B spec 15.3): documents need an admin's approval before the space can see them */
+  approvals?: boolean
 }
 export const visOf = (sp: Space): Visibility => sp.vis ?? (sp.access === 'private' ? 'private' : 'org')
 export const VIS_LABEL: Record<Visibility, string> = { private: 'Private', org: 'Everyone in Acme', public: 'Public' }
@@ -86,6 +88,8 @@ function mk(i: number, name: string, color: string, desc: string): Space {
     count: [48, 31, 76, 174, 22, 19, 12, 64, 27, 64, 18][i] ?? 5 + ((i * 37) % 140),
     members: [8, 6, 11, 24, 5, 5, 3, 14, 7, 9, 4][i] ?? 2 + ((i * 13) % 30),
     folderCount: 300,
+    // Support and Onboarding have approvals on, so Send for approval is part of the demo
+    approvals: i === 2 || i === 3,
   }
 }
 

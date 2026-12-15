@@ -12,6 +12,7 @@ import { go, set, useStore } from './store'
 import { type Notif } from './spacesData'
 import { spaceOf } from './spaceContent'
 import { ItemCard } from './Library'
+import { canApprove } from './docs'
 import { SearchAiIcon } from './nav'
 import { SearchPalette } from './searchPalette'
 import { useState } from 'react'
@@ -39,7 +40,9 @@ export function HomePage() {
   const mentions = notifs.filter((n) => n.kind === 'mention' && n.unread)
   const mySpaces = new Set(pinned.filter((id) => id !== 'me'))
   const fresh = all.filter((i) => i.owner !== 'marta' && mySpaces.has(spaceOf(i)))
-  const needCount = (guide ? 1 : 0) + requests.length + mentions.length
+  /* Version B Needs you: documents waiting for review in spaces you run */
+  const reviews = all.filter((i) => i.kind === 'article' && i.state === 'waiting' && canApprove(i))
+  const needCount = (guide ? 1 : 0) + reviews.length + requests.length + mentions.length
   return (
     <div className="absolute inset-0 overflow-y-auto thin-scroll">
       <div className="mx-auto w-full max-w-[1200px] px-12 pt-14 pb-16">
@@ -70,6 +73,8 @@ export function HomePage() {
           <Panel title="Inbox" right={needCount > 0 ? <span className="h-5 min-w-5 px-1.5 rounded-full bg-rec-subtle text-rec text-[12px] font-medium flex items-center justify-center">{needCount}</span> : undefined}>
             {guide && <Row lead={<LeadKind it={guide} />} hover={KIND_HOVER.guide} title={guide.title} sub="Video changed, check chapters 3–4" onClick={() => go({ name: 'watch', id: guide.id })}
               action={<Btn size="sm" onClick={(e) => { e.stopPropagation(); go({ name: 'watch', id: guide.id }) }}>Review</Btn>} />}
+            {reviews.map((d) => <Row key={d.id} lead={<LeadKind it={d} />} hover={KIND_HOVER.doc} title={d.title} sub={`${first(d.owner)} sent it for approval · ${spaceName(spaceOf(d))}`} onClick={() => go({ name: 'watch', id: d.id })}
+              action={<Btn size="sm" onClick={(e) => { e.stopPropagation(); go({ name: 'watch', id: d.id }) }}>Review</Btn>} />)}
             {requests.map((n) => <RequestRow key={n.id} n={n} />)}
             {mentions.map((n) => <Row key={n.id} lead={n.who ? <Avatar person={people[n.who]} size={32} /> : <span className="size-8" />}
               title={`${first(n.who)} mentioned you in ${n.obj}`} sub={n.quote ? `“${n.quote.replace(/^@\w+\s*/, '')}”` : n.where} onClick={() => openMention(n)}

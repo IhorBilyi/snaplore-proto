@@ -52,14 +52,16 @@ export function saveDocBody(id: string, body: DocBlock[]) {
 
 /* The document page focuses (and selects) the title once when it opens a document made a moment ago */
 let titleFor: string | null = null
-export const takeTitleFocus = (id: string) => { const v = titleFor === id; if (v) titleFor = null; return v }
+/* Peek, then the title clears it once it really has the focus: a page leaving (exit animation) may render the new id too */
+export const wantsTitleFocus = (id: string) => titleFor === id
+export const titleFocused = (id: string) => { if (titleFor === id) titleFor = null }
 
 function addDoc(p: Partial<Item> & { space: string }): string {
   const id = `d-new-${Date.now()}`
   const body = p.body ?? []
   const item: Item = {
     id, kind: 'article', title: UNTITLED, owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0,
-    date: 'Just now', group: 'This week', slug: `doc-${id.slice(-5)}`, fresh: true, ...p, body, ...derived(body),
+    date: 'Just now', group: 'This week', slug: `doc-${id.slice(-5)}`, fresh: true, state: 'draft', ...p, body, ...derived(body),
   }
   set((s) => ({ items: [item, ...s.items.map((i) => (i.fresh ? { ...i, fresh: false } : i))], route: { name: 'watch', id }, moveFor: null }))
   return id
@@ -111,3 +113,26 @@ export function writeDocFromVideo(videoId: string, preset: Preset, prompt: strin
 
 /* Videos and guides a document can embed or write from, newest first */
 export const embeddable = (items: Item[]) => items.filter((i) => i.kind === 'recording' && !i.trashed && i.folder !== '_states')
+
+/* ---------- Draft → Publish, approvals (Version B spec 15.3) ---------- */
+export const docState = (it: Item) => it.state ?? 'published'
+export const needsApproval = (it: Item) => !!get().spaces.find((s) => s.id === spaceOf(it) && s.id !== 'me')?.approvals
+/* You approve what waits in a space you own or run */
+export const canApprove = (it: Item) => { const sp = get().spaces.find((s) => s.id === spaceOf(it)); return !!sp && sp.id !== 'me' && (sp.role === 'owner' || sp.role === 'admin') }
+/* Others only ever see a document once it's out: drafts are the author's alone, Waiting for review is for them and admins */
+export const isOut = (it: Item) => docState(it) === 'published' || docState(it) === 'approved'
+export const publish = (id: string) => updateItem(id, { state: 'published' })
+export const sendForApproval = (id: string) => updateItem(id, { state: 'waiting' })
+export const approve = (id: string) => updateItem(id, { state: 'approved' })
+export const requestChanges = (id: string) => updateItem(id, { state: 'draft' })
+
+/* ---------- Linked (Version B LinkedList): guides made from an item and documents linked to it ---------- */
+export const linkedTo = (items: Item[], id: string) => items.filter((i) => !i.trashed && i.from === id && i.id !== id && (i.kind === 'article' || i.entity === 'guide'))
+/* Add document under a guide: a new untitled document linked to it, next to it */
+export function createLinkedDocument(toId: string): string | undefined {
+  const it = get().items.find((i) => i.id === toId)
+  if (!it) return undefined
+  const id = addDoc({ space: spaceOf(it), folder: it.folder, sfolder: it.sfolder, from: it.id, state: 'draft' })
+  titleFor = id
+  return id
+}
