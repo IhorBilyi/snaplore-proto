@@ -1,4 +1,5 @@
 import { HomePage } from './home'
+import { TooltipLayer } from './tooltip'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { AppNav, type NavActive } from './nav'
 import { MoveDialog } from './MoveDialog'
@@ -32,6 +33,7 @@ export default function App() {
         </ToastHost>
       </div>
       <ReviewPanel />
+      <TooltipLayer />
     </div>
     </MotionConfig>
   )

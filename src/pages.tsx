@@ -75,7 +75,7 @@ export function SpaceFolders() {
       <div className="px-14 pt-12 pb-16 max-w-[1200px]">
         <div className="flex items-center gap-3">
           <Avatar person={spaceAvatar(sp)} size={32} />
-          <h1 className="text-[28px] font-bold tracking-[-0.28px] flex-1 truncate">{sp.name}</h1>
+          <h1 data-tip={sp.name} className="text-[28px] font-bold tracking-[-0.28px] flex-1 truncate">{sp.name}</h1>
           <SpaceActions sp={sp} />
         </div>
         <div className="flex items-center gap-2 mt-5">
@@ -90,7 +90,7 @@ export function SpaceFolders() {
           <div className="flex items-center px-2 pb-2 text-[12px] font-medium text-secondary"><span className="flex-1">Name</span><span className="w-20">Videos</span><span className="w-28">Updated</span></div>
           {list.slice(0, n).map((f) => (
             <button key={f.id} onClick={() => go({ name: 'library', space: sp.id, sfolder: f.id })} className="w-full flex items-center gap-2.5 px-2 h-11 border-t border-divider text-left hover:bg-subtle rounded-[2px]">
-              <Ic icon={Folder} /><span className="flex-1 text-[14px] font-medium truncate">{f.name}</span>
+              <Ic icon={Folder} /><span data-tip={f.name} className="flex-1 text-[14px] font-medium truncate">{f.name}</span>
               <span className="w-20 text-[14px] text-secondary">{folderItems(f.id).length}</span><span className="w-28 text-[14px] text-secondary">{f.updated}</span>
             </button>
           ))}
@@ -219,7 +219,7 @@ function SpaceTableRow({ sp, onSettings }: { sp: Space; onSettings: () => void }
       <button className="flex items-center gap-3 min-w-0 text-left" onClick={() => go({ name: 'library', space: sp.id })}>
         <Avatar person={sp.archived ? { initials: sp.letter, color: 'grey' } : spaceAvatar(sp)} size={32} />
         <span className="min-w-0">
-          <span className={cx('flex items-center gap-2 text-[14px] font-medium', sp.archived && 'text-secondary')}><span className="truncate">{sp.name}</span></span>
+          <span className={cx('flex items-center gap-2 text-[14px] font-medium', sp.archived && 'text-secondary')}><span data-tip={sp.name} className="truncate">{sp.name}</span></span>
           <span className="block text-[12px] text-secondary truncate">{sp.desc}</span>
         </span>
       </button>
@@ -266,7 +266,7 @@ function PickChip({ icon, label, options, value, onChange, multi, search }: {
               return (
                 <button key={o.value} onClick={() => pick(o.value)} className="w-full flex items-center gap-2.5 px-2.5 h-9 rounded-[8px] text-left text-[14px] font-medium hover:bg-muted">
                   {multi && <span className={cx('size-4 rounded-[4px] flex items-center justify-center shrink-0', c ? 'bg-rec-bright text-white' : 'border-[1.5px] border-line-hover')}>{c && <Check size={12} strokeWidth={2.5} />}</span>}
-                  {o.glyph}<span className="flex-1 truncate">{o.label}</span>
+                  {o.glyph}<span data-tip={o.label} className="flex-1 truncate">{o.label}</span>
                   {!multi && c && <Ic icon={Check} className="text-rec-bright" />}
                 </button>
               )

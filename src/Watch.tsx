@@ -607,7 +607,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
    there is a shortcut. Sits 24px above the button so it clears the timeline; edge controls align to their outer edge. */
 function PTip({ label, k, align = 'center', hide, className, lift = 32, children }: { label: string; k?: string; align?: 'center' | 'start' | 'end'; hide?: boolean; className?: string; lift?: number; children: React.ReactNode }) {
   return (
-    <span className={cx('group/tip relative flex', className)}>
+    <span data-notip className={cx('group/tip relative flex', className)}>
       {children}
       {!hide && (
         <span role="tooltip" className={cx('pointer-events-none absolute z-30 opacity-0 translate-y-0.5 transition-[opacity,transform] duration-100 group-hover/tip:opacity-100 group-hover/tip:translate-y-0 group-hover/tip:delay-300 group-has-[:active]/tip:opacity-0',
@@ -791,7 +791,7 @@ function TranscriptFull({ it, pl, setPl, seek, onClose, lang, setLang }: { it: I
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ duration: 0.18 }} className="absolute inset-0 z-[56] bg-canvas flex flex-col">
       <div className="h-[52px] shrink-0 border-b border-divider pl-8 pr-6 flex items-center gap-2">
-        <span className="text-[14px] font-semibold">Transcript</span><span className="text-[14px] text-secondary truncate flex-1">{it.title}</span>
+        <span className="text-[14px] font-semibold">Transcript</span><span data-tip={it.title} className="text-[14px] text-secondary truncate flex-1">{it.title}</span>
         <div className="relative">
           <button onClick={() => setLangOpen(!langOpen)} className={cx(iconBtn, langOpen && 'bg-muted text-ink')} title={`Language · ${lang}`}><Ic icon={Languages} /></button>
           <AnimatePresence>{langOpen && (
@@ -1149,7 +1149,7 @@ function ChapterEndCallout({ it, i, onNext, onReplay }: { it: Item; i: number; o
               <Thumb it={it} c={nx} i={i + 1} done={false} />
               <div className="min-w-0">
                 <div className="text-[11px] leading-[14px] font-semibold tracking-[0.04em] text-secondary">UP NEXT</div>
-                <div className="text-[14px] leading-[18px] font-semibold mt-[3px] truncate">{nx.title}</div>
+                <div data-tip={nx.title} className="text-[14px] leading-[18px] font-semibold mt-[3px] truncate">{nx.title}</div>
                 <div className="text-[12px] leading-4 text-secondary mt-[3px] tnum">Chapter {i + 2} · {fmt(chEnd(it, i + 1) - nx.start)}</div>
               </div>
             </div>
@@ -1250,9 +1250,9 @@ export function HeaderCrumbs({ it, owner }: { it: Item; owner: boolean }) {
       {sp && (owner ? (
         <button onClick={() => set({ moveFor: [it.id] })} aria-haspopup="dialog" title="Move to…" style={tintVars(sp.color)}
           className={cx('-ml-1 h-7 pl-1 pr-1.5 rounded-[6px] min-w-0 flex items-center gap-1.5 hover:bg-[var(--tint)] hover:text-ink', moving && 'bg-[var(--tint)] text-ink')}>
-          <Avatar person={spaceAvatar(sp)} size={20} className="nav-tile shrink-0" /><span className="max-w-[160px] truncate">{sp.name}</span><Ic icon={ChevronDown} size={14} />
+          <Avatar person={spaceAvatar(sp)} size={20} className="nav-tile shrink-0" /><span data-tip={sp.name} className="max-w-[160px] truncate">{sp.name}</span><Ic icon={ChevronDown} size={14} />
         </button>
-      ) : <button onClick={() => go({ name: 'library', space: sp.id })} className="min-w-0 flex items-center gap-2 hover:text-ink"><Avatar person={spaceAvatar(sp)} size={20} className="nav-tile shrink-0" /><span className="max-w-[160px] truncate">{sp.name}</span></button>)}
+      ) : <button onClick={() => go({ name: 'library', space: sp.id })} className="min-w-0 flex items-center gap-2 hover:text-ink"><Avatar person={spaceAvatar(sp)} size={20} className="nav-tile shrink-0" /><span data-tip={sp.name} className="max-w-[160px] truncate">{sp.name}</span></button>)}
       {folder && <><span>/</span><button onClick={() => go({ name: 'library', folder: folder.slug })} className="max-w-[160px] truncate hover:text-ink">{folder.title}</button></>}
       {sf && sp && <><span>/</span><button onClick={() => go({ name: 'library', space: sp.id, sfolder: sf.id })} className="max-w-[160px] truncate hover:text-ink">{sf.name}</button></>}
     </nav>
@@ -1408,7 +1408,7 @@ function PanelStats({ it, seek }: { it: Item; seek: (t: number) => void }) {
             <button key={p.key} onClick={() => seek(p.at)} title={`Play from ${fmt(p.at)}`} className="-mx-2 px-2 py-1.5 rounded-[6px] text-left hover:bg-subtle">
               <span className="flex items-center gap-2 text-[13px]">
                 {it.chapters.length > 0 && <span className="font-mono text-[12px] text-secondary tnum">{String(p.n + 1).padStart(2, '0')}</span>}
-                <span className="flex-1 truncate">{p.label}</span>
+                <span data-tip={p.label} className="flex-1 truncate">{p.label}</span>
                 <span className="font-mono text-[12px] text-secondary tnum">{reach(p.n)}%</span>
               </span>
               <span className="mt-1.5 block h-1 rounded-full bg-muted overflow-hidden"><span className="block h-full rounded-full bg-rec" style={{ width: `${reach(p.n)}%` }} /></span>
@@ -1424,7 +1424,7 @@ function PanelStats({ it, seek }: { it: Item; seek: (t: number) => void }) {
             <div key={v.who} className="flex items-center gap-2.5 py-1.5">
               <Avatar person={per} size={24} />
               <span className="flex-1 min-w-0">
-                <span className="block text-[13px] font-medium truncate">{per.name}</span>
+                <span data-tip={per.name} className="block text-[13px] font-medium truncate">{per.name}</span>
                 <span className="block text-[12px] text-secondary">Watched {v.pct}% · {v.ago}</span>
               </span>
               {v.extra && <span className="text-[12px] text-secondary">{v.extra}</span>}
@@ -1995,11 +1995,11 @@ function Slides({ it, t, onSlide, onClip }: { it: Item; t: number; onSlide: (t: 
         <div className="mx-auto px-8 pt-6 pb-8" style={{ maxWidth: 'max(624px, calc((100dvh - 258px) * 16 / 9 + 64px))' }}>
           <div className="flex items-center gap-3">
             <div className="flex-1 min-w-0">
-              <div className="text-[14px] font-semibold truncate">{it.title}</div>
+              <div data-tip={it.title} className="text-[14px] font-semibold truncate">{it.title}</div>
               <div className="text-[12px] text-secondary mt-0.5">{slides.length} {slides.length === 1 ? 'slide' : 'slides'} · {author.name} · Updated {it.date}</div>
             </div>
             <Btn icon={Download} onClick={() => toast({ text: 'PDF download started', icon: Download })}>Download PDF</Btn>
-            <Btn icon={Maximize} onClick={() => setPresent(true)}>Present</Btn>
+            <Btn icon={Maximize} onClick={() => setPresent(true)} data-tip="Present" data-kbd="P">Present</Btn>
           </div>
           <div className="relative mt-5 aspect-video rounded-[12px] overflow-hidden border border-line bg-subtle shadow-[0_1px_2px_rgb(15_18_26/0.06),0_4px_12px_rgb(15_18_26/0.06)]">
             <Img />
@@ -2034,7 +2034,7 @@ function Slides({ it, t, onSlide, onClip }: { it: Item; t: number; onSlide: (t: 
               <span className="font-mono text-[14px] font-semibold tabular-nums px-1">{i + 1} / {slides.length}</span>
               <PTip label="Next slide" k="→"><button disabled={i === slides.length - 1} onClick={() => goTo(i + 1)} className={CTL_P} aria-label="Next slide"><Ic icon={ChevronRight} /></button></PTip>
               <span className="w-px h-5 bg-white/25 mx-1.5" />
-              <span className="text-[13px] font-medium px-1 max-w-[320px] truncate">{s.title}</span>
+              <span data-tip={s.title} className="text-[13px] font-medium px-1 max-w-[320px] truncate">{s.title}</span>
               <span className="w-px h-5 bg-white/25 mx-1.5" />
               <PTip label="Play clip"><button onClick={() => { setPresent(false); onClip(s.start) }} className={CTL_P} aria-label="Play clip"><PlayIcon size={14} /></button></PTip>
               <PTip label="Exit" k="Esc" align="end"><button onClick={() => setPresent(false)} className={CTL_P} aria-label="Exit present"><Ic icon={Minimize} /></button></PTip>

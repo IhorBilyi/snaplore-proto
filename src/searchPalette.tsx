@@ -62,7 +62,7 @@ function RowView({ r, sel, onHover }: { r: Row; sel: boolean; onHover: () => voi
       className={cx('w-full h-12 flex items-center gap-1 px-2 rounded-[8px] text-left', sel && (r.kind === 'video' ? KIND_BG.video : r.kind === 'guide' ? KIND_BG.guide : r.kind === 'document' ? KIND_BG.doc : 'bg-muted'))}>
       <Lead r={r} />
       <span className="flex-1 min-w-0">
-        <span className={cx('block truncate text-[14px] leading-5', (r.kind === 'ask' || r.kind === 'record') && 'font-medium')}>{r.title}</span>
+        <span data-tip={r.title} className={cx('block truncate text-[14px] leading-5', (r.kind === 'ask' || r.kind === 'record') && 'font-medium')}>{r.title}</span>
         {r.meta && <span className="block truncate text-[12px] leading-4 text-secondary">{r.meta}</span>}
       </span>
       {r.tag && <span className="h-5 px-1.5 rounded-[5px] bg-muted text-[11px] font-medium text-secondary flex items-center shrink-0 ml-2">{r.tag}</span>}

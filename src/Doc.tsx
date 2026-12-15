@@ -182,7 +182,7 @@ function Embed({ itemId, t, onRemove }: { itemId: string; t?: number; onRemove?:
         </span>
         <span className="flex-1 min-w-0">
           <span className="flex items-center gap-1.5 text-[12px] leading-4 text-secondary"><KindIc it={it} size={14} />{guide ? 'Guide' : 'Video'}{t !== undefined && ` · opens at ${fmt(t)}`}</span>
-          <span className="block mt-1 truncate text-[15px] leading-5 font-semibold">{it.title}</span>
+          <span data-tip={it.title} className="block mt-1 truncate text-[15px] leading-5 font-semibold">{it.title}</span>
           <span className="block mt-0.5 text-[13px] leading-[18px] text-secondary">{people[it.owner]?.name} · {it.chapters.length ? `${it.chapters.length} chapters` : fmt(it.duration)}</span>
         </span>
       </button>
@@ -558,7 +558,7 @@ function PickVideo({ guide, onDone, onRemove }: { guide: boolean; onDone: (b: Do
           <button key={i.id} onClick={() => onDone([{ kind: 'embed', itemId: i.id }])}
             className={cx('w-full h-12 px-1 rounded-[8px] flex items-center gap-3 text-left', guide ? 'hover:bg-kind-guide-hover' : 'hover:bg-kind-video-hover')}>
             <img src={i.img} className="w-[64px] aspect-video rounded-[4px] object-cover object-top border border-line shrink-0" draggable={false} />
-            <span className="flex-1 min-w-0 truncate font-medium">{i.title}</span>
+            <span data-tip={i.title} className="flex-1 min-w-0 truncate font-medium">{i.title}</span>
             <span className="text-[12px] font-mono text-secondary pr-2">{fmt(i.duration)}</span>
           </button>
         ))}
@@ -599,7 +599,7 @@ function AiWriter({ docId, onDone, onRemove }: { docId: string; onDone: (b: DocB
         <span className="text-secondary w-[52px] shrink-0">From</span>
         <div className="relative min-w-0">
           <button disabled={writing} onClick={() => setPickSrc(!pickSrc)} className="h-8 max-w-[440px] pl-2 pr-2.5 rounded-[8px] border border-line-strong bg-white hover:border-line-hover inline-flex items-center gap-2 text-[13px] font-medium">
-            {video ? <><KindIc it={video} size={14} /><span className="truncate">{video.title}</span></> : 'Pick a video'}
+            {video ? <><KindIc it={video} size={14} /><span data-tip={video.title} className="truncate">{video.title}</span></> : 'Pick a video'}
           </button>
           <AnimatePresence>{pickSrc && (
             <Menu className="left-0 top-9" width={320} onClose={() => setPickSrc(false)}
@@ -687,7 +687,7 @@ export function LinkedList({ it, owner, onWrite }: { it: Item; owner: boolean; o
               <button onClick={() => go({ name: 'watch', id: i.id })}
                 className={cx('group w-full h-10 -mx-2 px-2 rounded-[8px] flex items-center gap-2.5 text-left text-[14px]', i.kind === 'article' ? 'hover:bg-kind-doc-hover' : 'hover:bg-kind-guide-hover')} style={{ width: 'calc(100% + 16px)' }}>
                 <KindIc it={i} />
-                <span className="min-w-0 truncate font-medium">{i.title}</span>
+                <span data-tip={i.title} className="min-w-0 truncate font-medium">{i.title}</span>
                 {owner && i.kind === 'article' && docState(i) === 'draft' && <Badge tone="warning">Draft</Badge>}
                 <span className="shrink-0 text-[13px] text-secondary">{i.kind === 'article' ? 'Linked document' : 'Guide made from this video'}</span>
                 <span className="flex-1" />

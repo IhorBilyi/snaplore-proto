@@ -187,7 +187,7 @@ function AskRow({ r, sel, onHover }: { r: Row; sel: boolean; onHover: () => void
         : r.kind === 'said' ? <span className="size-5 flex items-center justify-center shrink-0"><Ic icon={MessageSquare} className="text-secondary" /></span>
         : <span className="size-5 flex items-center justify-center shrink-0"><Ic icon={Video} className="text-rec" /></span>}
       <span className="flex-1 min-w-0">
-        <span className={cx('block truncate text-[14px] leading-5', r.kind === 'action' && 'font-medium')}>{r.title}</span>
+        <span data-tip={r.title} className={cx('block truncate text-[14px] leading-5', r.kind === 'action' && 'font-medium')}>{r.title}</span>
         {r.meta && <span className="block truncate text-[12px] leading-4 text-secondary">{r.meta}</span>}
       </span>
       {r.t != null && <TimeChip t={r.t} />}
@@ -214,7 +214,7 @@ export function SourceChip({ n, s, onOpen }: { n: number; s: Source; onOpen: (id
   return (
     <button onMouseDown={(e) => e.preventDefault()} onClick={() => onOpen(s.id, s.t)} className="h-[26px] pl-1 pr-2.5 rounded-full bg-muted hover:bg-muted-hover flex items-center gap-1.5 text-[12px] font-medium max-w-full">
       <span className="size-[18px] rounded-full bg-white text-[11px] flex items-center justify-center shrink-0">{n}</span>
-      <span className="truncate">{s.title}</span><span className="font-mono text-secondary font-normal">{fmt(s.t)}</span>
+      <span data-tip={s.title} className="truncate">{s.title}</span><span className="font-mono text-secondary font-normal">{fmt(s.t)}</span>
     </button>
   )
 }
@@ -233,7 +233,7 @@ export function MomentCard({ m, onOpen }: { m: Moment; onOpen: (m: Moment) => vo
         <span className="absolute right-1 bottom-1 px-1 rounded-[4px] bg-inverse text-white font-mono text-[11px] leading-4">{fmt(m.t)}</span>
       </span>
       <span className="min-w-0 pt-0.5">
-        <span className="block text-[14px] font-medium leading-5 truncate">{m.title}</span>
+        <span data-tip={m.title} className="block text-[14px] font-medium leading-5 truncate">{m.title}</span>
         <span className="block text-[12px] text-secondary leading-4 mt-0.5 truncate">{m.sub}</span>
       </span>
     </button>
@@ -567,7 +567,7 @@ function SourcesMenu({ folders, off, setOff, onClose, up, onPick }: { folders: I
       </button>
       {folders.map((f) => (
         <button key={f.id} onClick={() => toggle(f.slug!)} className="w-full h-9 px-2.5 rounded-[8px] hover:bg-muted flex items-center gap-2.5 text-[14px]">
-          <Checkbox state={off.includes(f.slug!) ? 'off' : 'on'} /><span className="flex-1 text-left truncate">{f.title}</span><span className="text-[12px] text-secondary">{folderCount(f)}</span>
+          <Checkbox state={off.includes(f.slug!) ? 'off' : 'on'} /><span data-tip={f.title} className="flex-1 text-left truncate">{f.title}</span><span className="text-[12px] text-secondary">{folderCount(f)}</span>
         </button>
       ))}
       <div className="h-px bg-line my-1 mx-1" />
@@ -583,7 +583,7 @@ export function AnswerPins({ pins, duration, onSeek }: { pins: { t: number; labe
       <div key={p.t} className="absolute bottom-[calc(100%+2px)] -translate-x-1/2 z-10 flex flex-col items-center" style={{ left: `${(p.t / duration) * 100}%` }}>
         {i === 0 && (
           <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="mb-1.5 px-2.5 py-1.5 rounded-[8px] bg-[#191818e6] text-white flex items-center gap-2 whitespace-nowrap shadow-tip pointer-events-none">
-            <span className="font-mono text-[12px]">{fmt(p.t)}</span><span className="text-[12px] font-medium max-w-[320px] truncate">{p.label}</span>
+            <span className="font-mono text-[12px]">{fmt(p.t)}</span><span data-tip={p.label} className="text-[12px] font-medium max-w-[320px] truncate">{p.label}</span>
           </motion.div>
         )}
         <motion.button initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', duration: 0.3, bounce: 0.2, delay: i * 0.06 }}

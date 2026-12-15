@@ -159,7 +159,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
   return (
     <NavCtx.Provider value={{ c: !open, s: style }}>
       <div ref={box} className={cx('nav-shell relative shrink-0 z-30 h-full', (instant || swap) && 'nav-instant')} style={{ width: holderW }}>
-        <aside onMouseEnter={enter} onMouseLeave={leave} data-collapsed={!open || undefined}
+        <aside onMouseEnter={enter} onMouseLeave={leave} data-collapsed={!open || undefined} data-tip-side="right"
           className={cx('nav-aside group/nav absolute inset-y-0 left-0 bg-white flex flex-col px-3 pt-3 pb-3 overflow-hidden after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-divider', floating && 'nav-floating')}
           style={{ width: asideW }}>
           <Sidebar active={active} filter={filter} setFilter={setFilter} pop={pop} setPop={setPop} onCreate={() => setCreate(true)} onMenu={openMenu} menuFor={menuFor?.id}
@@ -340,7 +340,7 @@ function CreateMenu({ style, onClose, target: initial }: { style: React.CSSPrope
         className="w-full h-9 px-2 rounded-[8px] flex items-center gap-2 text-left hover:!bg-[var(--tint-strong)]">
         <span className="text-[13px] text-secondary">Create in</span>
         <Avatar person={spaceAvatar(sp)} size={20} />
-        <span className="flex-1 min-w-0 truncate text-[14px] font-semibold text-ink">{sp.name}</span>
+        <span data-tip={sp.name} className="flex-1 min-w-0 truncate text-[14px] font-semibold text-ink">{sp.name}</span>
         <Ic icon={ChevronDown} className={cx('text-secondary transition-transform', picking && 'rotate-180')} />
       </button>}
       {picking ? (
@@ -348,7 +348,7 @@ function CreateMenu({ style, onClose, target: initial }: { style: React.CSSPrope
           {mine.map((x) => (
             <button key={x.id} onClick={() => { setTarget(x.id); setPicking(false) }} style={tintVars(x.color)}
               className="w-full h-9 px-2 rounded-[8px] flex items-center gap-2 text-left text-[14px] font-medium text-ink hover:bg-[var(--tint)]">
-              <Avatar person={spaceAvatar(x)} size={20} /><span className="flex-1 truncate">{x.name}</span>
+              <Avatar person={spaceAvatar(x)} size={20} /><span data-tip={x.name} className="flex-1 truncate">{x.name}</span>
               {x.id === target && <Ic icon={Check} className="text-rec" />}
             </button>
           ))}
@@ -700,7 +700,7 @@ function AccountMenu({ close }: { close: () => void }) {
     <div className="p-1.5">
       <div className="flex items-center gap-2.5 p-2">
         <Avatar person={me} size={32} />
-        <div className="min-w-0"><div className="text-[14px] font-medium truncate">{me.name}</div><div className="text-[12px] text-secondary truncate">{me.email}</div></div>
+        <div className="min-w-0"><div data-tip={me.name} className="text-[14px] font-medium truncate">{me.name}</div><div className="text-[12px] text-secondary truncate">{me.email}</div></div>
       </div>
       <div className="h-px bg-line my-1 mx-1" />
       {/* Version B plans: Free shows usage + Upgrade to Pro; Pro offers Team; Team offers Enterprise */}
@@ -1005,7 +1005,7 @@ export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClos
   return createPortal(
     <Dialog open={!!sp} onClose={onClose} width={560}>
       {sp && <>
-        <div className="flex items-center gap-2.5"><Avatar person={spaceAvatar(sp)} size={32} /><span className="flex-1 text-[18px] font-semibold truncate">{sp.name}</span><button onClick={onClose} aria-label="Close" className="size-8 rounded-[8px] flex items-center justify-center hover:bg-muted"><Ic icon={X} /></button></div>
+        <div className="flex items-center gap-2.5"><Avatar person={spaceAvatar(sp)} size={32} /><span data-tip={sp.name} className="flex-1 text-[18px] font-semibold truncate">{sp.name}</span><button onClick={onClose} aria-label="Close" className="size-8 rounded-[8px] flex items-center justify-center hover:bg-muted"><Ic icon={X} /></button></div>
         <Tabs className="mt-4" items={[['general', 'General'], ['members', 'Members'], ['notifications', 'Notifications']] as const} value={tab} onChange={setTab} />
         <div className="mt-4 min-h-[300px]">
           {tab === 'general' && <div className="flex flex-col gap-4">

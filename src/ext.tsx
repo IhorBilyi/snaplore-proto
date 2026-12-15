@@ -305,7 +305,7 @@ export function RecordingBar() {
   const tipFor = (at: NonNullable<Tip>['at'], node: ReactNode) => ({ onMouseEnter: () => setHoverBtn({ at, node }), onMouseLeave: () => setHoverBtn(null) })
 
   return (
-    <motion.div drag="y" dragMomentum={false} dragConstraints={{ top: -260, bottom: 260 }}
+    <motion.div data-notip drag="y" dragMomentum={false} dragConstraints={{ top: -260, bottom: 260 }}
       initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
       className="absolute left-5 bottom-[calc(50%-84.5px)] z-50 flex items-center gap-2 cursor-grab active:cursor-grabbing"
       onMouseEnter={() => setHover(true)} onMouseLeave={() => { setHover(false); setHoverBtn(null) }}>

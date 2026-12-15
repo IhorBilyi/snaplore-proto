@@ -191,7 +191,7 @@ function LibraryView() {
 {!bare && (
             <div className="h-10 p-1 rounded-[12px] bg-muted flex gap-1">
               {([['grid', LayoutGrid], ['list', List]] as const).map(([v, I]) => (
-                <button key={v} onClick={(e) => { e.stopPropagation(); setView(v) }} aria-label={v}
+                <button key={v} onClick={(e) => { e.stopPropagation(); setView(v) }} aria-label={v === 'grid' ? 'Grid view' : 'List view'}
                   className={cx('w-9 rounded-[8px] flex items-center justify-center', view === v ? 'bg-white shadow-segment' : 'hover:bg-white/60')}><Ic icon={I} /></button>
               ))}
             </div>
@@ -307,7 +307,7 @@ function SpaceInfo({ sp }: { sp: Space }) {
       </button>
       {v === 'private' && !only && <>{dot}
         <button className="flex items-center gap-2 shrink-0 hover:text-ink" onClick={click}>
-          <span className="flex -space-x-1.5">{crowd.map((p, i) => <Avatar key={i} person={p} size={20} className="ring-2 ring-white" />)}</span>
+          <span className="flex -space-x-1.5">{crowd.map((p, i) => <Avatar key={i} person={p} size={20} className="ring-2 ring-white" tip={(p as { name?: string }).name} />)}</span>
           {sp.members} members
         </button></>}
       <SpaceSettingsDialog id={open ? sp.id : null} onClose={() => setOpen(false)} />
@@ -326,7 +326,7 @@ function MoreBtn({ items, className, bordered, alignLeft }: { items: MenuItem[];
   const [open, setOpen] = useState(false)
   return (
     <div className={className?.includes('absolute') ? className : cx('relative', className)} onClick={(e) => e.stopPropagation()}>
-      <button onClick={() => setOpen(!open)} aria-label="More"
+      <button onClick={() => setOpen(!open)} aria-label="More actions" aria-expanded={open}
         className={cx('press size-8 rounded-[8px] flex items-center justify-center', bordered ? 'bg-white border border-line-strong hover:bg-subtle' : 'hover:bg-muted', open && 'bg-muted')}>
         <Ic icon={MoreHorizontal} />
       </button>
@@ -374,8 +374,8 @@ export function ItemCard({ it, showSpace, selected, selecting, onToggle, onTrash
       className={cx('relative h-full rounded-[16px] cursor-pointer transition-colors', hover && !selected ? KIND_BG[kindKey(it)] : 'bg-white', selected && 'ring-2 ring-accent')}>
       {/* K2 (Ihor Dec 15, Figma 1491:3974): coloured kind glyph + title above the preview, like Google Drive; hover = faint kind wash */}
       <div className="flex items-center gap-2 px-3 pt-2.5 pb-2 min-w-0">
-        <KindIc it={it} />
-        <div className="text-[14px] font-semibold truncate">{it.title}</div>
+        <KindIc it={it} tip />
+        <div data-tip={it.title} className="text-[14px] font-semibold truncate">{it.title}</div>
       </div>
       <div className="relative h-[146px] mx-2 rounded-[10px] overflow-hidden bg-muted">
         {it.kind === 'article' ? <ArticleThumb it={it} hover={hover} /> : <img src={it.img} className="absolute inset-0 size-full object-cover object-top" draggable={false} />}
@@ -402,9 +402,9 @@ export function ItemCard({ it, showSpace, selected, selecting, onToggle, onTrash
         <div className="flex items-center gap-2 text-[13px] text-secondary">
           {sp
             ? <><Avatar person={spaceAvatar(sp)} size={20} /><span className="flex-1 truncate"><span className="text-ink">{sp.name}</span> · {it.date}</span></>
-            : <><Avatar person={owner} size={20} /><span className="flex-1 truncate">{it.date}</span></>}
-          <span className="flex items-center gap-1 text-[12px]"><Ic icon={Eye} size={15} />{compact(it.views)}</span>
-          <span className="flex items-center gap-1 ml-1.5 text-[12px]"><Ic icon={MessageSquare} size={15} />{it.commentCount}</span>
+            : <><Avatar person={owner} size={20} tip={owner.name} /><span className="flex-1 truncate">{it.date}</span></>}
+          <span data-tip={`${it.views} ${it.views === 1 ? 'view' : 'views'}`} className="flex items-center gap-1 text-[12px]"><Ic icon={Eye} size={15} />{compact(it.views)}</span>
+          <span data-tip={`${it.commentCount} ${it.commentCount === 1 ? 'comment' : 'comments'}`} className="flex items-center gap-1 ml-1.5 text-[12px]"><Ic icon={MessageSquare} size={15} />{it.commentCount}</span>
         </div>
       </div>
       {/* stroke sits on top of the thumbnail so the image never covers it */}
@@ -474,7 +474,7 @@ function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, select
       </div>
       <div className="flex items-center gap-2.5 mt-2.5">
         <svg width="28" height="24" viewBox="0 0 28 24"><path d="M2 5a3 3 0 0 1 3-3h5.6c.8 0 1.5.3 2.1.9L14.3 4.5H23a3 3 0 0 1 3 3V19a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5Z" fill="#908d8d" /></svg>
-        <div className="flex-1 min-w-0"><div className="text-[14px] font-semibold truncate">{it.title}</div><div className="text-[13px] text-secondary">{n} {n === 1 ? 'item' : 'items'}</div></div>
+        <div className="flex-1 min-w-0"><div data-tip={it.title} className="text-[14px] font-semibold truncate">{it.title}</div><div className="text-[13px] text-secondary">{n} {n === 1 ? 'item' : 'items'}</div></div>
         <MoreBtn bordered items={[{ label: 'Open', icon: Folder, onClick: () => go(folderRoute(it)) }, { label: 'Rename', icon: Pencil, onClick: () => openRename(it.id) }, { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash }]} />
       </div>
     </div>
@@ -519,9 +519,9 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
       <span className="w-8" onClick={(e) => { e.stopPropagation(); toggle() }}><Checkbox state={selected ? 'on' : 'off'} /></span>
       <span className="w-[440px] flex items-center gap-3 min-w-0 pr-4">
         <span className="size-5 shrink-0 flex items-center justify-center">
-          {folder ? <Ic icon={Folder} size={16} className="text-secondary" /> : <KindIc it={it} />}
+          {folder ? <Ic icon={Folder} size={16} className="text-secondary" /> : <KindIc it={it} tip />}
         </span>
-        <span className="truncate">{it.title}</span>
+        <span data-tip={it.title} className="truncate">{it.title}</span>
         {it.state === 'draft' && <Badge tone="warning">Draft</Badge>}
         {rowExpiring && <Badge tone="warning">{expiryText(daysLeft(it)!)}</Badge>}
         {it.state === 'waiting' && <span className="shrink-0"><Badge tone="warning">Waiting for review</Badge></span>}
@@ -621,7 +621,7 @@ function TrashList({ list }: { list: Item[] }) {
       {list.map((it, i) => (
         <div key={it.id} className="h-14 flex items-center gap-3 border-b border-line text-[14px]">
           <span className="w-14 h-8 rounded-[4px] bg-cover bg-top bg-muted border border-line" style={{ backgroundImage: it.img ? `url(${it.img})` : undefined }} />
-          <span className="flex-1 truncate">{it.title}</span>
+          <span data-tip={it.title} className="flex-1 truncate">{it.title}</span>
           <span className="text-[13px] text-secondary w-40">Deleted forever in {30 - i * 3} days</span>
           <Btn size="sm" icon={RotateCcw} onClick={() => { updateItem(it.id, { trashed: false }); toast({ text: `Restored “${it.title}”`, icon: RotateCcw, action: { label: 'Undo', onClick: () => updateItem(it.id, { trashed: true }) } }) }}>Restore</Btn>
           <Btn size="sm" kind="ghost" className="text-danger" onClick={() => setConfirm(it)}>Delete forever</Btn>

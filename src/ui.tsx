@@ -43,9 +43,12 @@ export const KIND_HOVER: Record<KindKey, string> = { video: 'hover:bg-kind-video
 /* Kind tile behind a kind icon (Ihor Dec 15, Home Inbox): same subtle tints as the Create menu tiles */
 export const KIND_TILE: Record<KindKey, string> = { video: 'bg-rec-subtle', guide: 'bg-guide-subtle', doc: 'bg-accent-subtle' }
 export const KIND_BG: Record<KindKey, string> = { video: 'bg-kind-video-hover', guide: 'bg-kind-guide-hover', doc: 'bg-kind-doc-hover' }
-export function KindIc({ it, size = 16, className }: { it: { kind?: string; entity?: string }; size?: number; className?: string }) {
+export const KIND_LABEL: Record<KindKey, string> = { video: 'Video', guide: 'Guide', doc: 'Document' }
+/* tip: name the kind on hover, for places where the icon stands alone (cards, list rows, Home) */
+export function KindIc({ it, size = 16, className, tip }: { it: { kind?: string; entity?: string }; size?: number; className?: string; tip?: boolean }) {
   const k = kindKey(it)
-  return <Ic icon={KIND_ICON[k]} size={size} className={cx(KIND_TEXT[k], className)} />
+  const ic = <Ic icon={KIND_ICON[k]} size={size} className={cx(KIND_TEXT[k], className)} />
+  return tip ? <span data-tip={KIND_LABEL[k]} className="inline-flex shrink-0">{ic}</span> : ic
 }
 
 /* Cog for player settings: Figma DS Icon/cog 1005:2748 (Lucide classic cog at 0.96 size so it sits with play, skip, volume and maximize). Stroke stays 1.75 px. */
@@ -169,11 +172,11 @@ export const avatarColors: Record<string, [string, string]> = {
 export const spaceTint = (color?: string, pct = 5) => `color-mix(in srgb, ${(avatarColors[color ?? 'grey'] ?? avatarColors.grey)[1]} ${pct}%, #ffffff)`
 export const tintVars = (color?: string) => ({ '--tint': spaceTint(color), '--tint-strong': spaceTint(color, 10) }) as CSSProperties
 /* person.icon (Ihor Dec 11): My drafts shows a glyph on a neutral tile instead of a coloured letter, so it never looks like a team space */
-export function Avatar({ person, size = 20, className }: { person: { initials: string; color: string; photo?: string; icon?: LucideIcon }; size?: number; className?: string }) {
+export function Avatar({ person, size = 20, className, tip }: { person: { initials: string; color: string; photo?: string; icon?: LucideIcon }; size?: number; className?: string; tip?: string }) {
   const [bg, fg] = person.icon ? ['#f1f0f0', '#191818'] : avatarColors[person.color] ?? avatarColors.grey
-  if (person.icon) { const I = person.icon; return <span className={cx('inline-flex items-center justify-center shrink-0 overflow-hidden', className)} style={{ width: size, height: size, borderRadius: size <= 20 ? 5 : 8, background: bg, color: fg }}><I size={Math.round(size * 0.7)} strokeWidth={1.75} absoluteStrokeWidth /></span> }
+  if (person.icon) { const I = person.icon; return <span data-tip={tip} className={cx('inline-flex items-center justify-center shrink-0 overflow-hidden', className)} style={{ width: size, height: size, borderRadius: size <= 20 ? 5 : 8, background: bg, color: fg }}><I size={Math.round(size * 0.7)} strokeWidth={1.75} absoluteStrokeWidth /></span> }
   return (
-    <span className={cx('inline-flex items-center justify-center shrink-0 font-medium overflow-hidden', className)}
+    <span data-tip={tip} className={cx('inline-flex items-center justify-center shrink-0 font-medium overflow-hidden', className)}
       style={{ width: size, height: size, borderRadius: size <= 20 ? 5 : 8, background: person.photo ? `url(${person.photo}) center/cover` : bg, color: fg, fontSize: size <= 20 ? 11 : 13 }}>
       {!person.photo && person.initials}
     </span>
@@ -210,8 +213,8 @@ export function Swap({ k, children, className }: { k: string; children: ReactNod
   )
 }
 
-export function TipBox({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx('tip-in bg-inverse text-white rounded-[8px] px-2.5 py-[7px] text-[13px] font-medium leading-none flex items-center gap-2 whitespace-nowrap shadow-tip', className)}>{children}</div>
+export function TipBox({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+  return <div style={style} className={cx('tip-in bg-inverse text-white rounded-[8px] px-2.5 py-[7px] text-[13px] font-medium leading-none flex items-center gap-2 whitespace-nowrap shadow-tip', className)}>{children}</div>
 }
 
 /* ---------- Popover menu ---------- */
@@ -233,7 +236,7 @@ export function Menu({ items, className, style, onClose, width = 240 }: { items:
             it.danger ? 'text-danger' : 'text-ink', it.sub && 'h-auto py-2')}>
           {it.glyph ?? (it.icon && <Ic icon={it.icon} size={16} className={it.iconClass} />)}
           <span className="flex-1 min-w-0">
-            <span className="block truncate">{it.label}</span>
+            <span data-tip={it.label} className="block truncate">{it.label}</span>
             {it.sub && <span className="block text-[11px] text-secondary font-normal mt-0.5">{it.sub}</span>}
           </span>
           {it.checked && <Ic icon={Check} size={16} className="text-rec-bright" />}

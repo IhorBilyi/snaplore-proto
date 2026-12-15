@@ -242,7 +242,7 @@ function EmbedView({ item, fm, onToggle, pro, onBack, onClose }: { item: Item; f
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <div className="text-[12px] font-semibold truncate">{item.title}</div>
+                <div data-tip={item.title} className="text-[12px] font-semibold truncate">{item.title}</div>
                 <div className="h-1.5 rounded bg-muted mt-2 w-[92%]" /><div className="h-1.5 rounded bg-muted mt-1.5 w-[80%]" /><div className="h-1.5 rounded bg-muted mt-1.5 w-[86%]" />
                 <div className="mt-2 aspect-[16/7] rounded-[4px] overflow-hidden border border-line"><img src={n ? item.chapters[0].img : item.img} className="size-full object-cover object-top" /></div>
               </div>
