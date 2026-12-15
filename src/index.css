@@ -293,3 +293,21 @@ input, textarea { font: inherit; color: inherit; }
 .tuner-range { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.18); outline: none; }
 .tuner-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / 0.4); }
 .tuner-range::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; cursor: pointer; }
+
+/* ---------- Version B motion (branch motion-version-b, explorer in motionB.tsx) ---------- */
+:root { --b-slow: 1; }
+/* B5 soft blur behind overlays, on top of the existing dim */
+html.b-blur .b-scrim { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+/* B2 content cascade: children of [data-stagger] rise in one after another while a new page arrives.
+   fill-mode backwards so nothing sticks once it ends (cards keep their own layout animations). */
+@keyframes b-rise { from { opacity: 0; transform: translateY(6px); } }
+.b-enter [data-stagger] > * {
+  animation: b-rise calc(360ms * var(--b-slow)) cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  animation-delay: calc((var(--b-base, 0) + var(--b-n, 0)) * 40ms * var(--b-slow));
+}
+[data-stagger] { --b-base: 0; } [data-stagger] > :nth-child(1) { --b-n: 0; }
+[data-stagger] > :nth-child(2) { --b-n: 1; } [data-stagger] > :nth-child(3) { --b-n: 2; } [data-stagger] > :nth-child(4) { --b-n: 3; }
+[data-stagger] > :nth-child(5) { --b-n: 4; } [data-stagger] > :nth-child(6) { --b-n: 5; } [data-stagger] > :nth-child(7) { --b-n: 6; }
+[data-stagger] > :nth-child(8) { --b-n: 7; } [data-stagger] > :nth-child(9) { --b-n: 8; } [data-stagger] > :nth-child(10) { --b-n: 9; }
+[data-stagger] > :nth-child(11) { --b-n: 10; } [data-stagger] > :nth-child(n+12) { --b-n: 11; }
+@media (prefers-reduced-motion: reduce) { .b-enter [data-stagger] > * { animation: none; } }

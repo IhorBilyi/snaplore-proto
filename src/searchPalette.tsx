@@ -189,7 +189,7 @@ export function SearchPalette({ video, onClose }: { video?: Item; onClose: () =>
 
   return createPortal(
     <div className="absolute inset-0 z-[70] flex justify-center pt-[12vh]" onMouseDown={(e) => { if (e.target === e.currentTarget) close() }}>
-      <div className="absolute inset-0 bg-[#19181833] pointer-events-none" />
+      <div className="b-scrim absolute inset-0 bg-[#19181833] pointer-events-none" />
       <div role="dialog" aria-label="Search or ask" className="relative w-[640px] max-w-[calc(100%-48px)] h-fit max-h-[min(640px,calc(100vh-14vh-32px))] flex flex-col bg-white rounded-[14px] border border-line shadow-popup overflow-hidden">
         {/* Field */}
         <div className="h-14 px-4 flex items-center gap-2.5 border-b border-line shrink-0">

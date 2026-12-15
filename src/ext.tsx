@@ -211,7 +211,7 @@ export function Countdown() {
   const r = 52, C = 2 * Math.PI * r
   return (
     <motion.div className="absolute inset-0 z-40 flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.24, ease: EASE_OUT } }} transition={T.ui}>
-      <div className="absolute inset-0 bg-[#19181866]" />
+      <div className="b-scrim absolute inset-0 bg-[#19181866]" />
       <div className="relative flex flex-col items-center gap-5">
         <div className="relative size-[120px] rounded-full bg-inverse flex items-center justify-center shadow-popup">
           <svg className="absolute inset-0 -rotate-90" viewBox="0 0 120 120">

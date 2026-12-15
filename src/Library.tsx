@@ -152,7 +152,7 @@ function LibraryView() {
   return (
     <AppShell>
       <div key={(route.folder ?? '') + (route.view ?? '') + (route.space ?? '') + (route.sfolder ?? '')} className="flex-1 overflow-y-auto thin-scroll" onClick={() => setSelected([])}>
-        <div className="px-10 pt-7 pb-16 max-w-[1400px]">
+        <div data-stagger className="px-10 pt-7 pb-16 max-w-[1400px]">
           {(folder || sfolder) && (
             <div className="flex items-center gap-1 text-[13px] text-secondary mb-1.5">
               {sfolder && space
@@ -225,7 +225,7 @@ function LibraryView() {
               trash ? <TrashList list={list} /> :
                 list.length === 0 ? (q || Object.values(filter).some(Boolean) ? <NoResults q={search} clear={() => { setSearch(''); setFilter({}) }} /> : <Empty folder={!!folder} space={space?.name} />) :
                   view === 'grid' ? (
-                    <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))' }}>
+                    <div data-stagger className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', ['--b-base' as string]: 3 }}>
                       <AnimatePresence initial={false}>
                         {list.map((it) => (
                           <motion.div key={it.id} layout className="h-full" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.14 } }} transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}>

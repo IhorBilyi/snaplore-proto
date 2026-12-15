@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { initialItems, IMG, mkChapters, type Item } from './data'
 import { ARCHIVED, NOTIFS, PERSONAL, SPACES, type Notif, type Space } from './spacesData'
+import { markHandoff } from './motionB'
 
 export type Phase = 'idle' | 'starting' | 'picker' | 'countdown' | 'recording' | 'paused' | 'saving'
 /* recent / favourites / later are the smart views in the Library panel (Figma P11) */
@@ -158,6 +159,7 @@ export function finishRecording() {
     intro: 'A quick walkthrough to get you started.',
     space: s.recordSpace ?? 'me', article: draft.length ? undefined : false, scanned: false,
   }
+  markHandoff() // Version B motion: the app tab lifts in (motionB.tsx)
   set((st) => ({
     // earlier recordings stay; only the newest one carries the New badge
     items: [item, ...st.items.map((i) => (i.fresh ? { ...i, fresh: false } : i))],

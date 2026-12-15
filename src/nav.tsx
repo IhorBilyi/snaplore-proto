@@ -605,7 +605,7 @@ function NotificationsSheet({ close }: { close: () => void }) {
   }
   return createPortal(
     <div className="absolute inset-0 z-[60]">
-      <motion.div className="absolute inset-0 bg-[#19181873]" onClick={close}
+      <motion.div className="b-scrim absolute inset-0 bg-[#19181873]" onClick={close}
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: T.exit }} transition={T.ui} />
       <motion.aside role="dialog" aria-label="Notifications"
         initial={{ x: 32, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 32, opacity: 0, transition: T.exit }} transition={T.ui}

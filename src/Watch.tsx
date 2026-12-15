@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
 import { CalloutView, ChapterEditCard } from './ChapterEditor'
 import { Avatar, Btn, ChaptersIcon, Dialog, CogIcon, EASE_OUT, GuideIcon, Ic, IconBtn, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, tintVars, useInterval, useKey, useToast } from './ui'
+import { useB, useBSlow } from './motionB'
 import { addChapterAt, autoName, refindChapters, chapterStartsAt, findRestChapters, generateArticle, generateChapters, go, makeGuide, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
@@ -115,6 +116,7 @@ export function Watch() {
     if (e.key === 'f') setFull((f) => !f)
     if (e.key === 'm') setPl((p) => ({ ...p, muted: !p.muted }))
   })
+  const bFormat = useB('format'), bSlow = useBSlow() // Version B motion switches (hooks stay above the early returns)
   if (!it) return <div className="p-10">Not found</div>
   if (gate) return <GateScreen gate={gate} it={it} />
 
@@ -147,7 +149,7 @@ export function Watch() {
   )
   return (
     <div className="absolute inset-0 flex bg-white">
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div data-stagger className="flex-1 min-w-0 flex flex-col">
       {/* Header (Ihor Dec 7): video pages keep the top bar but without the Ask field; recipients (H1) see the logo only */}
       {/* H2c (Ihor Dec 9): compact 52px top bar with small controls on the Video/Guide pages */}
       <div className="h-[52px] px-6 flex items-center gap-2 border-b border-divider shrink-0 relative">
@@ -237,6 +239,9 @@ export function Watch() {
         )}
       </div>
 
+      {/* Version B (B4): formats cross-fade with a small rise; with the switch off the key never changes, so nothing re-mounts */}
+      <motion.div key={bFormat ? view : 'static'} className="flex-1 min-h-0 flex flex-col"
+        initial={bFormat ? { opacity: 0, y: 6 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.26 * bSlow, ease: EASE_OUT }}>
       {playerView ? (
         <div className="flex-1 flex min-h-0 relative">
           <AnimatePresence>
@@ -311,6 +316,7 @@ export function Watch() {
           <ArticleView it={it} hasVideo={hasVideo} onClip={toVideo} signedOut={signedOut} owner={!recipient} />
         </div>
       )}
+      </motion.div>
 
       <AnimatePresence>
         {edit && (

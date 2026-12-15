@@ -4,7 +4,7 @@ import { MoveDialog } from './MoveDialog'
 import { NavTuner, openNavTuner } from './navTuner'
 import { AllSpaces, SettingsPage, SpaceFolders } from './pages'
 import { ChevronDown, RotateCcw, SlidersHorizontal, Wifi } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BrowserWindow, HostPage } from './browser'
 import { ChromePicker, Countdown, RecordingBar, StartPopup } from './ext'
 import { ChapterManager } from './ChapterManager'
@@ -13,7 +13,8 @@ import { Watch } from './Watch'
 import { AskPage } from './ask'
 import { IMG } from './data'
 import { chaptersFromMarkers, finishRecording, get, go, reset, set, setSim, setSimple, useStore, type Gate, type LibView, type State } from './store'
-import { Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
+import { EASE_OUT, Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
+import { MotionBPanel, openMotionB, takeHandoff, useB, useBNonce, useBSlow } from './motionB'
 
 export default function App() {
   const app = useStore((s) => s.activeTab === 'app')
@@ -29,6 +30,7 @@ export default function App() {
         </ToastHost>
       </div>
       <ReviewPanel />
+      <MotionBPanel />
     </div>
     </MotionConfig>
   )
@@ -104,14 +106,33 @@ function AppTab() {
         : lib.space ? { item: lib.space === 'me' ? 'drafts' : null, space: lib.space, sfolder: lib.sfolder }
           : lib.folder ? { item: 'drafts', space: 'me', sfolder: lib.folder }
           : { item: lib.view === 'trash' ? 'trash' : lib.view === 'shared' ? 'shared' : 'library' }
-  const key = route.name === 'watch' ? 'watch-' + route.id : route.name === 'library' ? 'library' : route.name
+  // Version B motion (branch motion-version-b): Replay bumps the nonce so the page re-mounts and plays its entrance again
+  const nonce = useBNonce()
+  const key = (route.name === 'watch' ? 'watch-' + route.id : route.name === 'library' ? 'library' : route.name) + '#' + nonce
+  const bPage = useB('page'), bStagger = useB('stagger'), slow = useBSlow()
+  // B2 cascade: only while a new page arrives (folder to folder stays instant, Ihor Dec 3)
+  const [entering, setEntering] = useState(false)
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    setEntering(true)
+    const t = setTimeout(() => setEntering(false), 1200 * slow)
+    return () => clearTimeout(t)
+  }, [key, slow])
+  // B3 hand-off: right after Stop, the new video page lifts in like a card being handed over
+  const [lift] = useState(() => takeHandoff())
   return (
-    <div className="absolute inset-0 flex bg-white">
+    <motion.div className={cx('absolute inset-0 flex bg-white', bStagger && (entering || lift) && 'b-enter')}
+      initial={lift ? { opacity: 0, y: 28, scale: 0.965 } : false} animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: 'spring', duration: 0.55 * slow, bounce: 0 }} style={{ transformOrigin: '50% 100%' }}>
       {showNav && <AppNav active={active} onVideo={route.name === 'watch'} />}
       <div className="relative flex-1 min-w-0">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div key={key}
-            className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}>
+            className="absolute inset-0" style={{ transformOrigin: '50% 35%' }}
+            initial={bPage ? { opacity: 0, scale: 0.985 } : { opacity: 0 }} animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.1 * slow } }}
+            transition={bPage ? { duration: 0.3 * slow, ease: EASE_OUT } : { duration: 0.18, ease: EASE_OUT }}>
             {route.name === 'watch' ? <Watch /> : route.name === 'ask' ? <AskPage /> : route.name === 'settings' ? <SettingsPage />
               : route.name === 'spaces' ? <AllSpaces /> : route.name === 'space-folders' ? <SpaceFolders /> : <Library />}
           </motion.div>
@@ -119,7 +140,7 @@ function AppTab() {
       </div>
       <MoveDialog />
       <NavTuner />
-    </div>
+    </motion.div>
   )
 }
 
@@ -150,6 +171,12 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
       ['Sign in to view (Acme only)', () => watchAs('r-export', { gate: 'signin' })],
       ['No access (invited only)', () => watchAs('r-export', { gate: 'noaccess' })],
       ['Link no longer works', () => watchAs('r-export', { gate: 'off' })],
+    ],
+  },
+  {
+    /* Ihor Dec 15: Version B animations from the A/B test, each with a switch and Replay (branch motion-version-b) */
+    group: 'Motion · Version B', items: [
+      ['Explore Version B animations', () => { set({ review: false }); openMotionB() }],
     ],
   },
   {

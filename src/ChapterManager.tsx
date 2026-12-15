@@ -241,7 +241,7 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
 
   return (
     <motion.div className="absolute inset-0 z-[55] flex items-center justify-center p-[42px_60px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
-      <div className="absolute inset-0 bg-[#19181873]" />
+      <div className="b-scrim absolute inset-0 bg-[#19181873]" />
       <motion.div initial={{ scale: 0.97, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.98, y: 6 }} transition={{ type: 'spring', duration: 0.34, bounce: 0 }}
         className="relative w-full max-w-[1320px] h-full max-h-[820px] bg-white rounded-[16px] shadow-popup flex flex-col overflow-hidden">
         {/* Header */}

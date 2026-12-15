@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
 import type { LucideIcon } from 'lucide-react'
 import { AlertTriangle, Check, Loader2 } from 'lucide-react'
+import { useB, useBSlow } from './motionB'
 import {
-  createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState,
+  createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState,
   type ButtonHTMLAttributes, type CSSProperties, type ReactNode,
 } from 'react'
 
@@ -369,7 +370,7 @@ export function Dialog({ open, onClose, children, width = 420, bare }: { open: b
     <AnimatePresence>
       {open && (
         <motion.div className="absolute inset-0 z-[70] flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={T.ui}>
-          <div className="absolute inset-0 bg-[#19181873]" onClick={onClose} />
+          <div className="b-scrim absolute inset-0 bg-[#19181873]" onClick={onClose} />
           <motion.div initial={{ scale: 0.96, y: 8, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.98, opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } }} transition={T.modal}
             className={cx('relative bg-white rounded-[16px] shadow-popup', bare ? 'overflow-hidden' : 'p-6')} style={{ width }}>
             {children}
@@ -382,6 +383,9 @@ export function Dialog({ open, onClose, children, width = 420, bare }: { open: b
 
 /* Tabs · T1 Underline (Ihor picked Dec 11): grey text tabs on a hairline, active = ink + 2px ink line */
 export function Tabs<K extends string>({ items, value, onChange, className, line = true }: { items: readonly (readonly [K, ReactNode])[]; value: K; onChange: (k: K) => void; className?: string; line?: boolean }) {
+  const slide = useB('tabs') // Version B: the underline glides to the picked tab
+  const slow = useBSlow()
+  const lid = useId()
   return (
     <div role="tablist" className={cx('flex gap-5', line && 'border-b border-divider', className)}>
       {items.map(([k, l]) => {
@@ -390,7 +394,9 @@ export function Tabs<K extends string>({ items, value, onChange, className, line
           <button key={k} role="tab" aria-selected={on} onClick={() => onChange(k)}
             className={cx('relative -mb-px pt-1.5 pb-2.5 text-[14px] font-medium whitespace-nowrap transition-colors duration-150', on ? 'text-ink' : 'text-secondary hover:text-ink')}>
             {l}
-            <span className={cx('absolute left-0 right-0 bottom-0 h-0.5 rounded-t-[2px]', on ? 'bg-ink' : 'bg-transparent')} />
+            {slide
+              ? on && <motion.span layoutId={'tab-' + lid} transition={{ duration: 0.24 * slow, ease: EASE_OUT }} className="absolute left-0 right-0 bottom-0 h-0.5 rounded-t-[2px] bg-ink" />
+              : <span className={cx('absolute left-0 right-0 bottom-0 h-0.5 rounded-t-[2px]', on ? 'bg-ink' : 'bg-transparent')} />}
           </button>
         )
       })}
