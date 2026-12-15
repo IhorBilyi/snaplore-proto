@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'motion/react'
 import {
   Archive, ArchiveRestore, ArrowDown, ArrowUp, MoreHorizontal, Pin, Plus,
-  ArrowDownUp, Bell, Check, ChevronDown, Folder, FolderPlus, Globe, Link2, Plug, Search, Settings, SlidersHorizontal, Sparkles, Upload, UserPlus, Users, BarChart3, LayoutGrid, type LucideIcon,
+  ArrowDownUp, Bell, Check, ChevronDown, Folder, FolderPlus, Globe, Link2, Plug, Search, Settings, SlidersHorizontal, Sparkles, Upload, UserPlus, Users, BarChart3, LayoutGrid, Hourglass, type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { me, people } from './data'
@@ -10,6 +10,7 @@ import { go, set, useStore, type SettingsTab } from './store'
 import { VIS_LABEL, addFolder, canManage, fmtAgo, fmtDate, foldersOf, visOf, type Space, type Visibility } from './spacesData'
 import { VIS_ICON, unarchiveSpace } from './spaces'
 import { folderItems } from './spaceContent'
+import { RETENTION, EXPIRY_NOTICE_DAYS, isExpiring, setRetention } from './retention'
 import { CreateSpaceDialog, Field, SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
 
 /* ============ Space header bits, shared by the space page (Library) and the folders list ============ */
@@ -280,7 +281,7 @@ function Outside({ onClose, className, children }: { onClose: () => void; classN
 
 /* ============ G03–G05 · Settings: rail stays, a settings panel replaces the library panel ============ */
 const ACCOUNT: [SettingsTab, string, LucideIcon][] = [['profile', 'Profile', Users], ['preferences', 'Preferences', SlidersHorizontal], ['notifications', 'Notifications', Bell]]
-const WORKSPACE: [SettingsTab, string, LucideIcon][] = [['general', 'General', Settings], ['members', 'Members', Users], ['spaces', 'Spaces', Globe], ['plan', 'Plan and billing', BarChart3], ['integrations', 'Integrations', Link2]]
+const WORKSPACE: [SettingsTab, string, LucideIcon][] = [['general', 'General', Settings], ['members', 'Members', Users], ['spaces', 'Spaces', Globe], ['plan', 'Plan and billing', BarChart3], ['integrations', 'Integrations', Link2], ['retention', 'Retention', Hourglass]]
 
 export function SettingsPage() {
   const route = useStore((s) => s.route) as { name: 'settings'; tab?: SettingsTab }
@@ -310,6 +311,7 @@ export function SettingsPage() {
             {tab === 'spaces' && <SpacesSettings />}
             {tab === 'plan' && <Plan />}
             {tab === 'integrations' && <Integrations />}
+            {tab === 'retention' && <RetentionSettings />}
           </div>
         </div>
       </div>
@@ -347,6 +349,35 @@ function Toggles({ rows }: { rows: [string, boolean][] }) {
     <div className="w-[560px]">{rows.map(([l], i) => (
       <label key={l} className="flex items-center h-12 border-t border-divider first:border-t-0 text-[14px]"><span className="flex-1">{l}</span><Toggle on={v[i]} onChange={(x) => setV(v.map((y, k) => (k === i ? x : y)))} /></label>
     ))}</div>
+  )
+}
+
+/* Settings › Retention (Version B): how long the workspace keeps recordings, and how long Trash keeps things.
+   Expiring ones (within two weeks) are in Library › Expiring, where the owner can keep them. Forever = nothing expires. */
+function RetentionSettings() {
+  const keep = useStore((s) => s.retention)
+  const expiring = useStore((s) => s.items.filter((i) => isExpiring(i, s.retention)).length)
+  const toast = useToast()
+  const [open, setOpen] = useState(false)
+  const label = RETENTION.find((r) => r[0] === keep)![1]
+  return (
+    <div className="w-[560px]">
+      <p className="text-[14px] text-secondary">How long Acme keeps recordings. The ones about to go are in <button className="text-accent hover:underline underline-offset-2" onClick={() => { set({ libExpiring: true }); go({ name: 'library' }) }}>Library, Expiring</button>{expiring ? ` (${expiring})` : ''}.</p>
+      <div className="mt-6 text-[14px] font-semibold">Recordings</div>
+      <div className="flex items-center gap-4 py-3 border-b border-divider">
+        <span className="flex-1 min-w-0">
+          <span className="block text-[14px]">Keep recordings for</span>
+          <span className="block text-[12px] text-secondary mt-0.5">From the day they were made. The owner hears about it {EXPIRY_NOTICE_DAYS} days before, and can keep one for the long term from its ··· menu.</span>
+        </span>
+        <div className="relative shrink-0">
+          <button onClick={() => setOpen(!open)} className={cx('h-9 px-3 rounded-[8px] border border-line-strong flex items-center gap-2 text-[14px] font-medium hover:bg-subtle', open && 'bg-muted')}>{label}<Ic icon={ChevronDown} size={15} /></button>
+          <AnimatePresence>{open && <Menu className="right-0 top-10" width={180} onClose={() => setOpen(false)}
+            items={RETENTION.map(([k, l]) => ({ label: l, checked: k === keep, onClick: () => { setRetention(k); toast({ text: `Recordings are kept ${k === 'forever' ? 'forever' : `for ${l}`}` }) } }))} />}</AnimatePresence>
+        </div>
+      </div>
+      <div className="mt-6 text-[14px] font-semibold">Trash</div>
+      <p className="mt-2 text-[14px] text-secondary">Items stay in <button className="text-accent hover:underline underline-offset-2" onClick={() => go({ name: 'library', view: 'trash' })}>Trash</button> for 30 days, then they are deleted forever.</p>
+    </div>
   )
 }
 

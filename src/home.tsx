@@ -13,6 +13,7 @@ import { type Notif } from './spacesData'
 import { spaceOf } from './spaceContent'
 import { ItemCard } from './Library'
 import { canApprove } from './docs'
+import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
 import { SearchAiIcon } from './nav'
 import { SearchPalette } from './searchPalette'
 import { useState } from 'react'
@@ -42,7 +43,11 @@ export function HomePage() {
   const fresh = all.filter((i) => i.owner !== 'marta' && mySpaces.has(spaceOf(i)))
   /* Version B Needs you: documents waiting for review in spaces you run */
   const reviews = all.filter((i) => i.kind === 'article' && i.state === 'waiting' && canApprove(i))
-  const needCount = (guide ? 1 : 0) + reviews.length + requests.length + mentions.length
+  /* Version B retention: your own recordings that expire within two weeks, soonest first, with Keep */
+  const retention = useStore((s) => s.retention)
+  const expiring = mine.filter((i) => isExpiring(i, retention)).sort((a, b) => (a.expiresIn ?? 0) - (b.expiresIn ?? 0))
+  const toast = useToast()
+  const needCount = (guide ? 1 : 0) + reviews.length + requests.length + mentions.length + expiring.length
   return (
     <div className="absolute inset-0 overflow-y-auto thin-scroll">
       <div className="mx-auto w-full max-w-[1200px] px-12 pt-14 pb-16">
@@ -75,6 +80,8 @@ export function HomePage() {
               action={<Btn size="sm" onClick={(e) => { e.stopPropagation(); go({ name: 'watch', id: guide.id }) }}>Review</Btn>} />}
             {reviews.map((d) => <Row key={d.id} lead={<LeadKind it={d} />} hover={KIND_HOVER.doc} title={d.title} sub={`${first(d.owner)} sent it for approval · ${spaceName(spaceOf(d))}`} onClick={() => go({ name: 'watch', id: d.id })}
               action={<Btn size="sm" onClick={(e) => { e.stopPropagation(); go({ name: 'watch', id: d.id }) }}>Review</Btn>} />)}
+            {expiring.map((v) => <Row key={v.id} lead={<LeadKind it={v} />} hover={KIND_HOVER[kindKey(v)]} title={v.title} sub={`${expiryText(daysLeft(v, retention)!)} · ${spaceName(spaceOf(v))}`} onClick={() => go({ name: 'watch', id: v.id })}
+              action={<Btn size="sm" onClick={(e) => { e.stopPropagation(); keepItem(v.id, toast) }}>Keep</Btn>} />)}
             {requests.map((n) => <RequestRow key={n.id} n={n} />)}
             {mentions.map((n) => <Row key={n.id} lead={n.who ? <Avatar person={people[n.who]} size={32} /> : <span className="size-8" />}
               title={`${first(n.who)} mentioned you in ${n.obj}`} sub={n.quote ? `“${n.quote.replace(/^@\w+\s*/, '')}”` : n.where} onClick={() => openMention(n)}

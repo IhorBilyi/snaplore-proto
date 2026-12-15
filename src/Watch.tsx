@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
   Link as LinkIcon, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
-  Plus, ChevronUp, SmilePlus, Sparkles, Eye, FileDown, Printer, ImageUp, CopyPlus as CopyIcon,
+  Plus, ChevronUp, SmilePlus, Sparkles, Clock, Eye, FileDown, Printer, ImageUp, CopyPlus as CopyIcon,
 } from 'lucide-react'
 import { DocPage, LinkedList, WriteDocDialog } from './Doc'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -17,6 +17,7 @@ import { spaceAvatar } from './nav'
 import { folderById } from './spacesData'
 import { spaceOf } from './spaceContent'
 import { duplicateItem } from './menuActions'
+import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
 
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
    Video = no side panel, centred player (VA). Article = A01. Slides = one screenshot per chapter (SA deck + SD present).
@@ -42,6 +43,7 @@ export function Watch() {
   const readerPreview = useStore((s) => s.readerPreview)
   const endPreview = () => set((s) => ({ readerPreview: false, sim: { ...s.sim, viewer: false } }))
   useEffect(() => () => { if (get().readerPreview) endPreview() }, []) // eslint-disable-line
+  const retention = useStore((s) => s.retention)
   const hasGuide = useStore((s) => !!it && s.items.some((i) => i.from === it.id && i.entity === 'guide' && !i.trashed))
   const [share, setShare] = useState(false)
   const [sheetPad, setSheetPad] = useState(56)
@@ -249,6 +251,8 @@ export function Watch() {
                   ] : []),
                   { label: 'Duplicate', icon: CopyPlus, onClick: () => { const nid = duplicateItem(it.id); if (nid) toast({ text: `Duplicated “${it.title}”`, icon: CopyIcon, action: { label: 'Open', onClick: () => go({ name: 'watch', id: nid }) } }) } },
                   { label: 'Move to…', icon: FolderInput, onClick: () => set({ moveFor: [it.id] }) },
+                  /* Version B retention: only while it is set to expire */
+                  ...(daysLeft(it, retention) !== undefined ? [{ label: 'Keep for the long term', icon: Clock, sub: expiryText(daysLeft(it, retention)!), onClick: () => keepItem(it.id, toast) }] : []),
                   { divider: true, label: '' },
                   { label: 'Move to trash', icon: Trash2, danger: true, onClick: () => { updateItem(it.id, { trashed: true }); go({ name: 'library' }); toast({ text: 'Moved to trash', icon: Trash2, action: { label: 'Undo', onClick: () => updateItem(it.id, { trashed: false }) } }) } },
                 ]} />
@@ -294,6 +298,17 @@ export function Watch() {
                     className="text-[24px] tracking-[-0.3px] leading-tight font-bold" view={(v, pen) => <h1 title={v} className="line-clamp-2">{v}{pen}</h1>} label="Edit title" />
                 ) : <h1 title={it.title} className="text-[24px] tracking-[-0.3px] leading-tight font-bold line-clamp-2">{it.title}</h1>}
                 <Byline it={it} className="mt-4" meta={<>Updated {it.date} · <ViewsLink it={it} owner={!recipient} /></>} />
+                {/* Version B retention: within two weeks of expiring, the owner gets one quiet banner with Keep */}
+                {!recipient && isExpiring(it, retention) && (
+                  <div className="mt-4 rounded-[12px] border border-line bg-subtle px-4 py-3 flex items-center gap-3">
+                    <Ic icon={Clock} className="text-warning shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[14px] font-semibold">{expiryText(daysLeft(it, retention)!)}</div>
+                      <div className="text-[13px] text-secondary">Keep it if you’ll still need it after that.</div>
+                    </div>
+                    <Btn size="sm" onClick={() => keepItem(it.id, toast)}>Keep</Btn>
+                  </div>
+                )}
                 {/* Version B: what's linked to this video or guide, with Add document */}
                 {!signedOut && <LinkedList it={it} owner={!recipient} onWrite={() => setWriteDoc(true)} />}
               </>) : renaming ? (

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Archive, ArchiveRestore, ArrowDownUp, ChevronDown, Clock, CopyPlus, Download, Eye, FileText, Folder, FolderInput, FolderPlus,
-  Globe, LayoutGrid, Link2, List, Lock, MessageSquare, MoreHorizontal, Pencil, Play, Scissors, Search, Share, Trash2, Upload, Users, Video, X, RotateCcw,
+  Globe, Hourglass, LayoutGrid, Link2, List, Lock, MessageSquare, MoreHorizontal, Pencil, Play, Scissors, Search, Share, Trash2, Upload, Users, Video, X, RotateCcw,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { favourites, people, watchLater, type Item } from './data'
@@ -14,6 +14,7 @@ import { VIS_LABEL, canManage, fmtDate, folderById, visOf, type Space } from './
 import { VIS_ICON, unarchiveSpace } from './spaces'
 import { SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
 import { duplicateItem, openRename, trashFolder } from './menuActions'
+import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
 
 /* ============ App shell: Nav rail + folders panel (S21) ============ */
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -95,11 +96,13 @@ function LibraryView() {
   const [booting, setBooting] = useState(true)
   const [dropOn, setDropOn] = useState<string | null>(null)
   const [filter, setFilter] = useState<Record<string, string | undefined>>({})
+  const retention = useStore((s) => s.retention)
   const [newFolder, setNewFolder] = useState(false)
   const toast = useToast()
   useEffect(() => { const t = setTimeout(() => setBooting(false), 650); return () => clearTimeout(t) }, [])
   useEffect(() => setSelected([]), [route.folder, route.view, route.space, route.sfolder, view])
   useEffect(() => { setSearch(''); setFilter({}) }, [route.folder, route.view, route.space, route.sfolder])
+  useEffect(() => { if (get().libExpiring) { setFilter({ Expiring: 'on' }); set({ libExpiring: false }) } }, []) // eslint-disable-line
 
   const folder = route.folder ? items.find((i) => i.kind === 'folder' && i.slug === route.folder) : undefined
   const trash = route.view === 'trash'
@@ -120,10 +123,12 @@ function LibraryView() {
   }
   if (sim.empty && !route.folder && !smart && !route.space) list = []
   if (filter.Type) list = list.filter((i) => i.kind === 'folder' || (filter.Type === 'Videos' ? i.kind === 'recording' && i.entity !== 'guide' : filter.Type === 'Guides' ? i.entity === 'guide' : i.kind === 'article'))
+  /* Version B retention: Expiring = recordings that expire within two weeks, soonest first */
+  if (filter.Expiring) list = list.filter((i) => isExpiring(i, retention)).sort((a, b) => (a.expiresIn ?? 0) - (b.expiresIn ?? 0))
   if (filter.Owner) list = list.filter((i) => i.kind === 'folder' || (filter.Owner === 'Me' ? i.owner === 'marta' : i.owner !== 'marta'))
   const q = search.trim().toLowerCase()
   if (q) list = list.filter((i) => i.title.toLowerCase().includes(q) || i.chapters.some((c) => c.title.toLowerCase().includes(q)))
-  list = [...list].sort((a, b) => {
+  if (!filter.Expiring) list = [...list].sort((a, b) => {
     if (a.kind === 'folder' && b.kind !== 'folder') return -1
     if (b.kind === 'folder' && a.kind !== 'folder') return 1
     if (sort === 'Name A–Z') return a.title.localeCompare(b.title)
@@ -216,6 +221,12 @@ function LibraryView() {
                   <FilterChip icon={Clock} label="Updated" options={['Today', 'This week', 'This month']} value={filter.Updated} onChange={(v) => setFilter({ ...filter, Updated: v })} />
                   <FilterChip icon={Scissors} label="Length" options={['Under 1 min', '1–5 min', 'Over 5 min']} value={filter.Length} onChange={(v) => setFilter({ ...filter, Length: v })} />
                   <FilterChip icon={Globe} label="Sharing" options={['Anyone with the link', 'Only people at Acme', 'Only invited people']} value={filter.Sharing} onChange={(v) => setFilter({ ...filter, Sharing: v })} />
+                  {retention !== 'forever' && (
+                    <button onClick={() => setFilter({ ...filter, Expiring: filter.Expiring ? undefined : 'on' })} aria-pressed={!!filter.Expiring}
+                      className={cx('h-8 px-2.5 rounded-[8px] flex items-center gap-1.5 text-[13px] font-medium transition-colors', filter.Expiring ? 'bg-accent-subtle text-accent' : 'bg-muted hover:bg-muted-hover')}>
+                      <Ic icon={Hourglass} />Expiring
+                    </button>
+                  )}
                   {Object.values(filter).some(Boolean) && <button className="text-[13px] text-secondary hover:text-ink ml-1" onClick={() => setFilter({})}>Clear</button>}
                 </>
               )}
@@ -225,7 +236,7 @@ function LibraryView() {
           <div className="mt-5">
             {loading ? <Skeleton view={view} /> :
               trash ? <TrashList list={list} /> :
-                list.length === 0 ? (q || Object.values(filter).some(Boolean) ? <NoResults q={search} clear={() => { setSearch(''); setFilter({}) }} /> : <Empty folder={!!folder} space={space?.name} />) :
+                list.length === 0 ? (filter.Expiring && !q ? <NothingExpiring /> : q || Object.values(filter).some(Boolean) ? <NoResults q={search} clear={() => { setSearch(''); setFilter({}) }} /> : <Empty folder={!!folder} space={space?.name} />) :
                   view === 'grid' ? (
                     <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))' }}>
                       <AnimatePresence initial={false}>
@@ -335,6 +346,7 @@ function useItemMenu(it: Item, onTrash: () => void, onMove: () => void, openShar
     ...(it.entity === 'guide' ? [{ label: 'Open as article', icon: FileText, onClick: () => go({ name: 'watch', id: it.id, format: 'article' }) }] : []),
     { divider: true, label: '' }, { label: 'Rename', icon: Pencil, onClick: () => openRename(it.id) }, { label: 'Move to…', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => duplicateItem(it.id) },
     { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started', icon: Download }) },
+    ...(it.owner === 'marta' && daysLeft(it) !== undefined ? [{ label: 'Keep for the long term', icon: Clock, sub: expiryText(daysLeft(it)!), onClick: () => keepItem(it.id, toast) }] : []),
     { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
   ]
 }
@@ -344,6 +356,7 @@ export function ItemCard({ it, showSpace, selected, selecting, onToggle, onTrash
   const [share, setShare] = useState(false)
   const menu = useItemMenu(it, onTrash, onMove, () => setShare(true))
   const owner = people[it.owner]
+  const expiring = useStore((s) => it.owner === 'marta' && isExpiring(it, s.retention))
   // S1 (Ihor Dec 9): in Library the byline names the space ("Product · 2 days ago"); inside a space it shows the owner
   const sp = useStore((s) => (showSpace ? s.spaces.find((x) => x.id === spaceOf(it)) : undefined))
   return (
@@ -364,12 +377,14 @@ export function ItemCard({ it, showSpace, selected, selecting, onToggle, onTrash
             <Chip>{fmt(it.duration)}</Chip>
           </div>
         )}
-        {(it.fresh || (it.kind === 'article' && it.state && it.state !== 'published' && it.state !== 'approved')) && (
+        {(it.fresh || expiring || (it.kind === 'article' && it.state && it.state !== 'published' && it.state !== 'approved')) && (
           <span className="absolute left-2 bottom-2 flex gap-1">
             {it.fresh && <Badge tone="success">New</Badge>}
             {/* Version B: Draft / Waiting for review on documents not out yet */}
             {it.state === 'draft' && <Badge tone="warning">Draft</Badge>}
             {it.state === 'waiting' && <Badge tone="warning">Waiting for review</Badge>}
+            {/* Version B retention: the owner sees it within two weeks of expiring */}
+            {expiring && <Badge tone="warning">{expiryText(daysLeft(it)!)}</Badge>}
           </span>
         )}
         {(hover || selected || selecting) && <div className="absolute left-2 top-2" onClick={(e) => { e.stopPropagation(); onToggle() }}><Checkbox state={selected ? 'on' : 'off'} /></div>}
@@ -488,6 +503,7 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
   const menu = useItemMenu(it, onTrash, onMove, () => setShare(true))
   const owner = people[it.owner]
   const folder = it.kind === 'folder'
+  const rowExpiring = useStore((s) => it.owner === 'marta' && isExpiring(it, s.retention))
   return (
     <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       onClick={() => (folder ? go(folderRoute(it)) : go({ name: 'watch', id: it.id }))}
@@ -499,6 +515,7 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
         </span>
         <span className="truncate">{it.title}</span>
         {it.state === 'draft' && <Badge tone="warning">Draft</Badge>}
+        {rowExpiring && <Badge tone="warning">{expiryText(daysLeft(it)!)}</Badge>}
         {it.state === 'waiting' && <span className="shrink-0"><Badge tone="warning">Waiting for review</Badge></span>}
         {folder && <span className="text-[13px] text-secondary shrink-0">{folderCount(it)} {folderCount(it) === 1 ? 'item' : 'items'}</span>}
       </span>
@@ -540,6 +557,16 @@ function Empty({ folder, space }: { folder: boolean; space?: string }) {
         <Btn kind="primary" onClick={startRecord}>Record a video</Btn>
         <Btn icon={Upload}>Upload video</Btn>
       </div>
+    </div>
+  )
+}
+
+function NothingExpiring() {
+  return (
+    <div className="flex flex-col items-center text-center pt-28">
+      <div className="size-14 rounded-[12px] bg-muted flex items-center justify-center"><Ic icon={Hourglass} size={20} /></div>
+      <div className="text-[18px] font-semibold mt-5">Nothing expiring</div>
+      <div className="text-[13px] text-secondary mt-1.5">Recordings that expire within two weeks show here.</div>
     </div>
   )
 }

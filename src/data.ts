@@ -64,6 +64,8 @@ export type Item = {
   writing?: boolean
   naming?: boolean
   trashed?: boolean
+  /* Retention (Version B): days until this recording expires; undefined = kept for the long term */
+  expiresIn?: number
   /* The space it lives in. New recordings go to the personal space ('me') unless recorded from inside a space. */
   space?: string
   /* Folder inside that space (space folder id, Move dialog A1) */
@@ -193,6 +195,8 @@ export const initialItems: Item[] = seedItems.map((i) => ({
   ...i,
   ...(i.kind === 'recording' && !i.chapters.length ? { article: false } : {}),
   ...(['r-billing', 'r-archive'].includes(i.id) ? { space: 'me' } : {}),
+  /* Retention: a few of Ihor's recordings are close to expiring (Expiring = within 14 days), one later */
+  ...(i.id === 'r-archive' ? { expiresIn: 2 } : i.id === 'r-close' ? { expiresIn: 9 } : i.id === 'r-sso' ? { expiresIn: 45 } : {}),
 }))
 
 /* Library panel (Figma P11): smart views, pinned items and the Needs attention list. Static for now. */
