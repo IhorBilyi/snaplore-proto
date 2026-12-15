@@ -247,16 +247,6 @@ export function Watch() {
             {/* L1 (Ihor Dec 8, ?vpanel): framed 12px player pinned to the top, 32px padding on all sides; the video scales with the window. */}
             <div className={cx(vp && !full && 'p-8')}>
             <div className={cx(vp && !full && 'w-full')}>
-            {/* 02 VB-b (Ihor Dec 15, Figma 1476:4212): title and a one-line byline sit above the video */}
-            {vp && !full && (
-              <div className="mb-4">
-                {!recipient ? (
-                  <InlineEdit value={it.title} editing={renaming} setEditing={setRenaming} single onSave={(v) => updateItem(it.id, { title: v || it.title })}
-                    className="text-[24px] tracking-[-0.3px] leading-tight font-bold" view={(v, pen) => <h1 title={v} className="line-clamp-2">{v}{pen}</h1>} label="Edit title" />
-                ) : <h1 title={it.title} className="text-[24px] tracking-[-0.3px] leading-tight font-bold line-clamp-2">{it.title}</h1>}
-                <BylineLine it={it} owner={!recipient} />
-              </div>
-            )}
             {/* Video (VA): no side panel, player centred at 1120 with title and comments on the same column */}
             <div className={cx(view === 'video' && !full && 'max-w-[1120px] mx-auto mt-8 rounded-[12px] overflow-hidden', vp && !full && 'rounded-[12px] overflow-hidden')}>
             <VideoPlayer it={it} pl={pl} setPl={setPl} seek={seek} full={full} setFull={setFull} wait={wait} onNext={next} onReplay={replay} auto={auto} setAuto={(v) => { setAuto(v); if (v && wait != null) next(wait) }}
@@ -264,13 +254,15 @@ export function Watch() {
             </div>
             {trOn && !full && <div className={cx(view === 'video' && 'max-w-[1120px] mx-auto')}><ReadAlong it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} onExpand={() => setTrFull(true)} /></div>}
             {vp && !full && <ReactStrip t={pl.t} signedOut={signedOut} />}
-            <div className={cx(vp ? 'pt-4' : 'pt-6', vp ? '' : view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
+            <div className={cx(vp ? 'pt-3 pb-8' : 'pt-6', vp ? '' : view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
               {!vp && <SpaceCrumbs it={it} />}
               {vp ? (<>
-                {/* Description stays editable under the strip (Ihor Dec 9 hover-to-edit) */}
-                {!recipient ? <InlineEdit value={it.intro ?? ''} onSave={(v) => updateItem(it.id, { intro: v || undefined })} placeholder="Add a description"
-                  className="text-[14px] text-secondary leading-[22px]" view={(v, pen) => <p className="whitespace-pre-line">{v}{pen}</p>} label="Edit description" />
-                  : it.intro && <p className="text-[14px] text-secondary leading-[22px]">{it.intro}</p>}
+                {/* 02 VB-b final (Ihor Dec 15, Figma 1476:4212): video on top, strip, then title and the two-line byline; no description */}
+                {!recipient ? (
+                  <InlineEdit value={it.title} editing={renaming} setEditing={setRenaming} single onSave={(v) => updateItem(it.id, { title: v || it.title })}
+                    className="text-[24px] tracking-[-0.3px] leading-tight font-bold" view={(v, pen) => <h1 title={v} className="line-clamp-2">{v}{pen}</h1>} label="Edit title" />
+                ) : <h1 title={it.title} className="text-[24px] tracking-[-0.3px] leading-tight font-bold line-clamp-2">{it.title}</h1>}
+                <Byline it={it} className="mt-4" meta={<>Updated {it.date} · <ViewsLink it={it} owner={!recipient} /></>} />
               </>) : renaming ? (
                 <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
@@ -365,10 +357,10 @@ function SignUpDialog({ onDone }: { onDone: (how: 'google' | 'email' | 'login') 
   )
 }
 
-function Byline({ it, meta }: { it: Item; meta: string }) {
+function Byline({ it, meta, className = 'mt-3' }: { it: Item; meta: React.ReactNode; className?: string }) {
   const author = people[it.owner]
   return (
-    <div className="flex items-center gap-2.5 mt-3">
+    <div className={cx('flex items-center gap-2.5', className)}>
       <Avatar person={author} size={32} />
       <div><div className="text-[14px] font-semibold">{author.name}</div><div className="text-[12px] text-secondary">
 {meta}
@@ -377,17 +369,9 @@ function Byline({ it, meta }: { it: Item; meta: string }) {
   )
 }
 
-/* One-line byline like Version B (Ihor Dec 15): 20px avatar · name · date · views (opens who watched) */
-function BylineLine({ it, owner }: { it: Item; owner: boolean }) {
-  const author = people[it.owner]
-  return (
-    <div className="mt-2 flex items-center gap-2 text-[13px] text-secondary">
-      <Avatar person={author} size={20} />
-      <span>{author.name} · {it.date} ·</span>
-      {/* Watching stats (Ihor Dec 15, from Loom's Views tab): the owner opens them in the side panel; viewers just see the number */}
-      {owner ? <button onClick={() => window.dispatchEvent(new Event('snaplore:stats'))} className="underline underline-offset-2 hover:text-ink">{it.views} views</button> : <span>{it.views} views</span>}
-    </div>
-  )
+/* Views in the byline: the owner opens Watching stats in the side panel (Ihor Dec 15, from Loom's Views tab); viewers just see the number */
+function ViewsLink({ it, owner }: { it: Item; owner: boolean }) {
+  return owner ? <button onClick={() => window.dispatchEvent(new Event('snaplore:stats'))} title="Watching stats" className="hover:text-ink hover:underline underline-offset-2">{it.views} views</button> : <>{it.views} views</>
 }
 
 /* Strip under the video (Version B, Ihor Dec 15): one-tap emoji reactions on the left, "Comment at m:ss" on the right.
@@ -1272,7 +1256,7 @@ function IconSwitch({ value, onChange }: { value: VTab; onChange: (v: VTab) => v
     </div>
   )
 }
-function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd }: {
+function VideoSidePanel({ guide: _guide, it, pl, ci, done, seek, signedOut, owner, onAdd }: {
   guide: boolean; it: Item; pl: Player; ci: number; done: number[]; seek: (t: number, play?: boolean) => void; signedOut: boolean; owner: boolean; onAdd?: () => void
 }) {
   const [tab, setTab] = useState<VTab>(it.chapters.length ? 'chapters' : 'transcript') // Ihor Dec 8: no chapters → Transcript first
@@ -1312,7 +1296,7 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
       </div>
     ) : tab === 'chapters' ? (
       <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
-        <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare details={guide} />
+        <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare details />
       </div>
     ) : tab === 'transcript' ? (
       <PanelTranscript it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} />
