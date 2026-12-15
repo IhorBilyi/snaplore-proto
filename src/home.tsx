@@ -14,6 +14,7 @@ import { spaceOf } from './spaceContent'
 import { ItemCard } from './Library'
 import { canApprove } from './docs'
 import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
+import { openUpgrade, useTeam } from './plans'
 import { SearchAiIcon } from './nav'
 import { SearchPalette } from './searchPalette'
 import { useState } from 'react'
@@ -39,12 +40,14 @@ export function HomePage() {
   const mine = all.filter((i) => i.owner === 'marta')
   const spaceName = (id?: string) => (id === 'me' || !id ? 'Private' : spaces.find((x) => x.id === id)?.name ?? '')
   const guide = all.find((i) => i.entity === 'guide')
-  const requests = notifs.filter((n) => n.kind === 'request' && n.state === 'pending')
+  const teamOk = useStore((s) => s.plan === 'team' || s.plan === 'enterprise')
+  const requests = teamOk ? notifs.filter((n) => n.kind === 'request' && n.state === 'pending') : []
   const mentions = notifs.filter((n) => n.kind === 'mention' && n.unread)
   const mySpaces = new Set(pinned.filter((id) => id !== 'me'))
+  const team = useTeam()
   const fresh = all.filter((i) => i.owner !== 'marta' && mySpaces.has(spaceOf(i)))
   /* Version B Needs you: documents waiting for review in spaces you run */
-  const reviews = all.filter((i) => i.kind === 'article' && i.state === 'waiting' && canApprove(i))
+  const reviews = teamOk ? all.filter((i) => i.kind === 'article' && i.state === 'waiting' && canApprove(i)) : []
   /* Version B retention: your own recordings that expire within two weeks, soonest first, with Keep */
   const retention = useStore((s) => s.retention)
   const expiring = mine.filter((i) => isExpiring(i, retention)).sort((a, b) => (a.expiresIn ?? 0) - (b.expiresIn ?? 0))
@@ -106,6 +109,15 @@ export function HomePage() {
             {needCount === 0 && <PanelEmpty title="You’re all caught up" text="Mentions, requests to join and documents waiting for your review show up here." />}
           </Panel>
 
+          {/* Version B plans: below Team there are no spaces, so the panel says what Team adds */}
+          {!team ? (
+            <Panel title="In your spaces">
+              <div className="p-4 flex flex-col items-start gap-3">
+                <div className="text-[14px] text-secondary">Spaces, members and approvals come with Team. Share what you make with your whole team in one place.</div>
+                <Btn size="sm" onClick={() => openUpgrade('spaces')}>Upgrade to Team</Btn>
+              </div>
+            </Panel>
+          ) : (
           <Panel title="In your spaces" right={<LinkBtn label="All activity" onClick={() => go({ name: 'spaces' })} />}>
             {fresh.slice(0, Math.max(3, needCount)).map((it) => (
               <Row key={it.id} lead={people[it.owner] ? <Avatar person={people[it.owner]} size={32} /> : <LeadKind it={it} />} hover={KIND_HOVER[kindKey(it)]}
@@ -117,6 +129,7 @@ export function HomePage() {
               ? <PanelEmpty title="No pinned spaces yet" text="Pin the spaces you follow and what your teammates add shows up here." action={<Btn size="sm" onClick={() => go({ name: 'spaces' })}>Browse spaces</Btn>} />
               : <PanelEmpty title="Nothing new in your spaces" text="When a teammate adds a video, guide or document to a space you pinned, it shows up here." />)}
           </Panel>
+          )}
         </div>
       </div>
     </div>

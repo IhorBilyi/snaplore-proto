@@ -6,7 +6,7 @@ import {
 import { useEffect, useState } from 'react'
 import { favourites, people, watchLater, type Item } from './data'
 import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, KIND_BG, KindIc, Menu, cx, fmt, kindKey, useToast, type MenuItem } from './ui'
-import { get, go, set, startRecord, updateItem, useStore, type LibView } from './store'
+import { get, go, set, updateItem, useStore, type LibView } from './store'
 import { SharePopover } from './Share'
 import { SpaceActions } from './pages'
 import { folderContents, folderCount, folderItems, folderRoute, spaceContents, spaceOf } from './spaceContent'
@@ -16,6 +16,7 @@ import { SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
 import { duplicateItem, openRename, trashFolder } from './menuActions'
 import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
 import { EmptyState } from './empty'
+import { gateRecording, record } from './plans'
 
 /* ============ App shell: Nav rail + folders panel (S21) ============ */
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -557,7 +558,7 @@ function Empty({ where, space, onNewFolder }: { where: Where; space?: Space; onN
   const toast = useToast()
   const upload = () => toast({ text: 'Upload started · Desktop.mov', icon: Upload })
   const readOnly = !!space && space.id !== 'me' && (!!space.archived || space.access !== 'joined' || space.role === 'view')
-  const add = <><Btn kind="primary" onClick={startRecord}>Record a video</Btn><Btn icon={Upload} onClick={upload}>Upload a video</Btn></>
+  const add = <><Btn kind="primary" onClick={() => record()}>Record a video</Btn><Btn icon={Upload} onClick={() => gateRecording(upload)}>Upload a video</Btn></>
   if (where === 'shared') return (
     <EmptyState art="shared" title="Nothing shared with you yet" text="Videos, guides and documents your teammates share with you show up here.">
       <Btn onClick={() => go({ name: 'spaces' })}>Browse spaces</Btn>

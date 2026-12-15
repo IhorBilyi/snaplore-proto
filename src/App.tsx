@@ -3,6 +3,7 @@ import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { AppNav, type NavActive } from './nav'
 import { MoveDialog } from './MoveDialog'
 import { MenuHosts } from './menuActions'
+import { PLAN_LABELS, PLAN_ORDER, PlanHosts, TeamPreview, setPlan, useTeam } from './plans'
 import { NavTuner, openNavTuner } from './navTuner'
 import { AllSpaces, SettingsPage, SpaceFolders } from './pages'
 import { ChevronDown, RotateCcw, SlidersHorizontal, Wifi } from 'lucide-react'
@@ -95,6 +96,7 @@ function Overlays() {
 
 function AppTab() {
   const route = useStore((s) => s.route)
+  const team = useTeam()
   const signedOutV = useStore((s) => s.sim.signedOut)
   const lib = route as { folder?: string; view?: LibView; space?: string; sfolder?: string }
   // Persistent shell: the nav never re-mounts. Inside the library, folders, spaces and views swap without re-mounting the page.
@@ -115,12 +117,13 @@ function AppTab() {
           <motion.div key={key}
             className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}>
             {route.name === 'watch' ? <Watch /> : route.name === 'ask' ? <AskPage /> : route.name === 'settings' ? <SettingsPage />
-              : route.name === 'home' ? <HomePage /> : route.name === 'spaces' ? <AllSpaces /> : route.name === 'space-folders' ? <SpaceFolders /> : <Library />}
+              : route.name === 'home' ? <HomePage /> : route.name === 'spaces' ? (team ? <AllSpaces /> : <TeamPreview />) : route.name === 'space-folders' ? (team ? <SpaceFolders /> : <TeamPreview />) : route.name === 'library' && route.space && route.space !== 'me' && !team ? <TeamPreview /> : <Library />}
           </motion.div>
         </AnimatePresence>
       </div>
       <MoveDialog />
       <MenuHosts />
+      <PlanHosts />
       <NavTuner />
     </div>
   )
@@ -202,6 +205,7 @@ function ReviewPanel() {
   const open = useStore((s) => s.review)
   const sim = useStore((s) => s.sim)
   const phase = useStore((s) => s.phase)
+  const plan = useStore((s) => s.plan)
   useKey((e) => { if (e.key === '`') set({ review: !get().review }) })
   const box = useRef<HTMLDivElement>(null)
   // close on any click outside the panel
@@ -221,6 +225,13 @@ function ReviewPanel() {
               <Ic icon={SlidersHorizontal} size={15} /><span className="font-semibold flex-1">Prototype review</span>
               <button onClick={() => reset()} className="h-6 px-1.5 rounded-[6px] hover:bg-white/10 flex items-center gap-1 text-white/70 text-[12px]"><Ic icon={RotateCcw} size={12} />Restart</button>
               <button onClick={() => set({ review: false })} className="size-6 rounded-[6px] hover:bg-white/10 flex items-center justify-center" title="Hide ( ` )"><Ic icon={ChevronDown} size={15} /></button>
+            </div>
+            {/* Version B: plan switcher. Team is the full demo; Free and Pro hide spaces and show the limits and upgrade moments */}
+            <div className="px-1 text-[11px] uppercase tracking-[0.6px] text-white/45 mb-1">Plan</div>
+            <div className="mx-1 mb-1 p-0.5 rounded-[8px] bg-white/10 grid grid-cols-4 gap-0.5">
+              {PLAN_ORDER.map((p) => (
+                <button key={p} onClick={() => setPlan(p)} className={cx('h-7 rounded-[6px] text-[12px] font-medium', plan === p ? 'bg-white text-ink' : 'text-white/80 hover:bg-white/10')}>{PLAN_LABELS[p]}</button>
+              ))}
             </div>
             {jumps.map((g) => (
               <div key={g.group} className="mt-1.5">

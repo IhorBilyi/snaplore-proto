@@ -249,6 +249,8 @@ export function useOutside(ref: React.RefObject<HTMLElement | null>, fn: () => v
     const h = (e: MouseEvent) => {
       const el = ref.current, t = e.target as Node
       if (!el || el.contains(t)) return
+      // a dialog that stands in front of this popover (the upgrade moment) doesn't close it
+      if ((t as Element).closest?.('[data-layer="upgrade"]')) return
       f.current()
       // Pressing the trigger that opened this popover closes it; swallow that click so it doesn't reopen.
       if (el.parentElement?.contains(t) && (t as Element).closest?.('button, [role="button"]')) {
@@ -379,11 +381,11 @@ export function Badge({ children, tone = 'success' }: { children: ReactNode; ton
   return <span className={cx('inline-flex items-center h-5 px-1.5 rounded-[4px] text-[12px] font-medium leading-none', t)}>{children}</span>
 }
 
-export function Dialog({ open, onClose, children, width = 420, bare }: { open: boolean; onClose: () => void; children: ReactNode; width?: number; bare?: boolean }) {
+export function Dialog({ open, onClose, children, width = 420, bare, layer }: { open: boolean; onClose: () => void; children: ReactNode; width?: number; bare?: boolean; layer?: string }) {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="absolute inset-0 z-[70] flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={T.ui}>
+        <motion.div data-layer={layer} className={cx('absolute inset-0 flex items-center justify-center', layer === 'upgrade' ? 'z-[95]' : 'z-[70]')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={T.ui}>
           <div className="absolute inset-0 bg-[#19181873]" onClick={onClose} />
           <motion.div initial={{ scale: 0.96, y: 8, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.98, opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } }} transition={T.modal}
             className={cx('relative bg-white rounded-[16px] shadow-popup', bare ? 'overflow-hidden' : 'p-6')} style={{ width }}>

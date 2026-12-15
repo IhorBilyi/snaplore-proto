@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'motion/react'
 import {
   Archive, ArchiveRestore, ArrowDown, ArrowUp, MoreHorizontal, Pin, Plus,
-  ArrowDownUp, Bell, Check, ChevronDown, Folder, FolderPlus, Globe, Link2, Plug, Search, Settings, SlidersHorizontal, Sparkles, Upload, UserPlus, Users, BarChart3, LayoutGrid, Hourglass, type LucideIcon,
+  ArrowDownUp, Bell, Check, ChevronDown, Folder, FolderPlus, Globe, Link2, Plug, Search, Settings, SlidersHorizontal, Upload, UserPlus, Users, BarChart3, LayoutGrid, Hourglass, type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { me, people } from './data'
@@ -11,6 +11,7 @@ import { VIS_LABEL, addFolder, canManage, fmtAgo, fmtDate, foldersOf, visOf, typ
 import { VIS_ICON, unarchiveSpace } from './spaces'
 import { folderItems } from './spaceContent'
 import { RETENTION, EXPIRY_NOTICE_DAYS, isExpiring, setRetention } from './retention'
+import { PlanSettings, PlanTag, openUpgrade, useTeam } from './plans'
 import { CreateSpaceDialog, Field, SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
 import { EmptyNote, EmptyState } from './empty'
 import { openNewFolder } from './menuActions'
@@ -289,6 +290,7 @@ const ACCOUNT: [SettingsTab, string, LucideIcon][] = [['profile', 'Profile', Use
 const WORKSPACE: [SettingsTab, string, LucideIcon][] = [['general', 'General', Settings], ['members', 'Members', Users], ['spaces', 'Spaces', Globe], ['plan', 'Plan and billing', BarChart3], ['integrations', 'Integrations', Link2], ['retention', 'Retention', Hourglass]]
 
 export function SettingsPage() {
+  const team = useTeam()
   const route = useStore((s) => s.route) as { name: 'settings'; tab?: SettingsTab }
   const tab = route.tab ?? 'profile'
   const title = [...ACCOUNT, ...WORKSPACE].find((x) => x[0] === tab)![1]
@@ -312,9 +314,9 @@ export function SettingsPage() {
             {tab === 'preferences' && <Toggles rows={[['Name chapters automatically after recording', true], ['Auto-continue to the next chapter', false], ['Open new recordings as a guide', true]]} />}
             {tab === 'notifications' && <Toggles rows={[['Comments on my videos', true], ['Mentions', true], ['Someone joins a space I own', true], ['Weekly views digest', false]]} />}
             {tab === 'general' && <General />}
-            {tab === 'members' && <Members />}
-            {tab === 'spaces' && <SpacesSettings />}
-            {tab === 'plan' && <Plan />}
+            {tab === 'members' && (team ? <Members /> : <WaitsForTeam />)}
+            {tab === 'spaces' && (team ? <SpacesSettings /> : <WaitsForTeam />)}
+            {tab === 'plan' && <PlanSettings />}
             {tab === 'integrations' && <Integrations />}
             {tab === 'retention' && <RetentionSettings />}
           </div>
@@ -386,6 +388,17 @@ function RetentionSettings() {
   )
 }
 
+/* Version B: the workspace's people and spaces come with Team */
+function WaitsForTeam() {
+  return (
+    <div className="w-[560px] rounded-[12px] border border-line p-5">
+      <div className="flex items-center gap-2 text-[14px] font-semibold">On Team <PlanTag plan="Team" /></div>
+      <div className="text-[14px] text-secondary mt-1">Invite your colleagues, give them roles and share spaces. Viewers are always free.</div>
+      <Btn kind="primary" className="mt-4" onClick={() => openUpgrade('spaces')}>Upgrade</Btn>
+    </div>
+  )
+}
+
 function General() {
   const [name, setName] = useState('Acme')
   const toast = useToast()
@@ -443,27 +456,6 @@ function SpacesSettings() {
   )
 }
 
-function Plan() {
-  const n = useStore((s) => s.items.filter((i) => i.kind === 'recording' && !i.trashed && i.owner === 'marta' && i.folder !== '_states').length)
-  const toast = useToast()
-  const bar = (v: number) => <div className="h-1.5 rounded-full bg-muted overflow-hidden mt-2"><div className="h-full rounded-full bg-rec-bright" style={{ width: `${Math.min(100, v * 100)}%` }} /></div>
-  return (
-    <div className="w-[640px] flex flex-col gap-8">
-      <div className="rounded-[16px] border border-line-strong p-6">
-        <div className="flex items-center"><span className="flex-1 text-[18px] font-semibold">Free plan</span><Btn kind="primary" icon={Sparkles} onClick={() => toast({ text: 'Checkout opens here' })}>Upgrade to Pro</Btn></div>
-        <div className="text-[14px] text-secondary mt-1">25 recordings up to 5 minutes · 3 guides</div>
-        <div className="mt-4"><div className="flex text-[14px]"><span className="flex-1 font-medium">Recordings</span><span className="text-secondary">{n} of 25</span></div>{bar(n / 25)}</div>
-        <div className="mt-3"><div className="flex text-[14px]"><span className="flex-1 font-medium">Guides</span><span className="text-secondary">1 of 3</span></div>{bar(1 / 3)}</div>
-      </div>
-      <div>
-        <div className="text-[18px] font-semibold mb-2">Billing</div>
-        {[['Payment method', 'No card on file'], ['Billing email', me.email], ['Invoices', 'None yet']].map(([k, v]) => (
-          <div key={k} className="flex items-center h-11 border-b border-divider text-[14px]"><span className="flex-1 font-medium">{k}</span><span className="text-secondary">{v}</span></div>
-        ))}
-      </div>
-    </div>
-  )
-}
 
 function Integrations() {
   const toast = useToast()

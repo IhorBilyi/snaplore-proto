@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { people, type Item, type Person } from './data'
 import { Avatar, Btn, ChaptersIcon, Ic, KIND_BG, KindIc, cx, fmt, useOutside, useToast } from './ui'
 import { get, go, set, startRecord, useStore } from './store'
+import { gateRecording, has, openUpgrade } from './plans'
 import { SearchAiIcon } from './nav'
 import { GLOBAL_SUGGEST, Rich, SourceChip, Suggestion, Thinking, answerVideo, remember, videoSuggest, type Answer } from './ask'
 import { answer, parse, search, stem, tokens, type Hit, type Result } from './search'
@@ -95,10 +96,12 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
   const cardRef = useRef<HTMLDivElement>(null)
   useOutside(cardRef, () => { if (inline) close() })
   const open = (id: string, t?: number, format?: 'article') => { close(); go({ name: 'watch', id, t, format } as never) }
-  const record = (topic?: string) => { close(); startRecord(); toast({ text: topic ? `Start recording “${topic}” from the extension` : 'Start recording from the extension' }) }
+  const record = (topic?: string) => { close(); gateRecording(() => startRecord()); toast({ text: topic ? `Start recording “${topic}” from the extension` : 'Start recording from the extension' }) }
 
   const ask = (raw: string) => {
     const v = raw.trim(); if (!v) return
+    /* Version B plans: Ask comes with Pro */
+    if (!has('ask')) { openUpgrade('ask', () => ask(v)); return }
     setQ(v); remember(v); setAsked(v); setMode('answer'); setRes(null)
     const id = ++run.current, vid = scope
     setTimeout(() => {

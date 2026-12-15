@@ -83,6 +83,10 @@ export type State = {
   libExpiring: boolean
   /* Record on your phone (Version B): the QR dialog, open for this space ('me' = Private) */
   phoneFor: string | null
+  /* Plan (Version B): Free / Pro / Team / Enterprise, switched in the Review panel. Team = the full demo. */
+  plan: 'free' | 'pro' | 'team' | 'enterprise'
+  /* Upgrade moment open (plans.tsx); then = what it interrupted, carried on after Switch */
+  upgrade: null | { reason: 'recordings' | 'guides' | 'length' | 'ask' | 'spaces' | 'qr' | 'languages' | 'branding' | 'mark'; then?: () => void }
   /* Signed-out visitor: the sign-up dialog (Figma VP/Sign-up dialog 1305:23917). 'comment' = opened from the comment field */
   signup: null | 'comment' | 'header'
 }
@@ -104,7 +108,7 @@ const init = (first = false): State => ({
   items: initialItems, lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
   navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, archivedSpaces: ARCHIVED, spaceConfirm: null, pinnedSpaces: ['me', 's0', 's1', 's2', 's3', 's4', 's5'], recentSpaces: ['s6', 's7'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
-  recordSpace: null, moveFor: null, renameFor: null, newFolderIn: null, newSpace: false, readerPreview: false, retention: '1y', libExpiring: false, phoneFor: null,
+  recordSpace: null, moveFor: null, renameFor: null, newFolderIn: null, newSpace: false, readerPreview: false, retention: '1y', libExpiring: false, phoneFor: null, plan: 'team', upgrade: null,
 })
 
 let state = init(true)
@@ -114,7 +118,7 @@ export const set = (p: Partial<State> | ((s: State) => Partial<State>)) => {
   state = { ...state, ...(typeof p === 'function' ? p(state) : p) }
   subs.forEach((f) => f())
 }
-export const reset = () => { state = { ...init(), review: state.review }; subs.forEach((f) => f()) }
+export const reset = () => { state = { ...init(), review: state.review, plan: state.plan }; subs.forEach((f) => f()) }
 export function useStore<T>(sel: (s: State) => T): T {
   return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => sel(state))
 }
@@ -168,7 +172,8 @@ export const currentSpace = (s: State): string => {
   return 'me'
 }
 export const startRecord = (spaceId?: unknown) => set((s) => {
-  const space = typeof spaceId === 'string' ? spaceId : currentSpace(s)
+  // below Team there are no spaces: everything is recorded into Private
+  const space = s.plan === 'free' || s.plan === 'pro' ? 'me' : typeof spaceId === 'string' ? spaceId : currentSpace(s)
   return { activeTab: 'host', popup: true, recordSpace: space }
 })
 

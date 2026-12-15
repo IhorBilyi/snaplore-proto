@@ -116,7 +116,7 @@ export const embeddable = (items: Item[]) => items.filter((i) => i.kind === 'rec
 
 /* ---------- Draft → Publish, approvals (Version B spec 15.3) ---------- */
 export const docState = (it: Item) => it.state ?? 'published'
-export const needsApproval = (it: Item) => !!get().spaces.find((s) => s.id === spaceOf(it) && s.id !== 'me')?.approvals
+export const needsApproval = (it: Item) => (get().plan === 'team' || get().plan === 'enterprise') && !!get().spaces.find((s) => s.id === spaceOf(it) && s.id !== 'me')?.approvals
 /* You approve what waits in a space you own or run */
 export const canApprove = (it: Item) => { const sp = get().spaces.find((s) => s.id === spaceOf(it)); return !!sp && sp.id !== 'me' && (sp.role === 'owner' || sp.role === 'admin') }
 /* Others only ever see a document once it's out: drafts are the author's alone, Waiting for review is for them and admins */

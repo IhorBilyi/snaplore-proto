@@ -7,9 +7,10 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { createPortal } from 'react-dom'
 import { me, people, thumbFor, type Item, type Person } from './data'
 import { Avatar, avatarColors, Btn, Dialog, IconBtn, GuideIcon, Ic, KIND_HOVER, KindIc, Kbd, kindKey, Menu, Quote, T, Tabs, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, spaceTint, type MenuItem } from './ui'
-import { currentSpace, get, go, set, startRecord, useStore, type NavItemId } from './store'
+import { currentSpace, get, go, set, useStore, type NavItemId } from './store'
 import { createDocument } from './docs'
 import { openNewFolder, openPhoneUpload } from './menuActions'
+import { PLAN_LABELS, PLAN_LIMITS, TeamTeaser, UsageLine, gateRecording, openUpgrade, record, usageOf, useTeam } from './plans'
 import { NOW, ROLE_LABEL, canManage, fmtDate, searchNav, spaceById, visOf, type Notif, type Space, type SpaceRole, type Visibility } from './spacesData'
 import { RoleSelect, SpaceConfirmHost, VisibilityOptions, confirmSpace } from './spaces'
 import { SearchPalette } from './searchPalette'
@@ -46,7 +47,7 @@ export type NavStyle = 'a' | 'b' | 'c'
 
 // Private shows your own avatar (Ihor Dec 15), not a glyph
 const spaceAvatar = (sp: Space) => (sp.id === 'me' ? { initials: me.initials, color: me.color, photo: me.photo } : { initials: sp.letter, color: sp.color })
-const usage = () => get().items.filter((i) => i.kind === 'recording' && !i.trashed && i.owner === 'marta' && i.folder !== '_states').length
+const usage = () => usageOf().recordings
 const W_OPEN = 240, W_RAIL = 64
 
 /* Collapsed flag + style for every row, without prop drilling */
@@ -197,6 +198,7 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
   onCreate: () => void; onMenu: (id: string) => void; menuFor?: string; onToggle: () => void; onFind: () => void; toggleLabel: string; onPin?: () => void; onSearch: () => void; askOpen?: boolean
   onCreateMenu: (anchor?: HTMLElement, target?: string) => void; createOpen: boolean
 }) {
+  const team = useTeam()
   const { c } = useNav()
   const unread = useStore((s) => s.notifs.filter((n) => n.unread).length)
   // R01c (Ihor Dec 9): counts only on Inbox (renamed from Notifications, Ihor Dec 15)
@@ -231,15 +233,17 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
       <div data-nav-notifs className="shrink-0"><NavRow icon={Inbox} label="Inbox" count={unread || undefined} dot={unread > 0} active={pop === 'notifs'} onClick={() => setPop(pop === 'notifs' ? null : 'notifs')} /></div>
       <span className="h-[18px] shrink-0" />
       {/* Dec 15 (Ihor): collapsed rail keeps a tight column of space tiles (no Private icon) */}
-      {c && <RailSpaces active={active} />}
+      {c && team && <RailSpaces active={active} />}
       {/* Dec 15 (Ihor, from Version B): Spaces + Private split. Up to 5 spaces then "All spaces", 5 recent private files then "All private files" */}
       <div className="nav-spaces flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden thin-scroll -mx-1 px-1" aria-hidden={c || undefined}>
         {!c && <>
-          <SpacesBrowser mode="sidebar" active={active} filter={filter} setFilter={setFilter} onCreate={onCreate} onMenu={onMenu} menuFor={menuFor} onFind={onFind} onNew={(el, id) => onCreateMenu(el, id)} />
+          {/* Version B plans: below Team the Spaces section is one "Share with your team · Team" row */}
+          {team ? <SpacesBrowser mode="sidebar" active={active} filter={filter} setFilter={setFilter} onCreate={onCreate} onMenu={onMenu} menuFor={menuFor} onFind={onFind} onNew={(el, id) => onCreateMenu(el, id)} /> : <TeamTeaser />}
           <span className="h-[18px] shrink-0" />
           <PrivateSection active={active} onNew={(el) => onCreateMenu(el, 'me')} />
         </>}
       </div>
+      {!c && <UsageLine />}
       <span className="h-px bg-divider my-2 shrink-0" />
       <button onClick={() => setPop(pop === 'account' ? null : 'account')} title={c ? me.name : undefined}
         className={cx('nav-account h-10 w-full px-2 rounded-[10px] flex items-center gap-2.5 text-left shrink-0 transition-colors', pop === 'account' ? 'bg-muted' : 'hover:bg-subtle')}>
@@ -253,6 +257,8 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
 
 function PlanBadge() {
   const n = useStore(() => usage())
+  const plan = useStore((s) => s.plan)
+  if (plan !== 'free') return <span className="h-5 px-1.5 rounded-full bg-muted text-secondary text-[11px] font-medium flex items-center shrink-0">{PLAN_LABELS[plan]}</span>
   return <span title={`${n} of 25 recordings on Free`} className="h-5 px-1.5 rounded-full bg-rec-subtle text-rec text-[11px] font-medium flex items-center shrink-0">{n}/25</span>
 }
 
@@ -270,7 +276,7 @@ function RecordButton({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: bool
   )
   return (
     <div data-nav-rec className="h-9 w-full flex items-stretch rounded-[8px] bg-rec overflow-hidden shrink-0">
-      <button onClick={() => startRecord()} aria-label="Record a video" title="Record a video in this space"
+      <button onClick={() => record()} aria-label="Record a video" title="Record a video in this space"
         className={cx('nav-rec h-9 flex-1 min-w-0 flex items-center justify-center text-white text-[14px] font-medium hover:bg-rec-hover rounded-l-[8px]', ring)}>
         <span className="size-4 flex items-center justify-center shrink-0"><span className="size-[7px] rounded-full bg-white" /></span>
         <Lbl className="nav-rec-label">Record</Lbl>
@@ -297,7 +303,8 @@ function CreateMenu({ style, onClose, target: initial }: { style: React.CSSPrope
   const toast = useToast()
   const spaces = useStore((s) => s.spaces)
   const here = useStore((s) => currentSpace(s))
-  const [target, setTarget] = useState(initial ?? here)
+  const team = useTeam()
+  const [target, setTarget] = useState(team ? initial ?? here : 'me')
   const [picking, setPicking] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useOutside(ref, onClose)
@@ -328,14 +335,14 @@ function CreateMenu({ style, onClose, target: initial }: { style: React.CSSPrope
   return (
     <motion.div ref={ref} initial={{ opacity: 0, y: -4, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -2, scale: 0.98, transition: T.exit }} transition={T.pop}
       className="absolute z-50 w-[320px] bg-white rounded-[12px] shadow-menu border border-line p-1.5" style={{ transformOrigin: 'top left', ...style }}>
-      <button onClick={() => setPicking(!picking)} aria-expanded={picking}
+      {team && <button onClick={() => setPicking(!picking)} aria-expanded={picking}
         style={{ background: spaceTint(sp.color, picking ? 10 : 5), ...tintVars(sp.color) }}
         className="w-full h-9 px-2 rounded-[8px] flex items-center gap-2 text-left hover:!bg-[var(--tint-strong)]">
         <span className="text-[13px] text-secondary">Create in</span>
         <Avatar person={spaceAvatar(sp)} size={20} />
         <span className="flex-1 min-w-0 truncate text-[14px] font-semibold text-ink">{sp.name}</span>
         <Ic icon={ChevronDown} className={cx('text-secondary transition-transform', picking && 'rotate-180')} />
-      </button>
+      </button>}
       {picking ? (
         <div className="pt-1 max-h-[320px] overflow-y-auto thin-scroll">
           {mine.map((x) => (
@@ -349,10 +356,10 @@ function CreateMenu({ style, onClose, target: initial }: { style: React.CSSPrope
       ) : (
         <>
           {label('Video')}
-          {row('video', <span className="size-[7px] rounded-full bg-current" />, 'Record a video', 'Screen, camera and mic', () => startRecord(target), '⌥⇧S')}
-          {row('video', <Ic icon={Upload} />, 'Upload a video', 'A file from your computer', upload)}
+          {row('video', <span className="size-[7px] rounded-full bg-current" />, 'Record a video', 'Screen, camera and mic', () => record(target), '⌥⇧S')}
+          {row('video', <Ic icon={Upload} />, 'Upload a video', 'A file from your computer', () => gateRecording(upload))}
           {/* Version B: Record on your phone (QR code) */}
-          {row('video', <Ic icon={Smartphone} />, 'Record on your phone', 'Scan a QR code, record or upload there', () => openPhoneUpload(target))}
+          {row('video', <Ic icon={Smartphone} />, 'Record on your phone', 'Scan a QR code, record or upload there', () => gateRecording(() => openPhoneUpload(target)))}
           {label('Guide')}
           {row('guide', <GuideIcon />, 'Guide from a file', 'Upload, then Snaplore writes it', upload)}
           {row('guide', <GuideIcon />, 'Guide from existing videos', 'Pick one or more videos', () => go({ name: 'library', space: target }))}
@@ -360,7 +367,7 @@ function CreateMenu({ style, onClose, target: initial }: { style: React.CSSPrope
           {row('doc', <Ic icon={FileText} />, 'Document', 'Write a page, or let AI draft it', () => createDocument(target))}
           <div className="h-px bg-line my-1.5 mx-1" />
           {row('plain', <Ic icon={FolderPlus} />, 'Folder', `In ${target === 'me' ? 'Private' : sp.name}`, () => openNewFolder(target))}
-          {row('plain', <Ic icon={LayoutGrid} />, 'Space', 'A shared place for a team or topic', () => set({ newSpace: true }))}
+          {row('plain', <Ic icon={LayoutGrid} />, 'Space', 'A shared place for a team or topic', () => (team ? set({ newSpace: true }) : openUpgrade('spaces', () => set({ newSpace: true }))))}
         </>
       )}
     </motion.div>
@@ -679,7 +686,8 @@ function Pop({ children, className, style, width, onClose, origin = 'bottom left
 /* ---------- Account menu (G01 / G02): settings live behind the account row ---------- */
 function AccountMenu({ close }: { close: () => void }) {
   const toast = useToast()
-  const n = useStore(() => usage())
+  const n = useStore(() => usageOf().recordings)
+  const plan = useStore((s) => s.plan)
   const row = (label: string, icon: LucideIcon, fn: () => void, extra?: React.ReactNode) => (
     <button onClick={() => { fn(); close() }} className="w-full h-9 px-2.5 rounded-[8px] flex items-center gap-2.5 text-[14px] font-medium hover:bg-muted text-left">
       <Ic icon={icon} /><span className="flex-1">{label}</span>{extra}
@@ -692,10 +700,11 @@ function AccountMenu({ close }: { close: () => void }) {
         <div className="min-w-0"><div className="text-[14px] font-medium truncate">{me.name}</div><div className="text-[12px] text-secondary truncate">{me.email}</div></div>
       </div>
       <div className="h-px bg-line my-1 mx-1" />
+      {/* Version B plans: Free shows usage + Upgrade to Pro; Pro offers Team; Team offers Enterprise */}
       <div className="px-2 py-2.5">
-        <div className="flex items-center text-[13px]"><span className="flex-1 font-medium">Free plan</span><span className="text-[12px] text-secondary">{n} of 25 videos</span></div>
-        <div className="h-1.5 rounded-full bg-muted mt-2 overflow-hidden"><div className="h-full rounded-full bg-rec-bright" style={{ width: `${Math.min(100, (n / 25) * 100)}%` }} /></div>
-        <Btn kind="primary" size="sm" icon={Sparkles} className="w-full mt-3" onClick={() => { go({ name: 'settings', tab: 'plan' }); close() }}>Upgrade to Pro</Btn>
+        <div className="flex items-center text-[13px]"><span className="flex-1 font-medium">{PLAN_LABELS[plan]} plan</span>{plan === 'free' && <span className="text-[12px] text-secondary">{n} of {PLAN_LIMITS.free.recordings} videos</span>}</div>
+        {plan === 'free' && <div className="h-1.5 rounded-full bg-muted mt-2 overflow-hidden"><div className="h-full rounded-full bg-rec-bright" style={{ width: `${Math.min(100, (n / 25) * 100)}%` }} /></div>}
+        {plan !== 'enterprise' && <Btn kind={plan === 'free' ? 'primary' : 'secondary'} size="sm" icon={Sparkles} className="w-full mt-3" onClick={() => { openUpgrade(plan === 'free' ? 'recordings' : plan === 'pro' ? 'spaces' : 'branding'); close() }}>Upgrade to {plan === 'free' ? 'Pro' : plan === 'pro' ? 'Team' : 'Enterprise'}</Btn>}
       </div>
       <div className="h-px bg-line my-1 mx-1" />
       {row('Settings', Settings, () => go({ name: 'settings', tab: 'profile' }))}

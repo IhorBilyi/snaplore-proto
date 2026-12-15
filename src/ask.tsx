@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { IMG, people, thumbFor, type Item } from './data'
 import { Btn, ChaptersIcon, Checkbox, Ic, PlayIcon, Spinner, cx, fmt, useToast } from './ui'
 import { get, go, set, useStore } from './store'
+import { has, openUpgrade } from './plans'
 import { SearchAiIcon } from './nav'
 import { folderCount } from './spaceContent'
 
@@ -304,6 +305,7 @@ export function AskBox({ value, onChange, video, onAnswer, onSeek, palette, onCl
   const ask = useRef((_q: string) => {}) as React.MutableRefObject<(q: string) => void>
   ask.current = (q: string) => {
     q = q.trim(); if (!q) return
+    if (!has('ask')) { const again = q; openUpgrade('ask', () => ask.current(again)); return }
     setV(q); remember(q)
     setAsked(q); setMode('answer'); setOpen(true); setRes(null)
     const id = ++run.current, vid = scope
@@ -467,6 +469,7 @@ export function AskPage() {
   const scopeLabel = off.length === 0 ? 'All videos' : on.length === 1 ? on[0].title : `${on.length} folders`
 
   const ask = (q: string) => {
+    if (!has('ask')) { openUpgrade('ask', () => ask(q)); return }
     remember(q)
     setTurns((t) => [...t, { q, res: null }])
     setTimeout(() => setTurns((t) => t.map((x, i) => (i === t.length - 1 && x.q === q && !x.res ? { q, res: scopeSteps(answerAll(q)) } : x))), 1200)

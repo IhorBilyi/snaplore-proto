@@ -19,6 +19,7 @@ import { spaceOf } from './spaceContent'
 import { duplicateItem } from './menuActions'
 import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
 import { EmptyNote } from './empty'
+import { gateGuide, openUpgrade, planAllows } from './plans'
 
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
    Video = no side panel, centred player (VA). Article = A01. Slides = one screenshot per chapter (SA deck + SD present).
@@ -150,11 +151,13 @@ export function Watch() {
   const toVideo = (t: number) => { setFormat('video'); seek(t) }
 
 
+  /* Version B plans: other languages come with Team */
+  const langsOk = useStore((s) => planAllows(s.plan, 'languages3'))
   const langBtn = vp && (
     <div className="relative">
       <IconBtn icon={Languages} label={`Language: ${lang}`} outline width={36} active={langOpen} onClick={() => setLangOpen(!langOpen)} />
       <AnimatePresence>{langOpen && (
-        <Menu className="right-0 top-11" width={220} onClose={() => setLangOpen(false)} items={LANGS.map((l) => ({ label: l, checked: l === lang, onClick: () => setLang(l) }))} />
+        <Menu className="right-0 top-11" width={220} onClose={() => setLangOpen(false)} items={LANGS.map((l, k) => ({ label: l, checked: l === lang, sub: k > 0 && !langsOk ? 'Team' : undefined, onClick: () => (k === 0 || langsOk ? setLang(l) : openUpgrade('languages', () => setLang(l))) }))} />
       )}</AnimatePresence>
     </div>
   )
@@ -175,11 +178,11 @@ export function Watch() {
         {/* C01 (Ihor Dec 9): a video-only page offers to become a guide, muted, where the format switch would be */}
         {vp && !vpG && hasVideo && !recipient && (
           <div className="guide-cta absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30">
-            <button onClick={() => {
+            <button onClick={() => gateGuide(() => {
               const gid = makeGuide(it.id)
               if (!gid) return
               go({ name: 'watch', id: gid }) // no toast (Ihor Dec 10)
-            }}
+            })}
               aria-describedby="guide-tip"
               className="press h-8 pl-2.5 pr-3 rounded-[8px] bg-rec-subtle text-rec hover:bg-[#f8d5cf] transition-colors inline-flex items-center gap-1.5 text-[13px] font-medium">
               <Ic icon={GuideIcon} size={16} />Make a guide
@@ -236,7 +239,7 @@ export function Watch() {
                   }] : []),
                   /* Version B: Write a note with AI → here a Document, saved next to the video and linked to it */
                   /* Version B: Create another guide, once the video already has one (same flow as Make a guide, no toast) */
-                  ...(vp && !vpG && hasGuide ? [{ label: 'Make another guide', icon: GuideIcon, onClick: () => { const gid = makeGuide(it.id); if (gid) go({ name: 'watch', id: gid }) } }] : []),
+                  ...(vp && !vpG && hasGuide ? [{ label: 'Make another guide', icon: GuideIcon, onClick: () => gateGuide(() => { const gid = makeGuide(it.id); if (gid) go({ name: 'watch', id: gid }) }) }] : []),
                   { label: 'Write a document with AI', icon: Sparkles, onClick: () => setWriteDoc(true) },
                   /* Version B guide menu: Regenerate screenshots (= the slide pictures) and View as reader */
                   ...(vpG ? [

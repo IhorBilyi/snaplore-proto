@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { AlertTriangle, AppWindow, ArrowLeft, Check, ChevronDown, ChevronRight, Download, ExternalLink, FileText, Globe, Link2, Lock, Presentation, Printer, QrCode, Sparkles, Users, Video, X } from 'lucide-react'
+import { AlertTriangle, AppWindow, ArrowLeft, Check, ChevronDown, ChevronRight, Download, ExternalLink, FileText, Globe, Link2, Lock, Presentation, Printer, QrCode, Users, Video, X } from 'lucide-react'
+import { PlanTag, openUpgrade, planAllows } from './plans'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { people, type Item, type ShareFormats } from './data'
 import { Avatar, Btn, EASE_OUT, Ic, Swap, T, Logo, PlayIcon, Quote, Spinner, Toggle, cx, useOutside, useToast } from './ui'
@@ -26,10 +27,13 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
   const offline = useStore((s) => s.sim.offline)
   const toast = useToast()
   const [view, setView] = useState<'main' | 'embed' | 'qr'>('main')
+  /* Version B plans: QR codes come with Team */
+  const qrOk = useStore((s) => planAllows(s.plan, 'qr'))
   const [link, setLink] = useState<'creating' | 'ready' | 'error' | 'copied'>('creating')
   const [acc, setAcc] = useState<Access>('Anyone with the link')
   const [accOpen, setAccOpen] = useState(false)
-  const [pro, setPro] = useState(false)
+  /* Version B plans: the “Made with Snaplore” mark is Free's only */
+  const pro = useStore((s) => !planAllows(s.plan, 'madeWithMark'))
   const [invite, setInvite] = useState('')
   const [invited, setInvited] = useState<string[]>([])
   const isArticle = item.kind === 'article'
@@ -108,11 +112,11 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
             {/* More ways: grey band, set apart from the link */}
             <div className="bg-subtle border-t border-line-strong rounded-b-[15px] px-1 pt-2 pb-3 flex flex-col">
               <WayRow icon={AppWindow} label="Embed on a website" disabled={none} onClick={() => setView('embed')} />
-              <WayRow icon={QrCode} label="Print a QR code" disabled={none} onClick={() => setView('qr')} />
+              <WayRow icon={QrCode} label="Print a QR code" disabled={none} tag={qrOk ? undefined : 'Team'} onClick={() => (qrOk ? setView('qr') : openUpgrade('qr', () => setView('qr')))} />
               {/* Version B Export, for documents: the whole page as a PDF, or on paper */}
               {isArticle && <WayRow icon={Download} label="Download as PDF" onClick={() => toast({ text: `Downloaded ${item.slug}.pdf`, icon: Download })} />}
               {isArticle && <WayRow icon={Printer} label="Print" onClick={() => toast({ text: 'Opening print dialog', icon: Printer })} />}
-              <div className="px-3 pt-2"><WatermarkLine pro={pro} onUpgrade={() => { setPro(true); toast({ text: 'You’re on Pro. Watermark removed.', icon: Sparkles }) }} /></div>
+              <div className="px-3 pt-2"><WatermarkLine pro={pro} onUpgrade={() => openUpgrade('mark')} /></div>
             </div>
           </motion.div>
         ) : view === 'embed' ? (
@@ -182,11 +186,12 @@ function AccessMenu({ value, onPick, onClose }: { value: Access; onPick: (a: Acc
   )
 }
 
-function WayRow({ icon, label, onClick, disabled }: { icon: typeof Globe; label: string; onClick: () => void; disabled?: boolean }) {
+function WayRow({ icon, label, onClick, disabled, tag }: { icon: typeof Globe; label: string; onClick: () => void; disabled?: boolean; tag?: string }) {
   return (
     <button disabled={disabled} onClick={onClick} className="h-12 px-3 rounded-[10px] flex items-center gap-3 hover:bg-muted disabled:opacity-45 disabled:hover:bg-transparent text-left">
       <span className="size-8 rounded-[8px] bg-white border border-line flex items-center justify-center"><Ic icon={icon} /></span>
       <span className="flex-1 text-[14px] font-medium">{label}</span>
+      {tag && <PlanTag plan={tag} />}
       <Ic icon={ChevronRight} className="text-secondary" />
     </button>
   )
@@ -194,7 +199,7 @@ function WayRow({ icon, label, onClick, disabled }: { icon: typeof Globe; label:
 
 function WatermarkLine({ pro, onUpgrade }: { pro: boolean; onUpgrade: () => void }) {
   return pro
-    ? <div className="text-[12px] text-secondary"><span className="text-pro font-medium">Pro</span> · no watermark on shared videos</div>
+    ? <div className="text-[12px] text-secondary">No watermark on shared videos</div>
     : <div className="text-[12px] text-secondary">Watermark on · <button onClick={onUpgrade} className="text-rec font-medium hover:underline">Upgrade</button> to remove it</div>
 }
 
