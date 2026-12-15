@@ -7,7 +7,7 @@
    Grid: 1104px column (48px sides in a 1200 content area), panel rows 60px, 32px lead column, 16px gaps. */
 import { ChevronRight } from 'lucide-react'
 import { people, type Item } from './data'
-import { Avatar, Btn, Ic, KIND_HOVER, KindIc, Kbd, cx, kindKey, useToast } from './ui'
+import { Avatar, Btn, Ic, KIND_HOVER, KIND_TILE, KindIc, Kbd, cx, kindKey, useToast } from './ui'
 import { go, set, useStore } from './store'
 import { type Notif } from './spacesData'
 import { spaceOf } from './spaceContent'
@@ -123,7 +123,7 @@ function Panel({ title, right, children }: { title: string; right?: React.ReactN
 }
 
 /* K2 (Ihor Dec 15): coloured kind glyph, no tile */
-const LeadKind = ({ it }: { it: Item }) => <span className="size-8 flex items-center justify-center shrink-0"><KindIc it={it} /></span>
+const LeadKind = ({ it }: { it: Item }) => <span className={cx('size-8 rounded-[8px] flex items-center justify-center shrink-0', KIND_TILE[kindKey(it)])}><KindIc it={it} /></span>
 
 function Row({ lead, title, sub, action, onClick, hover }: { lead: React.ReactNode; title: React.ReactNode; sub: string; action?: React.ReactNode; onClick?: () => void; hover?: string }) {
   return (
