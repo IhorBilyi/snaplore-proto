@@ -225,7 +225,7 @@ function LibraryView() {
               trash ? <TrashList list={list} /> :
                 list.length === 0 ? (q || Object.values(filter).some(Boolean) ? <NoResults q={search} clear={() => { setSearch(''); setFilter({}) }} /> : <Empty folder={!!folder} space={space?.name} />) :
                   view === 'grid' ? (
-                    <div data-stagger className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', ['--b-base' as string]: 3 }}>
+                    <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))' }}>
                       <AnimatePresence initial={false}>
                         {list.map((it) => (
                           <motion.div key={it.id} layout className="h-full" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.14 } }} transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}>

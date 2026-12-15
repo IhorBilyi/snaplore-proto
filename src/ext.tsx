@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { morphFrom } from './motionB'
 import {
   AlertTriangle, AppWindow, ChevronDown, ChevronUp, Mic, MicOff, Monitor, PanelTop, Scissors, Undo2, Video, VideoOff, X, Check,
 } from 'lucide-react'
@@ -213,7 +214,7 @@ export function Countdown() {
     <motion.div className="absolute inset-0 z-40 flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.24, ease: EASE_OUT } }} transition={T.ui}>
       <div className="b-scrim absolute inset-0 bg-[#19181866]" />
       <div className="relative flex flex-col items-center gap-5">
-        <div className="relative size-[120px] rounded-full bg-inverse flex items-center justify-center shadow-popup">
+        <div ref={(el) => { if (el) morphFrom.rect = el.getBoundingClientRect() }} className="relative size-[120px] rounded-full bg-inverse flex items-center justify-center shadow-popup">
           <svg className="absolute inset-0 -rotate-90" viewBox="0 0 120 120">
             <circle cx="60" cy="60" r={r} stroke="#383636" strokeWidth="4" fill="none" />
             <motion.circle key={n} cx="60" cy="60" r={r} stroke="#E0503A" strokeWidth="4" fill="none" strokeLinecap="round"
@@ -309,7 +310,7 @@ export function RecordingBar() {
       initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
       className="absolute left-5 bottom-[calc(50%-84.5px)] z-50 flex items-center gap-2 cursor-grab active:cursor-grabbing"
       onMouseEnter={() => setHover(true)} onMouseLeave={() => { setHover(false); setHoverBtn(null) }}>
-      <div
+      <div data-recbar
         className="bg-inverse rounded-[26px] pt-2.5 pb-1.5 px-1.5 flex flex-col items-center gap-1.5 shadow-[0_12px_16px_rgba(15,18,26,0.14)] relative">
         <AnimatePresence initial={false}>
           {showChapters && (

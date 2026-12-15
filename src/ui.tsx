@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import type { LucideIcon } from 'lucide-react'
 import { AlertTriangle, Check, Loader2 } from 'lucide-react'
-import { useB, useBSlow } from './motionB'
+import { GLIDE, SNAPPY, useB, useBSlow } from './motionB'
 import {
   createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState,
   type ButtonHTMLAttributes, type CSSProperties, type ReactNode,
@@ -366,12 +366,16 @@ export function Badge({ children, tone = 'success' }: { children: ReactNode; ton
 }
 
 export function Dialog({ open, onClose, children, width = 420, bare }: { open: boolean; onClose: () => void; children: ReactNode; width?: number; bare?: boolean }) {
+  const bd = useB('dialog'), slow = useBSlow() // Version B (B6) dialog motion
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="absolute inset-0 z-[70] flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={T.ui}>
+        <motion.div className="absolute inset-0 z-[70] flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+          exit={{ opacity: 0, transition: bd ? { duration: 0.15 * slow, ease: GLIDE, delay: 0.05 * slow } : { duration: 0.14 } }} transition={bd ? { duration: 0.15 * slow, ease: SNAPPY } : T.ui}>
           <div className="b-scrim absolute inset-0 bg-[#19181873]" onClick={onClose} />
-          <motion.div initial={{ scale: 0.96, y: 8, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.98, opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } }} transition={T.modal}
+          <motion.div initial={{ scale: bd ? 0.98 : 0.96, y: bd ? 6 : 8, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }}
+            exit={bd ? { scale: 0.98, y: 4, opacity: 0, transition: { duration: 0.15 * slow, ease: GLIDE } } : { scale: 0.98, opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } }}
+            transition={bd ? { duration: 0.2 * slow, ease: SNAPPY } : T.modal}
             className={cx('relative bg-white rounded-[16px] shadow-popup', bare ? 'overflow-hidden' : 'p-6')} style={{ width }}>
             {children}
           </motion.div>
@@ -395,7 +399,7 @@ export function Tabs<K extends string>({ items, value, onChange, className, line
             className={cx('relative -mb-px pt-1.5 pb-2.5 text-[14px] font-medium whitespace-nowrap transition-colors duration-150', on ? 'text-ink' : 'text-secondary hover:text-ink')}>
             {l}
             {slide
-              ? on && <motion.span layoutId={'tab-' + lid} transition={{ duration: 0.24 * slow, ease: EASE_OUT }} className="absolute left-0 right-0 bottom-0 h-0.5 rounded-t-[2px] bg-ink" />
+              ? on && <motion.span layoutId={'tab-' + lid} transition={{ duration: 0.28 * slow, ease: SNAPPY }} className="absolute left-0 right-0 bottom-0 h-0.5 rounded-t-[2px] bg-ink" />
               : <span className={cx('absolute left-0 right-0 bottom-0 h-0.5 rounded-t-[2px]', on ? 'bg-ink' : 'bg-transparent')} />}
           </button>
         )

@@ -5,18 +5,26 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeftRight, Play, RotateCcw, X } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
-import { finishRecording, get, go, reset, set } from './store'
+import { get, go, reset, set } from './store'
 import { EASE_OUT, Ic, Toggle, cx } from './ui'
 
-export type BKey = 'page' | 'stagger' | 'handoff' | 'format' | 'blur' | 'tabs'
+export type BKey = 'page' | 'stagger' | 'format' | 'panel' | 'sidebar' | 'dialog' | 'blur' | 'tabs' | 'morph'
+
+/* Values read from Version B's code (src/styles/tokens.css, Dialog.tsx, RecordingBar.tsx, Sidebar.tsx, MomentRows.tsx).
+   B's two curves: snappy for things arriving, glide for things moving or leaving. */
+export const SNAPPY = [0.2, 0.8, 0.2, 1] as const
+export const GLIDE = [0.65, 0, 0.35, 1] as const
 
 export const B_LIST: { key: BKey; title: string; what: string; was: string }[] = [
-  { key: 'page', title: 'Page change', what: 'New page fades in while it settles from 98.5% to full size, 300 ms.', was: 'Now: plain 180 ms fade.' },
-  { key: 'stagger', title: 'Content cascade', what: 'On a new page the header, filters and cards (or player and panel) arrive one after another, 40 ms apart. Folder to folder stays instant.', was: 'Now: everything at once.' },
-  { key: 'handoff', title: 'Stop → new video', what: 'After Stop, the new video page lifts in from slightly below and smaller, like a card being handed over.', was: 'Now: the app tab just appears.' },
-  { key: 'format', title: 'Format switch', what: 'Video, Guide, Article and Slides cross-fade with a 6 px rise when you switch.', was: 'Now: hard cut.' },
-  { key: 'blur', title: 'Soft blur behind overlays', what: 'Dialogs, the countdown, notifications and search blur the page behind them a little (4 px), on top of the dim.', was: 'Now: dim only.' },
-  { key: 'tabs', title: 'Sliding tab underline', what: 'The underline glides to the tab you pick (Notifications drawer, Space settings).', was: 'Now: underline jumps.' },
+  { key: 'page', title: 'Page change: clean swap', what: 'The old page is gone at once and the new one builds itself up (B2). No cross-fade, so two pages never show at once.', was: 'Now: 180 ms cross-fade.' },
+  { key: 'stagger', title: 'Page groups rise in', what: 'Title, then filters, then content rise 10 px and fade in, 500 ms, 50 ms apart. Only when a page opens: folder to folder stays instant.', was: 'Now: everything at once.' },
+  { key: 'format', title: 'Format switch', what: 'Video, Guide, Article and Slides: the new format rises 10 px and fades in, 500 ms.', was: 'Now: hard cut.' },
+  { key: 'panel', title: 'Side panel tabs', what: 'Switching Chapters, Transcript and Comments: the pane fades up 4 px (300 ms) and chapter rows rise in 24 ms apart.', was: 'Now: hard cut.' },
+  { key: 'sidebar', title: 'Sidebar fold', what: 'Width moves in 300 ms on B’s snappy curve; labels fade in 160 ms after a 60 ms wait.', was: 'Now: 160 ms (Nav motion tuner).' },
+  { key: 'dialog', title: 'Dialogs open and close', what: 'Opens: rises 6 px and grows from 98%, 200 ms. Closes: sinks 4 px and shrinks to 98%, 150 ms. Backdrop fades 150 ms.', was: 'Now: spring from 96%, 8 px.' },
+  { key: 'blur', title: 'Blur behind overlays', what: 'Dialogs, the countdown, notifications and search blur the page behind them by 2 px, on top of the dim.', was: 'Now: dim only.' },
+  { key: 'tabs', title: 'Sliding tab underline', what: 'The underline glides to the picked tab, 280 ms snappy (B slides its tab pill the same way).', was: 'Now: underline jumps.' },
+  { key: 'morph', title: 'Countdown becomes the bar', what: 'When the countdown ends, its dark circle glides into the recording bar and takes its shape, 300 ms.', was: 'Now: the circle fades out.' },
 ]
 
 type S = { on: Record<BKey, boolean>; slow: number; open: boolean; nonce: number; left: boolean }
@@ -45,6 +53,7 @@ function applyRoot() {
   if (typeof document === 'undefined') return
   const r = document.documentElement
   r.classList.toggle('b-blur', st.on.blur)
+  r.classList.toggle('b-sidebar', st.on.sidebar)
   r.style.setProperty('--b-slow', String(st.slow))
 }
 applyRoot()
@@ -59,10 +68,20 @@ export const useBSlow = () => useSyncExternalStore(subscribe, () => st.slow)
 export const useBNonce = () => useSyncExternalStore(subscribe, () => st.nonce)
 const bump = () => update({ nonce: st.nonce + 1 })
 
-/* Stop → new video hand-off: finishRecording marks it, the app tab reads it once. */
-let handoff = false
-export const markHandoff = () => { handoff = true }
-export const takeHandoff = () => { const h = handoff; handoff = false; return h && st.on.handoff }
+/* B9: the countdown circle's last box, so the ghost can start there */
+export const morphFrom: { rect: DOMRect | null } = { rect: null }
+
+/** B9 ghost: a dark shape that glides from the countdown circle to the recording bar, then fades as the bar shows. */
+export function MorphGhost({ from, to, onDone }: { from: DOMRect; to: DOMRect; onDone: () => void }) {
+  const slow = st.slow
+  return (
+    <motion.div aria-hidden className="fixed z-[45] pointer-events-none bg-inverse shadow-popup"
+      initial={{ left: from.left, top: from.top, width: from.width, height: from.height, borderRadius: from.width / 2, opacity: 1 }}
+      animate={{ left: to.left, top: to.top, width: to.width, height: to.height, borderRadius: 26, opacity: [1, 1, 0] }}
+      transition={{ duration: 0.3 * slow, ease: GLIDE, opacity: { duration: 0.42 * slow, times: [0, 0.72, 1], ease: 'linear' } }}
+      onAnimationComplete={onDone} />
+  )
+}
 
 export const openMotionB = () => update({ open: true })
 
@@ -72,18 +91,30 @@ const toLibrary = () => { if (get().activeTab !== 'app' || get().route.name !== 
 const REPLAY: Record<BKey, () => void> = {
   page: () => {
     const r = get().route
-    if (r.name === 'watch') { go({ name: 'library' }); later(() => go(r), 900) }
-    else { toLibrary(); later(() => go({ name: 'watch', id: 'r-export' }), 500); later(() => go({ name: 'library' }), 1700) }
+    if (get().activeTab === 'app' && r.name === 'watch') { go({ name: 'library' }); later(() => go(r), 1200) }
+    else { toLibrary(); later(() => go({ name: 'watch', id: 'r-export' }), 500); later(() => go({ name: 'library' }), 2000) }
   },
   stagger: () => { if (get().activeTab !== 'app') toLibrary(); bump() },
-  handoff: () => { reset(); set({ review: false, time: 94, markers: [] }); later(() => finishRecording(), 600) },
   format: () => {
     const id = 'g-export' // a guide, so every format exists
     const seq = ['video', 'article', 'slides', 'guide'] as const
     const r = get().route
-    if (r.name !== 'watch' || r.id !== id) { set({ activeTab: 'app', appTab: true }); go({ name: 'watch', id, format: 'guide' }) }
-    seq.forEach((f, i) => later(() => go({ name: 'watch', id, format: f }), 700 + i * 900))
+    if (get().activeTab !== 'app' || r.name !== 'watch' || r.id !== id) { set({ activeTab: 'app', appTab: true }); go({ name: 'watch', id, format: 'guide' }) }
+    seq.forEach((f, i) => later(() => go({ name: 'watch', id, format: f }), 700 + i * 1000))
   },
+  panel: () => {
+    update({ left: true }) // the side panel is on the right
+    const r = get().route
+    if (get().activeTab !== 'app' || r.name !== 'watch') { set({ activeTab: 'app', appTab: true }); go({ name: 'watch', id: 'g-export', format: 'guide' }) }
+    const tab = (n: number) => (document.querySelectorAll('[data-vp-tabs] button')[n] as HTMLElement | undefined)?.click()
+    ;[1, 2, 0].forEach((n, i) => later(() => tab(n), 800 + i * 1000))
+  },
+  sidebar: () => {
+    toLibrary()
+    later(() => set({ navOpen: false }), 400)
+    later(() => set({ navOpen: true }), 1400)
+  },
+  dialog: () => { toLibrary(); later(() => set({ moveFor: ['r-export'] }), 300); later(() => set({ moveFor: null }), 1600) },
   blur: () => { toLibrary(); later(() => set({ moveFor: ['r-export'] }), 300) },
   tabs: () => {
     update({ left: true }) // the drawer opens on the right
@@ -92,6 +123,7 @@ const REPLAY: Record<BKey, () => void> = {
     const tab = (n: number) => (document.querySelectorAll('[role=tablist] [role=tab]')[n] as HTMLElement | undefined)?.click()
     ;[1, 2, 0].forEach((n, i) => later(() => tab(n), 1000 + i * 800))
   },
+  morph: () => { reset(); set({ review: false, phase: 'countdown', countdown: 3 }) },
 }
 
 /* ---------- Explorer panel ---------- */

@@ -294,20 +294,30 @@ input, textarea { font: inherit; color: inherit; }
 .tuner-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / 0.4); }
 .tuner-range::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; cursor: pointer; }
 
-/* ---------- Version B motion (branch motion-version-b, explorer in motionB.tsx) ---------- */
-:root { --b-slow: 1; }
-/* B5 soft blur behind overlays, on top of the existing dim */
-html.b-blur .b-scrim { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
-/* B2 content cascade: children of [data-stagger] rise in one after another while a new page arrives.
-   fill-mode backwards so nothing sticks once it ends (cards keep their own layout animations). */
-@keyframes b-rise { from { opacity: 0; transform: translateY(6px); } }
-.b-enter [data-stagger] > * {
-  animation: b-rise calc(360ms * var(--b-slow)) cubic-bezier(0.23, 1, 0.32, 1) backwards;
-  animation-delay: calc((var(--b-base, 0) + var(--b-n, 0)) * 40ms * var(--b-slow));
+/* ---------- Version B motion (branch motion-version-b, explorer in motionB.tsx; values from B's tokens.css) ---------- */
+:root { --b-slow: 1; --b-snappy: cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* B7 blur behind overlays, on top of the existing dim (B: backdrop-blur 2px) */
+html.b-blur .b-scrim { backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+/* B5 sidebar fold: B's 300 ms snappy width, labels 160 ms after 60 ms. !important beats the Nav motion tuner's inline values */
+html.b-sidebar {
+  --nav-dur: calc(300ms * var(--b-slow)) !important; --nav-ease: var(--b-snappy) !important;
+  --nav-label-in: calc(160ms * var(--b-slow)) !important; --nav-label-delay: calc(60ms * var(--b-slow)) !important; --nav-label-ease: var(--b-snappy) !important;
 }
-[data-stagger] { --b-base: 0; } [data-stagger] > :nth-child(1) { --b-n: 0; }
-[data-stagger] > :nth-child(2) { --b-n: 1; } [data-stagger] > :nth-child(3) { --b-n: 2; } [data-stagger] > :nth-child(4) { --b-n: 3; }
-[data-stagger] > :nth-child(5) { --b-n: 4; } [data-stagger] > :nth-child(6) { --b-n: 5; } [data-stagger] > :nth-child(7) { --b-n: 6; }
-[data-stagger] > :nth-child(8) { --b-n: 7; } [data-stagger] > :nth-child(9) { --b-n: 8; } [data-stagger] > :nth-child(10) { --b-n: 9; }
-[data-stagger] > :nth-child(11) { --b-n: 10; } [data-stagger] > :nth-child(n+12) { --b-n: 11; }
-@media (prefers-reduced-motion: reduce) { .b-enter [data-stagger] > * { animation: none; } }
+/* B2 page groups rise: children of [data-stagger] rise 10 px and fade in, 500 ms, 50 ms apart, while a new page arrives.
+   fill-mode backwards so nothing sticks once it ends. */
+@keyframes b-rise { from { opacity: 0; transform: translateY(10px); } }
+.b-enter [data-stagger] > * {
+  animation: b-rise calc(500ms * var(--b-slow)) var(--b-snappy) backwards;
+  animation-delay: calc(var(--b-n, 0) * 50ms * var(--b-slow));
+}
+[data-stagger] > :nth-child(1) { --b-n: 0; } [data-stagger] > :nth-child(2) { --b-n: 1; } [data-stagger] > :nth-child(3) { --b-n: 2; }
+[data-stagger] > :nth-child(4) { --b-n: 3; } [data-stagger] > :nth-child(n+5) { --b-n: 4; }
+/* B4 side panel: the pane fades up 4 px (300 ms ease), chapter rows rise 340 ms, 24 ms apart (B's MomentRows) */
+@keyframes b-fade-up { from { opacity: 0; transform: translateY(4px); } }
+.b-pane { animation: b-fade-up calc(300ms * var(--b-slow)) ease backwards; }
+.b-pane [data-rows] > * { animation: b-rise calc(340ms * var(--b-slow)) var(--b-snappy) backwards; animation-delay: calc(min(var(--b-r, 0), 12) * 24ms * var(--b-slow)); }
+[data-rows] > :nth-child(1) { --b-r: 0; } [data-rows] > :nth-child(2) { --b-r: 1; } [data-rows] > :nth-child(3) { --b-r: 2; } [data-rows] > :nth-child(4) { --b-r: 3; } 
+[data-rows] > :nth-child(5) { --b-r: 4; } [data-rows] > :nth-child(6) { --b-r: 5; } [data-rows] > :nth-child(7) { --b-r: 6; } [data-rows] > :nth-child(8) { --b-r: 7; } 
+[data-rows] > :nth-child(9) { --b-r: 8; } [data-rows] > :nth-child(10) { --b-r: 9; } [data-rows] > :nth-child(11) { --b-r: 10; } [data-rows] > :nth-child(12) { --b-r: 11; } 
+[data-rows] > :nth-child(n+13) { --b-r: 12; }
+@media (prefers-reduced-motion: reduce) { .b-enter [data-stagger] > *, .b-pane, .b-pane [data-rows] > * { animation: none; } }

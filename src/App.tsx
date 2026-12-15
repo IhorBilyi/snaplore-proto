@@ -14,7 +14,7 @@ import { AskPage } from './ask'
 import { IMG } from './data'
 import { chaptersFromMarkers, finishRecording, get, go, reset, set, setSim, setSimple, useStore, type Gate, type LibView, type State } from './store'
 import { EASE_OUT, Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
-import { MotionBPanel, openMotionB, takeHandoff, useB, useBNonce, useBSlow } from './motionB'
+import { MorphGhost, MotionBPanel, bOn, morphFrom, openMotionB, useB, useBNonce, useBSlow } from './motionB'
 
 export default function App() {
   const app = useStore((s) => s.activeTab === 'app')
@@ -40,8 +40,19 @@ function Host() {
   const phase = useStore((s) => s.phase)
   const activeTab = useStore((s) => s.activeTab)
   const showBar = ['countdown', 'recording', 'paused', 'saving'].includes(phase) && activeTab === 'host'
+  // B9 (Version B motion): when the countdown ends, its circle glides into the recording bar
+  const was = useRef(phase)
+  const [ghost, setGhost] = useState<{ from: DOMRect; to: DOMRect } | null>(null)
+  useEffect(() => {
+    if (was.current === 'countdown' && phase === 'recording' && bOn('morph') && morphFrom.rect) {
+      const to = document.querySelector('[data-recbar]')?.getBoundingClientRect()
+      if (to) setGhost({ from: morphFrom.rect, to })
+    }
+    was.current = phase
+  }, [phase])
   return (
     <>
+      {ghost && <MorphGhost from={ghost.from} to={ghost.to} onDone={() => setGhost(null)} />}
       <HostPage />
       <AnimatePresence>{phase === 'countdown' && <Countdown key="cd" />}</AnimatePresence>
       <AnimatePresence>{showBar && <RecordingBar key="bar" />}</AnimatePresence>
@@ -119,20 +130,17 @@ function AppTab() {
     const t = setTimeout(() => setEntering(false), 1200 * slow)
     return () => clearTimeout(t)
   }, [key, slow])
-  // B3 hand-off: right after Stop, the new video page lifts in like a card being handed over
-  const [lift] = useState(() => takeHandoff())
   return (
-    <motion.div className={cx('absolute inset-0 flex bg-white', bStagger && (entering || lift) && 'b-enter')}
-      initial={lift ? { opacity: 0, y: 28, scale: 0.965 } : false} animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ type: 'spring', duration: 0.55 * slow, bounce: 0 }} style={{ transformOrigin: '50% 100%' }}>
+    <div className={cx('absolute inset-0 flex bg-white', bStagger && entering && 'b-enter')}>
       {showNav && <AppNav active={active} onVideo={route.name === 'watch'} />}
       <div className="relative flex-1 min-w-0">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div key={key}
-            className="absolute inset-0" style={{ transformOrigin: '50% 35%' }}
-            initial={bPage ? { opacity: 0, scale: 0.985 } : { opacity: 0 }} animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.1 * slow } }}
-            transition={bPage ? { duration: 0.3 * slow, ease: EASE_OUT } : { duration: 0.18, ease: EASE_OUT }}>
+            className="absolute inset-0"
+            /* B1: B swaps pages at once and lets the new page's groups rise in (B2); no cross-fade */
+            initial={bPage ? false : { opacity: 0 }} animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: bPage ? 0 : 0.1 } }}
+            transition={{ duration: 0.18, ease: EASE_OUT }}>
             {route.name === 'watch' ? <Watch /> : route.name === 'ask' ? <AskPage /> : route.name === 'settings' ? <SettingsPage />
               : route.name === 'spaces' ? <AllSpaces /> : route.name === 'space-folders' ? <SpaceFolders /> : <Library />}
           </motion.div>
@@ -140,7 +148,7 @@ function AppTab() {
       </div>
       <MoveDialog />
       <NavTuner />
-    </motion.div>
+    </div>
   )
 }
 

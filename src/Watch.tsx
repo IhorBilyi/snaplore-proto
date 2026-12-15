@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
 import { CalloutView, ChapterEditCard } from './ChapterEditor'
 import { Avatar, Btn, ChaptersIcon, Dialog, CogIcon, EASE_OUT, GuideIcon, Ic, IconBtn, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, tintVars, useInterval, useKey, useToast } from './ui'
-import { useB, useBSlow } from './motionB'
+import { SNAPPY, useB, useBSlow } from './motionB'
 import { addChapterAt, autoName, refindChapters, chapterStartsAt, findRestChapters, generateArticle, generateChapters, go, makeGuide, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
@@ -239,9 +239,9 @@ export function Watch() {
         )}
       </div>
 
-      {/* Version B (B4): formats cross-fade with a small rise; with the switch off the key never changes, so nothing re-mounts */}
+      {/* Version B (B3): the new format rises 10 px and fades in, as in B; with the switch off the key never changes, so nothing re-mounts */}
       <motion.div key={bFormat ? view : 'static'} className="flex-1 min-h-0 flex flex-col"
-        initial={bFormat ? { opacity: 0, y: 6 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.26 * bSlow, ease: EASE_OUT }}>
+        initial={bFormat ? { opacity: 0, y: 10 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 * bSlow, ease: SNAPPY }}>
       {playerView ? (
         <div className="flex-1 flex min-h-0 relative">
           <AnimatePresence>
@@ -868,7 +868,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
           onGenerate={owner ? () => generateChapters(it.id) : undefined} secondary={onAdd && { label: 'Add chapter', onClick: addHere }} />
       ) : (
         <>
-          <div className="mt-2 flex flex-col">
+          <div data-rows className="mt-2 flex flex-col">
             {list.map(({ c, i }) => {
               /* One structure for every chapter so switching never remounts or shifts anything. Every item carries the
                  same border + padding (transparent unless it's the playing card) and -mx-1 so rows keep their position;
@@ -1232,12 +1232,16 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
   useEffect(() => { if (finding) setTab('chapters') }, [finding])
   // Ihor Dec 8: no counters anywhere on the side panel
   const head = tab === 'chapters' ? 'Chapters' : tab === 'transcript' ? 'Transcript' : 'Comments'
+  const bPanel = useB('panel')
+  const [switched, setSwitched] = useState(false) // only a tab the person picks plays B4, never the page opening
   return (<>
     <div className="shrink-0 pl-6 pr-4 pt-3 pb-1 flex items-center gap-1.5">
       <span className="text-[18px] leading-[23px] font-semibold">{head}</span>
       <span className="flex-1" />
-      <IconSwitch value={tab} onChange={setTab} />
+      <span data-vp-tabs className="contents"><IconSwitch value={tab} onChange={(v) => { setSwitched(true); setTab(v) }} /></span>
     </div>
+    {/* B4 (Version B motion): the pane fades up 4 px and chapter rows rise in, 24 ms apart, after a tab switch */}
+    <div key={bPanel ? tab : 'static'} className={cx('flex-1 min-h-0 flex flex-col', bPanel && switched && 'b-pane')}>
     {tab === 'chapters' && it.guideGen?.phase === 'chapters' ? (
       /* P08: no chapters yet → rows load first, the article and slides are made from them */
       <div className="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 pt-1">
@@ -1258,6 +1262,7 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
     ) : (
       <PanelComments it={it} t={pl.t} seek={(t) => seek(t, false)} signedOut={signedOut} />
     )}
+    </div>
   </>)
 }
 function PanelTranscript({ it, t, seek }: { it: Item; t: number; seek: (t: number) => void }) {
