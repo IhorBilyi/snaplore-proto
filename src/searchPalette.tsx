@@ -2,7 +2,7 @@ import { ArrowLeft, Clock, CornerDownLeft, Folder, MessageSquare, Play, Settings
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { people, type Item, type Person } from './data'
-import { Avatar, Btn, ChaptersIcon, Ic, KIND_BG, KindIc, cx, fmt, useToast } from './ui'
+import { Avatar, Btn, ChaptersIcon, Ic, KIND_BG, KindIc, cx, fmt, useOutside, useToast } from './ui'
 import { get, go, set, startRecord, useStore } from './store'
 import { SearchAiIcon } from './nav'
 import { GLOBAL_SUGGEST, Rich, SourceChip, Suggestion, Thinking, answerVideo, remember, videoSuggest, type Answer } from './ask'
@@ -76,7 +76,8 @@ const Label = ({ children, right }: { children: ReactNode; right?: ReactNode }) 
 )
 const K = ({ children }: { children: ReactNode }) => <span className="h-[18px] min-w-[18px] px-1 rounded-[4px] bg-white border border-line text-[11px] font-medium text-ink flex items-center justify-center">{children}</span>
 
-export function SearchPalette({ video, onClose }: { video?: Item; onClose: () => void }) {
+/* inline (Ihor Dec 15): Home's search field expands in place into the results card, no modal or scrim. */
+export function SearchPalette({ video, onClose, inline }: { video?: Item; onClose: () => void; inline?: boolean }) {
   const [q, setQ] = useState('')
   const [scoped, setScoped] = useState(!!video)
   const [mode, setMode] = useState<'search' | 'answer'>('search')
@@ -91,6 +92,8 @@ export function SearchPalette({ video, onClose }: { video?: Item; onClose: () =>
   const scope = scoped ? video : undefined
 
   const close = onClose
+  const cardRef = useRef<HTMLDivElement>(null)
+  useOutside(cardRef, () => { if (inline) close() })
   const open = (id: string, t?: number, format?: 'article') => { close(); go({ name: 'watch', id, t, format } as never) }
   const record = (topic?: string) => { close(); startRecord(); toast({ text: topic ? `Start recording “${topic}” from the extension` : 'Start recording from the extension' }) }
 
@@ -188,12 +191,12 @@ export function SearchPalette({ video, onClose }: { video?: Item; onClose: () =>
   const owner = result.named[0] ?? result.owners[0] ?? people.daniel
   let idx = -1
 
-  return createPortal(
-    <div className="absolute inset-0 z-[70] flex justify-center pt-[12vh]" onMouseDown={(e) => { if (e.target === e.currentTarget) close() }}>
-      <div className="absolute inset-0 bg-[#19181833] pointer-events-none" />
-      <div role="dialog" aria-label="Search or ask" className="relative w-[640px] max-w-[calc(100%-48px)] h-fit max-h-[min(640px,calc(100vh-14vh-32px))] flex flex-col bg-white rounded-[14px] border border-line shadow-popup overflow-hidden">
+  const card = (
+      <div role="dialog" aria-label="Search or ask" ref={cardRef} className={inline
+        ? 'absolute left-0 right-0 top-0 z-40 max-h-[min(640px,calc(100vh-180px))] flex flex-col bg-white rounded-[12px] border border-line-strong shadow-popup overflow-hidden'
+        : 'relative w-[640px] max-w-[calc(100%-48px)] h-fit max-h-[min(640px,calc(100vh-14vh-32px))] flex flex-col bg-white rounded-[14px] border border-line shadow-popup overflow-hidden'}>
         {/* Field */}
-        <div className="h-14 px-4 flex items-center gap-2.5 border-b border-line shrink-0">
+        <div className={cx(inline ? 'h-[46px] pl-4 pr-3 gap-3' : 'h-14 px-4 gap-2.5', 'flex items-center border-b border-line shrink-0')}>
           {mode === 'answer'
             ? <button onClick={backToResults} aria-label="Back to results" className="size-[18px] flex items-center justify-center text-secondary hover:text-ink"><Ic icon={ArrowLeft} size={18} /></button>
             : <SearchAiIcon size={18} />}
@@ -207,7 +210,7 @@ export function SearchPalette({ video, onClose }: { video?: Item; onClose: () =>
             onChange={(e) => { setQ(e.target.value); if (mode === 'answer') { setMode('search'); setRes(null); run.current++ } }}
             onKeyDown={onKey}
             placeholder={scope ? 'Search or ask about this video' : 'Search or ask Snaplore'}
-            className="flex-1 min-w-0 outline-none text-[16px] placeholder:text-secondary bg-transparent" />
+            className={cx('flex-1 min-w-0 outline-none placeholder:text-secondary bg-transparent', inline ? 'text-[14px]' : 'text-[16px]')} />
           {q.trim() && asking && <span className="h-6 px-2 rounded-full bg-rec-subtle text-rec text-[12px] font-medium flex items-center gap-1 shrink-0">Asking</span>}
           {q ? <button onClick={() => { setQ(''); setMode('search'); setRes(null); input.current?.focus() }} className="size-7 -mr-1.5 flex items-center justify-center text-secondary hover:text-ink" aria-label="Clear"><Ic icon={X} size={16} /></button>
             : <span className="h-[22px] px-1.5 rounded-[6px] border border-line flex items-center text-[11px] font-medium text-secondary">esc</span>}
@@ -249,6 +252,12 @@ export function SearchPalette({ video, onClose }: { video?: Item; onClose: () =>
           <button onMouseDown={(e) => e.preventDefault()} onClick={toAsk} className="flex items-center gap-1.5 hover:text-ink"><K>⌘↵</K>Continue in Ask</button>
         </div>
       </div>
+  )
+  if (inline) return card
+  return createPortal(
+    <div className="absolute inset-0 z-[70] flex justify-center pt-[12vh]" onMouseDown={(e) => { if (e.target === e.currentTarget) close() }}>
+      <div className="absolute inset-0 bg-[#19181833] pointer-events-none" />
+      {card}
     </div>, document.getElementById('app-root') ?? document.body)
 }
 

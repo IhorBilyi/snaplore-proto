@@ -13,6 +13,8 @@ import { type Notif } from './spacesData'
 import { spaceOf } from './spaceContent'
 import { ItemCard } from './Library'
 import { SearchAiIcon } from './nav'
+import { SearchPalette } from './searchPalette'
+import { useState } from 'react'
 
 const lib = (items: Item[]) => items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
 const first = (id?: string) => (id ? people[id]?.name.split(' ')[0] ?? 'Someone' : 'Someone')
@@ -23,6 +25,7 @@ function greeting() {
 }
 
 export function HomePage() {
+  const [searching, setSearching] = useState(false)
   const items = useStore((s) => s.items)
   const notifs = useStore((s) => s.notifs)
   const spaces = useStore((s) => s.spaces)
@@ -42,12 +45,17 @@ export function HomePage() {
       <div className="mx-auto w-full max-w-[1200px] px-12 pt-14 pb-16">
         <h1 className="h-10 flex items-center text-[28px] font-bold tracking-[-0.28px]">{greeting()}, {me.name.split(' ')[0]}</h1>
 
-        <button onClick={() => navDemo('ask')} aria-label="Search or ask Snaplore"
-          className="mt-3 h-12 w-full pl-4 pr-3 rounded-[12px] border border-line-strong flex items-center gap-3 text-left text-[14px] text-secondary hover:bg-subtle hover:text-ink transition-colors">
-          <span className="flex shrink-0"><SearchAiIcon size={18} /></span>
-          <span className="flex-1 truncate">Search or ask about anything in Acme</span>
-          <Kbd>⌘K</Kbd>
-        </button>
+        {/* Search opens right here (Ihor Dec 15): the field expands into the results card, no modal. ⌘K elsewhere stays the palette. */}
+        <div className="relative mt-3 h-12">
+          {searching ? <SearchPalette inline onClose={() => setSearching(false)} /> : (
+            <button onClick={() => setSearching(true)} aria-label="Search or ask Snaplore"
+              className="h-12 w-full pl-4 pr-3 rounded-[12px] border border-line-strong flex items-center gap-3 text-left text-[14px] text-secondary hover:bg-subtle hover:text-ink transition-colors">
+              <span className="flex shrink-0"><SearchAiIcon size={18} /></span>
+              <span className="flex-1 truncate">Search or ask about anything in Acme</span>
+              <Kbd>⌘K</Kbd>
+            </button>
+          )}
+        </div>
 
         {mine.length > 0 && (
           <section className="mt-6">
