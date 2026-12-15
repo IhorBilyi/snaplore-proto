@@ -8,7 +8,7 @@
 import { ChevronRight } from 'lucide-react'
 import { people, type Item } from './data'
 import { Avatar, Btn, Ic, KIND_HOVER, KindIc, Kbd, cx, kindKey, useToast } from './ui'
-import { go, navDemo, set, useStore } from './store'
+import { go, set, useStore } from './store'
 import { type Notif } from './spacesData'
 import { spaceOf } from './spaceContent'
 import { ItemCard } from './Library'
