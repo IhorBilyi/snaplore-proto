@@ -2,7 +2,7 @@
    Search or ask on top, then:
    · Jump back in: your 4 latest videos, guides and documents as Library cards
    · two equal panels side by side:
-       Needs you       a guide whose video changed, join requests, unread mentions (each with its one action)
+       Inbox           a guide whose video changed, join requests, unread mentions (each with its one action)
        In your spaces  what teammates added to the spaces you pinned
    Grid: 1104px column (48px sides in a 1200 content area), panel rows 60px, 32px lead column, 16px gaps. */
 import { ChevronRight, FileText, Video } from 'lucide-react'
@@ -61,7 +61,7 @@ export function HomePage() {
         )}
 
         <div className="mt-6 grid grid-cols-2 gap-4 items-stretch">
-          <Panel title="Needs you" right={needCount > 0 ? <span className="h-5 min-w-5 px-1.5 rounded-full bg-rec-subtle text-rec text-[12px] font-medium flex items-center justify-center">{needCount}</span> : undefined}>
+          <Panel title="Inbox" right={needCount > 0 ? <span className="h-5 min-w-5 px-1.5 rounded-full bg-rec-subtle text-rec text-[12px] font-medium flex items-center justify-center">{needCount}</span> : undefined}>
             {guide && <Row lead={<LeadIcon icon={kindIcon(guide)} />} title={guide.title} sub="Video changed, check chapters 3–4" onClick={() => go({ name: 'watch', id: guide.id })}
               action={<Btn size="sm" onClick={(e) => { e.stopPropagation(); go({ name: 'watch', id: guide.id }) }}>Review</Btn>} />}
             {requests.map((n) => <RequestRow key={n.id} n={n} />)}
