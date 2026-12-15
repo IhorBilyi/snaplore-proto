@@ -302,16 +302,26 @@ function CreateMenu({ style, onClose, target: initial }: { style: React.CSSPrope
     .filter((x, i, a): x is Space => !!x && a.findIndex((y) => y?.id === x.id) === i)
   const run = (fn: () => void) => () => { fn(); onClose() }
   const upload = () => toast({ text: 'Upload started · Desktop.mov', icon: Upload, action: { label: 'View', onClick: () => {} } })
-  const row = (icon: LucideIcon, label: string, fn: () => void) => (
-    <button onClick={run(fn)} className="w-full h-[30px] px-2 rounded-[8px] flex items-center gap-2.5 text-left text-[14px] font-medium text-ink hover:bg-muted">
-      <Ic icon={icon} /><span className="flex-1 truncate">{label}</span>
+  /* Detailed menu = Figma 1474:193329 (Ihor Dec 15): each kind keeps its colour. Hover = faint wash in that colour + tile one step deeper. */
+  const KIND = {
+    video: { fg: 'text-rec', tile: 'bg-[#fcedea] group-hover:bg-[#f8d5cf]', row: 'hover:bg-[#fdf5f3]' },
+    guide: { fg: 'text-guide', tile: 'bg-[#e3f3f0] group-hover:bg-[#d1eeea]', row: 'hover:bg-[#eff8f6]' },
+    doc: { fg: 'text-accent', tile: 'bg-[#eef2ff] group-hover:bg-[#dce3ff]', row: 'hover:bg-[#f4f6ff]' },
+  } as const
+  const row = (kind: keyof typeof KIND, icon: React.ReactNode, label: string, hint: string, fn: () => void, kbd?: string) => (
+    <button onClick={run(fn)} className={cx('group w-full px-2 py-[7px] rounded-[8px] flex items-center gap-3 text-left transition-colors', KIND[kind].row)}>
+      <span className={cx('size-8 shrink-0 rounded-[8px] flex items-center justify-center transition-colors', KIND[kind].tile, KIND[kind].fg)}>{icon}</span>
+      <span className="flex-1 min-w-0">
+        <span className="block truncate text-[14px] font-medium text-ink leading-[18px]">{label}</span>
+        <span className="block truncate text-[12px] text-secondary leading-4 mt-px">{hint}</span>
+      </span>
+      {kbd && <Kbd>{kbd}</Kbd>}
     </button>
   )
-  const label = (t: string) => <div className="px-2 pt-2 pb-1 text-[11px] font-medium text-secondary">{t}</div>
-  const line = <div className="py-2"><div className="h-px bg-divider" /></div>
+  const label = (t: string) => <div className="px-2 pt-2.5 pb-1 text-[12px] font-medium text-secondary">{t}</div>
   return (
     <motion.div ref={ref} initial={{ opacity: 0, y: -4, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -2, scale: 0.98, transition: T.exit }} transition={T.pop}
-      className="absolute z-50 w-[264px] bg-white rounded-[12px] shadow-menu border border-line p-1.5" style={{ transformOrigin: 'top left', ...style }}>
+      className="absolute z-50 w-[320px] bg-white rounded-[12px] shadow-menu border border-line p-1.5" style={{ transformOrigin: 'top left', ...style }}>
       <button onClick={() => setPicking(!picking)} aria-expanded={picking}
         style={{ background: spaceTint(sp.color, picking ? 10 : 5), ...tintVars(sp.color) }}
         className="w-full h-9 px-2 rounded-[8px] flex items-center gap-2 text-left hover:!bg-[var(--tint-strong)]">
@@ -332,18 +342,14 @@ function CreateMenu({ style, onClose, target: initial }: { style: React.CSSPrope
         </div>
       ) : (
         <>
-          <span className="block h-1" />
           {label('Video')}
-          {row(Video, 'Record', () => startRecord(target))}
-          {row(Upload, 'Upload', upload)}
-          <span className="block h-1" />
-          {line}
+          {row('video', <span className="size-[7px] rounded-full bg-current" />, 'Record a video', 'Screen, camera and mic', () => startRecord(target), '⌥⇧S')}
+          {row('video', <Ic icon={Upload} />, 'Upload a video', 'A file from your computer', upload)}
           {label('Guide')}
-          {row(Upload, 'Upload', upload)}
-          {row(SelectVideosIcon, 'Select existing videos', () => go({ name: 'library', space: target }))}
-          {line}
+          {row('guide', <GuideIcon />, 'Guide from a file', 'Upload, then Snaplore writes it', upload)}
+          {row('guide', <GuideIcon />, 'Guide from existing videos', 'Pick one or more videos', () => go({ name: 'library', space: target }))}
           {label('Text')}
-          {row(FileText, 'Document', () => toast({ text: 'Documents are not in the prototype yet', icon: FileText }))}
+          {row('doc', <Ic icon={FileText} />, 'Document', 'A page with screenshots', () => toast({ text: 'Documents are not in the prototype yet', icon: FileText }))}
         </>
       )}
     </motion.div>
