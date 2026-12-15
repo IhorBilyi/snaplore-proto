@@ -8,7 +8,7 @@
 import { ChevronRight } from 'lucide-react'
 import { people, type Item } from './data'
 import { Avatar, Btn, Ic, KIND_HOVER, KIND_TILE, KindIc, Kbd, cx, kindKey, useToast } from './ui'
-import { go, set, useStore } from './store'
+import { go, set, startRecord, useStore } from './store'
 import { type Notif } from './spacesData'
 import { spaceOf } from './spaceContent'
 import { ItemCard } from './Library'
@@ -17,6 +17,8 @@ import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
 import { SearchAiIcon } from './nav'
 import { SearchPalette } from './searchPalette'
 import { useState } from 'react'
+import { Upload } from 'lucide-react'
+import { Art } from './empty'
 
 const lib = (items: Item[]) => items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
 const first = (id?: string) => (id ? people[id]?.name.split(' ')[0] ?? 'Someone' : 'Someone')
@@ -65,6 +67,21 @@ export function HomePage() {
           )}
         </div>
 
+        {/* First time (nothing of yours yet): the one thing to do, where Jump back in will be */}
+        {mine.length === 0 && (
+          <section data-empty="record" className="mt-6 rounded-[12px] border border-line px-10 py-9 flex items-center gap-10">
+            <Art kind="record" />
+            <div className="flex-1 min-w-0">
+              <h2 className="text-[18px] font-semibold">Record your first video</h2>
+              <p className="mt-1.5 max-w-[460px] text-[14px] leading-[21px] text-secondary">Record your screen and mark chapters as you go. Snaplore turns it into a video anyone can follow, and a guide when you need one.</p>
+              <div className="mt-5 flex gap-2">
+                <Btn kind="primary" onClick={() => startRecord()}>Record a video</Btn>
+                <Btn icon={Upload} onClick={() => toast({ text: 'Upload started · Desktop.mov', icon: Upload })}>Upload a video</Btn>
+              </div>
+            </div>
+          </section>
+        )}
+
         {mine.length > 0 && (
           <section className="mt-6">
             <Header title="Jump back in" right={<LinkBtn label="Library" onClick={() => go({ name: 'library' })} />} />
@@ -86,7 +103,7 @@ export function HomePage() {
             {mentions.map((n) => <Row key={n.id} lead={n.who ? <Avatar person={people[n.who]} size={32} /> : <span className="size-8" />}
               title={`${first(n.who)} mentioned you in ${n.obj}`} sub={n.quote ? `“${n.quote.replace(/^@\w+\s*/, '')}”` : n.where} onClick={() => openMention(n)}
               action={<Btn size="sm" onClick={(e) => { e.stopPropagation(); openMention(n) }}>Reply</Btn>} />)}
-            {needCount === 0 && <div className="h-[60px] px-4 flex items-center text-[14px] text-secondary">Nothing needs you right now.</div>}
+            {needCount === 0 && <PanelEmpty title="You’re all caught up" text="Mentions, requests to join and documents waiting for your review show up here." />}
           </Panel>
 
           <Panel title="In your spaces" right={<LinkBtn label="All activity" onClick={() => go({ name: 'spaces' })} />}>
@@ -96,7 +113,9 @@ export function HomePage() {
                 sub={spaceName(spaceOf(it))} onClick={() => go({ name: 'watch', id: it.id })}
                 action={<span className="text-[13px] text-secondary shrink-0">{it.date}</span>} />
             ))}
-            {fresh.length === 0 && <div className="h-[60px] px-4 flex items-center text-[14px] text-secondary">Nothing new in your pinned spaces.</div>}
+            {fresh.length === 0 && (mySpaces.size === 0
+              ? <PanelEmpty title="No pinned spaces yet" text="Pin the spaces you follow and what your teammates add shows up here." action={<Btn size="sm" onClick={() => go({ name: 'spaces' })}>Browse spaces</Btn>} />
+              : <PanelEmpty title="Nothing new in your spaces" text="When a teammate adds a video, guide or document to a space you pinned, it shows up here." />)}
           </Panel>
         </div>
       </div>
@@ -108,6 +127,17 @@ function openMention(n: Notif) {
   set((s) => ({ notifs: s.notifs.map((x) => (x.id === n.id ? { ...x, unread: false } : x)) }))
   if (n.to) go({ name: 'watch', id: n.to })
 }
+
+/* Panel empty state: two lines where the rows would be, and at most one action */
+const PanelEmpty = ({ title, text, action }: { title: string; text: string; action?: React.ReactNode }) => (
+  <div data-empty="note" className="min-h-[120px] px-4 py-5 flex items-center gap-4">
+    <div className="flex-1 min-w-0">
+      <div className="text-[14px] font-medium">{title}</div>
+      <div className="mt-0.5 text-[13px] leading-[19px] text-secondary max-w-[380px]">{text}</div>
+    </div>
+    {action}
+  </div>
+)
 
 const Header = ({ title, right }: { title: string; right?: React.ReactNode }) => (
   <div className="h-8 flex items-center gap-2"><h2 className="flex-1 text-[14px] font-semibold">{title}</h2>{right}</div>

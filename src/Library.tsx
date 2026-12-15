@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Archive, ArchiveRestore, ArrowDownUp, ChevronDown, Clock, CopyPlus, Download, Eye, FileText, Folder, FolderInput, FolderPlus,
-  Globe, Hourglass, LayoutGrid, Link2, List, Lock, MessageSquare, MoreHorizontal, Pencil, Play, Scissors, Search, Share, Trash2, Upload, Users, Video, X, RotateCcw,
+  Globe, Hourglass, LayoutGrid, Link2, List, Lock, MessageSquare, MoreHorizontal, Pencil, Play, Scissors, Share, Trash2, Upload, Users, Video, X, RotateCcw,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { favourites, people, watchLater, type Item } from './data'
@@ -15,6 +15,7 @@ import { VIS_ICON, unarchiveSpace } from './spaces'
 import { SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
 import { duplicateItem, openRename, trashFolder } from './menuActions'
 import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
+import { EmptyState } from './empty'
 
 /* ============ App shell: Nav rail + folders panel (S21) ============ */
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -121,7 +122,8 @@ function LibraryView() {
     // Same source as the sidebar tree: a space lists its folders and its own videos/articles; a folder lists what's inside it
     list = route.sfolder ? folderItems(route.sfolder) : spaceContents(route.space)
   }
-  if (sim.empty && !route.folder && !smart && !route.space) list = []
+  /* Nothing here at all (before any filter): the page drops its sort and filter rows and shows its own empty state */
+  const bare = list.length === 0
   if (filter.Type) list = list.filter((i) => i.kind === 'folder' || (filter.Type === 'Videos' ? i.kind === 'recording' && i.entity !== 'guide' : filter.Type === 'Guides' ? i.entity === 'guide' : i.kind === 'article'))
   /* Version B retention: Expiring = recordings that expire within two weeks, soonest first */
   if (filter.Expiring) list = list.filter((i) => isExpiring(i, retention)).sort((a, b) => (a.expiresIn ?? 0) - (b.expiresIn ?? 0))
@@ -177,7 +179,7 @@ function LibraryView() {
             {space && !sfolder && !arch && <SpaceActions sp={space} />}
             {space && arch && canManage(space) && <Btn icon={ArchiveRestore} onClick={() => unarchiveSpace(space.id, toast)}>Unarchive</Btn>}
             {folder && <Btn icon={FolderPlus} onClick={() => setNewFolder(true)}>New folder</Btn>}
-            {!sim.empty && !trash && (
+            {!bare && !trash && (
               <div className="relative" onClick={(e) => e.stopPropagation()}>
                 <button onClick={() => setSortOpen(!sortOpen)} className={cx('h-10 px-3.5 rounded-[12px] bg-muted flex items-center gap-2.5 text-[14px] font-semibold hover:bg-muted-hover', sortOpen && 'ring-1 ring-rec-bright bg-white')}>
                   <Ic icon={ArrowDownUp} size={16} />{sort}<Ic icon={ChevronDown} size={16} className="ml-4" />
@@ -185,12 +187,14 @@ function LibraryView() {
                 <AnimatePresence>{sortOpen && <Menu className="right-0 top-12" width={200} onClose={() => setSortOpen(false)} items={sorts.map((s) => ({ label: s, checked: s === sort, onClick: () => setSort(s) }))} />}</AnimatePresence>
               </div>
             )}
+{!bare && (
             <div className="h-10 p-1 rounded-[12px] bg-muted flex gap-1">
               {([['grid', LayoutGrid], ['list', List]] as const).map(([v, I]) => (
                 <button key={v} onClick={(e) => { e.stopPropagation(); setView(v) }} aria-label={v}
                   className={cx('w-9 rounded-[8px] flex items-center justify-center', view === v ? 'bg-white shadow-segment' : 'hover:bg-white/60')}><Ic icon={I} /></button>
               ))}
             </div>
+            )}
           </div>
 
           {space && !sfolder && !q && <SpaceInfo sp={space} />}
@@ -201,7 +205,7 @@ function LibraryView() {
           )}
 
           {/* Filters or selection bar */}
-          {!sim.empty && !trash && (
+          {!bare && !trash && (
             <div className="h-10 mt-6 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
               {selected.length ? (
                 <>
@@ -236,7 +240,8 @@ function LibraryView() {
           <div className="mt-5">
             {loading ? <Skeleton view={view} /> :
               trash ? <TrashList list={list} /> :
-                list.length === 0 ? (filter.Expiring && !q ? <NothingExpiring /> : q || Object.values(filter).some(Boolean) ? <NoResults q={search} clear={() => { setSearch(''); setFilter({}) }} /> : <Empty folder={!!folder} space={space?.name} />) :
+                list.length === 0 ? (bare ? <Empty where={shared ? 'shared' : smart ?? (sfolder || folder ? 'folder' : space ? (space.id === 'me' ? 'private' : 'space') : 'library')} space={space} onNewFolder={folder ? () => setNewFolder(true) : undefined} />
+                  : filter.Expiring && !q && Object.values(filter).filter(Boolean).length === 1 ? <NothingExpiring clear={() => setFilter({})} /> : <NoResults q={search} clear={() => { setSearch(''); setFilter({}) }} />) :
                   view === 'grid' ? (
                     <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))' }}>
                       <AnimatePresence initial={false}>
@@ -546,39 +551,55 @@ function Skeleton({ view }: { view: 'grid' | 'list' }) {
   )
 }
 
-function Empty({ folder, space }: { folder: boolean; space?: string }) {
+/* Each place says what belongs there and gives the way in. You can only add where you may edit. */
+type Where = 'library' | 'private' | 'shared' | 'space' | 'folder' | 'recent' | 'favourites' | 'later'
+function Empty({ where, space, onNewFolder }: { where: Where; space?: Space; onNewFolder?: () => void }) {
+  const toast = useToast()
+  const upload = () => toast({ text: 'Upload started · Desktop.mov', icon: Upload })
+  const readOnly = !!space && space.id !== 'me' && (!!space.archived || space.access !== 'joined' || space.role === 'view')
+  const add = <><Btn kind="primary" onClick={startRecord}>Record a video</Btn><Btn icon={Upload} onClick={upload}>Upload a video</Btn></>
+  if (where === 'shared') return (
+    <EmptyState art="shared" title="Nothing shared with you yet" text="Videos, guides and documents your teammates share with you show up here.">
+      <Btn onClick={() => go({ name: 'spaces' })}>Browse spaces</Btn>
+    </EmptyState>
+  )
+  if (where === 'favourites' || where === 'later' || where === 'recent') return (
+    <EmptyState art="library" title={where === 'favourites' ? 'No favourites yet' : where === 'later' ? 'Nothing saved for later' : 'Nothing opened yet'}
+      text={where === 'favourites' ? 'Add a video to favourites from its ··· menu to keep it close.' : where === 'later' ? 'Save a video to watch later from its ··· menu.' : 'Videos, guides and documents you open show up here.'}>
+      <Btn onClick={() => go({ name: 'library' })}>Open Library</Btn>
+    </EmptyState>
+  )
+  if (where === 'private') return (
+    <EmptyState art="private" title="Nothing private yet" text="New recordings and documents start here. Only you can see them until you move them to a space or share a link.">{add}</EmptyState>
+  )
+  if (where === 'folder') return readOnly
+    ? <EmptyState art="folder" title="This folder is empty" text="Nobody has put anything in it yet." />
+    : <EmptyState art="folder" title="This folder is empty" text="Move videos, guides or documents here, or record a new one.">{add}{onNewFolder && <Btn icon={FolderPlus} onClick={onNewFolder}>New folder</Btn>}</EmptyState>
+  if (where === 'space' && space) return readOnly
+    ? <EmptyState art="space" title={space.archived ? 'This space was archived empty' : 'Nothing in this space yet'} text={space.archived ? 'Unarchive it to start adding videos.' : 'When someone adds a video, guide or document, it shows up here.'} />
+    : <EmptyState art="space" title={`Start ${space.name} with a video`} text={`Record here and it saves straight to ${space.name}, or move something in from another space.`}>{add}</EmptyState>
   return (
-    <div className="flex flex-col items-center text-center pt-28">
-      <div className="size-14 rounded-[12px] bg-muted flex items-center justify-center"><Ic icon={folder ? Folder : Video} size={20} /></div>
-      <div className="text-[18px] font-semibold mt-5">{space ? 'This space is empty' : folder ? 'This folder is empty' : 'Your library is empty'}</div>
-      <div className="text-[13px] text-secondary mt-1.5">{space ? `Record here and it saves to ${space}, or move videos in from another space` : folder ? 'Drag recordings here, or record a new one' : 'Record your screen or upload a video'}</div>
-      <div className="flex gap-2 mt-5">
-        {/* Recording from inside a space saves it to that space (Ihor Dec 8) */}
-        <Btn kind="primary" onClick={startRecord}>Record a video</Btn>
-        <Btn icon={Upload}>Upload video</Btn>
-      </div>
-    </div>
+    <EmptyState art="library" title="Your library is empty" text="Every video, guide and document from all your spaces lives here. Record your screen to make the first one.">{add}</EmptyState>
   )
 }
 
-function NothingExpiring() {
+function NothingExpiring({ clear }: { clear: () => void }) {
   return (
-    <div className="flex flex-col items-center text-center pt-28">
-      <div className="size-14 rounded-[12px] bg-muted flex items-center justify-center"><Ic icon={Hourglass} size={20} /></div>
-      <div className="text-[18px] font-semibold mt-5">Nothing expiring</div>
-      <div className="text-[13px] text-secondary mt-1.5">Recordings that expire within two weeks show here.</div>
-    </div>
+    <EmptyState art="expiring" title="Nothing is expiring" text="Recordings within two weeks of being deleted show up here, so you can keep the ones that matter.">
+      <Btn onClick={clear}>Show everything</Btn>
+    </EmptyState>
   )
 }
 
 function NoResults({ q, clear }: { q: string; clear: () => void }) {
-  return (
-    <div className="flex flex-col items-center text-center pt-28">
-      <div className="size-14 rounded-[12px] bg-muted flex items-center justify-center"><Ic icon={Search} size={20} /></div>
-      <div className="text-[18px] font-semibold mt-5">Nothing found{q && <> for “{q}”</>}</div>
-      <div className="text-[13px] text-secondary mt-1.5">Search looks at titles and chapter names. Try another word.</div>
-      <Btn className="mt-5" onClick={clear}>Clear search</Btn>
-    </div>
+  return q.trim() ? (
+    <EmptyState art="search" title={<>Nothing found for “{q.trim()}”</>} text="Search looks at titles and chapter names. Try another word.">
+      <Btn onClick={clear}>Clear search</Btn>
+    </EmptyState>
+  ) : (
+    <EmptyState art="search" title="Nothing matches these filters" text="Try removing one, or clear them to see everything here.">
+      <Btn onClick={clear}>Clear filters</Btn>
+    </EmptyState>
   )
 }
 
@@ -586,11 +607,9 @@ function TrashList({ list }: { list: Item[] }) {
   const [confirm, setConfirm] = useState<Item | null>(null)
   const toast = useToast()
   if (!list.length) return (
-    <div className="flex flex-col items-center text-center pt-28">
-      <div className="size-14 rounded-[12px] bg-muted flex items-center justify-center"><Ic icon={Trash2} size={20} /></div>
-      <div className="text-[18px] font-semibold mt-5">Trash is empty</div>
-      <div className="text-[13px] text-secondary mt-1.5">Items you delete stay here for 30 days.</div>
-    </div>
+    <EmptyState art="trash" title="Trash is empty" text="Things you delete wait here for 30 days, so you can bring them back. After that they are gone for good.">
+      <Btn onClick={() => go({ name: 'library' })}>Back to Library</Btn>
+    </EmptyState>
   )
   return (
     <div>

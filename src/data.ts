@@ -58,6 +58,8 @@ export type Item = {
   clipNote?: string
   articleNote?: string
   transcript?: { t: number; text: string }[]
+  /* Nothing was said in the recording: there is no transcript to show */
+  silent?: boolean
   fresh?: boolean
   /* after stop: still processing */
   transcribing?: boolean
@@ -157,6 +159,8 @@ const seedItems: Item[] = [
   { id: 'r-export', kind: 'recording', title: 'Export the monthly report', owner: 'oleh', duration: 167, img: IMG.stripeReporting, chapters: exportChapters, views: 128, comments, commentCount: 3, date: '2 days ago', group: 'This week', folder: undefined, slug: 'export-3d7e', readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
   { id: 'g-export', kind: 'recording', entity: 'guide', space: 'me', title: 'Monthly report export guide', owner: 'marta', duration: 167, img: IMG.stripeReporting, chapters: exportChapters, views: 12, comments, commentCount: 3, date: 'Today', group: 'This week', slug: 'export-guide-4k2p', readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
   { id: 'r-export-long', kind: 'recording', title: 'Export the monthly report', owner: 'marta', duration: 167, img: IMG.stripeReporting, chapters: longChapters, views: 128, comments, commentCount: 3, date: '2 days ago', group: 'This week', folder: '_states', slug: 'export-long', readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
+  /* Review state "Video · nothing yet": no chapters, no comments, no views, and nothing was said (silent) */
+  { id: 'r-blank', kind: 'recording', space: 'me', title: 'Quick screen capture', owner: 'marta', duration: 48, img: IMG.desktop, chapters: [], views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week', folder: '_states', slug: 'blank', silent: true, article: false },
   { id: 'r-sso', kind: 'recording', title: 'Set up SSO with Okta', owner: 'marta', duration: 291, img: IMG.okta, chapters: ssoChapters, views: 342, comments: [], commentCount: 27, date: 'Nov 18', group: 'Earlier', slug: 'sso-77b0' },
   /* Example article in Personal (Ihor Dec 9) */
   { id: 'a-invite', kind: 'article', space: 'me', title: 'How to invite your team', owner: 'marta', duration: 240, img: '', chapters: [], views: 24, comments: [], commentCount: 3, date: 'Today', group: 'This week', readTime: 4, slug: 'invite-your-team-7h2d',
@@ -206,6 +210,7 @@ export const pinned = ['r-billing', 'a-billing']
 
 /* Spoken lines for the transcript. Items without their own get a simple one built from chapters. */
 export const transcriptFor = (it: Item): { t: number; text: string }[] => {
+  if (it.silent) return []
   if (it.transcript) return it.transcript
   // a chapter that is still being named has no title yet: it says nothing until it's saved
   if (it.chapters.some((c) => c.title.trim())) return it.chapters.flatMap((c, i) => {

@@ -14,7 +14,7 @@ import { Library } from './Library'
 import { Watch } from './Watch'
 import { AskPage } from './ask'
 import { IMG } from './data'
-import { chaptersFromMarkers, finishRecording, get, go, reset, set, setSim, setSimple, useStore, type Gate, type LibView, type State } from './store'
+import { chaptersFromMarkers, finishRecording, get, go, navDemo, reset, set, setEmptyAccount, setSim, setSimple, useStore, type Gate, type LibView, type Route, type State } from './store'
 import { Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
 
 export default function App() {
@@ -156,12 +156,31 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
     ],
   },
   {
+    /* Dec 15: every empty state, one jump each. "New account" = nothing recorded, no spaces, empty Inbox (also a Simulate switch). */
+    group: 'Empty states', items: [
+      ['Home · first time', () => emptyAt({ name: 'home' })],
+      ['Library', () => emptyAt({ name: 'library' })],
+      ['Private files', () => emptyAt({ name: 'library', space: 'me' })],
+      ['Shared with me', () => emptyAt({ name: 'library', view: 'shared' })],
+      ['Trash', () => emptyAt({ name: 'library', view: 'trash' })],
+      ['Inbox', () => { emptyAt({ name: 'home' }); set({ review: false }); navDemo('notifs') }],
+      ['All spaces', () => emptyAt({ name: 'spaces' })],
+      ['Space · just created', () => { reset(); const id = 'n-empty'; set((s) => ({ navOpen: true, spaces: [{ id, name: 'Customer success', color: 'teal', letter: 'C', count: 0, desc: '', access: 'joined', vis: 'org', role: 'owner', createdBy: 'marta', created: Date.now(), activity: Date.now(), members: 1, folderCount: 0 }, ...s.spaces], pinnedSpaces: [...s.pinnedSpaces, id] })); go({ name: 'library', space: id }) }],
+      ['Folder', () => { reset(); set((s) => ({ navOpen: true, items: [{ id: 'f-empty', kind: 'folder', title: 'Release notes', owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week', count: 0, previews: [], slug: 'release-notes' }, ...s.items] })); go({ name: 'library', folder: 'release-notes' }) }],
+      ['Search · nothing found', () => { reset(); set({ navOpen: true }); go({ name: 'home' }); set({ review: false, askDemo: { where: 'library', q: 'quarterly tax filing' } }); setTimeout(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true })), 120) }],
+      ['Video · no chapters, comments, transcript, views', () => { reset(); watchAs('r-blank') }],
+    ],
+  },
+  {
     /* Ihor Dec 7: ideas / tuning go in Playground, always the LAST group */
     group: 'Playground', items: [
       ['Nav motion · timing and easing sliders', () => { if (get().route.name === 'watch' || get().activeTab !== 'app' || !get().navOpen) { set({ navOpen: true }); go({ name: 'library' }) } set({ review: false }); openNavTuner() }],
     ],
   },
 ]
+
+/* A new account (nothing recorded, no spaces, empty Inbox), opened on one page */
+function emptyAt(route: Route) { reset(); setEmptyAccount(true); set({ navOpen: true }); go(route) }
 
 /* Open a watch page as owner, recipient or signed-out visitor */
 function watchAs(id: string, o: { t?: number; format?: 'video' | 'article' | 'guide' | 'slides'; viewer?: boolean; signedOut?: boolean; gate?: Gate; share?: { video: boolean; article: boolean } } = {}) {
@@ -176,7 +195,7 @@ function watchAs(id: string, o: { t?: number; format?: 'video' | 'article' | 'gu
 const sims: [keyof State['sim'], string][] = [
   ['fast', 'Fast recording clock (5×)'],
   ['cameraBlocked', 'Camera blocked'], ['noMic', 'No microphone found'], ['offline', 'Offline (upload pauses)'],
-  ['viewer', 'View as someone else'], ['signedOut', 'Signed out visitor'], ['empty', 'Empty library'], ['loading', 'Library keeps loading'],
+  ['viewer', 'View as someone else'], ['signedOut', 'Signed out visitor'], ['empty', 'New account (everything empty)'], ['loading', 'Library keeps loading'],
 ]
 
 function ReviewPanel() {

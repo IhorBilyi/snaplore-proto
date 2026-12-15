@@ -15,6 +15,7 @@ import { RoleSelect, SpaceConfirmHost, VisibilityOptions, confirmSpace } from '.
 import { SearchPalette } from './searchPalette'
 import { peekDelay, peekGrace } from './navTuner'
 import { folderContents, folderCount, folderRoute, spaceContents, spaceOf, spaceTotal } from './spaceContent'
+import { Art } from './empty'
 
 /* Ask Snaplore icon (DS Icon/search-ai): ink lens, coral sparkle */
 export function SearchAiIcon({ size = 16 }: { size?: number }) {
@@ -45,7 +46,7 @@ export type NavStyle = 'a' | 'b' | 'c'
 
 // Private shows your own avatar (Ihor Dec 15), not a glyph
 const spaceAvatar = (sp: Space) => (sp.id === 'me' ? { initials: me.initials, color: me.color, photo: me.photo } : { initials: sp.letter, color: sp.color })
-const usage = () => get().items.filter((i) => i.kind === 'recording' && !i.trashed && i.owner === 'marta').length
+const usage = () => get().items.filter((i) => i.kind === 'recording' && !i.trashed && i.owner === 'marta' && i.folder !== '_states').length
 const W_OPEN = 240, W_RAIL = 64
 
 /* Collapsed flag + style for every row, without prop drilling */
@@ -761,11 +762,11 @@ function NotificationsSheet({ close }: { close: () => void }) {
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto thin-scroll pb-6">
           {shown.length === 0 && (
-            <div className="h-full flex flex-col items-center justify-center text-center px-10 pb-20">
-              <span className="size-10 rounded-full bg-muted flex items-center justify-center text-secondary"><Ic icon={CheckCheck} /></span>
-              <div className="mt-3 text-[14px] font-medium">{tab === 'mention' && !unreadOnly ? 'No mentions yet' : tab === 'request' && !unreadOnly ? 'No requests' : 'You’re all caught up'}</div>
-              <div className="mt-1.5 max-w-[260px] text-[13px] leading-[19px] text-secondary">
-                {tab === 'mention' ? 'When someone @mentions you in a comment, it shows up here.' : tab === 'request' ? 'Requests to join spaces you manage show up here.' : 'New comments, mentions and requests will show up here.'}
+            <div data-empty="inbox" className="h-full flex flex-col items-center justify-center text-center px-10 pb-20">
+              <Art kind="inbox" />
+              <div className="mt-4 text-[16px] font-semibold">{unreadOnly && notifs.length > 0 ? 'Nothing unread' : tab === 'mention' ? 'No mentions yet' : tab === 'request' ? 'No requests' : notifs.length ? 'You’re all caught up' : 'Your inbox is empty'}</div>
+              <div className="mt-1.5 max-w-[280px] text-[13px] leading-[19px] text-secondary">
+                {tab === 'mention' ? 'When someone @mentions you in a comment, it shows up here.' : tab === 'request' ? 'Requests to join spaces you manage show up here.' : 'Comments on your videos, mentions and requests to join your spaces show up here.'}
               </div>
               {unreadOnly && <Btn size="sm" className="mt-4" onClick={() => setUnreadOnly(false)}>Show read notifications</Btn>}
             </div>

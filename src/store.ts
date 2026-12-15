@@ -118,7 +118,21 @@ export const reset = () => { state = { ...init(), review: state.review }; subs.f
 export function useStore<T>(sel: (s: State) => T): T {
   return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => sel(state))
 }
-export const setSim = (k: keyof State['sim'], v: boolean) => set((s) => ({ sim: { ...s.sim, [k]: v } }))
+/* "New account" (was "Empty library"): a real empty workspace, so every screen shows its own empty state:
+   no videos, guides, documents or folders, an empty Inbox, no spaces but Private. Switching it off puts everything back. */
+let beforeEmpty: Partial<State> | null = null
+export const setEmptyAccount = (v: boolean) => {
+  if (v === state.sim.empty) return
+  if (v) {
+    const s = state
+    beforeEmpty = { items: s.items, notifs: s.notifs, spaces: s.spaces, archivedSpaces: s.archivedSpaces, pinnedSpaces: s.pinnedSpaces, recentSpaces: s.recentSpaces }
+    set((st) => ({
+      items: st.items.filter((i) => i.folder === '_states'), notifs: [], spaces: [PERSONAL], archivedSpaces: [], pinnedSpaces: ['me'], recentSpaces: [],
+      sim: { ...st.sim, empty: true }, ...(st.route.name === 'watch' || st.route.name === 'space-folders' || (st.route.name === 'library' && (st.route.space || st.route.folder)) ? { route: { name: 'home' as const } } : {}),
+    }))
+  } else { const b = beforeEmpty ?? {}; beforeEmpty = null; set((st) => ({ ...b, sim: { ...st.sim, empty: false } })) }
+}
+export const setSim = (k: keyof State['sim'], v: boolean) => (k === 'empty' ? setEmptyAccount(v) : set((s) => ({ sim: { ...s.sim, [k]: v } })))
 
 export const updateItem = (id: string, p: Partial<Item>) =>
   set((s) => ({ items: s.items.map((i) => (i.id === id ? { ...i, ...p } : i)) }))

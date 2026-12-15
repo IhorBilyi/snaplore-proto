@@ -12,6 +12,8 @@ import { VIS_ICON, unarchiveSpace } from './spaces'
 import { folderItems } from './spaceContent'
 import { RETENTION, EXPIRY_NOTICE_DAYS, isExpiring, setRetention } from './retention'
 import { CreateSpaceDialog, Field, SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
+import { EmptyNote, EmptyState } from './empty'
+import { openNewFolder } from './menuActions'
 
 /* ============ Space header bits, shared by the space page (Library) and the folders list ============ */
 export function SpaceActions({ sp }: { sp: Space }) {
@@ -91,8 +93,10 @@ export function SpaceFolders() {
               <span className="w-20 text-[14px] text-secondary">{folderItems(f.id).length}</span><span className="w-28 text-[14px] text-secondary">{f.updated}</span>
             </button>
           ))}
-          {list.length === 0 && <div className="py-10 text-center text-[14px] text-secondary">No folders match “{q}”.</div>}
-          <div className="pt-3 text-[12px] text-secondary">Showing {Math.min(n, list.length)} of {list.length}{n < list.length && ' · more load as you scroll'}</div>
+          {list.length === 0 && (s
+            ? <EmptyNote icon={Search} title={<>No folders match “{q.trim()}”</>} text="Try another name."><Btn size="sm" onClick={() => setQ('')}>Clear search</Btn></EmptyNote>
+            : <EmptyState art="folder" className="pt-14" title="No folders yet" text={`Folders keep ${sp.name} tidy as it grows. Make the first one and move videos into it.`}><Btn icon={FolderPlus} onClick={() => openNewFolder(sp.id)}>New folder</Btn></EmptyState>)}
+          {list.length > 0 && <div className="pt-3 text-[12px] text-secondary">Showing {Math.min(n, list.length)} of {list.length}{n < list.length && ' · more load as you scroll'}</div>}
         </div>
       </div>
     </div>
@@ -171,14 +175,15 @@ export function AllSpaces() {
             <span /><span>Name</span><span>Created by</span>{head('created', 'Created')}{head('activity', 'Last activity')}<span>Visibility</span><span />
           </div>
           {list.slice(0, n).map((sp) => <SpaceTableRow key={sp.id} sp={sp} onSettings={() => setSettingsFor(sp.id)} />)}
-          {list.length === 0 && (
-            <div className="py-16 flex flex-col items-center text-center">
-              <span className="size-10 rounded-[10px] bg-muted flex items-center justify-center"><Ic icon={status === 'archived' && !filtered ? Archive : Search} /></span>
-              <div className="mt-3 text-[16px] font-semibold">{filtered ? 'No spaces match' : status === 'archived' ? 'No archived spaces' : 'No spaces yet'}</div>
-              <div className="mt-1 text-[14px] text-secondary max-w-[360px]">{filtered ? 'Try another name, or clear the filters.' : status === 'archived' ? 'Archived spaces show up here, read-only, until someone unarchives them.' : 'Create a space to share videos and guides with your team.'}</div>
-              {filtered ? <Btn className="mt-4" onClick={clear}>Clear filters</Btn> : status === 'active' && <Btn className="mt-4" kind="primary" icon={Plus} onClick={() => setCreate(true)}>New space</Btn>}
-            </div>
-          )}
+          {list.length === 0 && (filtered
+            ? <EmptyState art="search" className="pt-14" title="No spaces match" text="Try another name, or clear the filters."><Btn onClick={clear}>Clear filters</Btn></EmptyState>
+            : status === 'archived'
+              ? <EmptyState art="space" className="pt-14" title="No archived spaces" text="Archived spaces show up here, read-only, until someone unarchives them."><Btn onClick={() => setStatus('active')}>Show active spaces</Btn></EmptyState>
+              : show === 'pinned'
+                ? <EmptyState art="space" className="pt-14" title="No pinned spaces" text="Pin a space from its row and it stays in your sidebar."><Btn onClick={() => setShow('all')}>Show all spaces</Btn></EmptyState>
+                : show === 'joined'
+                  ? <EmptyState art="space" className="pt-14" title="You haven’t joined a space yet" text="Join a space to add videos to it and hear about what’s new."><Btn onClick={() => setShow('all')}>Show all spaces</Btn></EmptyState>
+                  : <EmptyState art="space" className="pt-14" title="No spaces yet" text="A space is where a team keeps its videos, guides and documents. Create the first one and invite your teammates."><Btn kind="primary" icon={Plus} onClick={() => setCreate(true)}>New space</Btn></EmptyState>)}
           {list.length > 0 && <div className="pt-3 px-2 text-[12px] text-secondary">{list.length > n ? `Showing ${n} of ${list.length}` : `${list.length} ${list.length === 1 ? 'space' : 'spaces'}`}</div>}
         </div>
       </div>
@@ -410,6 +415,7 @@ function Members() {
             <RoleSelect owner={p.id === me.id} />
           </div>
         ))}
+        {list.length === 0 && <EmptyNote icon={Search} title={<>No members match “{q.trim()}”</>} text="Check the spelling, or invite them to Acme."><InviteBtn /></EmptyNote>}
       </div>
     </div>
   )
@@ -438,7 +444,7 @@ function SpacesSettings() {
 }
 
 function Plan() {
-  const n = useStore((s) => s.items.filter((i) => i.kind === 'recording' && !i.trashed && i.owner === 'marta').length)
+  const n = useStore((s) => s.items.filter((i) => i.kind === 'recording' && !i.trashed && i.owner === 'marta' && i.folder !== '_states').length)
   const toast = useToast()
   const bar = (v: number) => <div className="h-1.5 rounded-full bg-muted overflow-hidden mt-2"><div className="h-full rounded-full bg-rec-bright" style={{ width: `${Math.min(100, v * 100)}%` }} /></div>
   return (

@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
   Link as LinkIcon, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
-  Plus, ChevronUp, SmilePlus, Sparkles, Clock, Eye, FileDown, Printer, ImageUp, CopyPlus as CopyIcon,
+  Plus, Captions, ChevronUp, SmilePlus, Sparkles, Clock, Eye, FileDown, Printer, ImageUp, CopyPlus as CopyIcon,
 } from 'lucide-react'
 import { DocPage, LinkedList, WriteDocDialog } from './Doc'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -18,6 +18,7 @@ import { folderById } from './spacesData'
 import { spaceOf } from './spaceContent'
 import { duplicateItem } from './menuActions'
 import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
+import { EmptyNote } from './empty'
 
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
    Video = no side panel, centred player (VA). Article = A01. Slides = one screenshot per chapter (SA deck + SD present).
@@ -722,6 +723,7 @@ function ReadAlong({ it, t, seek, onExpand }: { it: Item; t: number; seek: (t: n
     const b = box.current, c = curRef.current; if (!b || !c) return
     b.scrollTo({ top: Math.max(0, c.offsetTop - 34), behavior: 'smooth' })
   }, [cur])
+  if (!lines.length) return <div className="h-[168px] bg-subtle flex items-center justify-center"><NoTranscript it={it} className="py-0" /></div>
   return (
     <div className="h-[168px] bg-subtle flex gap-2 pl-4 pr-2 pt-4">
       <div ref={box} className="flex-1 min-w-0 overflow-y-auto no-scrollbar relative pb-6 [mask-image:linear-gradient(to_bottom,black_80%,transparent)]">
@@ -1370,6 +1372,13 @@ function PanelStats({ it, seek }: { it: Item; seek: (t: number) => void }) {
     ? it.chapters.map((c, i) => ({ key: c.id, label: c.title, at: c.start, n: i }))
     : [0, 1, 2, 3].map((i) => ({ key: 'q' + i, label: `${fmt(Math.round((it.duration * i) / 4))} – ${fmt(Math.round((it.duration * (i + 1)) / 4))}`, at: Math.round((it.duration * i) / 4), n: i }))
   const reach = (i: number) => (parts.length < 2 ? 100 : Math.round(100 - (42 * i) / (parts.length - 1)))
+  if (!it.views) return (
+    <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
+      <EmptyNote icon={Eye} title="No views yet" text="Share the link. You’ll see who watched and where they stopped.">
+        <Btn size="sm" icon={Link2} onClick={() => toast({ text: 'Link copied', icon: Link2 })}>Copy link</Btn>
+      </EmptyNote>
+    </div>
+  )
   return (
     <div className="flex-1 min-h-0 overflow-y-auto thin-scroll px-6 pt-3 pb-6 flex flex-col gap-7">
       <div className="flex gap-2">
@@ -1421,6 +1430,7 @@ function PanelTranscript({ it, t, seek }: { it: Item; t: number; seek: (t: numbe
   let cur = 0; lines.forEach((l, i) => { if (l.t <= t) cur = i })
   const curRef = useRef<HTMLButtonElement>(null)
   useEffect(() => { curRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [cur])
+  if (!lines.length) return <div className="flex-1 min-h-0 overflow-y-auto thin-scroll"><NoTranscript it={it} /></div>
   return (
     /* Ihor Dec 10: tighter — rows touch, 4px vertical padding, 10px between time and text */
     <div className="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 pt-2 pb-6 flex flex-col">
@@ -1432,6 +1442,16 @@ function PanelTranscript({ it, t, seek }: { it: Item; t: number; seek: (t: numbe
         </button>
       ))}
     </div>
+  )
+}
+/* No speech found: nothing to read. The owner can run it again (say, after replacing the audio). */
+function NoTranscript({ it, className }: { it: Item; className?: string }) {
+  const toast = useToast()
+  const owner = useStore((s) => it.owner === me.id && !s.sim.viewer && !s.sim.signedOut)
+  return (
+    <EmptyNote icon={Captions} className={className} title="No transcript" text="Snaplore didn’t hear anyone speaking in this video.">
+      {owner && <Btn size="sm" onClick={() => toast({ text: 'Listening again. This takes a minute.' })}>Try again</Btn>}
+    </EmptyNote>
   )
 }
 function PanelComments({ it, t, seek, signedOut, focusN = 0 }: { it: Item; t: number; seek: (t: number) => void; signedOut: boolean; focusN?: number }) {
@@ -1447,6 +1467,11 @@ function PanelComments({ it, t, seek, signedOut, focusN = 0 }: { it: Item; t: nu
   }
   return (<>
     <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 pt-3 pb-4 flex flex-col gap-5">
+      {it.comments.length === 0 && (
+        <EmptyNote icon={MessageSquare} title="No comments yet" text={signedOut ? 'Sign up to ask a question or leave a note at any moment of the video.' : 'Ask a question or leave a note. It’s pinned to the moment you’re watching.'}>
+          {signedOut ? <Btn size="sm" onClick={() => set({ signup: 'comment' })}>Sign up to comment</Btn> : <Btn size="sm" onClick={() => fieldRef.current?.focus()}>Comment at {fmt(t)}</Btn>}
+        </EmptyNote>
+      )}
       <AnimatePresence initial={false}>
         {it.comments.map((c) => (
           <motion.div key={c.id} layout initial={{ opacity: 0, y: -6, filter: 'blur(2px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }} className="flex gap-3 pl-2">
@@ -1689,6 +1714,7 @@ export function Comments({ it, t, seek, signedOut, article }: { it: Item; t: num
           </div>
         </div>
       )}
+      {count === 0 && !signedOut && <div data-empty="note" className="mt-4 text-[14px] text-secondary">No comments yet. Be the first to say something.</div>}
       {count > 0 && (
         <div className="mt-5 flex flex-col gap-5">
           <AnimatePresence initial={false}>

@@ -697,6 +697,7 @@ export function LinkedList({ it, owner, onWrite }: { it: Item; owner: boolean; o
           ))}
         </ul>
       )}
+      {!list.length && <p data-empty="note" className="mt-1.5 text-[13px] text-secondary">{guide ? 'No documents linked yet. Add one for the details that don’t fit in the guide.' : 'Nothing linked yet. Guides made from this video and documents about it show up here.'}</p>}
       {owner && (
         <button onClick={() => (guide ? createLinkedDocument(it.id) : onWrite())}
           className="mt-1 -ml-2 h-8 px-2 rounded-[8px] inline-flex items-center gap-1.5 text-[13px] font-medium text-secondary hover:bg-kind-doc-hover hover:text-ink">
