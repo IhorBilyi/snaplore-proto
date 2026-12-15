@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  ArrowUp, Inbox, House, LayoutGrid, Check, CheckCheck, ChevronDown, FilePen, FileText, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
+  ArrowUp, Inbox, House, LayoutGrid, Check, CheckCheck, ChevronDown, FileText, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
   Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, X, EyeOff, Archive, FolderPlus, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -41,7 +41,8 @@ export const focusAsk = () => (document.getElementById('ask-field') as HTMLInput
 export type NavActive = { item: 'home' | 'private' | 'library' | 'shared' | 'ask' | 'trash' | 'spaces' | 'settings' | null; space?: string; sfolder?: string }
 export type NavStyle = 'a' | 'b' | 'c'
 
-const spaceAvatar = (sp: Space) => ({ initials: sp.letter, color: sp.color, icon: sp.id === 'me' ? FilePen : undefined })
+// Private shows your own avatar (Ihor Dec 15), not a glyph
+const spaceAvatar = (sp: Space) => (sp.id === 'me' ? { initials: me.initials, color: me.color, photo: me.photo } : { initials: sp.letter, color: sp.color })
 const usage = () => get().items.filter((i) => i.kind === 'recording' && !i.trashed && i.owner === 'marta').length
 const W_OPEN = 240, W_RAIL = 64
 
