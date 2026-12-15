@@ -135,7 +135,7 @@ function stripSpaces() {
   state = {
     ...s, spaces: [PERSONAL], archivedSpaces: [], pinnedSpaces: ['me'], recentSpaces: [], recordSpace: 'me',
     // Approvals are Team-only too: anything waiting for review counts as published in Private
-    items: s.items.map((i) => (i.space && i.space !== 'me' ? { ...i, space: 'me', sfolder: undefined, state: i.state === 'waiting' || i.state === 'approved' ? undefined : i.state } : i)),
+    items: s.items.map((i) => (i.kind !== 'folder' && i.space !== 'me' ? { ...i, space: 'me', sfolder: undefined, state: i.state === 'waiting' || i.state === 'approved' ? undefined : i.state } : i)),
     ...(spaceRoute(s.route) ? { route: { name: 'library' as const } } : {}),
   }
 }
@@ -145,7 +145,7 @@ export const setPlan = (plan: State['plan']) => {
   else if (!was && now && teamWorkspace) {
     const t = teamWorkspace; teamWorkspace = null
     state = { ...state, spaces: t.spaces, archivedSpaces: t.archivedSpaces, pinnedSpaces: t.pinnedSpaces, recentSpaces: t.recentSpaces,
-      items: state.items.map((i) => { const w = t.where.get(i.id); return w && i.space === 'me' && w.space && w.space !== 'me' ? { ...i, ...w } : i }) }
+      items: state.items.map((i) => { const w = t.where.get(i.id); return w && i.space === 'me' && w.space !== 'me' ? { ...i, ...w } : i }) }
   }
   state = { ...state, plan }
   subs.forEach((f) => f())

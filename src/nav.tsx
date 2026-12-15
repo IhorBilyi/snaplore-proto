@@ -491,6 +491,8 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
 /* Spaces shown in the sidebar and on the rail (Ihor Dec 15, Version B's logic): only the spaces you pinned
    (B's star), in pin order, at most 6 (Ihor Dec 15); the rest stay on the All spaces page. */
 const SIDEBAR_FILES = 5
+/* Free and Pro have no spaces, so Private gets the room: 12 recent files (Ihor Dec 15) */
+const SIDEBAR_FILES_SOLO = 12
 const SIDEBAR_SPACES = 6
 function sidebarSpaces(): Space[] {
   const st = get()
@@ -517,6 +519,7 @@ function PrivateSection({ active, onNew }: { active: NavActive; onNew: (el: HTML
   const folders = spaceContents('me').filter((i) => i.kind === 'folder')
   const [openF, setOpenF] = useState<string[]>([])
   const total = spaceTotal('me')
+  const team = useTeam()
   return (
     <>
       <div className="h-5 mb-1 pl-[10px] flex items-center text-[12px] font-medium text-secondary shrink-0">
@@ -531,7 +534,7 @@ function PrivateSection({ active, onNew }: { active: NavActive; onNew: (el: HTML
           fo ? <Guide key={f.id + '-g'} x={19.5}>{folderContents(f).slice(0, 20).map((x) => <ItemRow key={f.id + x.id} it={x} depth={1} onClick={() => go({ name: 'watch', id: x.id })} />)}</Guide> : null,
         ]
       })}
-      {mine.slice(0, SIDEBAR_FILES).map((it) => {
+      {mine.slice(0, team ? SIDEBAR_FILES : SIDEBAR_FILES_SOLO).map((it) => {
         const on = route.name === 'watch' && route.id === it.id
         return (
           <button key={it.id} onClick={() => go({ name: 'watch', id: it.id })} title={it.title}
