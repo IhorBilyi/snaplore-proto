@@ -13,6 +13,7 @@ import { folderContents, folderCount, folderItems, folderRoute, spaceContents, s
 import { VIS_LABEL, canManage, fmtDate, folderById, visOf, type Space } from './spacesData'
 import { VIS_ICON, unarchiveSpace } from './spaces'
 import { SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
+import { duplicateItem, openRename, trashFolder } from './menuActions'
 
 /* ============ App shell: Nav rail + folders panel (S21) ============ */
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -166,7 +167,7 @@ function LibraryView() {
             <h1 className={cx('text-[28px] font-bold tracking-[-0.28px]', arch && 'text-secondary')}>{q ? <>Results for “{search}”</> : title}</h1>
             {arch && !q && <Badge tone="neutral">Archived</Badge>}
             {space && !sfolder && !arch && <SpaceMore sp={space} />}
-            {folder && <MoreBtn items={[{ label: 'Rename', icon: Pencil }, { label: 'Share…', icon: Share }, { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true }]} />}
+            {folder && <MoreBtn items={[{ label: 'Rename', icon: Pencil, onClick: () => openRename(folder.id) }, { label: 'Move to…', icon: FolderInput, onClick: () => set({ moveFor: [folder.id] }) }, { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: () => trashFolder(folder, toast) }]} />}
             <span className="flex-1" />
             {space && !sfolder && !arch && <SpaceActions sp={space} />}
             {space && arch && canManage(space) && <Btn icon={ArchiveRestore} onClick={() => unarchiveSpace(space.id, toast)}>Unarchive</Btn>}
@@ -321,18 +322,18 @@ function useItemMenu(it: Item, onTrash: () => void, onMove: () => void, openShar
   const toast = useToast()
   const open = () => go({ name: 'watch', id: it.id })
   if (it.kind === 'folder') return [
-    { label: 'Open', icon: Folder, onClick: () => go(folderRoute(it)) }, { label: 'Rename', icon: Pencil }, { label: 'Share…', icon: Share, onClick: openShare },
+    { label: 'Open', icon: Folder, onClick: () => go(folderRoute(it)) }, { label: 'Rename', icon: Pencil, onClick: () => openRename(it.id) }, { label: 'Share…', icon: Share, onClick: openShare },
     { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
   ]
   if (it.kind === 'article') return [
     { label: 'Open', icon: FileText, onClick: open }, { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) }, { label: 'Share…', icon: Share, onClick: openShare },
-    { divider: true, label: '' }, { label: 'Rename', icon: Pencil }, { label: 'Move to…', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus }) },
+    { divider: true, label: '' }, { label: 'Rename', icon: Pencil, onClick: () => openRename(it.id) }, { label: 'Move to…', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => duplicateItem(it.id) },
     { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
   ]
   return [
     { label: 'Open', icon: Play, onClick: open }, { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) }, { label: 'Share…', icon: Share, onClick: openShare },
     ...(it.entity === 'guide' ? [{ label: 'Open as article', icon: FileText, onClick: () => go({ name: 'watch', id: it.id, format: 'article' }) }] : []),
-    { divider: true, label: '' }, { label: 'Rename', icon: Pencil }, { label: 'Move to…', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus }) },
+    { divider: true, label: '' }, { label: 'Rename', icon: Pencil, onClick: () => openRename(it.id) }, { label: 'Move to…', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => duplicateItem(it.id) },
     { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started', icon: Download }) },
     { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
   ]
@@ -451,7 +452,7 @@ function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, select
       <div className="flex items-center gap-2.5 mt-2.5">
         <svg width="28" height="24" viewBox="0 0 28 24"><path d="M2 5a3 3 0 0 1 3-3h5.6c.8 0 1.5.3 2.1.9L14.3 4.5H23a3 3 0 0 1 3 3V19a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5Z" fill="#908d8d" /></svg>
         <div className="flex-1 min-w-0"><div className="text-[14px] font-semibold truncate">{it.title}</div><div className="text-[13px] text-secondary">{n} {n === 1 ? 'item' : 'items'}</div></div>
-        <MoreBtn bordered items={[{ label: 'Open', icon: Folder, onClick: () => go(folderRoute(it)) }, { label: 'Rename', icon: Pencil }, { label: 'Share…', icon: Share }, { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash }]} />
+        <MoreBtn bordered items={[{ label: 'Open', icon: Folder, onClick: () => go(folderRoute(it)) }, { label: 'Rename', icon: Pencil, onClick: () => openRename(it.id) }, { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash }]} />
       </div>
     </div>
   )

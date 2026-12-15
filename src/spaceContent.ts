@@ -47,7 +47,7 @@ export function folderContents(card: Item): Item[] {
 /* A space folder as a library folder card; slug "sf:<space>:<folder>" routes to the space folder */
 const cardCache: Record<string, { key: string; card: Item }> = {}
 export function folderCard(spaceId: string, f: SFolder): Item {
-  const inside = folderItems(f.id), key = inside.map((i) => i.id).join()
+  const inside = folderItems(f.id), key = f.name + '|' + inside.map((i) => i.id).join()
   if (cardCache[f.id]?.key === key) return cardCache[f.id].card
   return (cardCache[f.id] = { key, card: { id: f.id, kind: 'folder', title: f.name, owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: f.updated, group: 'This week', count: inside.length, previews: inside.slice(0, 5).map((i) => i.img).filter(Boolean), slug: `sf:${spaceId}:${f.id}` } }).card
 }

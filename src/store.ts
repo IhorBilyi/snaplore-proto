@@ -71,6 +71,12 @@ export type State = {
   recordSpace: string | null
   /* Item whose "Move to space" dialog is open */
   moveFor: string[] | null
+  /* Context menu dialogs (menuActions.tsx): Rename, New folder in a space ('me' = Private), Create a space */
+  renameFor: string | null
+  newFolderIn: string | null
+  newSpace: boolean
+  /* View as reader (Version B): the owner previews their guide as a teammate who can only view it */
+  readerPreview: boolean
   /* Signed-out visitor: the sign-up dialog (Figma VP/Sign-up dialog 1305:23917). 'comment' = opened from the comment field */
   signup: null | 'comment' | 'header'
 }
@@ -92,7 +98,7 @@ const init = (first = false): State => ({
   items: initialItems, lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
   navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, archivedSpaces: ARCHIVED, spaceConfirm: null, pinnedSpaces: ['me', 's0', 's1', 's2', 's3', 's4', 's5'], recentSpaces: ['s6', 's7'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
-  recordSpace: null, moveFor: null,
+  recordSpace: null, moveFor: null, renameFor: null, newFolderIn: null, newSpace: false, readerPreview: false,
 })
 
 let state = init(true)
@@ -294,6 +300,20 @@ export function makeGuide(videoId: string): string | undefined {
     writeArticle()
   }, pace(3200))
   return id
+}
+
+/* Regenerate screenshots (Version B guide ···): the slide pictures are made again, one per chapter, with the Slides progress */
+export function remakeSlides(id: string) {
+  const it = find(id)
+  if (!it || it.guideGen || !it.chapters.length) return
+  updateItem(id, { guideGen: { phase: 'slides', done: 0 } })
+  const step = () => {
+    const cur = find(id); if (!cur?.guideGen) return
+    const done = cur.guideGen.done + 1
+    if (done < cur.chapters.length) { updateItem(id, { guideGen: { phase: 'slides', done } }); setTimeout(step, pace(1200)) }
+    else updateItem(id, { guideGen: undefined })
+  }
+  setTimeout(step, pace(1200))
 }
 
 /* Generate article (placeholder CTA on Article): reuses the "Writing the article" state */

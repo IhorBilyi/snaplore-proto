@@ -2,6 +2,7 @@ import { HomePage } from './home'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { AppNav, type NavActive } from './nav'
 import { MoveDialog } from './MoveDialog'
+import { MenuHosts } from './menuActions'
 import { NavTuner, openNavTuner } from './navTuner'
 import { AllSpaces, SettingsPage, SpaceFolders } from './pages'
 import { ChevronDown, RotateCcw, SlidersHorizontal, Wifi } from 'lucide-react'
@@ -119,6 +120,7 @@ function AppTab() {
         </AnimatePresence>
       </div>
       <MoveDialog />
+      <MenuHosts />
       <NavTuner />
     </div>
   )

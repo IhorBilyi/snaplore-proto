@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom'
 import { IMG, people, type DocBlock, type Item } from './data'
 import { Badge, Btn, Dialog, GuideIcon, Ic, KindIc, Logo, Menu, T, cx, fmt, useToast } from './ui'
 import { go, set, updateItem, useStore } from './store'
+import { duplicateItem } from './menuActions'
 import { SharePopover } from './Share'
 import { Byline, Comments, HeaderCrumbs, ShareSplit } from './Watch'
 import { PRESETS, UNTITLED, WRITING_MS, approve, canApprove, createLinkedDocument, docBody, docState, embeddable, isOut, linkedTo, needsApproval, publish, requestChanges, saveDocBody, sendForApproval, titleFocused, wantsTitleFocus, writeDocFromVideo, writeFromVideo, type Preset } from './docs'
@@ -60,7 +61,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
                 { label: 'Rename', icon: Pencil, onClick: () => document.getElementById('doc-title')?.focus() },
                 { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
                 { label: 'Download PDF', icon: FileDown, onClick: () => toast({ text: 'PDF downloaded', icon: Download }) },
-                { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus }) },
+                { label: 'Duplicate', icon: CopyPlus, onClick: () => { const nid = duplicateItem(it.id); if (nid) toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus, action: { label: 'Open', onClick: () => go({ name: 'watch', id: nid }) } }) } },
                 { label: 'Move to…', icon: FolderInput, onClick: () => set({ moveFor: [it.id] }) },
                 { divider: true, label: '' },
                 { label: 'Move to trash', icon: Trash2, danger: true, onClick: () => { updateItem(it.id, { trashed: true }); go({ name: 'library' }); toast({ text: 'Moved to trash', icon: Trash2, action: { label: 'Undo', onClick: () => updateItem(it.id, { trashed: false }) } }) } },

@@ -1,6 +1,6 @@
 import { AnimatePresence, Reorder, motion, useDragControls } from 'motion/react'
 import {
-  Bookmark, GripVertical, MoreHorizontal, Pencil, Plus, Redo2, RotateCcw, Scissors, Trash2, Undo2, Volume2, Maximize, X,
+  ArrowDown, ArrowUp, Bookmark, GripVertical, Merge, MoreHorizontal, Pencil, Plus, Redo2, RotateCcw, Scissors, Trash2, Undo2, Volume2, Maximize, X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
@@ -180,6 +180,20 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
     commit(fix(next)); setSel(Math.max(0, Math.min(c.first, next.length - 1)))
     toast(`${c.title || 'Chapter'} deleted`, Trash2)
   }
+  /* Version B step menu, for chapters: Move up / Move down (same as dragging) and Merge with next (its parts join this chapter) */
+  const moveChapter = (ci: number, d: -1 | 1) => {
+    const j = ci + d; if (j < 0 || j >= chaptersV.length) return
+    const order = [...chaptersV]; [order[ci], order[j]] = [order[j], order[ci]]
+    const groups = order.map((c) => segs.slice(c.first, c.last + 1))
+    commit(groups.flat())
+    const moved = chaptersV[ci]; setSel(groups.slice(0, j).reduce((a, g) => a + g.length, 0))
+    toast(`${moved.title || 'Chapter'} moved ${d < 0 ? 'up' : 'down'}`, d < 0 ? ArrowUp : ArrowDown)
+  }
+  const mergeChapter = (ci: number) => {
+    const c = chaptersV[ci], n = chaptersV[ci + 1]; if (!c || !n) return
+    commit(segs.map((x, k) => (k === n.first ? { ...x, ch: undefined } : x))); setSel(c.first)
+    toast(`Merged with ${n.title || 'the next chapter'}`, Merge)
+  }
   const rename = (chId: string, v: string) => { if (!v.trim() || v.trim() === chaptersV.find((c) => c.id === chId)?.title) { setRenaming(null); return }; commit(segs.map((x) => (x.ch?.id === chId ? { ...x, ch: v.trim() ? { ...x.ch, title: v.trim(), auto: false } : x.ch } : x))); setRenaming(null) }
   const reorderChapters = (order: ChapterView[]) => {
     const groups = order.map((c) => { const k = chaptersV.find((v) => v.id === c.id)!; return segs.slice(k.first, k.last + 1) })
@@ -265,6 +279,8 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
                         onMenu={() => setMenuFor(menuFor === c.id ? null : c.id)} onCloseMenu={() => setMenuFor(null)}
                         onRename={() => setRenaming(c.id)} onRenamed={(v) => rename(c.id, v)} onCancelRename={() => setRenaming(null)}
                         onDelete={() => deleteChapter(i)} onRerecord={() => onRerecord?.(i)}
+                        onMoveUp={i > 0 ? () => moveChapter(i, -1) : undefined} onMoveDown={i < chaptersV.length - 1 ? () => moveChapter(i, 1) : undefined}
+                        onMerge={i < chaptersV.length - 1 ? () => mergeChapter(i) : undefined}
                         onDragStart={() => setHist((h) => ({ past: [...h.past, segs], future: [] }))} />
                     ))}
                   </Reorder.Group>
@@ -447,10 +463,11 @@ function ToolBtn({ icon, label, onClick, disabled }: { icon: typeof Undo2; label
   )
 }
 
-function ChapterRow({ seg, index, start, dur, selected, playing, menuOpen, renaming, onSelect, onMenu, onCloseMenu, onRename, onRenamed, onCancelRename, onDelete, onRerecord, onDragStart }: {
+function ChapterRow({ seg, index, start, dur, selected, playing, menuOpen, renaming, onSelect, onMenu, onCloseMenu, onRename, onRenamed, onCancelRename, onDelete, onRerecord, onDragStart, onMoveUp, onMoveDown, onMerge }: {
   seg: Seg; index: number; start: number; dur: number; selected: boolean; playing: boolean; menuOpen: boolean; renaming: boolean
   onSelect: () => void; onMenu: () => void; onCloseMenu: () => void; onRename: () => void; onRenamed: (v: string) => void; onCancelRename: () => void
   onDelete: () => void; onRerecord: () => void; onDragStart: () => void
+  onMoveUp?: () => void; onMoveDown?: () => void; onMerge?: () => void
 }) {
   const controls = useDragControls()
   const [hover, setHover] = useState(false)
@@ -488,6 +505,10 @@ function ChapterRow({ seg, index, start, dur, selected, playing, menuOpen, renam
           <Menu className="right-0 top-[54px]" width={200} onClose={onCloseMenu} items={[
             { label: 'Rename', icon: Pencil, onClick: onRename },
             { label: 'Re-record', icon: RotateCcw, onClick: onRerecord },
+            ...(onMoveUp || onMoveDown || onMerge ? [{ divider: true, label: '' }] : []),
+            ...(onMoveUp ? [{ label: 'Move up', icon: ArrowUp, onClick: onMoveUp }] : []),
+            ...(onMoveDown ? [{ label: 'Move down', icon: ArrowDown, onClick: onMoveDown }] : []),
+            ...(onMerge ? [{ label: 'Merge with next', icon: Merge, onClick: onMerge }] : []),
             { divider: true, label: '' },
             { label: 'Delete', icon: Trash2, danger: true, onClick: onDelete },
           ]} />

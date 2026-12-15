@@ -2,20 +2,21 @@ import { AnimatePresence, motion } from 'motion/react'
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
   Link as LinkIcon, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
-  Plus, ChevronUp, SmilePlus, Sparkles,
+  Plus, ChevronUp, SmilePlus, Sparkles, Eye, FileDown, Printer, ImageUp, CopyPlus as CopyIcon,
 } from 'lucide-react'
 import { DocPage, LinkedList, WriteDocDialog } from './Doc'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
 import { CalloutView, ChapterEditCard } from './ChapterEditor'
 import { Avatar, Btn, ChaptersIcon, Dialog, CogIcon, EASE_OUT, GuideIcon, Ic, IconBtn, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, tintVars, useInterval, useKey, useToast } from './ui'
-import { addChapterAt, autoName, refindChapters, chapterStartsAt, findRestChapters, generateArticle, generateChapters, go, makeGuide, set, stopNaming, updateItem, useStore, type Gate } from './store'
+import { addChapterAt, autoName, refindChapters, chapterStartsAt, findRestChapters, generateArticle, generateChapters, get, go, makeGuide, remakeSlides, set, stopNaming, updateItem, useStore, type Gate } from './store'
 import { SharePopover } from './Share'
 import { ChapterManager } from './ChapterManager'
 import { AnswerPins } from './ask'
 import { spaceAvatar } from './nav'
 import { folderById } from './spacesData'
 import { spaceOf } from './spaceContent'
+import { duplicateItem } from './menuActions'
 
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
    Video = no side panel, centred player (VA). Article = A01. Slides = one screenshot per chapter (SA deck + SD present).
@@ -37,6 +38,11 @@ export function Watch() {
   const signedOut = useStore((s) => s.sim.signedOut)
   const gate = useStore((s) => s.gate)
   const recipient = viewer || signedOut
+  /* View as reader (Version B): the owner sees their guide the way a view-only teammate does, with a way back */
+  const readerPreview = useStore((s) => s.readerPreview)
+  const endPreview = () => set((s) => ({ readerPreview: false, sim: { ...s.sim, viewer: false } }))
+  useEffect(() => () => { if (get().readerPreview) endPreview() }, []) // eslint-disable-line
+  const hasGuide = useStore((s) => !!it && s.items.some((i) => i.from === it.id && i.entity === 'guide' && !i.trashed))
   const [share, setShare] = useState(false)
   const [sheetPad, setSheetPad] = useState(56)
   const [more, setMore] = useState(false)
@@ -195,11 +201,18 @@ export function Watch() {
                 <Menu className="right-0 top-11" width={200} onClose={() => setMore(false)} items={[
                   { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
                   { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started', icon: Download }) },
+                  /* Version B: readers of a guide get Download PDF and Print */
+                  ...(vpG ? [
+                    { label: 'Download PDF', icon: FileDown, onClick: () => toast({ text: 'PDF downloaded', icon: Download }) },
+                    { label: 'Print', icon: Printer, onClick: () => toast({ text: 'Opening print dialog', icon: Printer }) },
+                  ] : []),
                 ]} />
               )}</AnimatePresence>
             </div>
             {langBtn}
-            <Btn size="sm" icon={Link2} onClick={() => toast({ text: 'Link copied', icon: Check })}>Copy link</Btn>
+            {readerPreview
+              ? <Btn size="sm" kind="primary" icon={Pencil} onClick={endPreview}>Back to editing</Btn>
+              : <Btn size="sm" icon={Link2} onClick={() => toast({ text: 'Link copied', icon: Check })}>Copy link</Btn>}
           </>
         ) : (
           <>
@@ -219,10 +232,22 @@ export function Watch() {
                     onClick: () => { showChapters(); generateChapters(it.id) },
                   }] : []),
                   /* Version B: Write a note with AI → here a Document, saved next to the video and linked to it */
+                  /* Version B: Create another guide, once the video already has one (same flow as Make a guide, no toast) */
+                  ...(vp && !vpG && hasGuide ? [{ label: 'Make another guide', icon: GuideIcon, onClick: () => { const gid = makeGuide(it.id); if (gid) go({ name: 'watch', id: gid }) } }] : []),
                   { label: 'Write a document with AI', icon: Sparkles, onClick: () => setWriteDoc(true) },
+                  /* Version B guide menu: Regenerate screenshots (= the slide pictures) and View as reader */
+                  ...(vpG ? [
+                    { label: 'Regenerate screenshots', icon: ImageUp, disabled: !!it.guideGen || !it.chapters.length, onClick: () => { remakeSlides(it.id); setFormat('slides') } },
+                    { label: 'View as reader', icon: Eye, onClick: () => set((s) => ({ readerPreview: true, sim: { ...s.sim, viewer: true } })) },
+                  ] : []),
+                  { divider: true, label: '' },
                   { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
                   { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started', icon: Download }) },
-                  { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus }) },
+                  ...(vpG ? [
+                    { label: 'Download PDF', icon: FileDown, onClick: () => toast({ text: 'PDF downloaded', icon: Download }) },
+                    { label: 'Print', icon: Printer, onClick: () => toast({ text: 'Opening print dialog', icon: Printer }) },
+                  ] : []),
+                  { label: 'Duplicate', icon: CopyPlus, onClick: () => { const nid = duplicateItem(it.id); if (nid) toast({ text: `Duplicated “${it.title}”`, icon: CopyIcon, action: { label: 'Open', onClick: () => go({ name: 'watch', id: nid }) } }) } },
                   { label: 'Move to…', icon: FolderInput, onClick: () => set({ moveFor: [it.id] }) },
                   { divider: true, label: '' },
                   { label: 'Move to trash', icon: Trash2, danger: true, onClick: () => { updateItem(it.id, { trashed: true }); go({ name: 'library' }); toast({ text: 'Moved to trash', icon: Trash2, action: { label: 'Undo', onClick: () => updateItem(it.id, { trashed: false }) } }) } },

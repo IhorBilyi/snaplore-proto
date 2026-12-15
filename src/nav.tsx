@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowUp, Inbox, House, LayoutGrid, Check, CheckCheck, ChevronDown, FileText, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
-  Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, X, EyeOff, Archive, FolderPlus, type LucideIcon,
+  Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, X, EyeOff, Archive, FolderPlus, CreditCard, Blocks, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -9,6 +9,7 @@ import { me, people, thumbFor, type Item, type Person } from './data'
 import { Avatar, avatarColors, Btn, Dialog, IconBtn, GuideIcon, Ic, KIND_HOVER, KindIc, Kbd, kindKey, Menu, Quote, T, Tabs, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, spaceTint, type MenuItem } from './ui'
 import { currentSpace, get, go, set, startRecord, useStore, type NavItemId } from './store'
 import { createDocument } from './docs'
+import { openNewFolder } from './menuActions'
 import { NOW, ROLE_LABEL, canManage, fmtDate, searchNav, spaceById, visOf, type Notif, type Space, type SpaceRole, type Visibility } from './spacesData'
 import { RoleSelect, SpaceConfirmHost, VisibilityOptions, confirmSpace } from './spaces'
 import { SearchPalette } from './searchPalette'
@@ -309,6 +310,8 @@ function CreateMenu({ style, onClose, target: initial }: { style: React.CSSPrope
     video: { fg: 'text-kind-video', tile: 'bg-rec-subtle group-hover:bg-[#f8d5cf]', row: KIND_HOVER.video },
     guide: { fg: 'text-kind-guide', tile: 'bg-guide-subtle group-hover:bg-[#d1eeea]', row: KIND_HOVER.guide },
     doc: { fg: 'text-kind-doc', tile: 'bg-accent-subtle group-hover:bg-[#dce3ff]', row: KIND_HOVER.doc },
+    /* Folder / Space (Version B's create menu has New folder + New space): no kind colour, plain grey */
+    plain: { fg: 'text-ink', tile: 'bg-muted group-hover:bg-[#e6e5e5]', row: 'hover:bg-subtle' },
   } as const
   const row = (kind: keyof typeof KIND, icon: React.ReactNode, label: string, hint: string, fn: () => void, kbd?: string) => (
     <button onClick={run(fn)} className={cx('group w-full px-2 py-[7px] rounded-[8px] flex items-center gap-3 text-left transition-colors', KIND[kind].row)}>
@@ -352,6 +355,9 @@ function CreateMenu({ style, onClose, target: initial }: { style: React.CSSPrope
           {row('guide', <GuideIcon />, 'Guide from existing videos', 'Pick one or more videos', () => go({ name: 'library', space: target }))}
           {label('Text')}
           {row('doc', <Ic icon={FileText} />, 'Document', 'Write a page, or let AI draft it', () => createDocument(target))}
+          <div className="h-px bg-line my-1.5 mx-1" />
+          {row('plain', <Ic icon={FolderPlus} />, 'Folder', `In ${target === 'me' ? 'Private' : sp.name}`, () => openNewFolder(target))}
+          {row('plain', <Ic icon={LayoutGrid} />, 'Space', 'A shared place for a team or topic', () => set({ newSpace: true }))}
         </>
       )}
     </motion.div>
@@ -690,6 +696,9 @@ function AccountMenu({ close }: { close: () => void }) {
       </div>
       <div className="h-px bg-line my-1 mx-1" />
       {row('Settings', Settings, () => go({ name: 'settings', tab: 'profile' }))}
+      {/* Version B account menu: Plan and billing, Integrations */}
+      {row('Plan and billing', CreditCard, () => go({ name: 'settings', tab: 'plan' }))}
+      {row('Integrations', Blocks, () => go({ name: 'settings', tab: 'integrations' }))}
       {row('Invite teammates', UserPlus, () => go({ name: 'settings', tab: 'members' }))}
       {row('Keyboard shortcuts', Command, () => toast({ text: '⌘\\ sidebar · ⌥ ⇧ S record' }), <Kbd>?</Kbd>)}
       {row('Help and feedback', HelpCircle, () => toast({ text: 'Help centre opens in a new tab' }))}
@@ -863,7 +872,7 @@ export function useSpaceMenu(id: string, openSettings: () => void): MenuItem[] {
   return [
     { label: 'Space settings', icon: Settings, onClick: openSettings },
     ...(!personal ? [{ label: 'Invite people', icon: UserPlus, onClick: () => toast({ text: `Invite link to ${sp.name} copied` }) }] : []),
-    { label: 'New folder', icon: FolderPlus, onClick: () => toast({ text: `Folder created in ${sp.name}`, icon: Folder }) },
+    { label: 'New folder', icon: FolderPlus, onClick: () => openNewFolder(id) },
     { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
     pinned
       ? { label: 'Unpin', icon: PinOff, onClick: () => set((s) => ({ pinnedSpaces: s.pinnedSpaces.filter((x) => x !== id), recentSpaces: [id, ...s.recentSpaces.filter((x) => x !== id)] })) }
