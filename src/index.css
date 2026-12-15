@@ -61,6 +61,10 @@
   --color-kind-guide-hover: #eff8f6;
   --color-kind-doc: #2e5bff;
   --color-kind-doc-hover: #f4f6ff;
+  /* F1b (Dec 16): tile behind the kind icon in card footers */
+  --color-kind-video-tint: #fcedea;
+  --color-kind-guide-tint: #e3f3f0;
+  --color-kind-doc-tint: #eef2ff;
 
   --color-n50: #f8f7f7;
   --color-n100: #f1f0f0;

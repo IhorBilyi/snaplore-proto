@@ -43,6 +43,7 @@ export const KIND_HOVER: Record<KindKey, string> = { video: 'hover:bg-kind-video
 /* Kind tile behind a kind icon (Ihor Dec 15, Home Inbox): same subtle tints as the Create menu tiles */
 export const KIND_TILE: Record<KindKey, string> = { video: 'bg-rec-subtle', guide: 'bg-guide-subtle', doc: 'bg-accent-subtle' }
 export const KIND_BG: Record<KindKey, string> = { video: 'bg-kind-video-hover', guide: 'bg-kind-guide-hover', doc: 'bg-kind-doc-hover' }
+export const KIND_TINT: Record<KindKey, string> = { video: 'bg-kind-video-tint', guide: 'bg-kind-guide-tint', doc: 'bg-kind-doc-tint' }
 export const KIND_LABEL: Record<KindKey, string> = { video: 'Video', guide: 'Guide', doc: 'Document' }
 /* tip: name the kind on hover, for places where the icon stands alone (cards, list rows, Home) */
 export function KindIc({ it, size = 16, className, tip }: { it: { kind?: string; entity?: string }; size?: number; className?: string; tip?: boolean }) {

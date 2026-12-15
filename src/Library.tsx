@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { favourites, people, watchLater, type Item } from './data'
-import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, KIND_BG, KindIc, Menu, cx, fmt, kindKey, useToast, type MenuItem } from './ui'
+import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, KIND_BG, KIND_TINT, KindIc, Menu, cx, fmt, kindKey, useToast, type MenuItem } from './ui'
 import { get, go, set, updateItem, useStore, type LibView } from './store'
 import { SharePopover } from './Share'
 import { SpaceActions } from './pages'
@@ -114,6 +114,8 @@ function LibraryView() {
   if (!trash) list = list.filter((i) => (route.folder ? i.folder === route.folder : !i.folder))
   // Library (Ihor Dec 9): just every video and article from all of your spaces, no folders, no spaces list
   const allVideos = !route.folder && !route.view && !route.space
+  // F1b byline: space in Library, smart views and Trash; author inside a space and in Shared; nothing in Private
+  const cardBy: 'space' | 'author' | 'none' = shared ? 'author' : route.space === 'me' ? 'none' : route.space ? 'author' : 'space'
   if (allVideos) list = items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
   if (shared) list = items.filter((i) => !i.trashed && i.owner !== 'marta' && i.kind !== 'folder')
   // Smart views from the Library panel look across folders
@@ -252,7 +254,7 @@ function LibraryView() {
                               ? <FolderCard it={it} drop={dropOn === it.id} onDragOver={() => setDropOn(it.id)} onDragLeave={() => setDropOn(null)}
                                 onDrop={(id) => { setDropOn(null); moveTo((selected.includes(id) ? selected : [id]).filter((x) => x !== it.id), it) }} onTrash={() => trashItems([it.id])}
                                 selected={selected.includes(it.id)} selecting={selected.length > 0} onToggle={() => toggleSel(it.id)} />
-                              : <ItemCard it={it} showSpace={allVideos} selected={selected.includes(it.id)} selecting={selected.length > 0} onToggle={() => toggleSel(it.id)} onTrash={() => trashItems([it.id])} onMove={() => set({ moveFor: [it.id] })} />}
+                              : <ItemCard it={it} showSpace={cardBy === 'space'} by={cardBy} selected={selected.includes(it.id)} selecting={selected.length > 0} onToggle={() => toggleSel(it.id)} onTrash={() => trashItems([it.id])} onMove={() => set({ moveFor: [it.id] })} />}
                           </motion.div>
                         ))}
                       </AnimatePresence>
@@ -357,7 +359,7 @@ function useItemMenu(it: Item, onTrash: () => void, onMove: () => void, openShar
   ]
 }
 
-export function ItemCard({ it, showSpace, selected, selecting, onToggle, onTrash, onMove }: { it: Item; showSpace?: boolean; selected: boolean; selecting: boolean; onToggle: () => void; onTrash: () => void; onMove: () => void }) {
+export function ItemCard({ it, showSpace, by, selected, selecting, onToggle, onTrash, onMove }: { it: Item; showSpace?: boolean; by?: 'space' | 'author' | 'none'; selected: boolean; selecting: boolean; onToggle: () => void; onTrash: () => void; onMove: () => void }) {
   const [hover, setHover] = useState(false)
   const [share, setShare] = useState(false)
   const menu = useItemMenu(it, onTrash, onMove, () => setShare(true))
@@ -367,17 +369,16 @@ export function ItemCard({ it, showSpace, selected, selecting, onToggle, onTrash
   // Free and Pro have no spaces: the byline shows the owner like inside a space
   const team = useTeam()
   const sp = useStore((s) => (showSpace && team ? s.spaces.find((x) => x.id === spaceOf(it)) : undefined))
+  const mode = by ?? (showSpace ? 'space' : 'author')
+  // Free and Pro have no spaces: a 'space' byline falls back to the author
+  const subject = mode === 'none' ? undefined : mode === 'space' && sp ? sp.name : owner?.name
   return (
     <div draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', it.id); e.dataTransfer.effectAllowed = 'move' }}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       onClick={(e) => { e.stopPropagation(); selecting ? onToggle() : go({ name: 'watch', id: it.id }) }}
       className={cx('relative h-full rounded-[16px] cursor-pointer transition-colors', hover && !selected ? KIND_BG[kindKey(it)] : 'bg-white', selected && 'ring-2 ring-accent')}>
-      {/* K2 (Ihor Dec 15, Figma 1491:3974): coloured kind glyph + title above the preview, like Google Drive; hover = faint kind wash */}
-      <div className="flex items-center gap-2 px-3 pt-2.5 pb-2 min-w-0">
-        <KindIc it={it} tip />
-        <div data-tip={it.title} className="text-[14px] font-semibold truncate">{it.title}</div>
-      </div>
-      <div className="relative h-[146px] mx-2 rounded-[10px] overflow-hidden bg-muted">
+      {/* F1b (Ihor Dec 16, Figma 1515:8515): preview first, then title, then the footer led by the kind icon on a tinted tile */}
+      <div className="relative h-[146px] mx-2 mt-2 rounded-[10px] overflow-hidden bg-muted">
         {it.kind === 'article' ? <ArticleThumb it={it} hover={hover} /> : <img src={it.img} className="absolute inset-0 size-full object-cover object-top" draggable={false} />}
         {selected && <div className="absolute inset-0 bg-[#2e5bff1a]" />}
         {it.kind !== 'article' && (
@@ -398,11 +399,13 @@ export function ItemCard({ it, showSpace, selected, selecting, onToggle, onTrash
         {(hover || selected || selecting) && <div className="absolute left-2 top-2" onClick={(e) => { e.stopPropagation(); onToggle() }}><Checkbox state={selected ? 'on' : 'off'} /></div>}
         {hover && !selecting && <MoreBtn items={menu} bordered className="absolute right-2 top-2" />}
       </div>
-      <div className="px-3 pt-2.5 pb-3">
+      <div className="px-3 pt-2.5 pb-3 flex flex-col gap-1">
+        <div data-tip={it.title} className="text-[14px] font-semibold truncate">{it.title}</div>
+        {/* the kind tile takes the old space/owner tile's place; the words say who or where this grid needs:
+            Library/Home/Trash = the space, inside a space and Shared = the author, Private = nothing (it's all yours) */}
         <div className="flex items-center gap-2 text-[13px] text-secondary">
-          {sp
-            ? <><Avatar person={spaceAvatar(sp)} size={20} /><span className="flex-1 truncate"><span className="text-ink">{sp.name}</span> · {it.date}</span></>
-            : <><Avatar person={owner} size={20} tip={owner.name} /><span className="flex-1 truncate">{it.date}</span></>}
+          <span className={cx('size-5 shrink-0 rounded-[5px] flex items-center justify-center', KIND_TINT[kindKey(it)])}><KindIc it={it} size={14} tip /></span>
+          <span className="flex-1 truncate">{subject ? <><span className="text-ink">{subject}</span> · {it.date}</> : it.date}</span>
           <span data-tip={`${it.views} ${it.views === 1 ? 'view' : 'views'}`} className="flex items-center gap-1 text-[12px]"><Ic icon={Eye} size={15} />{compact(it.views)}</span>
           <span data-tip={`${it.commentCount} ${it.commentCount === 1 ? 'comment' : 'comments'}`} className="flex items-center gap-1 ml-1.5 text-[12px]"><Ic icon={MessageSquare} size={15} />{it.commentCount}</span>
         </div>
@@ -450,11 +453,11 @@ function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, select
     <div onClick={(e) => { e.stopPropagation(); selecting ? onToggle() : go(folderRoute(it)) }}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       onDragOver={(e) => { e.preventDefault(); onDragOver() }} onDragLeave={onDragLeave} onDrop={(e) => { e.preventDefault(); onDrop(e.dataTransfer.getData('text/plain')) }}
-      className={cx('relative h-full flex flex-col rounded-[16px] border p-3 cursor-pointer transition-all bg-white hover:shadow-menu', 'pb-2.5', hover && !drop && !selected && 'border-b-transparent', drop ? 'border-accent ring-2 ring-accent bg-accent-subtle scale-[1.02]' : selected ? 'border-accent ring-2 ring-accent' : 'border-[#19181828]')}>
+      className={cx('relative h-full flex flex-col rounded-[16px] border p-2 cursor-pointer transition-all bg-white hover:shadow-menu', 'pb-3', hover && !drop && !selected && 'border-b-transparent', drop ? 'border-accent ring-2 ring-accent bg-accent-subtle scale-[1.02]' : selected ? 'border-accent ring-2 ring-accent' : 'border-[#19181828]')}>
       {/* 2px bottom stroke drawn as an overlay so hover never changes the box size */}
       {hover && !drop && !selected && <div className="absolute -inset-px rounded-[16px] border-b-2 border-[#19181828] pointer-events-none" />}
-      {(hover || selected || selecting) && <div className="absolute left-5 top-5 z-10" onClick={(e) => { e.stopPropagation(); onToggle() }}><Checkbox state={selected ? 'on' : 'off'} /></div>}
-      <div className="flex-1 min-h-[122px] rounded-[8px] overflow-hidden">
+      {(hover || selected || selecting) && <div className="absolute left-4 top-4 z-10" onClick={(e) => { e.stopPropagation(); onToggle() }}><Checkbox state={selected ? 'on' : 'off'} /></div>}
+      <div className="flex-1 min-h-[146px] rounded-[10px] overflow-hidden">
         {n === 0 || !p.length ? (
           <div className="h-full rounded-[8px] border-[1.5px] border-dashed border-line-strong flex items-center justify-center text-[12px] text-secondary">Drop recordings here</div>
         ) : p.length >= 5 ? (
@@ -472,11 +475,15 @@ function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, select
           <div className="grid grid-cols-2 gap-1 h-full">{p.map((src, i) => <Tile key={i} src={src} />)}</div>
         ) : <div className="h-full rounded-[4px] bg-cover bg-top" style={{ backgroundImage: `url(${p[0]})` }} />}
       </div>
-      <div className="flex items-center gap-2.5 mt-2.5">
-        <svg width="28" height="24" viewBox="0 0 28 24"><path d="M2 5a3 3 0 0 1 3-3h5.6c.8 0 1.5.3 2.1.9L14.3 4.5H23a3 3 0 0 1 3 3V19a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5Z" fill="#908d8d" /></svg>
-        <div className="flex-1 min-w-0"><div data-tip={it.title} className="text-[14px] font-semibold truncate">{it.title}</div><div className="text-[13px] text-secondary">{n} {n === 1 ? 'item' : 'items'}</div></div>
-        <MoreBtn bordered items={[{ label: 'Open', icon: Folder, onClick: () => go(folderRoute(it)) }, { label: 'Rename', icon: Pencil, onClick: () => openRename(it.id) }, { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash }]} />
+      {/* F1b (Ihor Dec 16): title under the preview, then a grey folder tile + item count, like the item cards' footer */}
+      <div className="flex flex-col gap-1 mt-2.5 px-1">
+        <div data-tip={it.title} className="text-[14px] font-semibold truncate">{it.title}</div>
+        <div className="flex items-center gap-2 text-[13px] text-secondary">
+          <span className="size-5 shrink-0 rounded-[5px] flex items-center justify-center bg-muted"><Ic icon={Folder} size={14} className="text-secondary" /></span>
+          <span className="truncate">{n} {n === 1 ? 'item' : 'items'}</span>
+        </div>
       </div>
+      {(hover || selected) && !selecting && <MoreBtn bordered className="absolute right-4 top-4 z-10" items={[{ label: 'Open', icon: Folder, onClick: () => go(folderRoute(it)) }, { label: 'Rename', icon: Pencil, onClick: () => openRename(it.id) }, { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash }]} />}
     </div>
   )
 }
