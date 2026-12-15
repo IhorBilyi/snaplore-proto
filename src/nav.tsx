@@ -467,7 +467,7 @@ const unpin = (id: string) => set((s) => ({ pinnedSpaces: s.pinnedSpaces.filter(
 /* "All spaces 14" / "All private files 24": quiet last row of a section, count on the right */
 function AllRow({ label, count, active, onClick }: { label: string; count: number; active?: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} className={cx('h-8 mb-0.5 w-full pl-3 pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', active ? 'bg-muted font-medium text-ink' : 'text-secondary hover:bg-subtle hover:text-ink')}>
+    <button onClick={onClick} className={cx('h-7 mb-0.5 w-full pl-3 pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', active ? 'bg-muted font-medium text-ink' : 'text-secondary hover:bg-subtle hover:text-ink')}>
       <Lbl className="flex-1 truncate">{label}</Lbl>
       <Lbl className="text-[12px] text-secondary font-normal">{count}</Lbl>
     </button>
@@ -501,7 +501,7 @@ function PrivateSection({ active, onNew }: { active: NavActive; onNew: (el: HTML
         const on = route.name === 'watch' && route.id === it.id
         return (
           <button key={it.id} onClick={() => go({ name: 'watch', id: it.id })} title={it.title}
-            className={cx('h-8 mb-0.5 w-full pl-3 pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', on ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
+            className={cx('h-7 mb-0.5 w-full pl-3 pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', on ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
             <Ic icon={it.kind === 'article' ? FileText : it.entity === 'guide' ? GuideIcon : Video} className="shrink-0" />
             <Lbl className="flex-1 truncate">{it.title}</Lbl>
           </button>
@@ -548,7 +548,7 @@ function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu,
   // Same 20px icon and 32px row in both widths: no layout shift when the sidebar collapses (Ihor Dec 8)
   return (
     <div data-space-row={sp.id} title={c ? sp.name : undefined} onClick={onOpen} style={tintVars(sp.color)}
-      className={cx('nav-indent group w-full pr-1 rounded-[8px] flex items-center gap-2 text-[14px] shrink-0 cursor-pointer', 'h-8 mb-0.5 pl-[10px]', active ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]', menuOpen && !active && 'bg-[var(--tint)]')}>
+      className={cx('nav-indent group w-full pr-1 rounded-[8px] flex items-center gap-2 text-[14px] shrink-0 cursor-pointer', 'h-7 mb-0.5 pl-[10px]', active ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]', menuOpen && !active && 'bg-[var(--tint)]')}>
       {/* The tile grows 20 → 32 with the collapse (size, radius and letter animate together) */}
       {/* Hover (open sidebar): the chevron takes the avatar's place and opens/closes the space (Ihor Dec 8) */}
       <span className="relative flex shrink-0">
@@ -593,7 +593,7 @@ function FolderRow({ name, right, active, flat, top, open, onToggle, onClick, co
   const { c } = useNav()
   const chev = !!onToggle && !c
   return (
-    <div role="button" onClick={onClick} title={c ? name : undefined} style={tintVars(color)} className={cx('nav-indent group h-7 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 cursor-pointer', flat || top ? 'pl-3' : c ? 'pl-[14px]' : 'pl-[38px]', top && 'h-8', active ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]')}>
+    <div role="button" onClick={onClick} title={c ? name : undefined} style={tintVars(color)} className={cx('nav-indent group h-7 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 cursor-pointer', flat || top ? 'pl-3' : c ? 'pl-[14px]' : 'pl-[38px]', active ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]')}>
       {/* Hover: the chevron takes the folder icon's place and opens the folder in the tree (same as spaces) */}
       <span className="relative flex shrink-0">
         <Ic icon={Folder} size={c ? 12 : 16} className={cx('shrink-0 transition-[width,height,color] duration-200', c && 'text-secondary', chev && 'group-hover:invisible')} />
