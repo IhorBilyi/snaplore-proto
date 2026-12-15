@@ -6,7 +6,7 @@
    - Enterprise: all languages, branding, custom domain, SSO */
 import { motion } from 'motion/react'
 import { Check, Plus, Sparkles, Users } from 'lucide-react'
-import { get, go, set, startRecord, useStore } from './store'
+import { get, go, set, setPlan, startRecord, useStore } from './store'
 import { Badge, Btn, Dialog, Ic, cx, useToast } from './ui'
 
 export type Plan = 'free' | 'pro' | 'team' | 'enterprise'
@@ -96,7 +96,7 @@ export function gateFeature(f: Feature, reason: UpgradeReason, fn: () => void) {
   else openUpgrade(reason, fn)
 }
 
-export const setPlan = (plan: Plan) => set({ plan })
+export { setPlan }
 
 function UpgradeHost() {
   const up = useStore((s) => s.upgrade)

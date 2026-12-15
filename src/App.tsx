@@ -3,7 +3,7 @@ import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { AppNav, type NavActive } from './nav'
 import { MoveDialog } from './MoveDialog'
 import { MenuHosts } from './menuActions'
-import { PLAN_LABELS, PLAN_ORDER, PlanHosts, TeamPreview, setPlan, useTeam } from './plans'
+import { PLAN_LABELS, PLAN_ORDER, PlanHosts, setPlan } from './plans'
 import { NavTuner, openNavTuner } from './navTuner'
 import { AllSpaces, SettingsPage, SpaceFolders } from './pages'
 import { ChevronDown, RotateCcw, SlidersHorizontal, Wifi } from 'lucide-react'
@@ -96,7 +96,6 @@ function Overlays() {
 
 function AppTab() {
   const route = useStore((s) => s.route)
-  const team = useTeam()
   const signedOutV = useStore((s) => s.sim.signedOut)
   const lib = route as { folder?: string; view?: LibView; space?: string; sfolder?: string }
   // Persistent shell: the nav never re-mounts. Inside the library, folders, spaces and views swap without re-mounting the page.
@@ -117,7 +116,7 @@ function AppTab() {
           <motion.div key={key}
             className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}>
             {route.name === 'watch' ? <Watch /> : route.name === 'ask' ? <AskPage /> : route.name === 'settings' ? <SettingsPage />
-              : route.name === 'home' ? <HomePage /> : route.name === 'spaces' ? (team ? <AllSpaces /> : <TeamPreview />) : route.name === 'space-folders' ? (team ? <SpaceFolders /> : <TeamPreview />) : route.name === 'library' && route.space && route.space !== 'me' && !team ? <TeamPreview /> : <Library />}
+              : route.name === 'home' ? <HomePage /> : route.name === 'spaces' ? <AllSpaces /> : route.name === 'space-folders' ? <SpaceFolders /> : <Library />}
           </motion.div>
         </AnimatePresence>
       </div>

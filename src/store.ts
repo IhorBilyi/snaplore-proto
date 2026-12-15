@@ -118,7 +118,38 @@ export const set = (p: Partial<State> | ((s: State) => Partial<State>)) => {
   state = { ...state, ...(typeof p === 'function' ? p(state) : p) }
   subs.forEach((f) => f())
 }
-export const reset = () => { state = { ...init(), review: state.review, plan: state.plan }; subs.forEach((f) => f()) }
+export const reset = () => { state = { ...init(), review: state.review, plan: state.plan }; teamWorkspace = null; if (!hasSpaces(state.plan)) stripSpaces(); subs.forEach((f) => f()) }
+/* Plans (Ihor Dec 15): Free and Pro have no spaces at all. Switching below Team keeps the workspace aside and moves
+   everything into Private (space folders go away, their items sit loose in Private); switching back to Team or
+   Enterprise puts every space and item back where it was. Anything made meanwhile stays in Private. */
+const hasSpaces = (p: State['plan']) => p === 'team' || p === 'enterprise'
+type Where = Pick<Item, 'space' | 'sfolder' | 'folder' | 'state'>
+let teamWorkspace: (Pick<State, 'spaces' | 'archivedSpaces' | 'pinnedSpaces' | 'recentSpaces'> & { where: Map<string, Where> }) | null = null
+const spaceRoute = (r: Route) => r.name === 'spaces' || r.name === 'space-folders' || (r.name === 'library' && !!r.space && r.space !== 'me')
+function stripSpaces() {
+  const s = state
+  teamWorkspace = {
+    spaces: s.spaces, archivedSpaces: s.archivedSpaces, pinnedSpaces: s.pinnedSpaces, recentSpaces: s.recentSpaces,
+    where: new Map(s.items.map((i) => [i.id, { space: i.space, sfolder: i.sfolder, folder: i.folder, state: i.state }])),
+  }
+  state = {
+    ...s, spaces: [PERSONAL], archivedSpaces: [], pinnedSpaces: ['me'], recentSpaces: [], recordSpace: 'me',
+    // Approvals are Team-only too: anything waiting for review counts as published in Private
+    items: s.items.map((i) => (i.space && i.space !== 'me' ? { ...i, space: 'me', sfolder: undefined, state: i.state === 'waiting' || i.state === 'approved' ? undefined : i.state } : i)),
+    ...(spaceRoute(s.route) ? { route: { name: 'library' as const } } : {}),
+  }
+}
+export const setPlan = (plan: State['plan']) => {
+  const was = hasSpaces(state.plan), now = hasSpaces(plan)
+  if (was && !now) stripSpaces()
+  else if (!was && now && teamWorkspace) {
+    const t = teamWorkspace; teamWorkspace = null
+    state = { ...state, spaces: t.spaces, archivedSpaces: t.archivedSpaces, pinnedSpaces: t.pinnedSpaces, recentSpaces: t.recentSpaces,
+      items: state.items.map((i) => { const w = t.where.get(i.id); return w && i.space === 'me' && w.space && w.space !== 'me' ? { ...i, ...w } : i }) }
+  }
+  state = { ...state, plan }
+  subs.forEach((f) => f())
+}
 export function useStore<T>(sel: (s: State) => T): T {
   return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => sel(state))
 }
@@ -394,7 +425,9 @@ export function autoName(id: string) {
 }
 export const stopNaming = (id: string) => { runs[id] = (runs[id] ?? 0) + 1; updateItem(id, { naming: false }) }
 
-export const go = (route: Route) => set((s) => {
+export const go = (to: Route) => set((s) => {
+  // Free and Pro have no spaces: a space page lands on Library (all of Private)
+  const route: Route = !hasSpaces(s.plan) && spaceRoute(to) ? { name: 'library' } : to
   const sp = route.name === 'library' ? route.space : route.name === 'space-folders' ? route.space : undefined
   // Archived spaces and private spaces you're not in never land in the sidebar's recents
   const live = s.spaces.find((x) => x.id === sp)

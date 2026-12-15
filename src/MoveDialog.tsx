@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom'
 import { me, type Item } from './data'
 import { Avatar, Btn, Dialog, Ic, cx, spaceTint, useToast } from './ui'
 import { moveItems, set, useStore, type MoveDest } from './store'
+import { useTeam } from './plans'
 import { spaceOf } from './spaceContent'
 import { addFolder, folderById, foldersOf, type Space } from './spacesData'
 
@@ -71,6 +72,7 @@ export function MoveDialog() {
   const ids = useStore((s) => s.moveFor)
   const items = useStore((s) => s.items)
   const spaces = useStore((s) => s.spaces)
+  const team = useTeam()
   const pinned = useStore((s) => s.pinnedSpaces)
   const recent = useStore((s) => s.recentSpaces)
   const toast = useToast()
@@ -166,7 +168,7 @@ export function MoveDialog() {
       <div className="px-6 pb-2">
         <label className="h-10 rounded-[8px] border border-line-strong flex items-center gap-2 px-3 focus-within:border-rec-bright focus-within:ring-1 focus-within:ring-rec-bright">
           <Ic icon={Search} className="text-secondary" />
-          <input value={q} onChange={(e) => { setQ(e.target.value); listRef.current?.scrollTo(0, 0) }} placeholder="Search spaces and folders" className="flex-1 min-w-0 text-[14px] outline-none placeholder:text-secondary" />
+          <input value={q} onChange={(e) => { setQ(e.target.value); listRef.current?.scrollTo(0, 0) }} placeholder={team ? "Search spaces and folders" : "Search folders"} className="flex-1 min-w-0 text-[14px] outline-none placeholder:text-secondary" />
         </label>
       </div>
       <div ref={listRef} role="tree" className="px-3 pt-1 pb-3 max-h-[360px] min-h-[200px] overflow-y-auto thin-scroll flex flex-col gap-0.5">
@@ -196,8 +198,8 @@ export function MoveDialog() {
             </div>
           )
         })}
-        {s && !tree.length && <div className="px-2 py-6 text-center text-[13px] text-secondary">No space or folder called “{q.trim()}”</div>}
-        {!s && (newSpace
+        {s && !tree.length && <div className="px-2 py-6 text-center text-[13px] text-secondary">{team ? "No space or folder called" : "No folder called"} “{q.trim()}”</div>}
+        {!s && team && (newSpace
           ? <InputRow level={0} lead={<Avatar person={{ initials: (name.trim() || 'N')[0].toUpperCase(), color: 'teal' }} size={20} />} value={name} onChange={setName} onEnter={createSpace} onCancel={() => setNewSpace(false)} placeholder="Space name" />
           : <Row level={0} lead={<span className="size-5 rounded-[6px] border border-dashed border-line-hover flex items-center justify-center text-secondary"><Plus size={12} strokeWidth={1.75} absoluteStrokeWidth /></span>} label="New space" state="create" onClick={() => { setNewFolderIn(null); setName(''); setNewSpace(true) }} />)}
       </div>

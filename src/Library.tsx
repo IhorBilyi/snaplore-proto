@@ -16,7 +16,7 @@ import { SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
 import { duplicateItem, openRename, trashFolder } from './menuActions'
 import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
 import { EmptyState } from './empty'
-import { gateRecording, record } from './plans'
+import { gateRecording, record, useTeam } from './plans'
 
 /* ============ App shell: Nav rail + folders panel (S21) ============ */
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -364,7 +364,9 @@ export function ItemCard({ it, showSpace, selected, selecting, onToggle, onTrash
   const owner = people[it.owner]
   const expiring = useStore((s) => it.owner === 'marta' && isExpiring(it, s.retention))
   // S1 (Ihor Dec 9): in Library the byline names the space ("Product · 2 days ago"); inside a space it shows the owner
-  const sp = useStore((s) => (showSpace ? s.spaces.find((x) => x.id === spaceOf(it)) : undefined))
+  // Free and Pro have no spaces: the byline shows the owner like inside a space
+  const team = useTeam()
+  const sp = useStore((s) => (showSpace && team ? s.spaces.find((x) => x.id === spaceOf(it)) : undefined))
   return (
     <div draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', it.id); e.dataTransfer.effectAllowed = 'move' }}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
@@ -556,6 +558,7 @@ function Skeleton({ view }: { view: 'grid' | 'list' }) {
 type Where = 'library' | 'private' | 'shared' | 'space' | 'folder' | 'recent' | 'favourites' | 'later'
 function Empty({ where, space, onNewFolder }: { where: Where; space?: Space; onNewFolder?: () => void }) {
   const toast = useToast()
+  const team = useTeam()
   const upload = () => toast({ text: 'Upload started · Desktop.mov', icon: Upload })
   const readOnly = !!space && space.id !== 'me' && (!!space.archived || space.access !== 'joined' || space.role === 'view')
   const add = <><Btn kind="primary" onClick={() => record()}>Record a video</Btn><Btn icon={Upload} onClick={() => gateRecording(upload)}>Upload a video</Btn></>
@@ -571,7 +574,7 @@ function Empty({ where, space, onNewFolder }: { where: Where; space?: Space; onN
     </EmptyState>
   )
   if (where === 'private') return (
-    <EmptyState art="private" title="Nothing private yet" text="New recordings and documents start here. Only you can see them until you move them to a space or share a link.">{add}</EmptyState>
+    <EmptyState art="private" title="Nothing private yet" text={team ? "New recordings and documents start here. Only you can see them until you move them to a space or share a link." : "New recordings and documents start here. Only you can see them until you share a link."}>{add}</EmptyState>
   )
   if (where === 'folder') return readOnly
     ? <EmptyState art="folder" title="This folder is empty" text="Nobody has put anything in it yet." />

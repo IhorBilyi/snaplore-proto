@@ -14,7 +14,7 @@ import { spaceOf } from './spaceContent'
 import { ItemCard } from './Library'
 import { canApprove } from './docs'
 import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
-import { openUpgrade, useTeam } from './plans'
+import { useTeam } from './plans'
 import { SearchAiIcon } from './nav'
 import { SearchPalette } from './searchPalette'
 import { useState } from 'react'
@@ -94,13 +94,13 @@ export function HomePage() {
           </section>
         )}
 
-        <div className="mt-6 grid grid-cols-2 gap-4 items-stretch">
+        <div className={cx('mt-6 grid gap-4 items-stretch', team ? 'grid-cols-2' : 'grid-cols-1')}>
           <Panel title="Inbox" right={needCount > 0 ? <span className="h-5 min-w-5 px-1.5 rounded-full bg-rec-subtle text-rec text-[12px] font-medium flex items-center justify-center">{needCount}</span> : undefined}>
             {guide && <Row lead={<LeadKind it={guide} />} hover={KIND_HOVER.guide} title={guide.title} sub="Video changed, check chapters 3–4" onClick={() => go({ name: 'watch', id: guide.id })}
               action={<Btn size="sm" onClick={(e) => { e.stopPropagation(); go({ name: 'watch', id: guide.id }) }}>Review</Btn>} />}
             {reviews.map((d) => <Row key={d.id} lead={<LeadKind it={d} />} hover={KIND_HOVER.doc} title={d.title} sub={`${first(d.owner)} sent it for approval · ${spaceName(spaceOf(d))}`} onClick={() => go({ name: 'watch', id: d.id })}
               action={<Btn size="sm" onClick={(e) => { e.stopPropagation(); go({ name: 'watch', id: d.id }) }}>Review</Btn>} />)}
-            {expiring.map((v) => <Row key={v.id} lead={<LeadKind it={v} />} hover={KIND_HOVER[kindKey(v)]} title={v.title} sub={`${expiryText(daysLeft(v, retention)!)} · ${spaceName(spaceOf(v))}`} onClick={() => go({ name: 'watch', id: v.id })}
+            {expiring.map((v) => <Row key={v.id} lead={<LeadKind it={v} />} hover={KIND_HOVER[kindKey(v)]} title={v.title} sub={team ? `${expiryText(daysLeft(v, retention)!)} · ${spaceName(spaceOf(v))}` : expiryText(daysLeft(v, retention)!)} onClick={() => go({ name: 'watch', id: v.id })}
               action={<Btn size="sm" onClick={(e) => { e.stopPropagation(); keepItem(v.id, toast) }}>Keep</Btn>} />)}
             {requests.map((n) => <RequestRow key={n.id} n={n} />)}
             {mentions.map((n) => <Row key={n.id} lead={n.who ? <Avatar person={people[n.who]} size={32} /> : <span className="size-8" />}
@@ -109,15 +109,8 @@ export function HomePage() {
             {needCount === 0 && <PanelEmpty title="You’re all caught up" text="Mentions, requests to join and documents waiting for your review show up here." />}
           </Panel>
 
-          {/* Version B plans: below Team there are no spaces, so the panel says what Team adds */}
-          {!team ? (
-            <Panel title="In your spaces">
-              <div className="p-4 flex flex-col items-start gap-3">
-                <div className="text-[14px] text-secondary">Spaces, members and approvals come with Team. Share what you make with your whole team in one place.</div>
-                <Btn size="sm" onClick={() => openUpgrade('spaces')}>Upgrade to Team</Btn>
-              </div>
-            </Panel>
-          ) : (
+          {/* Plans (Ihor Dec 15): Free and Pro have no spaces at all, so Home is just the Inbox */}
+          {team && (
           <Panel title="In your spaces" right={<LinkBtn label="All activity" onClick={() => go({ name: 'spaces' })} />}>
             {fresh.slice(0, Math.max(3, needCount)).map((it) => (
               <Row key={it.id} lead={people[it.owner] ? <Avatar person={people[it.owner]} size={32} /> : <LeadKind it={it} />} hover={KIND_HOVER[kindKey(it)]}

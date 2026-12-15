@@ -19,7 +19,7 @@ import { spaceOf } from './spaceContent'
 import { duplicateItem } from './menuActions'
 import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
 import { EmptyNote } from './empty'
-import { gateGuide, openUpgrade, planAllows } from './plans'
+import { gateGuide, openUpgrade, planAllows, useTeam } from './plans'
 
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
    Video = no side panel, centred player (VA). Article = A01. Slides = one screenshot per chapter (SA deck + SD present).
@@ -1237,6 +1237,14 @@ export function HeaderCrumbs({ it, owner }: { it: Item; owner: boolean }) {
   const folder = useStore((s) => (it.folder ? s.items.find((i) => i.kind === 'folder' && i.slug === it.folder) : undefined))
   const moving = useStore((s) => !!s.moveFor?.includes(it.id))
   const sf = folderById(it.sfolder)
+  const team = useTeam()
+  // Free and Pro have no spaces: the path starts at Library (Move to… stays in the ··· menu)
+  if (!team) return (
+    <nav aria-label="Breadcrumbs" className="min-w-0 max-w-[calc(50%-120px)] flex items-center gap-2 text-[14px] text-secondary whitespace-nowrap">
+      <button onClick={() => go({ name: 'library' })} className="hover:text-ink">Library</button>
+      {folder && <><span>/</span><button onClick={() => go({ name: 'library', folder: folder.slug })} className="max-w-[160px] truncate hover:text-ink">{folder.title}</button></>}
+    </nav>
+  )
   return (
     <nav aria-label="Breadcrumbs" className="min-w-0 max-w-[calc(50%-120px)] flex items-center gap-2 text-[14px] text-secondary whitespace-nowrap">
       {sp && (owner ? (

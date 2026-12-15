@@ -304,7 +304,7 @@ export function SettingsPage() {
         <div className="h-6 px-2 flex items-center text-[12px] font-medium text-secondary">Account</div>
         {ACCOUNT.map(row)}
         <div className="h-6 px-2 mt-2.5 flex items-center text-[12px] font-medium text-secondary">Workspace · Acme</div>
-        {WORKSPACE.map(row)}
+        {WORKSPACE.filter((w) => team || w[0] !== 'spaces').map(row)}
       </aside>
       <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
         <div className="px-14 pt-12 pb-16 max-w-[900px]">

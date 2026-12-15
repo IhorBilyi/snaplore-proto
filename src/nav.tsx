@@ -10,7 +10,7 @@ import { Avatar, avatarColors, Btn, Dialog, IconBtn, GuideIcon, Ic, KIND_HOVER, 
 import { currentSpace, get, go, set, useStore, type NavItemId } from './store'
 import { createDocument } from './docs'
 import { openNewFolder, openPhoneUpload } from './menuActions'
-import { PLAN_LABELS, PLAN_LIMITS, TeamTeaser, UsageLine, gateRecording, openUpgrade, record, usageOf, useTeam } from './plans'
+import { PLAN_LABELS, PLAN_LIMITS, UsageLine, gateRecording, openUpgrade, record, usageOf, useTeam } from './plans'
 import { NOW, ROLE_LABEL, canManage, fmtDate, searchNav, spaceById, visOf, type Notif, type Space, type SpaceRole, type Visibility } from './spacesData'
 import { RoleSelect, SpaceConfirmHost, VisibilityOptions, confirmSpace } from './spaces'
 import { SearchPalette } from './searchPalette'
@@ -237,9 +237,9 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
       {/* Dec 15 (Ihor, from Version B): Spaces + Private split. Up to 5 spaces then "All spaces", 5 recent private files then "All private files" */}
       <div className="nav-spaces flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden thin-scroll -mx-1 px-1" aria-hidden={c || undefined}>
         {!c && <>
-          {/* Version B plans: below Team the Spaces section is one "Share with your team · Team" row */}
-          {team ? <SpacesBrowser mode="sidebar" active={active} filter={filter} setFilter={setFilter} onCreate={onCreate} onMenu={onMenu} menuFor={menuFor} onFind={onFind} onNew={(el, id) => onCreateMenu(el, id)} /> : <TeamTeaser />}
-          <span className="h-[18px] shrink-0" />
+          {/* Plans (Ihor Dec 15): Free and Pro have no spaces at all, only Private */}
+          {team && <><SpacesBrowser mode="sidebar" active={active} filter={filter} setFilter={setFilter} onCreate={onCreate} onMenu={onMenu} menuFor={menuFor} onFind={onFind} onNew={(el, id) => onCreateMenu(el, id)} />
+          <span className="h-[18px] shrink-0" /></>}
           <PrivateSection active={active} onNew={(el) => onCreateMenu(el, 'me')} />
         </>}
       </div>
@@ -367,7 +367,7 @@ function CreateMenu({ style, onClose, target: initial }: { style: React.CSSPrope
           {row('doc', <Ic icon={FileText} />, 'Document', 'Write a page, or let AI draft it', () => createDocument(target))}
           <div className="h-px bg-line my-1.5 mx-1" />
           {row('plain', <Ic icon={FolderPlus} />, 'Folder', `In ${target === 'me' ? 'Private' : sp.name}`, () => openNewFolder(target))}
-          {row('plain', <Ic icon={LayoutGrid} />, 'Space', 'A shared place for a team or topic', () => (team ? set({ newSpace: true }) : openUpgrade('spaces', () => set({ newSpace: true }))))}
+          {team && row('plain', <Ic icon={LayoutGrid} />, 'Space', 'A shared place for a team or topic', () => set({ newSpace: true }))}
         </>
       )}
     </motion.div>
