@@ -127,6 +127,7 @@ export function Watch() {
     if (e.key === 'f') setFull((f) => !f)
     if (e.key === 'm') setPl((p) => ({ ...p, muted: !p.muted }))
   })
+  const langsOk = useStore((s) => planAllows(s.plan, 'languages3'))
   if (!it) return <div className="p-10">Not found</div>
   if (gate) return <GateScreen gate={gate} it={it} />
   /* Documents have their own page: typed in place by the owner, read by everyone else (Dec 15, from Version B) */
@@ -152,7 +153,6 @@ export function Watch() {
 
 
   /* Version B plans: other languages come with Team */
-  const langsOk = useStore((s) => planAllows(s.plan, 'languages3'))
   const langBtn = vp && (
     <div className="relative">
       <IconBtn icon={Languages} label={`Language: ${lang}`} outline width={36} active={langOpen} onClick={() => setLangOpen(!langOpen)} />
