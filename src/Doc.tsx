@@ -439,22 +439,10 @@ function DocEditor({ docId, body, ref }: { docId: string; body: DocBlock[]; ref?
   return (
     <div className={BODY}>
       {parts}
-      {/* An empty document offers the three ways in that B's slash menu has, one click away */}
-      {empty && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Starter icon={<Ic icon={Sparkles} className="text-kind-doc" />} label="Write with AI" onClick={() => insert(null, 'ai')} />
-          <Starter icon={<Ic icon={Video} className="text-kind-video" />} label="Add a video" onClick={() => insert(null, 'video')} />
-          <Starter icon={<Ic icon={ImageIcon} className="text-secondary" />} label="Add an image" onClick={() => insert(null, 'image')} />
-        </div>
-      )}
       {slash && <SlashMenu anchor={slash.anchor} query={slash.query} onQuery={filterSlash} onChoose={choose} onClose={closeSlash} />}
     </div>
   )
 }
-
-const Starter = ({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) => (
-  <button onClick={onClick} className="press h-8 pl-2.5 pr-3 rounded-[8px] border border-line-strong bg-canvas hover:bg-subtle hover:border-line-hover inline-flex items-center gap-1.5 text-[13px] font-medium text-ink">{icon}{label}</button>
-)
 
 /* ============ Slash menu (B's SlashMenu): Heading, List, Image, Video, Guide, Write with AI ============ */
 type Choice = 'h' | 'li' | PickOf
