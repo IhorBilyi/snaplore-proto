@@ -5,18 +5,16 @@
        Inbox           a guide whose video changed, join requests, unread mentions (each with its one action)
        In your spaces  what teammates added to the spaces you pinned
    Grid: 1104px column (48px sides in a 1200 content area), panel rows 60px, 32px lead column, 16px gaps. */
-import { ChevronRight, FileText, Video } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { people, type Item } from './data'
-import { Avatar, Btn, GuideIcon, Ic, Kbd, useToast } from './ui'
+import { Avatar, Btn, Ic, KIND_HOVER, KindIc, Kbd, cx, kindKey, useToast } from './ui'
 import { go, navDemo, set, useStore } from './store'
 import { type Notif } from './spacesData'
 import { spaceOf } from './spaceContent'
 import { ItemCard } from './Library'
 import { SearchAiIcon } from './nav'
-import type { LucideIcon } from 'lucide-react'
 
 const lib = (items: Item[]) => items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
-const kindIcon = (it: Item) => (it.kind === 'article' ? FileText : it.entity === 'guide' ? GuideIcon : Video) as LucideIcon
 const first = (id?: string) => (id ? people[id]?.name.split(' ')[0] ?? 'Someone' : 'Someone')
 
 function greeting() {
@@ -62,7 +60,7 @@ export function HomePage() {
 
         <div className="mt-6 grid grid-cols-2 gap-4 items-stretch">
           <Panel title="Inbox" right={needCount > 0 ? <span className="h-5 min-w-5 px-1.5 rounded-full bg-rec-subtle text-rec text-[12px] font-medium flex items-center justify-center">{needCount}</span> : undefined}>
-            {guide && <Row lead={<LeadIcon icon={kindIcon(guide)} />} title={guide.title} sub="Video changed, check chapters 3–4" onClick={() => go({ name: 'watch', id: guide.id })}
+            {guide && <Row lead={<LeadKind it={guide} />} hover={KIND_HOVER.guide} title={guide.title} sub="Video changed, check chapters 3–4" onClick={() => go({ name: 'watch', id: guide.id })}
               action={<Btn size="sm" onClick={(e) => { e.stopPropagation(); go({ name: 'watch', id: guide.id }) }}>Review</Btn>} />}
             {requests.map((n) => <RequestRow key={n.id} n={n} />)}
             {mentions.map((n) => <Row key={n.id} lead={n.who ? <Avatar person={people[n.who]} size={32} /> : <span className="size-8" />}
@@ -73,7 +71,7 @@ export function HomePage() {
 
           <Panel title="In your spaces" right={<LinkBtn label="All activity" onClick={() => go({ name: 'spaces' })} />}>
             {fresh.slice(0, Math.max(3, needCount)).map((it) => (
-              <Row key={it.id} lead={people[it.owner] ? <Avatar person={people[it.owner]} size={32} /> : <LeadIcon icon={kindIcon(it)} />}
+              <Row key={it.id} lead={people[it.owner] ? <Avatar person={people[it.owner]} size={32} /> : <LeadKind it={it} />} hover={KIND_HOVER[kindKey(it)]}
                 title={<><span className="font-medium">{first(it.owner)}</span> <span className="font-normal">added</span> <span className="font-medium">{it.title}</span></>}
                 sub={spaceName(spaceOf(it))} onClick={() => go({ name: 'watch', id: it.id })}
                 action={<span className="text-[13px] text-secondary shrink-0">{it.date}</span>} />
@@ -111,12 +109,13 @@ function Panel({ title, right, children }: { title: string; right?: React.ReactN
   )
 }
 
-const LeadIcon = ({ icon }: { icon: LucideIcon }) => <span className="size-8 rounded-[8px] bg-muted flex items-center justify-center shrink-0"><Ic icon={icon} className="text-secondary" /></span>
+/* K2 (Ihor Dec 15): coloured kind glyph, no tile */
+const LeadKind = ({ it }: { it: Item }) => <span className="size-8 flex items-center justify-center shrink-0"><KindIc it={it} /></span>
 
-function Row({ lead, title, sub, action, onClick }: { lead: React.ReactNode; title: React.ReactNode; sub: string; action?: React.ReactNode; onClick?: () => void }) {
+function Row({ lead, title, sub, action, onClick, hover }: { lead: React.ReactNode; title: React.ReactNode; sub: string; action?: React.ReactNode; onClick?: () => void; hover?: string }) {
   return (
     <div role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onClick={onClick} onKeyDown={(e) => { if (e.key === 'Enter') onClick?.() }}
-      className="h-[60px] px-4 flex items-center gap-3 cursor-pointer hover:bg-subtle">
+      className={cx('h-[60px] px-4 flex items-center gap-3 cursor-pointer', hover ?? 'hover:bg-subtle')}>
       <span className="shrink-0 flex">{lead}</span>
       <div className="flex-1 min-w-0">
         <div className="truncate text-[14px] font-medium">{title}</div>

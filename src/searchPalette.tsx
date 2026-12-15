@@ -1,8 +1,8 @@
-import { ArrowLeft, Clock, CornerDownLeft, FileText, Folder, MessageSquare, Play, Settings, UserPlus, Video, X } from 'lucide-react'
+import { ArrowLeft, Clock, CornerDownLeft, Folder, MessageSquare, Play, Settings, UserPlus, Video, X } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { people, type Item, type Person } from './data'
-import { Avatar, Btn, ChaptersIcon, Ic, cx, fmt, useToast } from './ui'
+import { Avatar, Btn, ChaptersIcon, Ic, KIND_BG, KindIc, cx, fmt, useToast } from './ui'
 import { get, go, set, startRecord, useStore } from './store'
 import { SearchAiIcon } from './nav'
 import { GLOBAL_SUGGEST, Rich, SourceChip, Suggestion, Thinking, answerVideo, remember, videoSuggest, type Answer } from './ask'
@@ -39,8 +39,9 @@ function Lead({ r }: { r: Row }) {
   const tile = (c: ReactNode, cls = 'bg-muted') => <span className={cx('size-8 rounded-[8px] flex items-center justify-center shrink-0', cls)}>{c}</span>
   switch (r.kind) {
     case 'video': case 'guide':
-      return <span className="w-[52px] h-8 rounded-[6px] overflow-hidden border border-line shrink-0 bg-muted">{r.img && <img src={r.img} alt="" className="size-full object-cover object-top" />}</span>
-    case 'document': case 'section': return <span className="w-[52px] flex justify-start shrink-0">{tile(<Ic icon={FileText} className="text-secondary" />)}</span>
+      /* K2 (Ihor Dec 15): coloured kind glyph on a faint kind wash instead of the thumbnail */
+      return <span className="w-[52px] flex justify-start shrink-0">{tile(<KindIc it={{ entity: r.kind === 'guide' ? 'guide' : 'video' }} />, r.kind === 'guide' ? 'bg-kind-guide-hover' : 'bg-kind-video-hover')}</span>
+    case 'document': case 'section': return <span className="w-[52px] flex justify-start shrink-0">{tile(<KindIc it={{ kind: 'article' }} />, 'bg-kind-doc-hover')}</span>
     case 'chapter': return <span className="w-[52px] shrink-0">{tile(<ChaptersIcon color="#6b6868" />)}</span>
     case 'said': return <span className="w-[52px] shrink-0">{tile(<Ic icon={MessageSquare} className="text-secondary" />)}</span>
     case 'space': return <span className="w-[52px] shrink-0"><Avatar person={{ initials: r.letter ?? '', color: r.color ?? 'grey' }} size={32} /></span>
@@ -57,7 +58,7 @@ function Lead({ r }: { r: Row }) {
 function RowView({ r, sel, onHover }: { r: Row; sel: boolean; onHover: () => void }) {
   return (
     <button data-row onMouseMove={onHover} onMouseDown={(e) => e.preventDefault()} onClick={r.act}
-      className={cx('w-full h-12 flex items-center gap-1 px-2 rounded-[8px] text-left', sel && 'bg-muted')}>
+      className={cx('w-full h-12 flex items-center gap-1 px-2 rounded-[8px] text-left', sel && (r.kind === 'video' ? KIND_BG.video : r.kind === 'guide' ? KIND_BG.guide : r.kind === 'document' ? KIND_BG.doc : 'bg-muted'))}>
       <Lead r={r} />
       <span className="flex-1 min-w-0">
         <span className={cx('block truncate text-[14px] leading-5', (r.kind === 'ask' || r.kind === 'record') && 'font-medium')}>{r.title}</span>

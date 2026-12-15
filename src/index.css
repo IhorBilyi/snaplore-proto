@@ -54,6 +54,13 @@
   --color-pro-subtle: #f1edfa;
   --color-guide: #0f7b6c;
   --color-guide-subtle: #e3f3f0;
+  /* Kind marks K2 (Ihor Dec 15, Figma 1491:3974): Create menu colours on the line glyph; hovers are faint washes */
+  --color-kind-video: #cf432d;
+  --color-kind-video-hover: #fdf5f3;
+  --color-kind-guide: #0f7b6c;
+  --color-kind-guide-hover: #eff8f6;
+  --color-kind-doc: #2e5bff;
+  --color-kind-doc-hover: #f4f6ff;
 
   --color-n50: #f8f7f7;
   --color-n100: #f1f0f0;

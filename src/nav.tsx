@@ -1,12 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  ArrowUp, Inbox, House, LayoutGrid, Check, CheckCheck, ChevronDown, FilePen, FileText, PlayCircle, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
+  ArrowUp, Inbox, House, LayoutGrid, Check, CheckCheck, ChevronDown, FilePen, FileText, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
   Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { me, people, thumbFor, type Item, type Person } from './data'
-import { Avatar, avatarColors, Btn, Dialog, IconBtn, GuideIcon, Ic, Kbd, Menu, Quote, T, Tabs, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, spaceTint, type MenuItem } from './ui'
+import { Avatar, avatarColors, Btn, Dialog, IconBtn, Ic, KIND_HOVER, KindIc, Kbd, kindKey, Menu, Quote, T, Tabs, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, spaceTint, type MenuItem } from './ui'
 import { currentSpace, get, go, set, startRecord, useStore, type NavItemId } from './store'
 import { NOW, ROLE_LABEL, canManage, fmtDate, searchNav, spaceById, visOf, type Notif, type Space, type SpaceRole, type Visibility } from './spacesData'
 import { RoleSelect, SpaceConfirmHost, VisibilityOptions, confirmSpace } from './spaces'
@@ -517,8 +517,8 @@ function PrivateSection({ active, onNew }: { active: NavActive; onNew: (el: HTML
         const on = route.name === 'watch' && route.id === it.id
         return (
           <button key={it.id} onClick={() => go({ name: 'watch', id: it.id })} title={it.title}
-            className={cx('h-7 mb-0.5 w-full pl-3 pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', on ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
-            <Ic icon={it.kind === 'article' ? FileText : it.entity === 'guide' ? GuideIcon : Video} className="shrink-0" />
+            className={cx('h-7 mb-0.5 w-full pl-3 pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', on ? 'bg-muted font-medium' : KIND_HOVER[kindKey(it)])}>
+            <KindIc it={it} className="shrink-0" />
             <Lbl className="flex-1 truncate">{it.title}</Lbl>
           </button>
         )
@@ -631,8 +631,8 @@ function ItemRow({ it, depth = 1, onClick, color }: { it: Item; depth?: 1 | 2; o
   const { c } = useNav()
   const on = useStore((s) => s.route.name === 'watch' && s.route.id === it.id)
   return (
-    <button onClick={onClick} title={c ? it.title : undefined} style={tintVars(color)} className={cx('nav-indent h-7 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', c ? 'pl-[14px]' : depth === 2 ? 'pl-[48px]' : 'pl-[30px]', on ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]')}>
-      <Ic icon={it.kind === 'article' ? FileText : it.entity === 'guide' ? GuideIcon : PlayCircle} size={c ? 12 : 16} className={cx('shrink-0', c && 'text-secondary')} />
+    <button onClick={onClick} title={c ? it.title : undefined} style={tintVars(color)} className={cx('nav-indent h-7 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', c ? 'pl-[14px]' : depth === 2 ? 'pl-[48px]' : 'pl-[30px]', on ? 'bg-muted font-medium' : KIND_HOVER[kindKey(it)])}>
+      <KindIc it={it} size={c ? 12 : 16} className="shrink-0" />
       <Lbl className="flex-1 truncate">{it.title}</Lbl>
       <Lbl className="text-[12px] text-secondary font-normal font-mono tnum">{it.kind === 'article' ? `${it.readTime}m` : fmt(it.duration)}</Lbl>
     </button>

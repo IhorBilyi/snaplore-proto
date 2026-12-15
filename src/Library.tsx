@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { favourites, people, watchLater, type Item } from './data'
-import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, Menu, cx, fmt, useToast, type MenuItem } from './ui'
+import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, KIND_BG, KindIc, Menu, cx, fmt, kindKey, useToast, type MenuItem } from './ui'
 import { get, go, set, startRecord, updateItem, useStore, type LibView } from './store'
 import { SharePopover } from './Share'
 import { SpaceActions } from './pages'
@@ -269,12 +269,12 @@ const Chip = ({ children }: { children: React.ReactNode }) => <span className="h
 /* 14px glyphs drawn for thumbnail chips (Figma GV/Chip glyph, Ihor Dec 9): 1.75 stroke, round caps */
 const G = ({ children }: { children: React.ReactNode }) => <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="shrink-0">{children}</svg>
 /* Guide = the stacked video icon (Ihor Dec 10), the only mark on a guide's thumbnail */
-const GlyphGuide = () => <G><path d="M4.1 2.3h7a1.2 1.2 0 0 1 1.2 1.2v5.2" /><rect x="1.75" y="4.7" width="8.2" height="7" rx="1.2" /><path d="M5 6.8v2.8l2.3-1.4z" /></G>
+export const GlyphGuide = () => <G><path d="M4.1 2.3h7a1.2 1.2 0 0 1 1.2 1.2v5.2" /><rect x="1.75" y="4.7" width="8.2" height="7" rx="1.2" /><path d="M5 6.8v2.8l2.3-1.4z" /></G>
 const GlyphChapters = () => <G><path d="M1.5 9.75h11M4 8v3.5M10 8v3.5M5.5 3h3L7 5.5z" /></G>
-/* Guides show the guide icon (Ihor Dec 10, was the three-format chip); videos with chapters show only the chapters glyph */
+/* Videos with chapters show only the chapters glyph. Guides no longer get a chip (Ihor Dec 15, K2): the teal guide glyph next to the title says it */
 export function KindChip({ it }: { it: Item }) {
   const box = 'h-5 px-[5px] rounded-[4px] bg-[#191818cc] text-white flex items-center gap-1 shrink-0'
-  if (it.entity === 'guide') return <span className={box} title="Guide"><GlyphGuide /></span>
+  if (it.entity === 'guide') return null
   if (it.chapters.length > 0) return <span className={box} title={`${it.chapters.length} chapters`}><GlyphChapters /></span>
   return null
 }
@@ -361,8 +361,13 @@ export function ItemCard({ it, showSpace, selected, selecting, onToggle, onTrash
     <div draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', it.id); e.dataTransfer.effectAllowed = 'move' }}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       onClick={(e) => { e.stopPropagation(); selecting ? onToggle() : go({ name: 'watch', id: it.id }) }}
-      className={cx('relative h-full rounded-[16px] cursor-pointer transition-shadow bg-white', hover && 'shadow-menu', selected && 'ring-2 ring-accent')}>
-      <div className="relative h-[146px] rounded-t-[16px] overflow-hidden bg-muted">
+      className={cx('relative h-full rounded-[16px] cursor-pointer transition-colors', hover && !selected ? KIND_BG[kindKey(it)] : 'bg-white', selected && 'ring-2 ring-accent')}>
+      {/* K2 (Ihor Dec 15, Figma 1491:3974): coloured kind glyph + title above the preview, like Google Drive; hover = faint kind wash */}
+      <div className="flex items-center gap-2 px-3 pt-2.5 pb-2 min-w-0">
+        <KindIc it={it} />
+        <div className="text-[14px] font-semibold truncate">{it.title}</div>
+      </div>
+      <div className="relative h-[146px] mx-2 rounded-[10px] overflow-hidden bg-muted">
         {it.kind === 'article' ? <ArticleThumb it={it} hover={hover} /> : <img src={it.img} className="absolute inset-0 size-full object-cover object-top" draggable={false} />}
         {selected && <div className="absolute inset-0 bg-[#2e5bff1a]" />}
         {it.kind !== 'article' && (
@@ -375,8 +380,7 @@ export function ItemCard({ it, showSpace, selected, selecting, onToggle, onTrash
         {hover && !selecting && <MoreBtn items={menu} bordered className="absolute right-2 top-2" />}
       </div>
       <div className="px-3 pt-2.5 pb-3">
-        <div className="text-[14px] font-semibold truncate">{it.title}</div>
-        <div className="flex items-center gap-2 mt-2 text-[13px] text-secondary">
+        <div className="flex items-center gap-2 text-[13px] text-secondary">
           {sp
             ? <><Avatar person={spaceAvatar(sp)} size={20} /><span className="flex-1 truncate"><span className="text-ink">{sp.name}</span> · {it.date}</span></>
             : <><Avatar person={owner} size={20} /><span className="flex-1 truncate">{it.date}</span></>}
@@ -385,7 +389,7 @@ export function ItemCard({ it, showSpace, selected, selecting, onToggle, onTrash
         </div>
       </div>
       {/* stroke sits on top of the thumbnail so the image never covers it */}
-      {!selected && <div className={cx('absolute inset-0 rounded-[16px] border border-[#19181828] pointer-events-none', hover && 'border-b-2')} />}
+      {!selected && <div className="absolute inset-0 rounded-[16px] border border-[#19181828] pointer-events-none" />}
       <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className="right-0 top-12" />}</AnimatePresence>
     </div>
   )
@@ -490,11 +494,11 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
   return (
     <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       onClick={() => (folder ? go(folderRoute(it)) : go({ name: 'watch', id: it.id }))}
-      className={cx('relative h-12 -mx-3 px-3 rounded-[10px] flex items-center text-[14px] cursor-pointer', selected ? 'bg-accent-subtle' : hover && 'bg-subtle')}>
+      className={cx('relative h-12 -mx-3 px-3 rounded-[10px] flex items-center text-[14px] cursor-pointer', selected ? 'bg-accent-subtle' : hover && (folder ? 'bg-subtle' : KIND_BG[kindKey(it)]))}>
       <span className="w-8" onClick={(e) => { e.stopPropagation(); toggle() }}><Checkbox state={selected ? 'on' : 'off'} /></span>
       <span className="w-[440px] flex items-center gap-3 min-w-0 pr-4">
-        <span className="w-12 h-7 rounded-[4px] overflow-hidden bg-muted shrink-0 flex items-center justify-center border border-line">
-          {folder ? <Ic icon={Folder} size={16} className="text-secondary" /> : it.kind === 'article' ? <Ic icon={FileText} size={14} className="text-pro" /> : <img src={it.img} className="size-full object-cover object-top" />}
+        <span className="size-5 shrink-0 flex items-center justify-center">
+          {folder ? <Ic icon={Folder} size={16} className="text-secondary" /> : <KindIc it={it} />}
         </span>
         <span className="truncate">{it.title}</span>
         {folder && <span className="text-[13px] text-secondary shrink-0">{folderCount(it)} {folderCount(it) === 1 ? 'item' : 'items'}</span>}

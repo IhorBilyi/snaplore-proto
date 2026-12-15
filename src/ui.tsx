@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import type { LucideIcon } from 'lucide-react'
-import { AlertTriangle, Check, Loader2 } from 'lucide-react'
+import { AlertTriangle, Check, FileText, Loader2, Video } from 'lucide-react'
 import {
   createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState,
   type ButtonHTMLAttributes, type CSSProperties, type ReactNode,
@@ -32,6 +32,19 @@ export const GuideIcon = (({ size = 16, className, style }: { size?: number | st
     <path d="M7 4h12a2 2 0 0 1 2 2v9" /><rect x="3" y="8" width="14" height="12" rx="2" /><path d="M8.5 11.5v5l4-2.5z" />
   </svg>
 )) as unknown as LucideIcon
+
+/* Kind marks K2 (Ihor Dec 15, Figma "Kind marks" 1491:3974): our line icons in the Create menu colours,
+   Video coral, Guide teal, Document blue. Rows and cards hover in a faint kind wash (KIND_HOVER / KIND_BG). */
+export type KindKey = 'video' | 'guide' | 'doc'
+export const kindKey = (it: { kind?: string; entity?: string }): KindKey => (it.kind === 'article' ? 'doc' : it.entity === 'guide' ? 'guide' : 'video')
+export const KIND_ICON: Record<KindKey, LucideIcon> = { video: Video, guide: GuideIcon, doc: FileText }
+export const KIND_TEXT: Record<KindKey, string> = { video: 'text-kind-video', guide: 'text-kind-guide', doc: 'text-kind-doc' }
+export const KIND_HOVER: Record<KindKey, string> = { video: 'hover:bg-kind-video-hover', guide: 'hover:bg-kind-guide-hover', doc: 'hover:bg-kind-doc-hover' }
+export const KIND_BG: Record<KindKey, string> = { video: 'bg-kind-video-hover', guide: 'bg-kind-guide-hover', doc: 'bg-kind-doc-hover' }
+export function KindIc({ it, size = 16, className }: { it: { kind?: string; entity?: string }; size?: number; className?: string }) {
+  const k = kindKey(it)
+  return <Ic icon={KIND_ICON[k]} size={size} className={cx(KIND_TEXT[k], className)} />
+}
 
 /* Cog for player settings: Figma DS Icon/cog 1005:2748 (Lucide classic cog at 0.96 size so it sits with play, skip, volume and maximize). Stroke stays 1.75 px. */
 export function CogIcon({ size = 16, className }: { size?: number; className?: string }) {
