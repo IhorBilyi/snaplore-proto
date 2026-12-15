@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
   Link as LinkIcon, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
-  Plus, ChevronUp,
+  Plus, ChevronUp, SmilePlus,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
@@ -168,7 +168,7 @@ export function Watch() {
               go({ name: 'watch', id: gid }) // no toast (Ihor Dec 10)
             }}
               aria-describedby="guide-tip"
-              className="press h-8 pl-2.5 pr-3 rounded-[8px] bg-subtle text-secondary hover:text-rec hover:bg-rec-subtle transition-colors inline-flex items-center gap-1.5 text-[13px] font-medium">
+              className="press h-8 pl-2.5 pr-3 rounded-[8px] bg-rec-subtle text-rec hover:bg-[#f8d5cf] transition-colors inline-flex items-center gap-1.5 text-[13px] font-medium">
               <Ic icon={GuideIcon} size={16} />Make a guide
             </button>
             <GuideTip />
@@ -247,21 +247,30 @@ export function Watch() {
             {/* L1 (Ihor Dec 8, ?vpanel): framed 12px player pinned to the top, 32px padding on all sides; the video scales with the window. */}
             <div className={cx(vp && !full && 'p-8')}>
             <div className={cx(vp && !full && 'w-full')}>
+            {/* 02 VB-b (Ihor Dec 15, Figma 1476:4212): title and a one-line byline sit above the video */}
+            {vp && !full && (
+              <div className="mb-4">
+                {!recipient ? (
+                  <InlineEdit value={it.title} editing={renaming} setEditing={setRenaming} single onSave={(v) => updateItem(it.id, { title: v || it.title })}
+                    className="text-[24px] tracking-[-0.3px] leading-tight font-bold" view={(v, pen) => <h1 title={v} className="line-clamp-2">{v}{pen}</h1>} label="Edit title" />
+                ) : <h1 title={it.title} className="text-[24px] tracking-[-0.3px] leading-tight font-bold line-clamp-2">{it.title}</h1>}
+                <BylineLine it={it} />
+              </div>
+            )}
             {/* Video (VA): no side panel, player centred at 1120 with title and comments on the same column */}
             <div className={cx(view === 'video' && !full && 'max-w-[1120px] mx-auto mt-8 rounded-[12px] overflow-hidden', vp && !full && 'rounded-[12px] overflow-hidden')}>
             <VideoPlayer it={it} pl={pl} setPl={setPl} seek={seek} full={full} setFull={setFull} wait={wait} onNext={next} onReplay={replay} auto={auto} setAuto={(v) => { setAuto(v); if (v && wait != null) next(wait) }}
               cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={(l) => { setLang(l); if (l !== LANGS[0]) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} pins={pins} />
             </div>
             {trOn && !full && <div className={cx(view === 'video' && 'max-w-[1120px] mx-auto')}><ReadAlong it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} onExpand={() => setTrFull(true)} /></div>}
-            <div className={cx('pt-6', vp ? '' : view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
+            {vp && !full && <ReactStrip t={pl.t} signedOut={signedOut} />}
+            <div className={cx(vp ? 'pt-4' : 'pt-6', vp ? '' : view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
               {!vp && <SpaceCrumbs it={it} />}
-              {vp && !recipient ? (<>
-                {/* Hover to edit in place (Ihor Dec 9): title and description show a soft wash + pencil, click to edit */}
-                <InlineEdit value={it.title} editing={renaming} setEditing={setRenaming} single onSave={(v) => updateItem(it.id, { title: v || it.title })}
-                  className="text-[24px] tracking-[-0.3px] leading-tight font-bold" view={(v, pen) => <h1 title={v} className="line-clamp-2">{v}{pen}</h1>} label="Edit title" />
-                <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
-                <InlineEdit value={it.intro ?? ''} onSave={(v) => updateItem(it.id, { intro: v || undefined })} placeholder="Add a description"
-                  className="mt-3 text-[14px] text-secondary leading-[22px]" view={(v, pen) => <p className="whitespace-pre-line">{v}{pen}</p>} label="Edit description" />
+              {vp ? (<>
+                {/* Description stays editable under the strip (Ihor Dec 9 hover-to-edit) */}
+                {!recipient ? <InlineEdit value={it.intro ?? ''} onSave={(v) => updateItem(it.id, { intro: v || undefined })} placeholder="Add a description"
+                  className="text-[14px] text-secondary leading-[22px]" view={(v, pen) => <p className="whitespace-pre-line">{v}{pen}</p>} label="Edit description" />
+                  : it.intro && <p className="text-[14px] text-secondary leading-[22px]">{it.intro}</p>}
               </>) : renaming ? (
                 <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
@@ -269,7 +278,7 @@ export function Watch() {
               ) : (
                 <h1 title={vp ? it.title : undefined} className={cx('text-[24px] tracking-[-0.3px] leading-tight', vp ? 'font-bold line-clamp-2' : 'font-semibold')}>{it.title}</h1>
               )}
-              {!(vp && !recipient) && <>
+              {!vp && <>
               <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
               {it.intro && <p className="text-[14px] text-secondary leading-[22px] mt-4">{it.intro}</p>}
               </>}
@@ -364,6 +373,42 @@ function Byline({ it, meta }: { it: Item; meta: string }) {
       <div><div className="text-[14px] font-semibold">{author.name}</div><div className="text-[12px] text-secondary">
 {meta}
       </div></div>
+    </div>
+  )
+}
+
+/* One-line byline like Version B (Ihor Dec 15): 20px avatar · name · date · views (opens who watched) */
+function BylineLine({ it }: { it: Item }) {
+  const toast = useToast()
+  const author = people[it.owner]
+  return (
+    <div className="mt-2 flex items-center gap-2 text-[13px] text-secondary">
+      <Avatar person={author} size={20} />
+      <span>{author.name} · {it.date} ·</span>
+      <button onClick={() => toast({ text: 'Who watched: not in the prototype yet' })} className="underline underline-offset-2 hover:text-ink">{it.views} views</button>
+    </div>
+  )
+}
+
+/* Strip under the video (Version B, Ihor Dec 15): one-tap emoji reactions on the left, "Comment at m:ss" on the right.
+   The comment button opens the Comments tab with the field ready at the playhead. */
+const REACTIONS = ['👍', '❤️', '🎉', '😂', '👀', '🙏', '🔥']
+function ReactStrip({ t, signedOut }: { t: number; signedOut: boolean }) {
+  const [mine, setMine] = useState<string[]>([])
+  const toggle = (e: string) => { if (signedOut) { set({ signup: 'comment' }); return } setMine((m) => (m.includes(e) ? m.filter((x) => x !== e) : [...m, e])) }
+  return (
+    <div className="mt-3 flex items-center gap-3">
+      <div className="h-10 p-[3px] rounded-full border border-line flex items-center gap-0.5">
+        {REACTIONS.map((e) => (
+          <button key={e} onClick={() => toggle(e)} title={`React ${e}`} aria-pressed={mine.includes(e)}
+            className={cx('press h-[32px] min-w-[32px] px-1.5 rounded-full flex items-center justify-center gap-1 text-[16px] transition-colors', mine.includes(e) ? 'bg-rec-subtle' : 'hover:bg-muted')}>
+            <span>{e}</span>{mine.includes(e) && <span className="text-[12px] font-medium text-rec">1</span>}
+          </button>
+        ))}
+        <button title="More reactions" aria-label="More reactions" className="press size-8 rounded-full flex items-center justify-center text-secondary hover:bg-muted hover:text-ink"><Ic icon={SmilePlus} size={16} /></button>
+      </div>
+      <span className="flex-1" />
+      <Btn size="sm" icon={MessageSquare} onClick={() => (signedOut ? set({ signup: 'comment' }) : window.dispatchEvent(new Event('snaplore:comment')))}>Comment at {fmt(t)}</Btn>
     </div>
   )
 }
@@ -876,12 +921,13 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
               )
               const card = on && hasD
               const outlined = on && (u2 || !hasD)
-              return (
+              const gap = card ? 'mt-2 first:mt-0 mb-2' : '-my-1'
+              const row = (
                 <div key={c.id} ref={on ? activeRef : undefined} data-fit={card ? 'fill' : undefined}
                   style={{ '--ink': TILE_INK[i % 4] } as React.CSSProperties}
-                  className={cx('ch-item relative -mx-1 rounded-[12px]', u2 ? 'border p-[3px]' : 'border-2 p-0.5',
+                  className={cx('ch-item relative -mx-1 rounded-[12px]', u2 ? 'border p-[3px]' : 'border-2 p-0.5', !bare && gap,
                     /* data-fit="fill": the playing card's hover wash grows out to its stroke, no gap (Ihor Dec 3) */
-                    card ? cx('mt-2 first:mt-0 mb-2 bg-white', u2 ? 'border-line' : 'border-rec') : '-my-1 border-transparent')}>
+                    card ? cx('bg-white', u2 ? 'border-line' : 'border-rec') : 'border-transparent', bare && 'flex-1 min-w-0')}>
                   <button onClick={(e) => { if (!on) anchor.current = { el: e.currentTarget, top: e.currentTarget.getBoundingClientRect().top }; seek(c.start) }}
                     className="ch-row w-full flex items-center gap-[14px] p-1 text-left rounded-[var(--r)]" aria-current={on ? 'true' : undefined} title={on ? (pl.playing ? 'Playing' : 'Paused') : undefined}
                     style={{ '--tint': TILE_TINT[i % 4], '--r': card ? '8px' : '12px' } as React.CSSProperties}>
@@ -889,7 +935,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
                     <span className="ch-wash" aria-hidden="true">{!outlined && <span className="ch-bleed"><img src={c.img} alt="" className={SHOT} /></span>}</span>
                     <Thumb it={it} c={c} i={i} done={done.includes(i)} playing={outlined} />
                     <div className={cx('min-w-0', owner && 'pr-9')}>
-                      <ChapterTitle it={it} c={c} i={i} q={q} active={on} />
+                      <ChapterTitle it={it} c={c} i={i} q={q} active={on} noNum={bare} />
                       <Time it={it} c={c} i={i} swap />
                     </div>
                   </button>
@@ -912,6 +958,14 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
                       </div>
                     ))}
                   </div></div></div>}
+                </div>
+              )
+              if (!bare) return row
+              /* 02 VB-b (Ihor Dec 15, from Version B): the number sits in its own mono column left of the row, coral while playing */
+              return (
+                <div key={c.id} className={cx('flex items-start gap-1', gap)}>
+                  <span className={cx('w-5 shrink-0 pt-[24px] font-mono text-[12px] leading-4 tnum', on ? 'text-rec' : 'text-secondary')}>{String(i + 1).padStart(2, '0')}</span>
+                  {row}
                 </div>
               )
             })}
@@ -1004,10 +1058,10 @@ function NamingLine({ it, className }: { it: Item; className?: string }) {
   )
 }
 
-function ChapterTitle({ it, c, i, q = '', active }: { it: Item; c: Chapter; i: number; q?: string; active?: boolean }) {
+function ChapterTitle({ it, c, i, q = '', active, noNum }: { it: Item; c: Chapter; i: number; q?: string; active?: boolean; noNum?: boolean }) {
   return (
     <div className={cx('text-[14px] line-clamp-2', active ? 'font-semibold' : 'font-medium', c.unnamed && 'text-secondary')}>
-      <span className="tnum">{i + 1}.</span> <Hl text={c.title} q={q} />{c.unnamed && it.naming && <Ring className="inline-block ml-1.5 -mt-0.5 align-middle" />}
+      {!noNum && <><span className="tnum">{i + 1}.</span> </>}<Hl text={c.title} q={q} />{c.unnamed && it.naming && <Ring className="inline-block ml-1.5 -mt-0.5 align-middle" />}
     </div>
   )
 }
@@ -1203,14 +1257,16 @@ const VTABS: { id: VTab; label: string; icon: (on: boolean) => React.ReactNode }
   { id: 'transcript', label: 'Transcript', icon: () => <Ic icon={FileText} size={16} /> },
   { id: 'comments', label: 'Comments', icon: () => <Ic icon={MessageSquare} size={16} /> },
 ]
+/* 02 VB-b (Ihor Dec 15): every segment carries its name next to the icon, like Make a guide; the panel heading is gone */
 function IconSwitch({ value, onChange }: { value: VTab; onChange: (v: VTab) => void }) {
   return (
     <div className="h-10 p-[3px] rounded-full bg-muted flex gap-0.5" role="tablist" aria-label="Panel">
       {VTABS.map((x) => (
-        <button key={x.id} role="tab" aria-selected={value === x.id} aria-label={x.label} title={x.label} onClick={() => onChange(x.id)}
-          className={cx('w-10 h-[34px] relative rounded-full flex items-center justify-center transition-colors', value === x.id ? 'text-ink' : 'text-secondary hover:text-ink')}>
+        <button key={x.id} role="tab" aria-selected={value === x.id} onClick={() => onChange(x.id)}
+          className={cx('h-[34px] pl-3 pr-3.5 relative rounded-full flex items-center justify-center gap-1.5 text-[13px] font-medium transition-colors', value === x.id ? 'text-ink' : 'text-secondary hover:text-ink')}>
           {value === x.id && <motion.span layoutId="vp-pill" transition={T.ui} className="absolute inset-0 rounded-full bg-white shadow-segment" />}
           <span className="relative flex">{x.icon(value === x.id)}</span>
+          <span className="relative">{x.label}</span>
         </button>
       ))}
     </div>
@@ -1224,12 +1280,12 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
   useEffect(() => { const h = () => setTab('chapters'); window.addEventListener('snaplore:show-chapters', h); return () => window.removeEventListener('snaplore:show-chapters', h) }, [])
   const finding = it.guideGen?.phase === 'chapters'
   useEffect(() => { if (finding) setTab('chapters') }, [finding])
+  // "Comment at m:ss" under the video opens Comments with the field focused
+  const [focusN, setFocusN] = useState(0)
+  useEffect(() => { const h = () => { setTab('comments'); setFocusN((n) => n + 1) }; window.addEventListener('snaplore:comment', h); return () => window.removeEventListener('snaplore:comment', h) }, [])
   // Ihor Dec 8: no counters anywhere on the side panel
-  const head = tab === 'chapters' ? 'Chapters' : tab === 'transcript' ? 'Transcript' : 'Comments'
   return (<>
     <div className="shrink-0 pl-6 pr-4 pt-3 pb-1 flex items-center gap-1.5">
-      <span className="text-[18px] leading-[23px] font-semibold">{head}</span>
-      <span className="flex-1" />
       <IconSwitch value={tab} onChange={setTab} />
     </div>
     {tab === 'chapters' && it.guideGen?.phase === 'chapters' ? (
@@ -1250,7 +1306,7 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
     ) : tab === 'transcript' ? (
       <PanelTranscript it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} />
     ) : (
-      <PanelComments it={it} t={pl.t} seek={(t) => seek(t, false)} signedOut={signedOut} />
+      <PanelComments it={it} t={pl.t} seek={(t) => seek(t, false)} signedOut={signedOut} focusN={focusN} />
     )}
   </>)
 }
@@ -1272,9 +1328,11 @@ function PanelTranscript({ it, t, seek }: { it: Item; t: number; seek: (t: numbe
     </div>
   )
 }
-function PanelComments({ it, t, seek, signedOut }: { it: Item; t: number; seek: (t: number) => void; signedOut: boolean }) {
+function PanelComments({ it, t, seek, signedOut, focusN = 0 }: { it: Item; t: number; seek: (t: number) => void; signedOut: boolean; focusN?: number }) {
   const [text, setText] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
+  const fieldRef = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (focusN) setTimeout(() => fieldRef.current?.focus(), 60) }, [focusN])
   const post = () => {
     if (!text.trim()) return
     updateItem(it.id, { comments: [...it.comments, { id: 'k' + Date.now(), who: me.id, at: t, text, ago: 'now' }], commentCount: it.commentCount + 1 })
@@ -1310,7 +1368,7 @@ function PanelComments({ it, t, seek, signedOut }: { it: Item; t: number; seek: 
           <span className="h-8 px-[10px] rounded-[6px] bg-rec text-white text-[13px] font-medium inline-flex items-center">Sign up</span>
         </button>
       ) : (
-        <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') post() }}
+        <input ref={fieldRef} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') post() }}
           placeholder={`Add a comment at ${fmt(t)}…`}
           className="w-full h-10 px-3 rounded-[8px] border border-line text-[14px] outline-none placeholder:text-secondary focus:border-rec-bright transition-colors" />
       )}
