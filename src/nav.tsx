@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  ArrowUp, Bell, House, LayoutGrid, Check, CheckCheck, ChevronDown, FilePen, FileText, PlayCircle, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
+  ArrowUp, Inbox, House, LayoutGrid, Check, CheckCheck, ChevronDown, FilePen, FileText, PlayCircle, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
   Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -224,7 +224,7 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
       <span className="h-3 shrink-0" />
       {/* Every global item is always in the sidebar: no More, no Customize (Ihor Dec 7) */}
       {shown.map((it) => <NavRow key={it.id} icon={it.icon} label={it.label} count={counts[it.id]} active={active.item === it.id} onClick={it.go}>{it.id === 'ask' ? <SearchAiIcon size={16} /> : undefined}</NavRow>)}
-      <div data-nav-notifs className="shrink-0"><NavRow icon={Bell} label="Inbox" count={unread || undefined} dot={unread > 0} active={pop === 'notifs'} onClick={() => setPop(pop === 'notifs' ? null : 'notifs')} /></div>
+      <div data-nav-notifs className="shrink-0"><NavRow icon={Inbox} label="Inbox" count={unread || undefined} dot={unread > 0} active={pop === 'notifs'} onClick={() => setPop(pop === 'notifs' ? null : 'notifs')} /></div>
       <span className="h-[18px] shrink-0" />
       {/* Dec 15 (Ihor): collapsed rail keeps a tight column of space tiles (no Private icon) */}
       {c && <RailSpaces active={active} />}
