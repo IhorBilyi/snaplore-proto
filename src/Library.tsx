@@ -265,19 +265,7 @@ function FilterChip({ icon, label, options, value, onChange }: { icon: typeof Vi
 }
 
 const Chip = ({ children }: { children: React.ReactNode }) => <span className="h-5 px-1.5 rounded-[4px] bg-[#191818cc] text-white font-mono text-[12px] leading-5 tnum">{children}</span>
-
-/* 14px glyphs drawn for thumbnail chips (Figma GV/Chip glyph, Ihor Dec 9): 1.75 stroke, round caps */
-const G = ({ children }: { children: React.ReactNode }) => <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="shrink-0">{children}</svg>
-/* Guide = the stacked video icon (Ihor Dec 10), the only mark on a guide's thumbnail */
-export const GlyphGuide = () => <G><path d="M4.1 2.3h7a1.2 1.2 0 0 1 1.2 1.2v5.2" /><rect x="1.75" y="4.7" width="8.2" height="7" rx="1.2" /><path d="M5 6.8v2.8l2.3-1.4z" /></G>
-const GlyphChapters = () => <G><path d="M1.5 9.75h11M4 8v3.5M10 8v3.5M5.5 3h3L7 5.5z" /></G>
-/* Videos with chapters show only the chapters glyph. Guides no longer get a chip (Ihor Dec 15, K2): the teal guide glyph next to the title says it */
-export function KindChip({ it }: { it: Item }) {
-  const box = 'h-5 px-[5px] rounded-[4px] bg-[#191818cc] text-white flex items-center gap-1 shrink-0'
-  if (it.entity === 'guide') return null
-  if (it.chapters.length > 0) return <span className={box} title={`${it.chapters.length} chapters`}><GlyphChapters /></span>
-  return null
-}
+/* Thumbnail kind chips removed (Ihor Dec 15): guides are marked by the teal glyph, and videos no longer show a chapters chip */
 
 /* Space info line under the name (Figma L1, Ihor Dec 10): description · who can see it.
    Open spaces = everyone in Acme (no members shown); private = avatars + count, or "Only you" when nobody else is in it.
@@ -372,7 +360,7 @@ export function ItemCard({ it, showSpace, selected, selecting, onToggle, onTrash
         {selected && <div className="absolute inset-0 bg-[#2e5bff1a]" />}
         {it.kind !== 'article' && (
           <div className="absolute right-2 bottom-2 flex gap-1">
-            <KindChip it={it} /><Chip>{fmt(it.duration)}</Chip>
+            <Chip>{fmt(it.duration)}</Chip>
           </div>
         )}
         {it.fresh && <span className="absolute left-2 bottom-2"><Badge tone="success">New</Badge></span>}
@@ -502,7 +490,6 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
         </span>
         <span className="truncate">{it.title}</span>
         {folder && <span className="text-[13px] text-secondary shrink-0">{folderCount(it)} {folderCount(it) === 1 ? 'item' : 'items'}</span>}
-        {!folder && it.kind !== 'article' && <KindChip it={it} />}
       </span>
       <span className="w-[76px] font-mono text-[13px] text-secondary tnum">{folder ? '' : it.kind === 'article' ? `${it.readTime} min` : fmt(it.duration)}</span>
       <span className="w-[84px] text-[13px] text-secondary flex items-center gap-1">{!folder && <><Ic icon={Eye} size={15} />{compact(it.views)}</>}</span>
