@@ -455,11 +455,12 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
 }
 
 /* Spaces shown in the sidebar and on the rail (Ihor Dec 15, Version B's logic): only the spaces you pinned
-   (B's star), in pin order. Pin or unpin from the row's hover actions or on the All spaces page. */
+   (B's star), in pin order, at most 6 (Ihor Dec 15); the rest stay on the All spaces page. */
 const SIDEBAR_FILES = 5
+const SIDEBAR_SPACES = 6
 function sidebarSpaces(): Space[] {
   const st = get()
-  return st.pinnedSpaces.filter((id) => id !== 'me').map((id) => st.spaces.find((s) => s.id === id)).filter((s): s is Space => !!s && !s.archived)
+  return st.pinnedSpaces.filter((id) => id !== 'me').map((id) => st.spaces.find((s) => s.id === id)).filter((s): s is Space => !!s && !s.archived).slice(0, SIDEBAR_SPACES)
 }
 const unpin = (id: string) => set((s) => ({ pinnedSpaces: s.pinnedSpaces.filter((x) => x !== id) }))
 
