@@ -1,18 +1,18 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  ArrowUp, Bell, Check, CheckCheck, ChevronDown, FilePen, FileText, PlayCircle, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
+  ArrowUp, Bell, House, LayoutGrid, Check, CheckCheck, ChevronDown, FilePen, FileText, PlayCircle, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
   Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, Video, X, EyeOff, Archive, FolderPlus, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { me, people, thumbFor, type Item, type Person } from './data'
-import { Avatar, Btn, Dialog, IconBtn, GuideIcon, Ic, Kbd, Menu, Quote, T, Tabs, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, spaceTint, type MenuItem } from './ui'
+import { Avatar, avatarColors, Btn, Dialog, IconBtn, GuideIcon, Ic, Kbd, Menu, Quote, T, Tabs, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, spaceTint, type MenuItem } from './ui'
 import { currentSpace, get, go, set, startRecord, useStore, type NavItemId } from './store'
 import { NOW, ROLE_LABEL, canManage, fmtDate, searchNav, spaceById, visOf, type Notif, type Space, type SpaceRole, type Visibility } from './spacesData'
 import { RoleSelect, SpaceConfirmHost, VisibilityOptions, confirmSpace } from './spaces'
 import { SearchPalette } from './searchPalette'
 import { peekDelay, peekGrace } from './navTuner'
-import { folderContents, folderCount, folderRoute, spaceContents } from './spaceContent'
+import { folderContents, folderCount, folderRoute, spaceContents, spaceOf, spaceTotal } from './spaceContent'
 
 /* Ask Snaplore icon (DS Icon/search-ai): ink lens, coral sparkle */
 export function SearchAiIcon({ size = 16 }: { size?: number }) {
@@ -38,7 +38,7 @@ export const focusAsk = () => (document.getElementById('ask-field') as HTMLInput
    C · Peek       — B's rail, and resting the pointer on it peeks the full sidebar over the page (no layout shift).
    Motion (Ihor Dec 9, from the playground): width 160ms ease-out strong, labels 160 in after 70 / 100 out, 6px slide; peek 50ms / grace 150ms; logo⇄toggle 400ms.
    ⌘\ toggles instantly: keyboard actions never animate. Video pages keep the rail; expanding opens the sidebar over the page. */
-export type NavActive = { item: 'drafts' | 'library' | 'shared' | 'ask' | 'trash' | 'spaces' | 'settings' | null; space?: string; sfolder?: string }
+export type NavActive = { item: 'home' | 'private' | 'library' | 'shared' | 'ask' | 'trash' | 'spaces' | 'settings' | null; space?: string; sfolder?: string }
 export type NavStyle = 'a' | 'b' | 'c'
 
 const spaceAvatar = (sp: Space) => ({ initials: sp.letter, color: sp.color, icon: sp.id === 'me' ? FilePen : undefined })
@@ -109,12 +109,14 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
     setMenuFor({ id, top })
   }
   // Create menu (Ihor Dec 10): opens under the split button; on the rail it opens to the right of the + tile
-  function openCreate() {
+  const [createTarget, setCreateTarget] = useState<string | undefined>(undefined)
+  function openCreate(anchor?: HTMLElement, target?: string) {
     if (pop === 'create') { setPop(null); return }
     clearTimeout(peekT.current)
-    const b = box.current?.querySelector('[data-nav-rec]') as HTMLElement | null
+    setCreateTarget(target)
+    const b = anchor ?? (box.current?.querySelector('[data-nav-rec]') as HTMLElement | null)
     const r = b?.getBoundingClientRect(), o = box.current?.getBoundingClientRect()
-    if (r && o) setCreatePos(open ? { top: r.bottom - o.top + 4, left: r.left - o.left } : { top: r.top - o.top, left: asideW + 8 })
+    if (r && o) setCreatePos(open ? { top: r.bottom - o.top + 4, left: anchor ? 12 : r.left - o.left } : { top: r.top - o.top, left: asideW + 8 })
     setPop('create')
   }
   function openFlyout() {
@@ -168,7 +170,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
               <div className="p-1.5"><NavCtx.Provider value={{ c: false, s: style }}><SpacesBrowser mode="flyout" active={active} filter={filter} setFilter={setFilter} onCreate={() => { setPop(null); setCreate(true) }} onDone={() => { setPop(null); setFilter('') }} /></NavCtx.Provider></div>
             </Pop>
           )}
-          {pop === 'create' && <CreateMenu key="create" style={createPos} onClose={() => setPop(null)} />}
+          {pop === 'create' && <CreateMenu key="create" style={createPos} target={createTarget} onClose={() => setPop(null)} />}
           {menuFor && <SpaceMenu key="sm" id={menuFor.id} top={menuFor.top} left={asideW + 4} onClose={() => setMenuFor(null)} openSettings={() => setSettingsFor(menuFor.id)} />}
         </AnimatePresence>
         {ask && <AskPalette video={video} onClose={() => setAsk(false)} />}
@@ -189,7 +191,7 @@ function Lbl({ children, className }: { children: React.ReactNode; className?: s
 function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, menuFor, onToggle, onFind, toggleLabel, onSearch, askOpen, onCreateMenu, createOpen }: {
   active: NavActive; filter: string; setFilter: (v: string) => void; pop: string | null; setPop: (p: null | 'account' | 'notifs') => void
   onCreate: () => void; onMenu: (id: string) => void; menuFor?: string; onToggle: () => void; onFind: () => void; toggleLabel: string; onPin?: () => void; onSearch: () => void; askOpen?: boolean
-  onCreateMenu: () => void; createOpen: boolean
+  onCreateMenu: (anchor?: HTMLElement, target?: string) => void; createOpen: boolean
 }) {
   const { c } = useNav()
   const unread = useStore((s) => s.notifs.filter((n) => n.unread).length)
@@ -209,8 +211,6 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
         <button onClick={onToggle} tabIndex={c ? 0 : -1} aria-hidden={!c || undefined} title={`${toggleLabel} (⌘\\)`} aria-label={toggleLabel}
           className="press nav-toggle nav-tog-rail absolute top-1.5 left-0 size-9 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink"><Ic icon={PanelLeft} /></button>
       </div>
-      <RecordButton onMenu={onCreateMenu} menuOpen={createOpen} />
-      <span className="h-2 shrink-0" />
       {/* Search or ask: opens the Ask Snaplore palette (⌘K). Replaces the Ask row (Ihor Dec 8, option S1) */}
       <button data-nav-search onClick={onSearch} title={c ? 'Search or ask (⌘K)' : undefined} aria-label="Search or ask Snaplore"
         className={cx('nav-search h-9 w-full pl-[11px] pr-1.5 rounded-[8px] border flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', active.item === 'ask' || askOpen ? 'bg-muted border-transparent font-medium' : 'border-line-strong text-secondary hover:bg-subtle hover:text-ink')}>
@@ -218,14 +218,23 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
         <Lbl className="flex-1 truncate">Search or ask</Lbl>
         <Lbl><Kbd>⌘K</Kbd></Lbl>
       </button>
+      {/* Dec 15 (Ihor, from Version B): Search sits above Record */}
+      <span className="h-2 shrink-0" />
+      <RecordButton onMenu={() => onCreateMenu()} menuOpen={createOpen} />
       <span className="h-3 shrink-0" />
       {/* Every global item is always in the sidebar: no More, no Customize (Ihor Dec 7) */}
       {shown.map((it) => <NavRow key={it.id} icon={it.icon} label={it.label} count={counts[it.id]} active={active.item === it.id} onClick={it.go}>{it.id === 'ask' ? <SearchAiIcon size={16} /> : undefined}</NavRow>)}
       <div data-nav-notifs className="shrink-0"><NavRow icon={Bell} label="Notifications" count={unread || undefined} dot={unread > 0} active={pop === 'notifs'} onClick={() => setPop(pop === 'notifs' ? null : 'notifs')} /></div>
       <span className="h-[18px] shrink-0" />
-      {/* N1: the collapsed rail shows no spaces; they live in the full sidebar (open, peek) */}
-      <div className="nav-spaces flex-1 min-h-0 flex flex-col" aria-hidden={c || undefined}>
-        <SpacesBrowser mode="sidebar" active={active} filter={c ? '' : filter} setFilter={setFilter} onCreate={onCreate} onMenu={c ? undefined : onMenu} menuFor={menuFor} onFind={onFind} />
+      {/* Dec 15 (Ihor): collapsed rail keeps a tight column of space tiles (no Private icon) */}
+      {c && <RailSpaces active={active} />}
+      {/* Dec 15 (Ihor, from Version B): Spaces + Private split. Up to 5 spaces then "All spaces", 5 recent private files then "All private files" */}
+      <div className="nav-spaces flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden thin-scroll -mx-1 px-1" aria-hidden={c || undefined}>
+        {!c && <>
+          <SpacesBrowser mode="sidebar" active={active} filter={filter} setFilter={setFilter} onCreate={onCreate} onMenu={onMenu} menuFor={menuFor} onFind={onFind} />
+          <span className="h-[18px] shrink-0" />
+          <PrivateSection active={active} onNew={(el) => onCreateMenu(el, 'me')} />
+        </>}
       </div>
       <span className="h-px bg-divider my-2 shrink-0" />
       <button onClick={() => setPop(pop === 'account' ? null : 'account')} title={c ? me.name : undefined}
@@ -280,11 +289,11 @@ const SelectVideosIcon = (({ size = 16, className, style }: { size?: number | st
 
 /* ---------- Create menu = Figma "Create menu" 1324:132814 (Ihor Dec 10) ----------
    Header "Create in <space>" sits on the space's own tint (like Move dialog rows); click it to pick another space. */
-function CreateMenu({ style, onClose }: { style: React.CSSProperties; onClose: () => void }) {
+function CreateMenu({ style, onClose, target: initial }: { style: React.CSSProperties; onClose: () => void; target?: string }) {
   const toast = useToast()
   const spaces = useStore((s) => s.spaces)
   const here = useStore((s) => currentSpace(s))
-  const [target, setTarget] = useState(here)
+  const [target, setTarget] = useState(initial ?? here)
   const [picking, setPicking] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useOutside(ref, onClose)
@@ -382,6 +391,8 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   const pins = pinned.filter((id) => id !== 'me').map(byId).filter((s): s is Space => !!s)
   const recents = recent.filter((id) => id !== 'me' && !pinned.includes(id)).map(byId).filter((s): s is Space => !!s).slice(0, mode === 'flyout' ? 4 : 3)
   const joined = spaces.filter((s) => s.id !== 'me' && (s.access !== 'private' || pinned.includes(s.id)))
+  // Sidebar (Ihor Dec 15): at most 5 spaces (pinned, then recent, then the rest you joined), then "All spaces N"
+  const shownSpaces = sidebarSpaces()
   const res = filter.trim() ? searchNav(filter, joined) : null
   const pick = (r: Parameters<typeof go>[0]) => { go(r); setFilter(''); onDone?.() }
   const flyout = mode === 'flyout'
@@ -420,7 +431,7 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
         </Fold>
       )}
       {/* No spaces search in the sidebar (Ihor Dec 7); the field only lives in the flyout */}
-      <div className={cx('flex flex-col', flyout && 'mt-2', !flyout && 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden thin-scroll -mx-1 px-1')}>
+      <div className={cx('flex flex-col', flyout && 'mt-2')}>
         {res ? (
           <>
             {res.spaces.length > 0 && <><Label>Spaces · {res.spacesTotal}</Label>{res.spaces.map((sp) => spaceRow(sp, false))}</>}
@@ -433,11 +444,76 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
         ) : (
           <>
             {/* One list, no Pinned/Recent headings (Ihor Dec 8): pinned spaces first, then recent */}
-            {[...pins, ...recents].flatMap(tree)}
+            {(flyout ? [...pins, ...recents] : shownSpaces).flatMap(tree)}
+            {!flyout && <AllRow label="All spaces" count={spaces.filter((s) => s.id !== 'me').length} active={active.item === 'spaces'} onClick={() => go({ name: 'spaces' })} />}
           </>
         )}
       </div>
     </>
+  )
+}
+
+/* Spaces shown in the sidebar and on the rail (Ihor Dec 15): at most 5 = pinned, then recent, then the rest you joined */
+const SIDEBAR_SPACES = 5
+function sidebarSpaces(): Space[] {
+  const st = get()
+  const joined = st.spaces.filter((s) => s.id !== 'me' && !s.archived && (s.access === 'joined' || st.pinnedSpaces.includes(s.id)))
+  const order = [...new Set([...st.pinnedSpaces, ...st.recentSpaces, ...joined.map((s) => s.id)])]
+  return order.map((id) => joined.find((s) => s.id === id)).filter((s): s is Space => !!s).slice(0, SIDEBAR_SPACES)
+}
+
+/* "All spaces 14" / "All private files 24": quiet last row of a section, count on the right */
+function AllRow({ label, count, active, onClick }: { label: string; count: number; active?: boolean; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className={cx('h-8 mb-0.5 w-full pl-3 pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', active ? 'bg-muted font-medium text-ink' : 'text-secondary hover:bg-subtle hover:text-ink')}>
+      <Lbl className="flex-1 truncate">{label}</Lbl>
+      <Lbl className="text-[12px] text-secondary font-normal">{count}</Lbl>
+    </button>
+  )
+}
+
+/* ---------- Private (Ihor Dec 15, from Version B): your 5 most recent private files, then "All private files N" ---------- */
+function PrivateSection({ active, onNew }: { active: NavActive; onNew: (el: HTMLElement) => void }) {
+  useStore((s) => s.items)
+  const route = useStore((s) => s.route)
+  const mine = get().items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states' && spaceOf(i) === 'me')
+  const total = spaceTotal('me')
+  return (
+    <>
+      <div className="h-5 mb-1 pl-[10px] flex items-center text-[12px] font-medium text-secondary shrink-0">
+        <Lbl className="flex-1"><button onClick={() => go({ name: 'library', space: 'me' })} title="All private files" className="hover:text-ink">Private</button></Lbl>
+        <button onClick={(e) => onNew(e.currentTarget)} title="Create in Private" aria-label="Create in Private" className="nav-label size-6 rounded-[6px] flex items-center justify-center hover:bg-muted hover:text-ink"><Ic icon={Plus} size={14} /></button>
+      </div>
+      {mine.slice(0, SIDEBAR_SPACES).map((it) => {
+        const on = route.name === 'watch' && route.id === it.id
+        return (
+          <button key={it.id} onClick={() => go({ name: 'watch', id: it.id })} title={it.title}
+            className={cx('h-8 mb-0.5 w-full pl-3 pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', on ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
+            <Ic icon={it.kind === 'article' ? FileText : it.entity === 'guide' ? GuideIcon : Video} className="shrink-0" />
+            <Lbl className="flex-1 truncate">{it.title}</Lbl>
+          </button>
+        )
+      })}
+      <AllRow label="All private files" count={total} active={active.item === 'private' && !active.sfolder} onClick={() => go({ name: 'library', space: 'me' })} />
+    </>
+  )
+}
+
+/* ---------- Collapsed rail (Ihor Dec 15): the same 5 spaces as a tight tile column (28px pitch), then All spaces ---------- */
+function RailSpaces({ active }: { active: NavActive }) {
+  useStore((s) => s.spaces); useStore((s) => s.pinnedSpaces); useStore((s) => s.recentSpaces)
+  return (
+    <div className="flex flex-col shrink-0">
+      <span className="h-px bg-divider mx-2 mb-1.5 shrink-0" />
+      {sidebarSpaces().map((sp) => (
+        <button key={sp.id} onClick={() => go({ name: 'library', space: sp.id })} title={sp.name} aria-label={sp.name} style={tintVars(sp.color)}
+          className={cx('h-[26px] mb-0.5 w-full rounded-[8px] flex items-center justify-center shrink-0 transition-colors', active.space === sp.id ? 'bg-muted' : 'hover:bg-[var(--tint-strong)]')}>
+          <Avatar person={spaceAvatar(sp)} size={20} />
+        </button>
+      ))}
+      <span className="h-0.5 shrink-0" />
+      <NavRow icon={LayoutGrid} label="All spaces" active={active.item === 'spaces'} onClick={() => go({ name: 'spaces' })} />
+    </div>
   )
 }
 
@@ -463,8 +539,16 @@ function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu 
       {/* The tile grows 20 → 32 with the collapse (size, radius and letter animate together) */}
       {/* Hover (open sidebar): the chevron takes the avatar's place and opens/closes the space (Ihor Dec 8) */}
       <span className="relative flex shrink-0">
-        <Avatar person={spaceAvatar(sp)} size={20} className={cx('nav-tile', caret && !c && 'group-hover:invisible')} />
-        {caret && !c && (
+        <Avatar person={spaceAvatar(sp)} size={20} className={cx('nav-tile', caret && !c && 'group-hover:invisible', caret && !c && open && 'invisible')} />
+        {/* Open space (Ihor Dec 15): the letter turns into a chevron-down on the space's own tint, in the space's ink (Figma Space row State=Open 1466:3765) */}
+        {caret && !c && open && (
+          <button onClick={(e) => { e.stopPropagation(); onToggle() }} aria-label="Collapse space" title="Collapse"
+            style={{ background: (avatarColors[sp.color] ?? avatarColors.grey)[0], color: (avatarColors[sp.color] ?? avatarColors.grey)[1] }}
+            className="absolute inset-0 rounded-[5px] flex items-center justify-center hover:brightness-95">
+            <Ic icon={ChevronDown} size={14} />
+          </button>
+        )}
+        {caret && !c && !open && (
           <button onClick={(e) => { e.stopPropagation(); onToggle() }} aria-label={open ? 'Collapse space' : 'Expand space'} title={open ? 'Collapse' : 'Expand'}
             className={cx('absolute inset-0 rounded-[5px] items-center justify-center text-secondary hover:text-ink hidden group-hover:flex', active ? 'hover:bg-muted-hover' : 'hover:bg-[var(--tint-strong)]')}>
             <Ic icon={ChevronRight} size={14} className={cx('transition-transform duration-150', open && 'rotate-90')} />
@@ -519,8 +603,8 @@ function ItemRow({ it, depth = 1, onClick, color }: { it: Item; depth?: 1 | 2; o
 
 /* ---------- Global items ---------- */
 const NAV_ITEMS: { id: NavItemId; label: string; icon?: LucideIcon; go: () => void }[] = [
-  /* My drafts (Ihor Dec 11, Figma P02 as first item): your own space, private until you move things into a team space */
-  { id: 'drafts', label: 'My drafts', icon: FilePen, go: () => go({ name: 'library', space: 'me' }) },
+  /* Home replaces My drafts on top (Ihor Dec 15, Figma "Sidebar · Spaces + Private" 1456:31851); private files have their own section */
+  { id: 'home', label: 'Home', icon: House, go: () => go({ name: 'library', view: 'home' }) },
   { id: 'library', label: 'Library', icon: Folder, go: () => go({ name: 'library' }) },
   { id: 'shared', label: 'Shared', icon: Users, go: () => go({ name: 'library', view: 'shared' }) },
   { id: 'trash', label: 'Trash', icon: Trash2, go: () => go({ name: 'library', view: 'trash' }) },

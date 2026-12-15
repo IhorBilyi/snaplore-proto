@@ -111,8 +111,8 @@ function LibraryView() {
   if (allVideos) list = items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
   if (shared) list = items.filter((i) => !i.trashed && i.owner !== 'marta' && i.kind !== 'folder')
   // Smart views from the Library panel look across folders
-  const smart = route.view === 'recent' || route.view === 'favourites' || route.view === 'later' ? route.view : undefined
-  if (smart) list = items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states' && (smart === 'recent' || (smart === 'favourites' ? favourites : watchLater).includes(i.id)))
+  const smart = route.view === 'home' || route.view === 'recent' || route.view === 'favourites' || route.view === 'later' ? route.view : undefined
+  if (smart) list = items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states' && (smart === 'recent' || smart === 'home' || (smart === 'favourites' ? favourites : watchLater).includes(i.id)))
   if (route.space) {
     // Same source as the sidebar tree: a space lists its folders and its own videos/articles; a folder lists what's inside it
     list = route.sfolder ? folderItems(route.sfolder) : spaceContents(route.space)
@@ -147,7 +147,8 @@ function LibraryView() {
   }
 
   // Library (Ihor Dec 8): with one space it lays out every video; with more, it's the list of your spaces
-  const title = trash ? 'Trash' : shared ? 'Shared with me' : smart ? { recent: 'Recent', favourites: 'Favourites', later: 'Watch later' }[smart] : sfolder ? sfolder.name : space ? space.name : folder ? folder.title : 'Library'
+  const title = trash ? 'Trash' : shared ? 'Shared with me' : smart ? { home: 'Home', recent: 'Recent', favourites: 'Favourites', later: 'Watch later' }[smart] : sfolder ? sfolder.name /* Ihor Dec 15: the private space's page is "Private files" (sidebar "All private files") */
+    : space ? (space.id === 'me' ? 'Private files' : space.name) : folder ? folder.title : 'Library'
 
   return (
     <AppShell>
@@ -157,7 +158,7 @@ function LibraryView() {
             <div className="flex items-center gap-1 text-[13px] text-secondary mb-1.5">
               {sfolder && space
                 ? <><button className="hover:text-ink" onClick={() => go({ name: 'library', space: space.id })}>{space.name}</button><span>/</span><button className="hover:text-ink" onClick={() => go({ name: 'space-folders', space: space.id })}>Folders</button></>
-                : <button className="hover:text-ink" onClick={() => go({ name: 'library', space: 'me' })}>My drafts</button>}
+                : <button className="hover:text-ink" onClick={() => go({ name: 'library', space: 'me' })}>Private files</button>}
             </div>
           )}
           <div className="flex items-center gap-3 h-10">

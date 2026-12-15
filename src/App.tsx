@@ -101,9 +101,9 @@ function AppTab() {
   const active: NavActive =
     route.name === 'ask' ? { item: 'ask' } : route.name === 'watch' ? { item: 'library' } : route.name === 'settings' ? { item: 'settings' }
       : route.name === 'spaces' ? { item: 'spaces' } : route.name === 'space-folders' ? { item: null, space: route.space, sfolder: '*' }
-        : lib.space ? { item: lib.space === 'me' ? 'drafts' : null, space: lib.space, sfolder: lib.sfolder }
-          : lib.folder ? { item: 'drafts', space: 'me', sfolder: lib.folder }
-          : { item: lib.view === 'trash' ? 'trash' : lib.view === 'shared' ? 'shared' : 'library' }
+        : lib.space ? { item: lib.space === 'me' ? 'private' : null, space: lib.space, sfolder: lib.sfolder }
+          : lib.folder ? { item: 'private', space: 'me', sfolder: lib.folder }
+          : { item: lib.view === 'home' ? 'home' : lib.view === 'trash' ? 'trash' : lib.view === 'shared' ? 'shared' : 'library' }
   const key = route.name === 'watch' ? 'watch-' + route.id : route.name === 'library' ? 'library' : route.name
   return (
     <div className="absolute inset-0 flex bg-white">
@@ -130,7 +130,7 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
     group: 'Start', items: [
       ['Page before recording (extension)', () => reset()],
       ['Recording · 3 chapters marked', () => { reset(); set({ phase: 'recording', time: 78, markers: [21, 44, 63] }) }],
-      ['Library · My drafts only', () => { reset(); setSimple(); set({ navOpen: true }); go({ name: 'library' }) }],
+      ['Library · Private only', () => { reset(); setSimple(); set({ navOpen: true }); go({ name: 'library' }) }],
       ['Library · many spaces', () => { reset(); set({ navOpen: true }); go({ name: 'library' }) }],
     ],
   },

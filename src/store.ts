@@ -4,11 +4,11 @@ import { ARCHIVED, NOTIFS, PERSONAL, SPACES, type Notif, type Space } from './sp
 
 export type Phase = 'idle' | 'starting' | 'picker' | 'countdown' | 'recording' | 'paused' | 'saving'
 /* recent / favourites / later are the smart views in the Library panel (Figma P11) */
-export type LibView = 'trash' | 'shared' | 'recent' | 'favourites' | 'later'
+export type LibView = 'home' | 'trash' | 'shared' | 'recent' | 'favourites' | 'later'
 export type SettingsTab = 'profile' | 'preferences' | 'notifications' | 'general' | 'members' | 'spaces' | 'plan' | 'integrations'
 /* Review panel opens a nav popover or dialog directly */
 export type NavDemo = null | 'account' | 'notifs' | 'create' | 'space-menu' | 'space-settings' | 'flyout' | 'filter' | 'overlay' | 'ask'
-export type NavItemId = 'drafts' | 'library' | 'shared' | 'ask' | 'trash'
+export type NavItemId = 'home' | 'library' | 'shared' | 'ask' | 'trash'
 export type Route =
   | { name: 'library'; folder?: string; view?: LibView; space?: string; sfolder?: string }
   | { name: 'settings'; tab?: SettingsTab }
