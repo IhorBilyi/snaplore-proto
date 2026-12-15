@@ -388,7 +388,8 @@ const compact = (n: number) => (n >= 1000 ? (n / 1000).toFixed(1).replace('.0', 
    space, title, byline, lead, first section and its screenshot — cropped at the bottom. The page lifts on hover. */
 const BILLING_FIRST = { h: 'How plans are billed', p: 'Every plan is billed per seat, monthly or yearly. Changes are prorated to the day.' }
 function ArticleThumb({ it, hover }: { it: Item; hover?: boolean }) {
-  const first = it.sections?.[0] ?? BILLING_FIRST
+  /* A new document has no sections yet: the preview is the title and empty lines */
+  const first = it.sections ? it.sections[0] : BILLING_FIRST
   const img = it.sections?.find((x) => x.img)?.img
   return (
     <div className={cx('absolute inset-0 transition-colors duration-200', hover ? 'bg-muted-hover' : 'bg-muted')}>
@@ -398,8 +399,8 @@ function ArticleThumb({ it, hover }: { it: Item; hover?: boolean }) {
         <div className="text-[11px] leading-[13px] font-semibold line-clamp-2">{it.title}</div>
         <div className="mt-1 text-[5.5px] leading-[7px] text-secondary">{people[it.owner]?.name} · {it.date} · {it.readTime ?? 3} min read</div>
         {it.intro && <div className="mt-1.5 text-[6.5px] leading-[9px] text-secondary line-clamp-2">{it.intro}</div>}
-        <div className="mt-2 flex items-center gap-1 text-[8px] leading-[10px] font-semibold"><span className="size-[9px] rounded-[2px] bg-rec-subtle text-rec text-[5.5px] flex items-center justify-center">1</span>{first.h}</div>
-        <div className="mt-1 text-[6px] leading-[8.5px] line-clamp-2">{first.p}</div>
+        {first && <div className="mt-2 text-[8px] leading-[10px] font-semibold line-clamp-1">{first.h}</div>}
+        {first && <div className="mt-1 text-[6px] leading-[8.5px] line-clamp-2">{first.p}</div>}
         {img && <img src={img} className="mt-1.5 w-full aspect-[1.9] object-cover object-top rounded-[3px] border border-[#19181814]" draggable={false} />}
         {/* the page bleeds off the bottom of the thumbnail (Ihor Dec 11: no grey gap): placeholder lines keep going and get cropped */}
         <div className="mt-1.5 flex flex-col gap-1">{['', 'w-4/5', 'w-3/5', '', 'w-11/12', 'w-2/3', '', 'w-4/5', 'w-1/2'].map((w, i) => <span key={i} className={cx('h-[3px] shrink-0 rounded-full bg-muted', w)} />)}</div>

@@ -2,8 +2,9 @@ import { AnimatePresence, motion } from 'motion/react'
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
   Link as LinkIcon, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
-  Plus, ChevronUp, SmilePlus,
+  Plus, ChevronUp, SmilePlus, Sparkles,
 } from 'lucide-react'
+import { DocPage, WriteDocDialog } from './Doc'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
 import { CalloutView, ChapterEditCard } from './ChapterEditor'
@@ -39,6 +40,7 @@ export function Watch() {
   const [share, setShare] = useState(false)
   const [sheetPad, setSheetPad] = useState(56)
   const [more, setMore] = useState(false)
+  const [writeDoc, setWriteDoc] = useState(false)
   const [edit, setEdit] = useState(false)
   const genWas = useRef(false)
   /* Trim from the chapter editor (Ihor Dec 9): opens the trim modal on that chapter; the editor stays open underneath */
@@ -117,6 +119,8 @@ export function Watch() {
   })
   if (!it) return <div className="p-10">Not found</div>
   if (gate) return <GateScreen gate={gate} it={it} />
+  /* Documents have their own page: typed in place by the owner, read by everyone else (Dec 15, from Version B) */
+  if (it.kind === 'article') return <DocPage it={it} signedOut={signedOut} viewer={viewer} />
 
   const setFormat = (f: Format) => go({ name: 'watch', id: it.id, format: f })
   /* No toast when the guide is ready (Ihor Dec 10): the coral checks on the switch say it. The format you're looking at isn't new to you. */
@@ -214,6 +218,8 @@ export function Watch() {
                     label: 'Find chapters', glyph: <ChaptersIcon color="currentColor" size={16} />, disabled: it.chaptering,
                     onClick: () => { showChapters(); generateChapters(it.id) },
                   }] : []),
+                  /* Version B: Write a note with AI → here a Document, saved next to the video and linked to it */
+                  { label: 'Write a document with AI', icon: Sparkles, onClick: () => setWriteDoc(true) },
                   { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
                   { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started', icon: Download }) },
                   { label: 'Duplicate', icon: CopyPlus, onClick: () => toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus }) },
@@ -328,6 +334,7 @@ export function Watch() {
         )}
       </AnimatePresence>
       </div>
+      {!recipient && <WriteDocDialog video={it} open={writeDoc} onClose={() => setWriteDoc(false)} />}
       {signedOut && <SignUpDialog onDone={(how) => { set((s) => ({ signup: null, sim: { ...s.sim, signedOut: false, viewer: true } })); toast({ text: how === 'login' ? 'Signed in' : 'Welcome to Snaplore', icon: Check }) }} />}
     </div>
   )
@@ -357,7 +364,7 @@ function SignUpDialog({ onDone }: { onDone: (how: 'google' | 'email' | 'login') 
   )
 }
 
-function Byline({ it, meta, className = 'mt-3' }: { it: Item; meta: React.ReactNode; className?: string }) {
+export function Byline({ it, meta, className = 'mt-3' }: { it: Item; meta: React.ReactNode; className?: string }) {
   const author = people[it.owner]
   return (
     <div className={cx('flex items-center gap-2.5', className)}>
@@ -1152,7 +1159,7 @@ const CLASSIC = typeof location !== 'undefined' && new URLSearchParams(location.
 const VP_GUIDE = VP && new URLSearchParams(location.search).get('vpanel') === 'guide'
 /* Header breadcrumb (VP/Header title 1125:7093): "Space / Title", no space icon, title semibold and cut to one line */
 /* Share split button (Ihor Dec 8, VP/Share split button 1165:3026): Share opens the popover, the link half copies instantly. */
-function ShareSplit({ onShare, slug }: { onShare: () => void; slug?: string }) {
+export function ShareSplit({ onShare, slug }: { onShare: () => void; slug?: string }) {
   const [copied, setCopied] = useState(false)
   const toast = useToast()
   const copy = () => {
@@ -1178,7 +1185,7 @@ function ShareSplit({ onShare, slug }: { onShare: () => void; slug?: string }) {
    Each crumb caps at 160px. */
 /* M1 (Ihor Dec 9): for the owner the space crumb opens the existing Move dialog (no separate menu). Hover uses the space tint. */
 /* Breadcrumbs = the path only (Ihor Dec 9): space (Move dialog trigger for the owner) / folder(s), no video title */
-function HeaderCrumbs({ it, owner }: { it: Item; owner: boolean }) {
+export function HeaderCrumbs({ it, owner }: { it: Item; owner: boolean }) {
   const sp = useStore((s) => s.spaces.find((x) => x.id === spaceOf(it)))
   const folder = useStore((s) => (it.folder ? s.items.find((i) => i.kind === 'folder' && i.slug === it.folder) : undefined))
   const moving = useStore((s) => !!s.moveFor?.includes(it.id))
@@ -1606,7 +1613,7 @@ function TranscriptLoading() {
 }
 
 /* ============ Comments (under the video and the article) ============ */
-function Comments({ it, t, seek, signedOut, article }: { it: Item; t: number; seek?: (t: number) => void; signedOut: boolean; article?: boolean }) {
+export function Comments({ it, t, seek, signedOut, article }: { it: Item; t: number; seek?: (t: number) => void; signedOut: boolean; article?: boolean }) {
   const [text, setText] = useState('')
   const [focus, setFocus] = useState(false)
   const [menu, setMenu] = useState<string | null>(null)

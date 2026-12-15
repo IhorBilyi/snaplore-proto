@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom'
 import { me, people, thumbFor, type Item, type Person } from './data'
 import { Avatar, avatarColors, Btn, Dialog, IconBtn, GuideIcon, Ic, KIND_HOVER, KindIc, Kbd, kindKey, Menu, Quote, T, Tabs, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, spaceTint, type MenuItem } from './ui'
 import { currentSpace, get, go, set, startRecord, useStore, type NavItemId } from './store'
+import { createDocument } from './docs'
 import { NOW, ROLE_LABEL, canManage, fmtDate, searchNav, spaceById, visOf, type Notif, type Space, type SpaceRole, type Visibility } from './spacesData'
 import { RoleSelect, SpaceConfirmHost, VisibilityOptions, confirmSpace } from './spaces'
 import { SearchPalette } from './searchPalette'
@@ -350,7 +351,7 @@ function CreateMenu({ style, onClose, target: initial }: { style: React.CSSPrope
           {row('guide', <GuideIcon />, 'Guide from a file', 'Upload, then Snaplore writes it', upload)}
           {row('guide', <GuideIcon />, 'Guide from existing videos', 'Pick one or more videos', () => go({ name: 'library', space: target }))}
           {label('Text')}
-          {row('doc', <Ic icon={FileText} />, 'Document', 'A page with screenshots', () => toast({ text: 'Documents are not in the prototype yet', icon: FileText }))}
+          {row('doc', <Ic icon={FileText} />, 'Document', 'Write a page, or let AI draft it', () => createDocument(target))}
         </>
       )}
     </motion.div>

@@ -89,7 +89,18 @@ export type Item = {
   guideNew?: ('article' | 'slides')[]
   /* Written articles (kind 'article'): sections with an optional screenshot */
   sections?: { h: string; p: string; img?: string }[]
+  /* Documents (Dec 15, from Version B's notes): the editable page, block by block. sections/intro/readTime are kept in step for
+     search, Ask and the Library thumbnail. Older seed documents only have sections; docBody() reads either. */
+  body?: DocBlock[]
 }
+
+/* A document's blocks (Version B note editor): text you type in place, screenshots, embedded videos or guides that open at a
+   moment, and "pick" blocks the slash menu drops in while you choose an image, a video or what the AI writer should write. */
+export type DocBlock =
+  | { kind: 'h' | 'p' | 'li'; text: string }
+  | { kind: 'img'; src: string }
+  | { kind: 'embed'; itemId: string; t?: number }
+  | { kind: 'pick'; of: 'image' | 'video' | 'guide' | 'ai' }
 
 let cid = 0
 export const mkChapters = (list: [string, number, string?][], imgs = cycle): Chapter[] =>
