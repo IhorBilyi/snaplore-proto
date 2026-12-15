@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowUp, Inbox, House, LayoutGrid, Check, CheckCheck, ChevronDown, FileText, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
-  Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, X, EyeOff, Archive, FolderPlus, CreditCard, Blocks, type LucideIcon,
+  Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, X, EyeOff, Archive, FolderPlus, CreditCard, Blocks, Smartphone, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -9,7 +9,7 @@ import { me, people, thumbFor, type Item, type Person } from './data'
 import { Avatar, avatarColors, Btn, Dialog, IconBtn, GuideIcon, Ic, KIND_HOVER, KindIc, Kbd, kindKey, Menu, Quote, T, Tabs, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, spaceTint, type MenuItem } from './ui'
 import { currentSpace, get, go, set, startRecord, useStore, type NavItemId } from './store'
 import { createDocument } from './docs'
-import { openNewFolder } from './menuActions'
+import { openNewFolder, openPhoneUpload } from './menuActions'
 import { NOW, ROLE_LABEL, canManage, fmtDate, searchNav, spaceById, visOf, type Notif, type Space, type SpaceRole, type Visibility } from './spacesData'
 import { RoleSelect, SpaceConfirmHost, VisibilityOptions, confirmSpace } from './spaces'
 import { SearchPalette } from './searchPalette'
@@ -350,6 +350,8 @@ function CreateMenu({ style, onClose, target: initial }: { style: React.CSSPrope
           {label('Video')}
           {row('video', <span className="size-[7px] rounded-full bg-current" />, 'Record a video', 'Screen, camera and mic', () => startRecord(target), '⌥⇧S')}
           {row('video', <Ic icon={Upload} />, 'Upload a video', 'A file from your computer', upload)}
+          {/* Version B: Record on your phone (QR code) */}
+          {row('video', <Ic icon={Smartphone} />, 'Record on your phone', 'Scan a QR code, record or upload there', () => openPhoneUpload(target))}
           {label('Guide')}
           {row('guide', <GuideIcon />, 'Guide from a file', 'Upload, then Snaplore writes it', upload)}
           {row('guide', <GuideIcon />, 'Guide from existing videos', 'Pick one or more videos', () => go({ name: 'library', space: target }))}

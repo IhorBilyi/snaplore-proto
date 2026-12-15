@@ -291,7 +291,7 @@ function QrView({ item, url, fm, onToggle, onBack, onClose }: { item: Item; url:
 }
 
 /* Decorative QR: finder squares + seeded modules, with the coloured quote mark on a white tile in the centre */
-function QrCodeArt({ seed, size }: { seed: string; size: number }) {
+export function QrCodeArt({ seed, size }: { seed: string; size: number }) {
   const N = 25
   const cells = useMemo(() => {
     let h = 2166136261

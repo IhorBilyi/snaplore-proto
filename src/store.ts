@@ -81,6 +81,8 @@ export type State = {
   retention: 'forever' | '2y' | '1y' | '90d'
   /* Open the Library with the Expiring filter on (Settings › Retention link) */
   libExpiring: boolean
+  /* Record on your phone (Version B): the QR dialog, open for this space ('me' = Private) */
+  phoneFor: string | null
   /* Signed-out visitor: the sign-up dialog (Figma VP/Sign-up dialog 1305:23917). 'comment' = opened from the comment field */
   signup: null | 'comment' | 'header'
 }
@@ -102,7 +104,7 @@ const init = (first = false): State => ({
   items: initialItems, lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
   navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, archivedSpaces: ARCHIVED, spaceConfirm: null, pinnedSpaces: ['me', 's0', 's1', 's2', 's3', 's4', 's5'], recentSpaces: ['s6', 's7'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
-  recordSpace: null, moveFor: null, renameFor: null, newFolderIn: null, newSpace: false, readerPreview: false, retention: '1y', libExpiring: false,
+  recordSpace: null, moveFor: null, renameFor: null, newFolderIn: null, newSpace: false, readerPreview: false, retention: '1y', libExpiring: false, phoneFor: null,
 })
 
 let state = init(true)

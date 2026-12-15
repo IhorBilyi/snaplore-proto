@@ -3,6 +3,10 @@
    renameFor (Rename), newFolderIn (New folder in a space or Private), newSpace (Create a space). */
 import { useEffect, useState } from 'react'
 import { Folder } from 'lucide-react'
+import { IMG } from './data'
+import { QrCodeArt } from './Share'
+import { startProcessing } from './store'
+import { Badge } from './ui'
 import type { Item } from './data'
 import { CreateSpaceDialog } from './nav'
 import { folderRoute } from './spaceContent'
@@ -100,11 +104,64 @@ export function trashFolder(it: Item, toast: ReturnType<typeof useToast>) {
 }
 export const openFolder = (it: Item) => go(folderRoute(it))
 
+/* ---------- Record on your phone (Version B): scan the QR with the phone's camera, record or upload there,
+   the video arrives here. The prototype stands in for the phone with "Simulate upload from phone". ---------- */
+export const openPhoneUpload = (spaceId: string) => set({ phoneFor: spaceId })
+
+function PhonePreview() {
+  return (
+    <div role="img" aria-label="A phone, ready to record" className="flex h-[292px] w-[146px] shrink-0 flex-col rounded-[26px] border-[5px] border-ink bg-white px-2 pt-2 pb-3">
+      <span className="mx-auto h-1.5 w-11 rounded-full bg-ink" />
+      <div className="mt-2.5 flex flex-1 flex-col items-center justify-end rounded-[14px] bg-subtle pb-3">
+        <span className="rounded-full bg-white px-2 py-0.5 text-[10.5px] font-medium text-secondary">Ready to record</span>
+      </div>
+      <div className="flex justify-center pt-3">
+        <span className="flex size-11 items-center justify-center rounded-full border-2 border-line"><span className="size-7 rounded-full bg-rec-bright" /></span>
+      </div>
+    </div>
+  )
+}
+
+function PhoneUploadHost() {
+  const spaceId = useStore((s) => s.phoneFor)
+  const sp = useStore((s) => s.spaces.find((x) => x.id === spaceId))
+  const close = () => set({ phoneFor: null })
+  /* Like a recording made on the computer: plain video, processing, opens on its page. No toast (Ihor Dec 10). */
+  const simulate = () => {
+    if (!spaceId) return
+    const id = `r-phone-${Date.now()}`
+    const item: Item = {
+      id, kind: 'recording', title: 'Recording from iPhone', owner: 'marta', duration: 48, img: IMG.desktop, chapters: [],
+      views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week', slug: `phone-${Date.now().toString(36)}`, fresh: true,
+      space: spaceId, article: false, scanned: false,
+    }
+    set((s) => ({ items: [item, ...s.items.map((i) => (i.fresh ? { ...i, fresh: false } : i))], lastId: id, phoneFor: null }))
+    go({ name: 'watch', id })
+    startProcessing(id)
+  }
+  return (
+    <Dialog open={!!spaceId} onClose={close} width={520}>
+      <div className="text-[18px] font-semibold">Record on your phone</div>
+      <div className="text-[14px] text-secondary mt-1">Scan the code with your phone’s camera and record there. The video arrives here, ready to share.</div>
+      <div className="flex items-center justify-center gap-8 py-6">
+        <div className="rounded-[12px] border border-line p-3"><QrCodeArt seed={`phone-${spaceId}`} size={132} /></div>
+        <PhonePreview />
+      </div>
+      <div className="flex items-center gap-2 pt-4 border-t border-divider">
+        <span className="flex-1 text-[13px] text-secondary">Saves to <span className="text-ink font-medium">{spaceId === 'me' ? 'Private' : sp?.name}</span></span>
+        <Badge tone="neutral">Prototype</Badge>
+        <Btn kind="primary" onClick={simulate}>Simulate upload from phone</Btn>
+      </div>
+    </Dialog>
+  )
+}
+
 export function MenuHosts() {
   const newSpace = useStore((s) => s.newSpace)
   return (<>
     <RenameHost />
     <NewFolderHost />
+    <PhoneUploadHost />
     <CreateSpaceDialog open={newSpace} onClose={() => set({ newSpace: false })} />
   </>)
 }
