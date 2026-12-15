@@ -254,7 +254,7 @@ export function Watch() {
                   <InlineEdit value={it.title} editing={renaming} setEditing={setRenaming} single onSave={(v) => updateItem(it.id, { title: v || it.title })}
                     className="text-[24px] tracking-[-0.3px] leading-tight font-bold" view={(v, pen) => <h1 title={v} className="line-clamp-2">{v}{pen}</h1>} label="Edit title" />
                 ) : <h1 title={it.title} className="text-[24px] tracking-[-0.3px] leading-tight font-bold line-clamp-2">{it.title}</h1>}
-                <BylineLine it={it} />
+                <BylineLine it={it} owner={!recipient} />
               </div>
             )}
             {/* Video (VA): no side panel, player centred at 1120 with title and comments on the same column */}
@@ -378,14 +378,14 @@ function Byline({ it, meta }: { it: Item; meta: string }) {
 }
 
 /* One-line byline like Version B (Ihor Dec 15): 20px avatar · name · date · views (opens who watched) */
-function BylineLine({ it }: { it: Item }) {
-  const toast = useToast()
+function BylineLine({ it, owner }: { it: Item; owner: boolean }) {
   const author = people[it.owner]
   return (
     <div className="mt-2 flex items-center gap-2 text-[13px] text-secondary">
       <Avatar person={author} size={20} />
       <span>{author.name} · {it.date} ·</span>
-      <button onClick={() => toast({ text: 'Who watched: not in the prototype yet' })} className="underline underline-offset-2 hover:text-ink">{it.views} views</button>
+      {/* Watching stats (Ihor Dec 15, from Loom's Views tab): the owner opens them in the side panel; viewers just see the number */}
+      {owner ? <button onClick={() => window.dispatchEvent(new Event('snaplore:stats'))} className="underline underline-offset-2 hover:text-ink">{it.views} views</button> : <span>{it.views} views</span>}
     </div>
   )
 }
@@ -1283,6 +1283,17 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
   // "Comment at m:ss" under the video opens Comments with the field focused
   const [focusN, setFocusN] = useState(0)
   useEffect(() => { const h = () => { setTab('comments'); setFocusN((n) => n + 1) }; window.addEventListener('snaplore:comment', h); return () => window.removeEventListener('snaplore:comment', h) }, [])
+  // "128 views" in the byline swaps the panel to Watching stats (Figma 02 VB-c); × or any tab jump goes back
+  const [stats, setStats] = useState(false)
+  useEffect(() => { const h = () => setStats(true); window.addEventListener('snaplore:stats', h); return () => window.removeEventListener('snaplore:stats', h) }, [])
+  useEffect(() => { const h = () => setStats(false); window.addEventListener('snaplore:comment', h); window.addEventListener('snaplore:show-chapters', h); return () => { window.removeEventListener('snaplore:comment', h); window.removeEventListener('snaplore:show-chapters', h) } }, [])
+  if (stats) return (<>
+    <div className="shrink-0 h-14 pl-6 pr-4 flex items-center justify-between">
+      <h2 className="text-[17px] font-semibold tracking-[-0.2px]">Watching stats</h2>
+      <IconBtn icon={X} label="Close" onClick={() => setStats(false)} />
+    </div>
+    <PanelStats it={it} seek={(t) => seek(t, false)} />
+  </>)
   // Ihor Dec 8: no counters anywhere on the side panel
   return (<>
     <div className="shrink-0 pl-6 pr-4 pt-3 pb-1 flex items-center gap-1.5">
@@ -1309,6 +1320,68 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
       <PanelComments it={it} t={pl.t} seek={(t) => seek(t, false)} signedOut={signedOut} focusN={focusN} />
     )}
   </>)
+}
+/* Watching stats, after Loom's Views tab: totals, how far viewers got (by chapter, our twist), who watched. Sample numbers. */
+const STAT_VIEWERS: { who: string; pct: number; ago: string; extra?: string }[] = [
+  { who: 'daniel', pct: 100, ago: '2 hours ago', extra: '👍' },
+  { who: 'priya', pct: 82, ago: 'Yesterday', extra: '1 comment' },
+  { who: 'tom', pct: 100, ago: 'Yesterday' },
+  { who: 'sofia', pct: 61, ago: 'Nov 26', extra: '🎉' },
+  { who: 'guest', pct: 34, ago: 'Nov 25' },
+]
+const GUEST = { id: 'guest', name: 'Guest with the link', initials: 'G', color: 'grey', email: '' }
+function PanelStats({ it, seek }: { it: Item; seek: (t: number) => void }) {
+  const toast = useToast()
+  const viewers = Math.max(STAT_VIEWERS.length, Math.round(it.views / 3))
+  const parts = it.chapters.length
+    ? it.chapters.map((c, i) => ({ key: c.id, label: c.title, at: c.start, n: i }))
+    : [0, 1, 2, 3].map((i) => ({ key: 'q' + i, label: `${fmt(Math.round((it.duration * i) / 4))} – ${fmt(Math.round((it.duration * (i + 1)) / 4))}`, at: Math.round((it.duration * i) / 4), n: i }))
+  const reach = (i: number) => (parts.length < 2 ? 100 : Math.round(100 - (42 * i) / (parts.length - 1)))
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto thin-scroll px-6 pt-3 pb-6 flex flex-col gap-7">
+      <div className="flex gap-2">
+        {[[String(it.views), 'Views'], [String(viewers), 'Viewers'], ['68%', 'Avg. watched']].map(([v, l]) => (
+          <div key={l} className="flex-1 rounded-[10px] border border-line px-3 py-2.5">
+            <div className="text-[18px] font-semibold tnum leading-6">{v}</div>
+            <div className="text-[12px] text-secondary">{l}</div>
+          </div>
+        ))}
+      </div>
+      <section>
+        <h3 className="text-[14px] font-semibold">Where viewers stop</h3>
+        <p className="text-[12px] text-secondary">{it.chapters.length ? 'How many viewers reached each chapter' : 'How many viewers reached each part of the video'}</p>
+        <div className="mt-2 flex flex-col">
+          {parts.map((p) => (
+            <button key={p.key} onClick={() => seek(p.at)} title={`Play from ${fmt(p.at)}`} className="-mx-2 px-2 py-1.5 rounded-[6px] text-left hover:bg-subtle">
+              <span className="flex items-center gap-2 text-[13px]">
+                {it.chapters.length > 0 && <span className="font-mono text-[12px] text-secondary tnum">{String(p.n + 1).padStart(2, '0')}</span>}
+                <span className="flex-1 truncate">{p.label}</span>
+                <span className="font-mono text-[12px] text-secondary tnum">{reach(p.n)}%</span>
+              </span>
+              <span className="mt-1.5 block h-1 rounded-full bg-muted overflow-hidden"><span className="block h-full rounded-full bg-rec" style={{ width: `${reach(p.n)}%` }} /></span>
+            </button>
+          ))}
+        </div>
+      </section>
+      <section>
+        <h3 className="text-[14px] font-semibold mb-1">Viewers</h3>
+        {STAT_VIEWERS.map((v) => {
+          const per = v.who === 'guest' ? GUEST : people[v.who]
+          return (
+            <div key={v.who} className="flex items-center gap-2.5 py-1.5">
+              <Avatar person={per} size={24} />
+              <span className="flex-1 min-w-0">
+                <span className="block text-[13px] font-medium truncate">{per.name}</span>
+                <span className="block text-[12px] text-secondary">Watched {v.pct}% · {v.ago}</span>
+              </span>
+              {v.extra && <span className="text-[12px] text-secondary">{v.extra}</span>}
+            </div>
+          )
+        })}
+        <button onClick={() => toast({ text: 'Full viewer list: not in the prototype yet' })} className="mt-1 text-[13px] text-secondary underline underline-offset-2 hover:text-ink">Show all {viewers} viewers</button>
+      </section>
+    </div>
+  )
 }
 function PanelTranscript({ it, t, seek }: { it: Item; t: number; seek: (t: number) => void }) {
   const lines = transcriptFor(it)
