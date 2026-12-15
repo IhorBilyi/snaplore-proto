@@ -1,12 +1,13 @@
-/* ============ Home = Figma 13 VB (1454:32493, Ihor picked Dec 15; "we'll go back to this later") ============
-   Version B's Home in our look, top to bottom:
-   · Search or ask field (opens the ⌘K palette)
-   · Needs you: things with a problem or a request (video changed under a guide, link expiring, join requests)
-   · Continue where you left off: your latest items as Library cards
-   · New in your spaces: what teammates added to the spaces you pinned, as a plain list (who, where, when) */
-import { ChevronRight, FileText, UserPlus, Video } from 'lucide-react'
+/* ============ Home = Figma 13 S4c (1484:5023, Ihor picked Dec 15) ============
+   Search or ask on top, then:
+   · Jump back in: your 4 latest videos, guides and documents as Library cards
+   · two equal panels side by side:
+       Needs you       a guide whose video changed, join requests, unread mentions (each with its one action)
+       In your spaces  what teammates added to the spaces you pinned
+   Grid: 1104px column (48px sides in a 1200 content area), panel rows 60px, 32px lead column, 16px gaps. */
+import { ChevronRight, FileText, Video } from 'lucide-react'
 import { people, type Item } from './data'
-import { Avatar, Btn, GuideIcon, Ic, Kbd, cx, useToast } from './ui'
+import { Avatar, Btn, GuideIcon, Ic, Kbd, useToast } from './ui'
 import { go, navDemo, set, useStore } from './store'
 import { type Notif } from './spacesData'
 import { spaceOf } from './spaceContent'
@@ -16,6 +17,7 @@ import type { LucideIcon } from 'lucide-react'
 
 const lib = (items: Item[]) => items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
 const kindIcon = (it: Item) => (it.kind === 'article' ? FileText : it.entity === 'guide' ? GuideIcon : Video) as LucideIcon
+const first = (id?: string) => (id ? people[id]?.name.split(' ')[0] ?? 'Someone' : 'Someone')
 
 function greeting() {
   const h = new Date().getHours()
@@ -31,87 +33,100 @@ export function HomePage() {
   const all = lib(items)
   const mine = all.filter((i) => i.owner === 'marta')
   const spaceName = (id?: string) => (id === 'me' || !id ? 'Private' : spaces.find((x) => x.id === id)?.name ?? '')
-  /* Needs you: a guide whose video changed, a share link about to expire, then pending join requests */
   const guide = all.find((i) => i.entity === 'guide')
-  const shared = mine.find((i) => i.share && i.id !== guide?.id) ?? mine.find((i) => i.kind === 'recording' && i.entity !== 'guide' && i.id !== guide?.id)
   const requests = notifs.filter((n) => n.kind === 'request' && n.state === 'pending')
-  const continueItems = mine.slice(0, 3)
+  const mentions = notifs.filter((n) => n.kind === 'mention' && n.unread)
   const mySpaces = new Set(pinned.filter((id) => id !== 'me'))
-  const fresh = all.filter((i) => i.owner !== 'marta' && mySpaces.has(spaceOf(i))).slice(0, 6)
-  const hasNeeds = !!guide || !!shared || requests.length > 0
+  const fresh = all.filter((i) => i.owner !== 'marta' && mySpaces.has(spaceOf(i)))
+  const needCount = (guide ? 1 : 0) + requests.length + mentions.length
   return (
     <div className="absolute inset-0 overflow-y-auto thin-scroll">
-      <div className="mx-auto w-full max-w-[880px] px-0 pt-10 pb-16">
+      <div className="mx-auto w-full max-w-[1200px] px-12 pt-14 pb-16">
         <h1 className="h-10 flex items-center text-[28px] font-bold tracking-[-0.28px]">{greeting()}, {me.name.split(' ')[0]}</h1>
 
         <button onClick={() => navDemo('ask')} aria-label="Search or ask Snaplore"
-          className="mt-4 h-11 w-full pl-[14px] pr-2.5 rounded-[10px] border border-line-strong flex items-center gap-2.5 text-left text-[14px] text-secondary hover:bg-subtle hover:text-ink transition-colors">
+          className="mt-3 h-12 w-full pl-4 pr-3 rounded-[12px] border border-line-strong flex items-center gap-3 text-left text-[14px] text-secondary hover:bg-subtle hover:text-ink transition-colors">
           <span className="flex shrink-0"><SearchAiIcon size={18} /></span>
           <span className="flex-1 truncate">Search or ask about anything in Acme</span>
           <Kbd>⌘K</Kbd>
         </button>
 
-        {hasNeeds && (
-          <Section title="Needs you">
-            <List>
-              {guide && <Row icon={kindIcon(guide)} title={guide.title} status="Video changed, check chapters 3–4" where={spaceName(guide.space)} when={guide.date} onClick={() => go({ name: 'watch', id: guide.id })} />}
-              {shared && <Row icon={kindIcon(shared)} title={shared.title} status="Link expires in 9 days" where={spaceName(shared.space)} when={shared.date} onClick={() => go({ name: 'watch', id: shared.id })} />}
-              {requests.map((n) => <RequestRow key={n.id} n={n} />)}
-            </List>
-          </Section>
-        )}
-
-        {continueItems.length > 0 && (
-          <Section title="Continue where you left off">
-            <div className="grid grid-cols-3 gap-4">
-              {continueItems.map((it) => <ItemCard key={it.id} it={it} showSpace selected={false} selecting={false} onToggle={() => {}} onTrash={() => updateTrash(it.id)} onMove={() => set({ moveFor: [it.id] })} />)}
+        {mine.length > 0 && (
+          <section className="mt-6">
+            <Header title="Jump back in" right={<LinkBtn label="Library" onClick={() => go({ name: 'library' })} />} />
+            <div className="mt-3 grid grid-cols-4 gap-4">
+              {mine.slice(0, 4).map((it) => <ItemCard key={it.id} it={it} showSpace selected={false} selecting={false} onToggle={() => {}} onTrash={() => updateTrash(it.id)} onMove={() => set({ moveFor: [it.id] })} />)}
             </div>
-          </Section>
+          </section>
         )}
 
-        {fresh.length > 0 && (
-          <Section title="New in your spaces">
-            <List>
-              {fresh.map((it) => <Row key={it.id} icon={kindIcon(it)} title={it.title} who={it.owner} where={spaceName(spaceOf(it))} when={it.date} onClick={() => go({ name: 'watch', id: it.id })} />)}
-            </List>
-          </Section>
-        )}
+        <div className="mt-6 grid grid-cols-2 gap-4 items-stretch">
+          <Panel title="Needs you" right={needCount > 0 ? <span className="h-5 min-w-5 px-1.5 rounded-full bg-rec-subtle text-rec text-[12px] font-medium flex items-center justify-center">{needCount}</span> : undefined}>
+            {guide && <Row lead={<LeadIcon icon={kindIcon(guide)} />} title={guide.title} sub="Video changed, check chapters 3–4" onClick={() => go({ name: 'watch', id: guide.id })}
+              action={<Btn size="sm" onClick={(e) => { e.stopPropagation(); go({ name: 'watch', id: guide.id }) }}>Review</Btn>} />}
+            {requests.map((n) => <RequestRow key={n.id} n={n} />)}
+            {mentions.map((n) => <Row key={n.id} lead={n.who ? <Avatar person={people[n.who]} size={32} /> : <span className="size-8" />}
+              title={`${first(n.who)} mentioned you in ${n.obj}`} sub={n.quote ? `“${n.quote.replace(/^@\w+\s*/, '')}”` : n.where} onClick={() => openMention(n)}
+              action={<Btn size="sm" onClick={(e) => { e.stopPropagation(); openMention(n) }}>Reply</Btn>} />)}
+            {needCount === 0 && <div className="h-[60px] px-4 flex items-center text-[14px] text-secondary">Nothing needs you right now.</div>}
+          </Panel>
+
+          <Panel title="In your spaces" right={<LinkBtn label="All activity" onClick={() => go({ name: 'spaces' })} />}>
+            {fresh.slice(0, Math.max(3, needCount)).map((it) => (
+              <Row key={it.id} lead={people[it.owner] ? <Avatar person={people[it.owner]} size={32} /> : <LeadIcon icon={kindIcon(it)} />}
+                title={<><span className="font-medium">{first(it.owner)}</span> <span className="font-normal">added</span> <span className="font-medium">{it.title}</span></>}
+                sub={spaceName(spaceOf(it))} onClick={() => go({ name: 'watch', id: it.id })}
+                action={<span className="text-[13px] text-secondary shrink-0">{it.date}</span>} />
+            ))}
+            {fresh.length === 0 && <div className="h-[60px] px-4 flex items-center text-[14px] text-secondary">Nothing new in your pinned spaces.</div>}
+          </Panel>
+        </div>
       </div>
     </div>
   )
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function openMention(n: Notif) {
+  set((s) => ({ notifs: s.notifs.map((x) => (x.id === n.id ? { ...x, unread: false } : x)) }))
+  if (n.to) go({ name: 'watch', id: n.to })
+}
+
+const Header = ({ title, right }: { title: string; right?: React.ReactNode }) => (
+  <div className="h-8 flex items-center gap-2"><h2 className="flex-1 text-[14px] font-semibold">{title}</h2>{right}</div>
+)
+
+const LinkBtn = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <button onClick={onClick} className="h-7 pl-2 pr-1 -mr-1 rounded-[6px] flex items-center gap-0.5 text-[13px] font-medium text-secondary hover:bg-subtle hover:text-ink">{label}<Ic icon={ChevronRight} size={14} /></button>
+)
+
+/* Bordered panel: 48px header inside, divider, 60px rows (Figma "Panel · …") */
+function Panel({ title, right, children }: { title: string; right?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="mt-8">
-      <h2 className="mb-3 text-[13px] font-medium text-secondary">{title}</h2>
-      {children}
+    <section className="rounded-[12px] border border-line overflow-hidden flex flex-col">
+      <div className="h-12 px-4 flex items-center gap-2 border-b border-divider shrink-0">
+        <h2 className="flex-1 text-[14px] font-semibold">{title}</h2>{right}
+      </div>
+      <div className="divide-y divide-divider">{children}</div>
     </section>
   )
 }
 
-const List = ({ children }: { children: React.ReactNode }) => <div className="rounded-[12px] border border-line divide-y divide-divider overflow-hidden">{children}</div>
+const LeadIcon = ({ icon }: { icon: LucideIcon }) => <span className="size-8 rounded-[8px] bg-muted flex items-center justify-center shrink-0"><Ic icon={icon} className="text-secondary" /></span>
 
-/* One row: kind icon · title · status · who · where · when · chevron (Figma TD/Home row 1454:32478) */
-function Row({ icon, title, status, who, where, when, onClick, right }: { icon: LucideIcon; title: string; status?: string; who?: string; where: string; when: string; onClick?: () => void; right?: React.ReactNode }) {
-  const p = who ? people[who] : undefined
+function Row({ lead, title, sub, action, onClick }: { lead: React.ReactNode; title: React.ReactNode; sub: string; action?: React.ReactNode; onClick?: () => void }) {
   return (
-    <div role="button" tabIndex={0} onClick={onClick} onKeyDown={(e) => { if (e.key === 'Enter') onClick?.() }}
-      className="group h-[42px] px-4 flex items-center gap-3 text-[14px] cursor-pointer hover:bg-subtle">
-      <Ic icon={icon} className="text-secondary shrink-0" />
-      <span className="flex-1 min-w-0 truncate font-medium">{title}</span>
-      {status && <span className="shrink-0 h-[22px] px-2 rounded-[6px] bg-warning-subtle text-[12px] font-medium flex items-center">{status}</span>}
-      {p && <span className="w-[150px] flex items-center gap-2 text-[13px] text-secondary shrink-0 truncate"><Avatar person={p} size={20} /><span className="truncate">{p.name}</span></span>}
-      {right ?? <>
-        <span className="w-[120px] text-[13px] text-secondary shrink-0 truncate">{where}</span>
-        <span className="w-[90px] text-[13px] text-secondary shrink-0 truncate">{when}</span>
-        <Ic icon={ChevronRight} className="text-secondary shrink-0" />
-      </>}
+    <div role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onClick={onClick} onKeyDown={(e) => { if (e.key === 'Enter') onClick?.() }}
+      className="h-[60px] px-4 flex items-center gap-3 cursor-pointer hover:bg-subtle">
+      <span className="shrink-0 flex">{lead}</span>
+      <div className="flex-1 min-w-0">
+        <div className="truncate text-[14px] font-medium">{title}</div>
+        <div className="truncate text-[12px] text-secondary">{sub}</div>
+      </div>
+      {action}
     </div>
   )
 }
 
-/* Join request: reads like the other rows; Decline / Approve show on hover */
 function RequestRow({ n }: { n: Notif }) {
   const toast = useToast()
   const who = n.who ? people[n.who] : undefined
@@ -120,13 +135,8 @@ function RequestRow({ n }: { n: Notif }) {
     toast({ text: state === 'approved' ? `${who?.name ?? 'They'} joined ${n.obj}` : 'Request declined' })
   }
   return (
-    <div className="group relative">
-      <Row icon={UserPlus} title={`${who?.name.split(' ')[0] ?? 'Someone'} asked to join ${n.obj}`} who={n.who} where={n.where} when={n.when} />
-      <span className={cx('absolute right-4 top-0 bottom-0 flex items-center gap-2 pl-4 bg-subtle opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity')}>
-        <Btn size="sm" onClick={() => resolve('declined')}>Decline</Btn>
-        <Btn size="sm" kind="primary" onClick={() => resolve('approved')}>Approve</Btn>
-      </span>
-    </div>
+    <Row lead={who ? <Avatar person={who} size={32} /> : <span className="size-8" />} title={`${first(n.who)} asked to join ${n.obj}`} sub={`${n.where} · ${n.when}`}
+      action={<span className="flex gap-2 shrink-0" onClick={(e) => e.stopPropagation()}><Btn size="sm" kind="ghost" onClick={() => resolve('declined')}>Decline</Btn><Btn size="sm" onClick={() => resolve('approved')}>Approve</Btn></span>} />
   )
 }
 
