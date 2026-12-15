@@ -361,7 +361,7 @@ function CreateMenu({ style, onClose, target: initial }: { style: React.CSSPrope
 function NavRow({ icon, label, count, active, dot, onClick, children }: { icon?: LucideIcon; label: string; count?: number | string; active?: boolean; dot?: boolean; onClick: () => void; children?: React.ReactNode }) {
   const { c } = useNav()
   return (
-    <button onClick={onClick} title={c ? label : undefined} className={cx('nav-row h-9 mb-0.5 w-full pl-3 pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', active ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
+    <button onClick={onClick} title={c ? label : undefined} className={cx('nav-row h-8 mb-0.5 w-full pl-3 pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 transition-colors', active ? 'bg-muted font-medium' : 'hover:bg-subtle')}>
       <span className="relative flex shrink-0">{children ?? (icon && <Ic icon={icon} />)}{dot && <span className="absolute -top-0.5 -right-0.5 size-[7px] rounded-full bg-rec-bright ring-2 ring-white" />}</span>
       <Lbl className="flex-1 truncate">{label}</Lbl>
       {count !== undefined && <Lbl className="text-[12px] text-secondary font-normal">{count}</Lbl>}
