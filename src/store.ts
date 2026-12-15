@@ -77,9 +77,12 @@ export type State = {
 
 /* ?start=library (Ihor Dec 11): open straight on the signed-in Library, skipping the extension start page.
    Only for the first load (and reloads of that link); Review panel resets still go back to the normal start. */
-const startLibrary = typeof location !== 'undefined' && new URLSearchParams(location.search).get('start') === 'library'
+const startParam = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('start') : null
+const startLibrary = startParam === 'library'
+/* Ihor Dec 15: the bare URL opens on the signed-in Home. ?start=extension keeps the old extension start page. */
+const startHome = startParam !== 'extension'
 const init = (first = false): State => ({
-  playStyle: 'u2', ...(typeof location !== 'undefined' && (new URLSearchParams(location.search).has('w03') || new URLSearchParams(location.search).has('vpanel') || new URLSearchParams(location.search).has('tilehover') || new URLSearchParams(location.search).has('transcript')) ? { activeTab: 'app' as const, appTab: true, route: { name: 'watch' as const, id: 'r-export', format: 'guide' as const } } : first && startLibrary ? { activeTab: 'app' as const, appTab: true, route: { name: 'library' as const } } : { activeTab: 'host' as const, appTab: false, route: { name: 'library' as const } }),
+  playStyle: 'u2', ...(typeof location !== 'undefined' && (new URLSearchParams(location.search).has('w03') || new URLSearchParams(location.search).has('vpanel') || new URLSearchParams(location.search).has('tilehover') || new URLSearchParams(location.search).has('transcript')) ? { activeTab: 'app' as const, appTab: true, route: { name: 'watch' as const, id: 'r-export', format: 'guide' as const } } : first && startLibrary ? { activeTab: 'app' as const, appTab: true, route: { name: 'library' as const } } : first && startHome ? { activeTab: 'app' as const, appTab: true, route: { name: 'home' as const } } : { activeTab: 'host' as const, appTab: false, route: { name: 'library' as const } }),
   popup: false, phase: 'idle', time: 0, markers: [], countdown: 3, micLost: false,
   chapterWindow: false, rerecord: null,
   source: 'Full screen', camera: true, mic: true, cameraName: 'FaceTime HD Camera', micName: 'MacBook Air Microphone',
