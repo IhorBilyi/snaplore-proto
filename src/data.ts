@@ -1,7 +1,7 @@
 export type Person = { id: string; name: string; initials: string; color: string; photo?: string; email: string }
 
 export const people: Record<string, Person> = {
-  marta: { id: 'marta', name: 'Marta Kovač', initials: 'M', color: 'purple', email: 'marta@acme.com' },
+  marta: { id: 'marta', name: 'Ihor Bilyi', initials: 'I', color: 'purple', email: 'ihor@acme.com' },
   daniel: { id: 'daniel', name: 'Daniel Okafor', initials: 'D', color: 'green', email: 'daniel@acme.com' },
   priya: { id: 'priya', name: 'Priya Shah', initials: 'P', color: 'amber', email: 'priya@acme.com' },
   tom: { id: 'tom', name: 'Tom Becker', initials: 'T', color: 'blue', email: 'tom@acme.com' },
@@ -161,7 +161,7 @@ const seedItems: Item[] = [
 ]
 
 /* Recordings without chapters have only the video: no article until the owner generates one (Ihor Dec 8).
-   A few of Marta's own recordings sit in her personal space. */
+   A few of Ihor's own recordings sit in his private space. */
 export const initialItems: Item[] = seedItems.map((i) => ({
   ...i,
   ...(i.kind === 'recording' && !i.chapters.length ? { article: false } : {}),
