@@ -121,11 +121,16 @@ export function AllSpaces() {
   const [vis, setVis] = useState<Visibility[]>([])
   const [by, setBy] = useState<string[]>([])
   const [status, setStatus] = useState<'active' | 'archived'>('active')
+  /* Version B (Ihor Dec 15): All / Joined / Pinned. Pinned = what the sidebar shows */
+  const [show, setShow] = useState<'all' | 'joined' | 'pinned'>('all')
+  const pinnedIds = useStore((s) => s.pinnedSpaces)
   const [sort, setSort] = useState<{ k: SortKey; desc: boolean }>({ k: 'activity', desc: true })
   const [create, setCreate] = useState(false)
   const [settingsFor, setSettingsFor] = useState<string | null>(null)
-  const [n, onScroll] = useMore(q + vis.join() + by.join() + status + sort.k + sort.desc)
+  const [n, onScroll] = useMore(show + q + vis.join() + by.join() + status + sort.k + sort.desc)
   let list = (status === 'archived' ? archived : spaces.filter((x) => x.id !== 'me'))
+  if (show === 'joined') list = list.filter((x) => x.access === 'joined')
+  if (show === 'pinned') list = list.filter((x) => pinnedIds.includes(x.id))
   if (vis.length) list = list.filter((x) => vis.includes(visOf(x)))
   if (by.length) list = list.filter((x) => by.includes(x.createdBy ?? ''))
   const s = q.trim().toLowerCase()
@@ -148,6 +153,11 @@ export function AllSpaces() {
         <div className="flex items-center gap-2 mt-6">
           <SearchBox value={q} onChange={setQ} placeholder="Search spaces" />
           <span className="w-2" />
+          <div className="h-9 p-1 rounded-[10px] bg-muted flex gap-1">
+            {([['all', 'All'], ['joined', 'Joined'], ['pinned', 'Pinned']] as const).map(([k, l]) => (
+              <button key={k} onClick={() => setShow(k)} className={cx('h-7 px-3 rounded-[7px] text-[13px] font-medium', show === k ? 'bg-white shadow-segment text-ink' : 'text-secondary hover:text-ink')}>{l}</button>
+            ))}
+          </div>
           <PickChip icon={Globe} label="Visibility" multi value={vis} onChange={(v) => setVis(v as Visibility[])}
             options={(['private', 'org', 'public'] as const).map((v) => ({ value: v, label: VIS_LABEL[v], glyph: <Ic icon={VIS_ICON[v]} className="text-secondary" /> }))} />
           <PickChip icon={Users} label="Created by" multi search value={by} onChange={setBy}

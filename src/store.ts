@@ -4,7 +4,7 @@ import { ARCHIVED, NOTIFS, PERSONAL, SPACES, type Notif, type Space } from './sp
 
 export type Phase = 'idle' | 'starting' | 'picker' | 'countdown' | 'recording' | 'paused' | 'saving'
 /* recent / favourites / later are the smart views in the Library panel (Figma P11) */
-export type LibView = 'home' | 'trash' | 'shared' | 'recent' | 'favourites' | 'later'
+export type LibView = 'trash' | 'shared' | 'recent' | 'favourites' | 'later'
 export type SettingsTab = 'profile' | 'preferences' | 'notifications' | 'general' | 'members' | 'spaces' | 'plan' | 'integrations'
 /* Review panel opens a nav popover or dialog directly */
 export type NavDemo = null | 'account' | 'notifs' | 'create' | 'space-menu' | 'space-settings' | 'flyout' | 'filter' | 'overlay' | 'ask'
@@ -12,6 +12,7 @@ export type NavItemId = 'home' | 'library' | 'shared' | 'ask' | 'trash'
 export type Route =
   | { name: 'library'; folder?: string; view?: LibView; space?: string; sfolder?: string }
   | { name: 'settings'; tab?: SettingsTab }
+  | { name: 'home' }
   | { name: 'spaces' }
   | { name: 'space-folders'; space: string }
   | { name: 'watch'; id: string; format?: 'video' | 'article' | 'guide' | 'slides'; t?: number }
@@ -87,7 +88,7 @@ const init = (first = false): State => ({
   signup: null,
   items: initialItems, lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
-  navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, archivedSpaces: ARCHIVED, spaceConfirm: null, pinnedSpaces: ['me', 's0', 's1', 's2'], recentSpaces: ['s3', 's4', 's5'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
+  navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, archivedSpaces: ARCHIVED, spaceConfirm: null, pinnedSpaces: ['me', 's0', 's1', 's2', 's3'], recentSpaces: ['s4', 's5'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
   recordSpace: null, moveFor: null,
 })
 

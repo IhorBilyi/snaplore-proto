@@ -231,7 +231,7 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
       {/* Dec 15 (Ihor, from Version B): Spaces + Private split. Up to 5 spaces then "All spaces", 5 recent private files then "All private files" */}
       <div className="nav-spaces flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden thin-scroll -mx-1 px-1" aria-hidden={c || undefined}>
         {!c && <>
-          <SpacesBrowser mode="sidebar" active={active} filter={filter} setFilter={setFilter} onCreate={onCreate} onMenu={onMenu} menuFor={menuFor} onFind={onFind} />
+          <SpacesBrowser mode="sidebar" active={active} filter={filter} setFilter={setFilter} onCreate={onCreate} onMenu={onMenu} menuFor={menuFor} onFind={onFind} onNew={(el, id) => onCreateMenu(el, id)} />
           <span className="h-[18px] shrink-0" />
           <PrivateSection active={active} onNew={(el) => onCreateMenu(el, 'me')} />
         </>}
@@ -369,9 +369,9 @@ function Fold({ children }: { children: React.ReactNode }) {
 }
 
 /* ---------- Spaces: filter + Pinned + Recent + All spaces (G11), results while typing (G12) ---------- */
-function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menuFor, onDone }: {
+function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menuFor, onDone, onNew }: {
   mode: 'sidebar' | 'flyout'; active: NavActive; filter: string; setFilter: (v: string) => void; onCreate: () => void
-  onMenu?: (id: string) => void; menuFor?: string; onDone?: () => void; onFind?: () => void
+  onMenu?: (id: string) => void; menuFor?: string; onDone?: () => void; onFind?: () => void; onNew?: (el: HTMLElement, id: string) => void
 }) {
   const { c, s: style } = useNav()
   const spaces = useStore((s) => s.spaces)
@@ -398,7 +398,8 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   const flyout = mode === 'flyout'
   const spaceRow = (sp: Space, _caret?: boolean) => (
     <SpaceRow key={sp.id} sp={sp} caret={!flyout} open={open.includes(sp.id)} active={active.space === sp.id && (!active.sfolder || (c && style !== 'a' && active.sfolder !== undefined))} menuOpen={menuFor === sp.id}
-      onToggle={() => toggle(sp.id)} onOpen={() => pick({ name: 'library', space: sp.id })} onMenu={onMenu && (() => onMenu(sp.id))} />
+      onToggle={() => toggle(sp.id)} onOpen={() => pick({ name: 'library', space: sp.id })} onMenu={onMenu && (() => onMenu(sp.id))}
+      onNew={!flyout && onNew ? (el) => onNew(el, sp.id) : undefined} onUnpin={!flyout ? () => unpin(sp.id) : undefined} />
   )
   const tree = (sp: Space) => {
     const rows = [spaceRow(sp, true)]
@@ -453,14 +454,14 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   )
 }
 
-/* Spaces shown in the sidebar and on the rail (Ihor Dec 15): at most 5 = pinned, then recent, then the rest you joined */
-const SIDEBAR_SPACES = 5
+/* Spaces shown in the sidebar and on the rail (Ihor Dec 15, Version B's logic): only the spaces you pinned
+   (B's star), in pin order. Pin or unpin from the row's hover actions or on the All spaces page. */
+const SIDEBAR_FILES = 5
 function sidebarSpaces(): Space[] {
   const st = get()
-  const joined = st.spaces.filter((s) => s.id !== 'me' && !s.archived && (s.access === 'joined' || st.pinnedSpaces.includes(s.id)))
-  const order = [...new Set([...st.pinnedSpaces, ...st.recentSpaces, ...joined.map((s) => s.id)])]
-  return order.map((id) => joined.find((s) => s.id === id)).filter((s): s is Space => !!s).slice(0, SIDEBAR_SPACES)
+  return st.pinnedSpaces.filter((id) => id !== 'me').map((id) => st.spaces.find((s) => s.id === id)).filter((s): s is Space => !!s && !s.archived)
 }
+const unpin = (id: string) => set((s) => ({ pinnedSpaces: s.pinnedSpaces.filter((x) => x !== id) }))
 
 /* "All spaces 14" / "All private files 24": quiet last row of a section, count on the right */
 function AllRow({ label, count, active, onClick }: { label: string; count: number; active?: boolean; onClick: () => void }) {
@@ -476,7 +477,10 @@ function AllRow({ label, count, active, onClick }: { label: string; count: numbe
 function PrivateSection({ active, onNew }: { active: NavActive; onNew: (el: HTMLElement) => void }) {
   useStore((s) => s.items)
   const route = useStore((s) => s.route)
-  const mine = get().items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states' && spaceOf(i) === 'me')
+  const mine = get().items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states' && spaceOf(i) === 'me' && !i.folder)
+  // Version B: your private folders come first (they unfold like a space), then your latest private files
+  const folders = spaceContents('me').filter((i) => i.kind === 'folder')
+  const [openF, setOpenF] = useState<string[]>([])
   const total = spaceTotal('me')
   return (
     <>
@@ -484,7 +488,15 @@ function PrivateSection({ active, onNew }: { active: NavActive; onNew: (el: HTML
         <Lbl className="flex-1"><button onClick={() => go({ name: 'library', space: 'me' })} title="All private files" className="hover:text-ink">Private</button></Lbl>
         <button onClick={(e) => onNew(e.currentTarget)} title="Create in Private" aria-label="Create in Private" className="nav-label size-6 rounded-[6px] flex items-center justify-center hover:bg-muted hover:text-ink"><Ic icon={Plus} size={14} /></button>
       </div>
-      {mine.slice(0, SIDEBAR_SPACES).map((it) => {
+      {folders.map((f) => {
+        const fo = openF.includes(f.id)
+        return [
+          <FolderRow key={f.id} top name={f.title} right={folderCount(f)} active={active.item === 'private' && active.sfolder === f.slug} open={fo}
+            onToggle={() => setOpenF((o) => (fo ? o.filter((x) => x !== f.id) : [...o, f.id]))} onClick={() => go(folderRoute(f))} />,
+          ...(fo ? folderContents(f).slice(0, 20).map((x) => <ItemRow key={f.id + x.id} it={x} depth={1} onClick={() => go({ name: 'watch', id: x.id })} />) : []),
+        ]
+      })}
+      {mine.slice(0, SIDEBAR_FILES).map((it) => {
         const on = route.name === 'watch' && route.id === it.id
         return (
           <button key={it.id} onClick={() => go({ name: 'watch', id: it.id })} title={it.title}
@@ -530,7 +542,7 @@ function Label({ children }: { children: React.ReactNode }) {
 }
 
 /* Avatar is the anchor (x = 10, centred in the rail); the caret lives on the right so nothing slides when labels go */
-function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu }: { sp: Space; caret: boolean; open: boolean; active: boolean; menuOpen?: boolean; onToggle: () => void; onOpen: () => void; onMenu?: () => void }) {
+function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu, onNew, onUnpin }: { sp: Space; caret: boolean; open: boolean; active: boolean; menuOpen?: boolean; onToggle: () => void; onOpen: () => void; onMenu?: () => void; onNew?: (el: HTMLElement) => void; onUnpin?: () => void }) {
   const { c } = useNav()
   // Same 20px icon and 32px row in both widths: no layout shift when the sidebar collapses (Ihor Dec 8)
   return (
@@ -556,10 +568,19 @@ function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu 
         )}
       </span>
       <Lbl className="flex-1 truncate">{sp.name}</Lbl>
-      {visOf(sp) === 'private' && sp.id !== 'me' && <Lbl><Ic icon={Lock} size={12} className="text-secondary" /></Lbl>}
+      {visOf(sp) === 'private' && sp.id !== 'me' && <Lbl className={cx(!menuOpen && 'group-hover:hidden', menuOpen && 'hidden')}><Ic icon={Lock} size={12} className="text-secondary" /></Lbl>}
+      {/* Hover actions (Version B): + creates in this space, ··· space menu, pin keeps it in the sidebar */}
+      {onNew && (
+        <button onClick={(e) => { e.stopPropagation(); onNew(e.currentTarget) }} aria-label={`Create in ${sp.name}`} title={`Create in ${sp.name}`}
+          className={cx('size-6 rounded-[6px] items-center justify-center hidden group-hover:flex', active ? 'hover:bg-muted-hover' : 'hover:bg-[var(--tint-strong)]')}><Ic icon={Plus} size={14} /></button>
+      )}
       {onMenu && (
         <button onClick={(e) => { e.stopPropagation(); onMenu() }} aria-label="Space menu" title="Space menu"
           className={cx('size-6 rounded-[6px] items-center justify-center', active ? 'hover:bg-muted-hover' : 'hover:bg-[var(--tint-strong)]', menuOpen ? cx('flex', active ? 'bg-muted-hover' : 'bg-[var(--tint-strong)]') : 'hidden group-hover:flex')}><Ic icon={MoreHorizontal} /></button>
+      )}
+      {onUnpin && (
+        <button onClick={(e) => { e.stopPropagation(); onUnpin() }} aria-label="Unpin from sidebar" title="Unpin from sidebar"
+          className={cx('size-6 rounded-[6px] items-center justify-center text-ink hidden group-hover:flex', active ? 'hover:bg-muted-hover' : 'hover:bg-[var(--tint-strong)]')}><Ic icon={Pin} size={14} /></button>
       )}
     </div>
   )
@@ -567,11 +588,11 @@ function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu 
 
 /* Folder rows: indented under their space. In A's rail they move to the icon column, drawn smaller and lighter. */
 /* Rows inside an open space (folders, videos, articles) are 32px, 4px tighter than spaces (Ihor Dec 9) */
-function FolderRow({ name, right, active, flat, open, onToggle, onClick, color }: { name: string; right: string | number; color?: string; active?: boolean; flat?: boolean; open?: boolean; onToggle?: () => void; onClick: () => void }) {
+function FolderRow({ name, right, active, flat, top, open, onToggle, onClick, color }: { name: string; right: string | number; color?: string; active?: boolean; flat?: boolean; top?: boolean; open?: boolean; onToggle?: () => void; onClick: () => void }) {
   const { c } = useNav()
   const chev = !!onToggle && !c
   return (
-    <div role="button" onClick={onClick} title={c ? name : undefined} style={tintVars(color)} className={cx('nav-indent group h-7 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 cursor-pointer', flat ? 'pl-3' : c ? 'pl-[14px]' : 'pl-[38px]', active ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]')}>
+    <div role="button" onClick={onClick} title={c ? name : undefined} style={tintVars(color)} className={cx('nav-indent group h-7 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 cursor-pointer', flat || top ? 'pl-3' : c ? 'pl-[14px]' : 'pl-[38px]', top && 'h-8', active ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]')}>
       {/* Hover: the chevron takes the folder icon's place and opens the folder in the tree (same as spaces) */}
       <span className="relative flex shrink-0">
         <Ic icon={Folder} size={c ? 12 : 16} className={cx('shrink-0 transition-[width,height,color] duration-200', c && 'text-secondary', chev && 'group-hover:invisible')} />
@@ -604,7 +625,7 @@ function ItemRow({ it, depth = 1, onClick, color }: { it: Item; depth?: 1 | 2; o
 /* ---------- Global items ---------- */
 const NAV_ITEMS: { id: NavItemId; label: string; icon?: LucideIcon; go: () => void }[] = [
   /* Home replaces My drafts on top (Ihor Dec 15, Figma "Sidebar · Spaces + Private" 1456:31851); private files have their own section */
-  { id: 'home', label: 'Home', icon: House, go: () => go({ name: 'library', view: 'home' }) },
+  { id: 'home', label: 'Home', icon: House, go: () => go({ name: 'home' }) },
   { id: 'library', label: 'Library', icon: Folder, go: () => go({ name: 'library' }) },
   { id: 'shared', label: 'Shared', icon: Users, go: () => go({ name: 'library', view: 'shared' }) },
   { id: 'trash', label: 'Trash', icon: Trash2, go: () => go({ name: 'library', view: 'trash' }) },
