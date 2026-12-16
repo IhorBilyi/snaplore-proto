@@ -3,6 +3,7 @@ import { AlertTriangle, AppWindow, ArrowLeft, Check, ChevronDown, ChevronRight, 
 import { PlanTag, openUpgrade, planAllows } from './plans'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { people, type Item, type ShareFormats } from './data'
+import { hasChanges, markShared, pubAt, when } from './docs'
 import { Avatar, Btn, EASE_OUT, Ic, Swap, T, Logo, PlayIcon, Quote, Spinner, Toggle, cx, useOutside, useToast } from './ui'
 import { get, go, set, updateItem, useStore } from './store'
 
@@ -21,7 +22,7 @@ const access: { a: Access; icon: typeof Globe; sub: string }[] = [
   { a: 'Only invited people', icon: Lock, sub: 'Only people you add by email' },
 ]
 
-export function SharePopover({ item, onClose, className }: { item: Item; onClose: () => void; className?: string }) {
+export function SharePopover({ item, onClose, onPublish, className }: { item: Item; onClose: () => void; onPublish?: () => void; className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   useOutside(ref, onClose)
   const offline = useStore((s) => s.sim.offline)
@@ -44,6 +45,9 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
   const toggle = (k: Fmt) => updateItem(item.id, { share: { ...fm, [k]: !fm[k] } })
 
   useEffect(() => { const t = setTimeout(() => setLink(offline ? 'error' : 'ready'), 700); return () => clearTimeout(t) }, [offline])
+  /* Publish changes (Ihor Dec 16): creating a document's link shares it; from then on the link shows what's published */
+  useEffect(() => { if (isArticle && link === 'ready') markShared(item.id) }, [isArticle, link, item.id])
+  const pending = isArticle && hasChanges(item)
   const url = `snaplore.com/r/${item.slug}${fm.article && !fm.video && !fm.guide && !isArticle ? '?view=article' : ''}`
   const copy = () => { navigator.clipboard?.writeText('https://' + url).catch(() => {}); setLink('copied'); setTimeout(() => setLink('ready'), 2000) }
   const AccIcon = access.find((x) => x.a === acc)!.icon
@@ -67,6 +71,17 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
             {/* Share options: format chips + link card, grouped tight */}
             <div className="flex flex-col gap-2">
             {!isArticle && <FormatChips fm={fm} onToggle={toggle} />}
+            {/* D04 (Figma Share/Unpublished note 1529:3758): your edits aren't on the link yet */}
+            {pending && (
+              <div className="rounded-[10px] bg-subtle border border-line p-3 flex items-center gap-3">
+                <span className="size-2 rounded-full bg-rec-bright shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <div className="text-[13px] font-semibold">You have unpublished changes</div>
+                  <div className="text-[13px] text-secondary">The link still shows the version published {when(pubAt(item))}.</div>
+                </div>
+                {onPublish && <Btn size="sm" onClick={() => { onClose(); onPublish() }}>Publish</Btn>}
+              </div>
+            )}
             {/* Link card */}
             <div className="rounded-[12px] bg-muted p-3">
               <div className="flex items-center gap-3">

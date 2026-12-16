@@ -389,8 +389,7 @@ export function ItemCard({ it, showSpace, by, selected, selecting, onToggle, onT
         {(it.fresh || expiring || (it.kind === 'article' && it.state && it.state !== 'published' && it.state !== 'approved')) && (
           <span className="absolute left-2 bottom-2 flex gap-1">
             {it.fresh && <Badge tone="success">New</Badge>}
-            {/* Version B: Draft / Waiting for review on documents not out yet */}
-            {it.state === 'draft' && <Badge tone="warning">Draft</Badge>}
+            {/* Version B: Waiting for review on documents not out yet */}
             {it.state === 'waiting' && <Badge tone="warning">Waiting for review</Badge>}
             {/* Version B retention: the owner sees it within two weeks of expiring */}
             {expiring && <Badge tone="warning">{expiryText(daysLeft(it)!)}</Badge>}
@@ -529,7 +528,6 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
           {folder ? <Ic icon={Folder} size={16} className="text-secondary" /> : <KindIc it={it} tip />}
         </span>
         <span data-tip={it.title} className="truncate">{it.title}</span>
-        {it.state === 'draft' && <Badge tone="warning">Draft</Badge>}
         {rowExpiring && <Badge tone="warning">{expiryText(daysLeft(it)!)}</Badge>}
         {it.state === 'waiting' && <span className="shrink-0"><Badge tone="warning">Waiting for review</Badge></span>}
         {folder && <span className="text-[13px] text-secondary shrink-0">{folderCount(it)} {folderCount(it) === 1 ? 'item' : 'items'}</span>}

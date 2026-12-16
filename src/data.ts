@@ -99,8 +99,13 @@ export type Item = {
   /* Documents are drafted and published (Version B spec 15.3). undefined = published. In a space with approvals on,
      a draft is sent for approval (waiting) and an admin approves it (approved) or sends it back (draft). */
   state?: DocState
+  /* Publish changes (Ihor Dec 16, Figma 1527:3630): a document is private until its link is first created (shared = false).
+     From then on edits autosave to the owner's copy (body/title) and the link keeps showing pub, until Publish copies them over.
+     undefined = an older document that is already out, with nothing waiting to publish. */
+  shared?: boolean
+  pub?: { title: string; body: DocBlock[]; at: string }
 }
-export type DocState = 'draft' | 'waiting' | 'published' | 'approved'
+export type DocState = 'waiting' | 'published' | 'approved'
 
 /* A document's blocks (Version B note editor): text you type in place, screenshots, embedded videos or guides that open at a
    moment, and "pick" blocks the slash menu drops in while you choose an image, a video or what the AI writer should write. */

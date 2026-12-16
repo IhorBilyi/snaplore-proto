@@ -1216,11 +1216,12 @@ const CLASSIC = typeof location !== 'undefined' && new URLSearchParams(location.
 const VP_GUIDE = VP && new URLSearchParams(location.search).get('vpanel') === 'guide'
 /* Header breadcrumb (VP/Header title 1125:7093): "Space / Title", no space icon, title semibold and cut to one line */
 /* Share split button (Ihor Dec 8, VP/Share split button 1165:3026): Share opens the popover, the link half copies instantly. */
-export function ShareSplit({ onShare, slug }: { onShare: () => void; slug?: string }) {
+export function ShareSplit({ onShare, onCopy, slug }: { onShare: () => void; onCopy?: () => void; slug?: string }) {
   const [copied, setCopied] = useState(false)
   const toast = useToast()
   const copy = () => {
     navigator.clipboard?.writeText(`https://snaplore.com/r/${slug ?? ''}`).catch(() => {})
+    onCopy?.()
     setCopied(true); toast({ text: 'Link copied', icon: Check }); setTimeout(() => setCopied(false), 2000)
   }
   return (

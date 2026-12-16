@@ -3,7 +3,7 @@
    See docs.ts for the model and the flow. */
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  ChevronRight, CopyPlus, FileText, Lock, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, Link2, List, MoreHorizontal, Pencil, Search, Sparkles, Trash2, Upload, Video, X,
+  Check, ChevronRight, CopyPlus, Eye, FileText, Globe, Lock, Undo2, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, Link2, List, MoreHorizontal, Pencil, Search, Sparkles, Trash2, Upload, Video, X,
 } from 'lucide-react'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
@@ -11,9 +11,9 @@ import { IMG, people, type DocBlock, type Item } from './data'
 import { Badge, Btn, Dialog, GuideIcon, Ic, KindIc, Logo, Menu, T, cx, fmt, useToast } from './ui'
 import { go, set, updateItem, useStore } from './store'
 import { duplicateItem } from './menuActions'
-import { SharePopover } from './Share'
+import { SharePopover, startSharePreview } from './Share'
 import { Byline, Comments, HeaderCrumbs, ShareSplit } from './Watch'
-import { PRESETS, UNTITLED, WRITING_MS, approve, canApprove, createLinkedDocument, docBody, docState, embeddable, isOut, linkedTo, needsApproval, publish, requestChanges, saveDocBody, sendForApproval, titleFocused, wantsTitleFocus, writeDocFromVideo, writeFromVideo, type Preset } from './docs'
+import { PRESETS, UNTITLED, WRITING_MS, approve, canApprove, changedBlocks, createLinkedDocument, discardChanges, docBody, docState, embeddable, hasChanges, isOut, isShared, linkedTo, markShared, needsApproval, pubAt, pubBody, pubTitle, publish, renameDoc, requestChanges, when, saveDocBody, sendForApproval, titleFocused, wantsTitleFocus, writeDocFromVideo, writeFromVideo, type Preset } from './docs'
 import { spaceOf } from './spaceContent'
 
 type PickOf = Extract<DocBlock, { kind: 'pick' }>['of']
@@ -35,6 +35,13 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
   const st = docState(it)
   const approvals = needsApproval(it)
   const reviewer = owner && st === 'waiting' && canApprove(it)
+  /* Publish changes (Ihor Dec 16, Figma D01–D08): Publish only once it's shared and there are edits the link doesn't show */
+  const shared = isShared(it)
+  const changes = hasChanges(it)
+  const changed = owner ? changedBlocks(it) : new Set<number>()
+  const [publishing, setPublishing] = useState(false)
+  const [discard, setDiscard] = useState(false)
+  const doPublish = () => { setPublishing(true); window.setTimeout(() => { publish(it.id); setPublishing(false) }, 700) }
   const space = useStore((s) => s.spaces.find((x) => x.id === spaceOf(it)))
 
   /* Not out yet: a shared link or a view-only teammate gets nothing to read (Version B: drafts are the author's alone) */
@@ -44,8 +51,8 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="w-[420px] bg-white rounded-[16px] border border-line shadow-menu p-8 text-center">
           <span className="mx-auto size-11 rounded-[12px] bg-accent-subtle text-kind-doc flex items-center justify-center"><Ic icon={Lock} size={20} /></span>
-          <div className="text-[20px] font-semibold mt-4">This document isn’t published yet</div>
-          <p className="text-[14px] text-secondary leading-[21px] mt-2">{people[it.owner]?.name ?? 'The author'} is still working on it. You can open it once it’s published.</p>
+          <div className="text-[20px] font-semibold mt-4">This document isn’t shared yet</div>
+          <p className="text-[14px] text-secondary leading-[21px] mt-2">{people[it.owner]?.name ?? 'The author'} is still working on it. You can open it once it’s shared with you.</p>
         </div>
       </div>
     </div>
@@ -56,13 +63,18 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
       <div className="h-[52px] px-6 flex items-center gap-2 border-b border-divider shrink-0 relative">
         {signedOut ? <span title="Snaplore"><Logo height={21} /></span> : <HeaderCrumbs it={it} owner={owner} />}
         <span className="flex-1" />
+        {owner && <PublishStatus shared={shared} changes={changes} publishing={publishing} waiting={st === 'waiting'} at={pubAt(it)} />}
         {!signedOut && (
           <div className="relative">
             <button onClick={() => setMore(!more)} aria-label="More" className={cx('press h-8 w-9 rounded-[8px] flex items-center justify-center bg-canvas border border-line-strong hover:bg-subtle hover:border-line-hover', more && 'bg-muted')}><Ic icon={MoreHorizontal} /></button>
             <AnimatePresence>{more && (
-              <Menu className="right-0 top-11" width={220} onClose={() => setMore(false)} items={owner ? [
+              <Menu className="right-0 top-11" width={changes && owner ? 260 : 220} onClose={() => setMore(false)} items={owner ? [
                 { label: 'Rename', icon: Pencil, onClick: () => document.getElementById('doc-title')?.focus() },
-                { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
+                { label: 'Copy link', icon: Link2, onClick: () => { markShared(it.id); toast({ text: 'Link copied' }) } },
+                ...(changes ? [
+                  { label: 'Preview published version', icon: Eye, onClick: () => startSharePreview(it.id, 'link') },
+                  { label: 'Discard unpublished changes', icon: Undo2, danger: true, onClick: () => setDiscard(true) },
+                ] : []),
                 { label: 'Download PDF', icon: FileDown, onClick: () => toast({ text: 'PDF downloaded', icon: Download }) },
                 { label: 'Duplicate', icon: CopyPlus, onClick: () => { const nid = duplicateItem(it.id); if (nid) toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus, action: { label: 'Open', onClick: () => go({ name: 'watch', id: nid }) } }) } },
                 { label: 'Move to…', icon: FolderInput, onClick: () => set({ moveFor: [it.id] }) },
@@ -77,24 +89,24 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
         )}
         {owner && (
           <div className="relative flex items-center gap-2">
-            {/* One filled button (Version B): Publish or Send for approval while it's a draft, with Share beside it; Share otherwise */}
-            {st === 'draft' ? (<>
+            {/* One filled button: Publish (or Send for approval) while edits wait, with Share beside it as secondary; Share otherwise */}
+            {(changes && st !== 'waiting') || publishing ? (<>
               <Btn size="sm" icon={Share} onClick={() => setShare(!share)}>Share</Btn>
-              <Btn size="sm" kind="primary" onClick={() => (approvals ? sendForApproval(it.id) : publish(it.id))}>{approvals ? 'Send for approval' : 'Publish'}</Btn>
-            </>) : <ShareSplit onShare={() => setShare(!share)} slug={it.slug} />}
-            <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className="right-0 top-10" />}</AnimatePresence>
+              <Btn size="sm" kind="primary" loading={publishing} disabled={publishing} onClick={() => (approvals ? sendForApproval(it.id) : doPublish())}>{approvals ? 'Send for approval' : 'Publish'}</Btn>
+            </>) : <ShareSplit onShare={() => setShare(!share)} onCopy={() => markShared(it.id)} slug={it.slug} />}
+            <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} onPublish={approvals ? undefined : doPublish} className="right-0 top-10" />}</AnimatePresence>
           </div>
         )}
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
         <article className="max-w-[720px] mx-auto px-6 pt-10 pb-24">
-          {owner ? <TitleField it={it} onEnter={() => editorRef.current?.focusStart()} />
-            : <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{it.title}</h1>}
+          {owner ? <TitleField it={it} changed={changes && !!it.pub && it.pub.title !== it.title} onEnter={() => editorRef.current?.focusStart()} />
+            : <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{pubTitle(it)}</h1>}
           <Byline it={it} meta={<>
-            {owner && st === 'draft' && <><Badge tone="warning">Draft</Badge>{' '}</>}
             {owner && st === 'waiting' && <><Badge tone="warning">Waiting for review</Badge>{' '}</>}
-            Updated {it.date} · {it.readTime ?? 1} min read
+            {/* Recipients see the published version's date; you see when you last edited and when it went out */}
+            {owner && changes ? <>Edited {when(it.date)} · published {when(pubAt(it))}</> : <>Updated {when(owner ? it.date : pubAt(it))} · {it.readTime ?? 1} min read</>}
             {/* B: a document linked to a video or guide says so in its meta line */}
             {from && !signedOut && <> · Linked to <button onClick={() => go({ name: 'watch', id: from.id })} className="inline-flex items-center gap-1 align-bottom font-medium text-ink hover:underline"><KindIc it={from} size={14} />{from.title}</button></>}
           </>} />
@@ -109,18 +121,49 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
             </div>
           )}
           <div className="mt-8">
-            {owner ? <DocEditor key={it.id} ref={editorRef} docId={it.id} body={body} /> : <DocRead blocks={body} />}
+            {owner ? <DocEditor key={`${it.id}:${discardKey(it)}`} ref={editorRef} docId={it.id} body={body} changed={changed} /> : <DocRead blocks={pubBody(it)} />}
           </div>
           <div className="h-px bg-divider my-10" />
           <Comments it={it} t={0} signedOut={signedOut} article />
         </article>
       </div>
+      <Dialog open={discard} onClose={() => setDiscard(false)} width={400}>
+        <div className="p-6">
+          <div className="text-[18px] font-semibold">Discard unpublished changes?</div>
+          <p className="text-[14px] text-secondary leading-[21px] mt-2">The document goes back to the version published {when(pubAt(it))}. Your edits since then are deleted.</p>
+          <div className="mt-6 flex justify-end gap-2">
+            <Btn onClick={() => setDiscard(false)}>Keep editing</Btn>
+            <Btn kind="danger" onClick={() => { discardChanges(it.id); bumpDiscard(it.id); setDiscard(false) }}>Discard</Btn>
+          </div>
+        </div>
+      </Dialog>
+    </div>
+  )
+}
+
+/* The editor keeps its own rows; after Discard it remounts with the published blocks */
+const discards = new Map<string, number>()
+const discardKey = (it: Item) => discards.get(it.id) ?? 0
+const bumpDiscard = (id: string) => discards.set(id, (discards.get(id) ?? 0) + 1)
+
+/* Header status left of ··· (Figma Doc/Publish status 1527:3655): private, published, unpublished changes, publishing */
+function PublishStatus({ shared, changes, publishing, waiting, at }: { shared: boolean; changes: boolean; publishing: boolean; waiting: boolean; at: string }) {
+  const k = publishing ? 'publishing' : !shared ? 'private' : waiting && changes ? 'waiting' : changes ? 'changes' : 'published'
+  return (
+    <div className="mr-2 h-8 flex items-center gap-1.5 text-[13px] text-secondary whitespace-nowrap">
+      {k === 'private' && <><Ic icon={Lock} size={16} />Only you · Saved</>}
+      {k === 'published' && (at === 'Just now'
+        ? <><Ic icon={Check} size={16} className="text-success" />Published just now</>
+        : <><Ic icon={Globe} size={16} />Published {when(at)}</>)}
+      {k === 'changes' && <><span className="size-4 flex items-center justify-center"><span className="size-2 rounded-full bg-rec-bright" /></span><span className="font-medium text-ink">Unpublished changes</span>· Saved</>}
+      {k === 'waiting' && <><span className="size-4 flex items-center justify-center"><span className="size-2 rounded-full bg-warning" /></span><span className="font-medium text-ink">Waiting for review</span></>}
+      {k === 'publishing' && <>Publishing…</>}
     </div>
   )
 }
 
 /* The title: typed in place, 36px like the article page. A new document opens with it selected (B: R15). Enter → first line. */
-function TitleField({ it, onEnter }: { it: Item; onEnter: () => void }) {
+function TitleField({ it, changed, onEnter }: { it: Item; changed?: boolean; onEnter: () => void }) {
   const ref = useRef<HTMLTextAreaElement>(null)
   const [v, setV] = useState(it.title === UNTITLED ? '' : it.title)
   useEffect(() => { setV(it.title === UNTITLED ? '' : it.title) }, [it.title])
@@ -130,13 +173,16 @@ function TitleField({ it, onEnter }: { it: Item; onEnter: () => void }) {
     const t = window.setTimeout(() => { const el = ref.current; if (el?.isConnected) { el.focus(); el.select(); if (document.activeElement === el) titleFocused(it.id) } }, 60)
     return () => window.clearTimeout(t)
   }, [it.id])
-  const save = () => { const t = v.trim() || UNTITLED; if (t !== it.title) updateItem(it.id, { title: t, date: 'Just now' }) }
+  const save = () => { const t = v.trim() || UNTITLED; if (t !== it.title) renameDoc(it.id, t) }
   return (
+    <div className="relative">
+    {changed && <span aria-hidden className="change-bar" style={{ top: 6, bottom: 6 }} />}
     <textarea id="doc-title" ref={ref} rows={1} value={v} placeholder="Untitled" aria-label="Title"
       onChange={(e) => setV(e.target.value.replace(/\n/g, ' '))}
       onBlur={save}
       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); save(); onEnter() } }}
       className="block w-full resize-none overflow-hidden bg-transparent outline-none focus-visible:outline-none text-[36px] font-semibold tracking-[-0.54px] leading-[44px] placeholder:text-n400" />
+    </div>
   )
 }
 
@@ -284,7 +330,7 @@ function EditableBlock({ row, lone, register, onKeyDown, onTyped, onLeave }: {
 }
 
 type EditorHandle = { focusStart: () => void }
-function DocEditor({ docId, body, ref }: { docId: string; body: DocBlock[]; ref?: Ref<EditorHandle> }) {
+function DocEditor({ docId, body, changed, ref }: { docId: string; body: DocBlock[]; changed?: Set<number>; ref?: Ref<EditorHandle> }) {
   const [rows, setRows] = useState<Row[]>(() => rowsOf(body))
   const latest = useRef(rows)
   const els = useRef(new Map<string, HTMLElement>())
@@ -433,15 +479,27 @@ function DocEditor({ docId, body, ref }: { docId: string; body: DocBlock[]; ref?
     const b = row.block
     if (b.kind === 'li') { list.push({ key: row.key, block: b }); continue }
     endList()
-    if (b.kind === 'img') parts.push(<Shot key={row.key} src={b.src} onRemove={() => remove(row.key)} />)
-    else if (b.kind === 'embed') parts.push(<Embed key={row.key} itemId={b.itemId} t={b.t} onRemove={() => remove(row.key)} />)
+    if (b.kind === 'img') parts.push(<div key={row.key} data-row={row.key} className="relative"><Shot src={b.src} onRemove={() => remove(row.key)} /></div>)
+    else if (b.kind === 'embed') parts.push(<div key={row.key} data-row={row.key} className="relative"><Embed itemId={b.itemId} t={b.t} onRemove={() => remove(row.key)} /></div>)
     else if (b.kind === 'pick') parts.push(<PickBlock key={row.key} of={b.of} docId={docId} onDone={(blocks) => resolve(row.key, blocks)} onRemove={() => remove(row.key)} />)
     else parts.push(textBlock({ key: row.key, block: b }))
   }
   endList()
 
+  /* Changed since the last publish (Figma Doc/Change bar): a coral bar in the margin, owner only */
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const changedKey = changed ? [...changed].join(',') : ''
+  useLayoutEffect(() => {
+    const root = bodyRef.current; if (!root) return
+    root.querySelectorAll('[data-changed]').forEach((el) => el.removeAttribute('data-changed'))
+    rows.forEach((r, i) => {
+      if (!changed?.has(i)) return
+      const el = els.current.get(r.key) ?? root.querySelector(`[data-row="${r.key}"]`)
+      el?.setAttribute('data-changed', '')
+    })
+  }, [changedKey, rows]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className={BODY}>
+    <div ref={bodyRef} className={BODY}>
       {parts}
       {slash && <SlashMenu anchor={slash.anchor} query={slash.query} onQuery={filterSlash} onChoose={choose} onClose={closeSlash} />}
     </div>
@@ -691,7 +749,6 @@ export function LinkedList({ it, owner, onWrite }: { it: Item; owner: boolean; o
                 className={cx('group w-full h-10 -mx-2 px-2 rounded-[8px] flex items-center gap-2.5 text-left text-[14px]', i.kind === 'article' ? 'hover:bg-kind-doc-hover' : 'hover:bg-kind-guide-hover')} style={{ width: 'calc(100% + 16px)' }}>
                 <KindIc it={i} />
                 <span data-tip={i.title} className="min-w-0 truncate font-medium">{i.title}</span>
-                {owner && i.kind === 'article' && docState(i) === 'draft' && <Badge tone="warning">Draft</Badge>}
                 <span className="shrink-0 text-[13px] text-secondary">{i.kind === 'article' ? 'Linked document' : 'Guide made from this video'}</span>
                 <span className="flex-1" />
                 <Ic icon={ChevronRight} className="text-n500" />

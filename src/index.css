@@ -304,3 +304,7 @@ input, textarea { font: inherit; color: inherit; }
 .tuner-range { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.18); outline: none; }
 .tuner-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / 0.4); }
 .tuner-range::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; cursor: pointer; }
+
+/* Publish changes (Ihor Dec 16, Figma Doc/Change bar 1527:3656): blocks edited since the last publish, owner only */
+[data-changed] { position: relative; }
+[data-changed]::after, .change-bar { content: ''; position: absolute; left: -24px; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--color-rec-bright); pointer-events: none; }

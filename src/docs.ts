@@ -47,7 +47,13 @@ function derived(body: DocBlock[]): Pick<Item, 'sections' | 'intro' | 'readTime'
 }
 
 export function saveDocBody(id: string, body: DocBlock[]) {
-  updateItem(id, { body, ...derived(body), date: 'Just now' })
+  const it = get().items.find((i) => i.id === id)
+  updateItem(id, { body, ...derived(body), date: 'Just now', ...(it ? keepPub(it) : {}) })
+}
+/* Renaming a shared document is an unpublished change too */
+export function renameDoc(id: string, title: string) {
+  const it = get().items.find((i) => i.id === id)
+  updateItem(id, { title, date: 'Just now', ...(it ? keepPub(it) : {}) })
 }
 
 /* The document page focuses (and selects) the title once when it opens a document made a moment ago */
@@ -61,7 +67,7 @@ function addDoc(p: Partial<Item> & { space: string }): string {
   const body = p.body ?? []
   const item: Item = {
     id, kind: 'article', title: UNTITLED, owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0,
-    date: 'Just now', group: 'This week', slug: `doc-${id.slice(-5)}`, fresh: true, state: 'draft', ...p, body, ...derived(body),
+    date: 'Just now', group: 'This week', slug: `doc-${id.slice(-5)}`, fresh: true, shared: false, ...p, body, ...derived(body),
   }
   set((s) => ({ items: [item, ...s.items.map((i) => (i.fresh ? { ...i, fresh: false } : i))], route: { name: 'watch', id }, moveFor: null }))
   return id
@@ -114,17 +120,59 @@ export function writeDocFromVideo(videoId: string, preset: Preset, prompt: strin
 /* Videos and guides a document can embed or write from, newest first */
 export const embeddable = (items: Item[]) => items.filter((i) => i.kind === 'recording' && !i.trashed && i.folder !== '_states')
 
-/* ---------- Draft → Publish, approvals (Version B spec 15.3) ---------- */
+/* ---------- Publish changes (Ihor Dec 16, Figma 1527:3630) + approvals (Version B spec 15.3) ----------
+   Before a document is shared there is nothing to publish: you just Share. Creating its link (opening Share, or the copy half
+   of the Share button) shares it and freezes what the link shows (pub). Later edits save to your own copy; a coral dot +
+   Publish appear in the header, and Publish pushes your copy to the link. Discard goes back to what's published.
+   In a space with approvals on, Publish becomes Send for approval and an admin's Approve publishes. */
 export const docState = (it: Item) => it.state ?? 'published'
 export const needsApproval = (it: Item) => (get().plan === 'team' || get().plan === 'enterprise') && !!get().spaces.find((s) => s.id === spaceOf(it) && s.id !== 'me')?.approvals
 /* You approve what waits in a space you own or run */
 export const canApprove = (it: Item) => { const sp = get().spaces.find((s) => s.id === spaceOf(it)); return !!sp && sp.id !== 'me' && (sp.role === 'owner' || sp.role === 'admin') }
-/* Others only ever see a document once it's out: drafts are the author's alone, Waiting for review is for them and admins */
-export const isOut = (it: Item) => docState(it) === 'published' || docState(it) === 'approved'
-export const publish = (id: string) => updateItem(id, { state: 'published' })
+export const isShared = (it: Item) => it.shared !== false
+/* What the link shows: the published copy, or the document itself when nothing waits */
+export const pubTitle = (it: Item) => it.pub?.title ?? it.title
+export const pubBody = (it: Item) => it.pub?.body ?? docBody(it)
+export const pubAt = (it: Item) => it.pub?.at ?? it.date
+/* "Just now"/"Today" read lower-case mid-sentence; "Dec 14" keeps its capital */
+export const when = (at: string) => (/^[A-Z][a-z]{2} \d/.test(at) ? at : at.toLowerCase())
+const norm = (b: DocBlock[]) => { const out = [...b]; while (out.length && out[out.length - 1].kind === 'p' && !(out[out.length - 1] as { text: string }).text.trim()) out.pop(); return out }
+/* Others only ever see a document once it's shared (and, if it's waiting for its first approval, approved) */
+export const isOut = (it: Item) => isShared(it) && (!!it.pub || docState(it) !== 'waiting')
+export const hasChanges = (it: Item) => isShared(it) && !!it.pub && (it.pub.title !== it.title || JSON.stringify(norm(it.pub.body)) !== JSON.stringify(norm(docBody(it))))
+/* First edit after sharing: freeze what the link shows before the edit lands */
+function keepPub(it: Item): Partial<Item> {
+  return isShared(it) && !it.pub ? { pub: { title: it.title, body: docBody(it), at: it.date } } : {}
+}
+const snapshot = (it: Item, at = 'Just now'): Item['pub'] => ({ title: it.title, body: docBody(it), at })
+/* Creating the link shares it: from now on the link shows this version */
+export function markShared(id: string) {
+  const it = get().items.find((i) => i.id === id)
+  if (!it || it.kind !== 'article' || isShared(it)) return
+  updateItem(id, { shared: true, pub: snapshot(it, 'Just now') })
+}
+export function publish(id: string) {
+  const it = get().items.find((i) => i.id === id)
+  if (!it) return
+  updateItem(id, { pub: snapshot(it), state: undefined, shared: true })
+}
+export function discardChanges(id: string) {
+  const it = get().items.find((i) => i.id === id)
+  if (!it?.pub) return
+  updateItem(id, { title: it.pub.title, body: it.pub.body, ...derived(it.pub.body), date: it.pub.at, state: undefined })
+}
 export const sendForApproval = (id: string) => updateItem(id, { state: 'waiting' })
-export const approve = (id: string) => updateItem(id, { state: 'approved' })
-export const requestChanges = (id: string) => updateItem(id, { state: 'draft' })
+export const approve = (id: string) => publish(id)
+export const requestChanges = (id: string) => updateItem(id, { state: undefined })
+/* Which blocks changed since the last publish (owner only, coral bar in the margin): by position, text or kind */
+export function changedBlocks(it: Item): Set<number> {
+  const out = new Set<number>()
+  if (!hasChanges(it)) return out
+  const was = it.pub!.body.map((b) => JSON.stringify(b))
+  const left = new Map<string, number>(); was.forEach((k) => left.set(k, (left.get(k) ?? 0) + 1))
+  docBody(it).forEach((b, i) => { const k = JSON.stringify(b); const n = left.get(k) ?? 0; if (n > 0) left.set(k, n - 1); else out.add(i) })
+  return out
+}
 
 /* ---------- Linked (Version B LinkedList): guides made from an item and documents linked to it ---------- */
 export const linkedTo = (items: Item[], id: string) => items.filter((i) => !i.trashed && i.from === id && i.id !== id && (i.kind === 'article' || i.entity === 'guide'))
@@ -132,7 +180,17 @@ export const linkedTo = (items: Item[], id: string) => items.filter((i) => !i.tr
 export function createLinkedDocument(toId: string): string | undefined {
   const it = get().items.find((i) => i.id === toId)
   if (!it) return undefined
-  const id = addDoc({ space: spaceOf(it), folder: it.folder, sfolder: it.sfolder, from: it.id, state: 'draft' })
+  const id = addDoc({ space: spaceOf(it), folder: it.folder, sfolder: it.sfolder, from: it.id })
   titleFor = id
   return id
+}
+
+/* Review panel: a shared document with edits waiting (two blocks changed, one section added) */
+export function demoUnpublished(id: string) {
+  const it = get().items.find((i) => i.id === id)
+  if (!it) return
+  const was = docBody(it)
+  const body = was.map((b, i) => (i === 2 && (b.kind === 'p' || b.kind === 'li') ? { ...b, text: `${b.text} Admins can also invite people in bulk from a CSV.` } : b))
+  body.splice(Math.min(4, body.length), 0, { kind: 'h', text: 'Before you invite' }, { kind: 'p', text: 'Check your plan has free seats. Each person you invite takes one, and the invite stays open for 7 days.' })
+  updateItem(id, { shared: true, pub: { title: it.title, body: was, at: it.date }, body, ...derived(body), date: 'Just now', state: undefined })
 }

@@ -390,14 +390,12 @@ export function moveToSpace(id: string, space: string) {
 /* Where a move lands (Move dialog A1): a space, or a folder inside it.
    sfolder = a space folder (spacesData), folder = a library folder slug (Personal). */
 export type MoveDest = { space: string; sfolder?: string; folder?: string; folderName?: string }
-/* A document's state once it moves (Version B stateAfterMove): Private has only Draft and Published, so Waiting becomes Draft
-   and Approved becomes Published; one published where it needed no approval becomes a draft in a space that needs one. */
+/* A document's state once it moves: Private has no approvals, so Waiting for review falls back to plain edits.
+   Publishing (Ihor Dec 16) doesn't change with the space: what the link shows stays as it was. */
 function stateAfterMove(it: Item | undefined, to: string): Partial<Item> {
   if (!it || it.kind !== 'article' || it.space === to) return {}
-  const st = it.state ?? 'published'
-  const needs = !!get().spaces.find((s) => s.id === to)?.approvals
-  if (to === 'me') return st === 'waiting' ? { state: 'draft' } : st === 'approved' ? { state: 'published' } : {}
-  if (st === 'published' && needs) return { state: 'draft' }
+  const st = it.state
+  if (to === 'me' && (st === 'waiting' || st === 'approved')) return { state: undefined }
   return {}
 }
 export function moveItems(ids: string[], d: MoveDest) {
