@@ -1,3 +1,4 @@
+import { SharePreviewBar } from './Share'
 import { HomePage } from './home'
 import { TooltipLayer } from './tooltip'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
@@ -111,7 +112,10 @@ function AppTab() {
           : { item: lib.view === 'trash' ? 'trash' : lib.view === 'shared' ? 'shared' : 'library' }
   const key = route.name === 'watch' ? 'watch-' + route.id : route.name === 'library' ? 'library' : route.name
   return (
-    <div className="absolute inset-0 flex bg-white">
+    <div className="absolute inset-0 flex flex-col bg-white">
+    {/* Share › Preview (Ihor Dec 16): a bar on top while the owner looks at a shared link as a recipient */}
+    <SharePreviewBar />
+    <div className="relative flex-1 min-h-0 flex">
       {showNav && <AppNav active={active} onVideo={route.name === 'watch'} />}
       <div className="relative flex-1 min-w-0">
         <AnimatePresence mode="popLayout" initial={false}>
@@ -126,6 +130,7 @@ function AppTab() {
       <MenuHosts />
       <PlanHosts />
       <NavTuner />
+    </div>
     </div>
   )
 }

@@ -25,6 +25,9 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
   const owner = !signedOut && !viewer
   const [more, setMore] = useState(false)
   const [share, setShare] = useState(false)
+  /* Exit preview (Share › Preview) comes back here with Share open again */
+  const reopenShare = useStore((s) => s.shareOpenFor === it.id)
+  useEffect(() => { if (reopenShare) { setShare(true); set({ shareOpenFor: null }) } }, [reopenShare])
   const toast = useToast()
   const editorRef = useRef<EditorHandle>(null)
   const from = useStore((s) => (it.from ? s.items.find((i) => i.id === it.from && !i.trashed) : undefined))

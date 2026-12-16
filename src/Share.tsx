@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { AlertTriangle, AppWindow, ArrowLeft, Check, ChevronDown, ChevronRight, Download, ExternalLink, FileText, Globe, Link2, Lock, Presentation, Printer, QrCode, Users, Video, X } from 'lucide-react'
+import { AlertTriangle, AppWindow, ArrowLeft, Check, ChevronDown, ChevronRight, Download, ExternalLink, Eye, FileText, Globe, Link2, Lock, Presentation, Printer, QrCode, Users, Video, X } from 'lucide-react'
 import { PlanTag, openUpgrade, planAllows } from './plans'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { people, type Item, type ShareFormats } from './data'
 import { Avatar, Btn, EASE_OUT, Ic, Swap, T, Logo, PlayIcon, Quote, Spinner, Toggle, cx, useOutside, useToast } from './ui'
-import { updateItem, useStore } from './store'
+import { get, go, set, updateItem, useStore } from './store'
 
 /* Share popover v3 (Figma: Share states SH01–SH18). Dec 11: three format chips (Video, Article, Slides) pick what the link opens; a Guide = video + article + slides. */
 type Fmt = 'video' | 'guide' | 'article' | 'slides'
@@ -55,7 +55,14 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
       <AnimatePresence mode="wait" initial={false}>
         {view === 'main' ? (
           <motion.div key="main" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.18, ease: EASE_OUT }} >
-            <Header title="Share" onClose={onClose} />
+            {/* Preview (Ihor Dec 16): see the link the way a recipient will, with the formats and access picked here */}
+            <Header title="Share" onClose={onClose} extra={
+              <button disabled={none} onClick={() => { onClose(); startSharePreview(item.id, acc === 'Anyone with the link' ? 'link' : 'teammate') }}
+                data-tip={acc === 'Anyone with the link' ? 'See what anyone with the link sees' : 'See what your teammates see'}
+                className="press h-8 pl-2 pr-2.5 rounded-[6px] hover:bg-muted flex items-center gap-1.5 text-[13px] font-medium text-ink disabled:opacity-45 disabled:hover:bg-transparent shrink-0">
+                <Ic icon={Eye} size={16} />Preview
+              </button>
+            } />
             <div className="px-4 pt-3 pb-4">
             {/* Share options: format chips + link card, grouped tight */}
             <div className="flex flex-col gap-2">
@@ -138,11 +145,12 @@ export function SharePopover({ item, onClose, className }: { item: Item; onClose
 const HdrBtn = ({ icon, label, onClick }: { icon: typeof X; label: string; onClick: () => void }) => (
   <button onClick={onClick} className="size-8 rounded-[6px] hover:bg-muted flex items-center justify-center shrink-0" aria-label={label}><Ic icon={icon} className="text-secondary" /></button>
 )
-function Header({ title, onBack, onClose }: { title: string; onBack?: () => void; onClose: () => void }) {
+function Header({ title, onBack, onClose, extra }: { title: string; onBack?: () => void; onClose: () => void; extra?: ReactNode }) {
   return (
     <div className={cx('pt-3 pr-2 flex items-center gap-2', onBack ? 'pl-2' : 'pl-4')}>
       {onBack && <HdrBtn icon={ArrowLeft} label="Back" onClick={onBack} />}
       <div className="flex-1 text-[18px] font-semibold tracking-[-0.005em] leading-8">{title}</div>
+      {extra}
       <HdrBtn icon={X} label="Close" onClick={onClose} />
     </div>
   )
@@ -327,5 +335,73 @@ export function QrCodeArt({ seed, size }: { seed: string; size: number }) {
       </svg>
       <span className="absolute inset-0 flex items-center justify-center"><span className="size-8 rounded-[7px] bg-white flex items-center justify-center"><Quote size={18} /></span></span>
     </div>
+  )
+}
+
+/* ---------- Share › Preview (Ihor Dec 16) ----------
+   The owner opens the shared item as a recipient: "Anyone with the link" = a signed-out visitor (Figma U1),
+   people at Acme / invited = a view-only teammate (V01–V03). Only the formats ticked in Share are shown.
+   A bar on top says it's a preview, lets them switch who they look at it as, and Exit preview reopens Share. */
+const PREVIEW_AS: { as: 'link' | 'teammate'; label: string }[] = [
+  { as: 'link', label: 'Anyone with the link' },
+  { as: 'teammate', label: 'A teammate' },
+]
+const simFor = (as: 'link' | 'teammate') => ({ viewer: as === 'teammate', signedOut: as === 'link' })
+
+export function startSharePreview(id: string, as: 'link' | 'teammate') {
+  const s = get()
+  set({ sharePreview: { id, as, back: s.route, was: { viewer: s.sim.viewer, signedOut: s.sim.signedOut } }, readerPreview: false, signup: null, sim: { ...s.sim, ...simFor(as) } })
+  if (!(s.route.name === 'watch' && s.route.id === id)) go({ name: 'watch', id })
+}
+export function setPreviewAs(as: 'link' | 'teammate') {
+  set((s) => (s.sharePreview ? { sharePreview: { ...s.sharePreview, as }, signup: null, sim: { ...s.sim, ...simFor(as) } } : {}))
+}
+export function endSharePreview() {
+  const p = get().sharePreview
+  if (!p) return
+  set((s) => ({ sharePreview: null, signup: null, sim: { ...s.sim, ...p.was }, shareOpenFor: p.back.name === 'watch' ? p.id : null }))
+  go(p.back)
+}
+
+export function SharePreviewBar() {
+  const p = useStore((s) => s.sharePreview)
+  const it = useStore((s) => s.items.find((i) => i.id === s.sharePreview?.id))
+  const toast = useToast()
+  useEffect(() => {
+    if (!p) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !get().signup) endSharePreview() }
+    window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey)
+  }, [p])
+  if (!p || !it) return null
+  const isArticle = it.kind === 'article'
+  const fm = it.share ?? { video: true, article: true }
+  const shows = isArticle ? ['Document'] : FORMATS.filter((f) => fm[f.k]).map((f) => f.label)
+  return (
+    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={T.ui}
+      className="h-12 shrink-0 px-4 flex items-center gap-3 bg-ink text-white relative z-[70]" role="status">
+      <span className="size-7 rounded-[8px] bg-white/10 flex items-center justify-center shrink-0"><Ic icon={Eye} size={16} /></span>
+      <div className="min-w-0 flex items-baseline gap-2">
+        <span className="text-[14px] font-medium whitespace-nowrap">Preview</span>
+        <span className="text-[13px] text-white/60 truncate">Shows {shows.join(', ')} · nothing you do here is saved</span>
+      </div>
+      <span className="flex-1" />
+      <span className="text-[13px] text-white/60 whitespace-nowrap">View as</span>
+      <div className="h-8 p-[3px] rounded-[8px] bg-white/10 flex gap-0.5" role="tablist" aria-label="View as">
+        {PREVIEW_AS.map((x) => {
+          const on = p.as === x.as
+          return (
+            <button key={x.as} role="tab" aria-selected={on} onClick={() => setPreviewAs(x.as)}
+              className={cx('h-[26px] px-2.5 rounded-[6px] text-[13px] font-medium relative transition-colors', on ? 'text-ink' : 'text-white/70 hover:text-white')}>
+              {on && <motion.span layoutId="preview-as-pill" transition={T.ui} className="absolute inset-0 rounded-[6px] bg-white" />}
+              <span className="relative">{x.label}</span>
+            </button>
+          )
+        })}
+      </div>
+      <button onClick={() => { navigator.clipboard?.writeText(`https://snaplore.com/r/${it.slug}`).catch(() => {}); toast({ text: 'Link copied', icon: Check }) }}
+        className="press h-8 px-3 rounded-[8px] border border-white/20 hover:bg-white/10 flex items-center gap-1.5 text-[13px] font-medium"><Ic icon={Link2} size={16} />Copy link</button>
+      <button onClick={endSharePreview} data-tip="Exit preview" data-kbd="Esc"
+        className="press h-8 px-3 rounded-[8px] bg-white text-ink hover:bg-n100 flex items-center gap-1.5 text-[13px] font-medium"><Ic icon={X} size={16} />Exit preview</button>
+    </motion.div>
   )
 }

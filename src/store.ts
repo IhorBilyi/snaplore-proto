@@ -77,6 +77,11 @@ export type State = {
   newSpace: boolean
   /* View as reader (Version B): the owner previews their guide as a teammate who can only view it */
   readerPreview: boolean
+  /* Share › Preview (Ihor Dec 16): the owner sees the shared link the way a recipient does.
+     as = who they look at it as; back = where Exit preview returns (the Share popover reopens there); was = sim before */
+  sharePreview: null | { id: string; as: 'link' | 'teammate'; back: Route; was: { viewer: boolean; signedOut: boolean } }
+  /* Reopen the Share popover for this item (after Exit preview) */
+  shareOpenFor: string | null
   /* Settings › Retention: how long recordings are kept ('forever' | '2y' | '1y' | '90d') */
   retention: 'forever' | '2y' | '1y' | '90d'
   /* Open the Library with the Expiring filter on (Settings › Retention link) */
@@ -108,7 +113,7 @@ const init = (first = false): State => ({
   items: initialItems, lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
   navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, archivedSpaces: ARCHIVED, spaceConfirm: null, pinnedSpaces: ['me', 's0', 's1', 's2', 's3', 's4', 's5'], recentSpaces: ['s6', 's7'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
-  recordSpace: null, moveFor: null, renameFor: null, newFolderIn: null, newSpace: false, readerPreview: false, retention: '1y', libExpiring: false, phoneFor: null, plan: 'team', upgrade: null,
+  recordSpace: null, moveFor: null, renameFor: null, newFolderIn: null, newSpace: false, readerPreview: false, sharePreview: null, shareOpenFor: null, retention: '1y', libExpiring: false, phoneFor: null, plan: 'team', upgrade: null,
 })
 
 let state = init(true)

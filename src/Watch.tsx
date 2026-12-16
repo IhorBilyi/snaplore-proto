@@ -41,6 +41,9 @@ export function Watch() {
   const signedOut = useStore((s) => s.sim.signedOut)
   const gate = useStore((s) => s.gate)
   const recipient = viewer || signedOut
+  /* Share › Preview (Ihor Dec 16): the owner looking at their own link as a recipient */
+  const sharePreview = useStore((s) => (s.sharePreview?.id === route.id ? s.sharePreview : null))
+  const linkView = signedOut || !!sharePreview
   /* View as reader (Version B): the owner sees their guide the way a view-only teammate does, with a way back */
   const readerPreview = useStore((s) => s.readerPreview)
   const endPreview = () => set((s) => ({ readerPreview: false, sim: { ...s.sim, viewer: false } }))
@@ -48,6 +51,9 @@ export function Watch() {
   const retention = useStore((s) => s.retention)
   const hasGuide = useStore((s) => !!it && s.items.some((i) => i.from === it.id && i.entity === 'guide' && !i.trashed))
   const [share, setShare] = useState(false)
+  /* Exit preview comes back here with Share open again */
+  const reopenShare = useStore((s) => s.shareOpenFor === route.id)
+  useEffect(() => { if (reopenShare) { setShare(true); set({ shareOpenFor: null }) } }, [reopenShare])
   const [sheetPad, setSheetPad] = useState(56)
   const [more, setMore] = useState(false)
   const [writeDoc, setWriteDoc] = useState(false)
@@ -74,7 +80,7 @@ export function Watch() {
   const [langOpen, setLangOpen] = useState(false)
   const toast = useToast()
   /* Signing in from a shared link: you become a signed-in teammate with view access (no app nav changes for the owner flows) */
-  const signIn = () => { set((s) => ({ signup: null, sim: { ...s.sim, signedOut: false, viewer: true } })); toast({ text: 'Signed in', icon: Check }) }
+  const signIn = () => { if (sharePreview) { toast({ text: 'Preview only: visitors log in here' }); return } set((s) => ({ signup: null, sim: { ...s.sim, signedOut: false, viewer: true } })); toast({ text: 'Signed in', icon: Check }) }
   /* Ask (Ihor Dec 4): answers come from the top bar field only (no Ask tab in the side panel); an answer pins its moments on the player */
   const [pins, setPins] = useState<{ t: number; label: string }[] | undefined>()
 
@@ -103,13 +109,16 @@ export function Watch() {
   const format: Format = route.format ?? (it?.kind === 'article' ? 'article' : it?.chapters.length ? 'guide' : 'video')
   const shared = it?.share ?? { video: true, article: true }
   /* A teammate with view-only access sees every format; a signed-out visitor sees what the link shares */
-  const hasVideo = it?.kind !== 'article' && (!signedOut || shared.video || !!shared.guide)
-  const hasArticle = it?.kind === 'article' || !signedOut || shared.article
+  /* Share › Preview follows the ticked formats for teammates too, so the owner sees exactly what the link opens */
+  const hasVideo = it?.kind !== 'article' && (!linkView || shared.video || !!shared.guide)
+  const hasArticle = it?.kind === 'article' || !linkView || shared.article
+  const hasSlides = !linkView || !!shared.slides
   /* The new Video/Guide page: ?vpanel (Video) / ?vpanel=guide, or any item that is a Guide (entity: 'guide') */
   const vpG = it?.kind !== 'article' && (VP_GUIDE || it?.entity === 'guide')
   /* The Video page is what everyone sees (Ihor Dec 8 pivot; Dec 10: view-only teammates V01–V03 and signed-out U1 too); ?classic = the old watch page */
   const vp = it?.kind !== 'article' && (VP || vpG || !CLASSIC)
-  const view0: Format = format !== 'article' && !hasVideo ? 'article' : format === 'article' && !hasArticle ? 'guide' : format
+  const format1: Format = format === 'slides' && !hasSlides ? (hasVideo ? 'guide' : 'article') : format
+  const view0: Format = format1 !== 'article' && !hasVideo ? (hasArticle ? 'article' : 'slides') : format1 === 'article' && !hasArticle ? (hasVideo ? 'guide' : 'slides') : format1
   /* ?vpanel = a Video page: only the player + side panel. ?vpanel=guide = a Guide: Video (player + panel), Article, Slides */
   const view: Format = vp && !vpG ? 'guide' : vpG && view0 === 'video' ? 'guide' : view0
   const playerView = view === 'guide' || view === 'video'
@@ -173,7 +182,8 @@ export function Watch() {
         {!recipient && hasVideo && !vp && <FormatSwitch value={view} onChange={setFormat} />}
         {/* Video page review (Figma H1/H2 1125:7099): one-line breadcrumb ending with the title; a Guide adds the icon format switch */}
         {vp && !signedOut && <HeaderCrumbs it={it} owner={!recipient} />}
-        {vpG && hasVideo && <FormatIcons value={view} gen={recipient ? undefined : it.guideGen} fresh={recipient ? undefined : it.guideNew}
+        {vpG && (hasVideo || hasArticle) && <FormatIcons value={view} gen={recipient ? undefined : it.guideGen} fresh={recipient ? undefined : it.guideNew}
+          only={linkView ? FMT_ICONS.filter((x) => (x.f === 'guide' ? hasVideo : x.f === 'article' ? hasArticle : hasSlides)).map((x) => x.f) : undefined}
           onChange={(f) => { setFormat(f); if (it.guideNew?.includes(f as 'article')) updateItem(it.id, { guideNew: it.guideNew.filter((x) => x !== f) }) }} />}
         {/* C01 (Ihor Dec 9): a video-only page offers to become a guide, muted, where the format switch would be */}
         {vp && !vpG && hasVideo && !recipient && (
@@ -381,7 +391,7 @@ export function Watch() {
       </AnimatePresence>
       </div>
       {!recipient && <WriteDocDialog video={it} open={writeDoc} onClose={() => setWriteDoc(false)} />}
-      {signedOut && <SignUpDialog onDone={(how) => { set((s) => ({ signup: null, sim: { ...s.sim, signedOut: false, viewer: true } })); toast({ text: how === 'login' ? 'Signed in' : 'Welcome to Snaplore', icon: Check }) }} />}
+      {signedOut && <SignUpDialog onDone={(how) => { if (sharePreview) { set({ signup: null }); toast({ text: 'Preview only: visitors sign up here' }); return } set((s) => ({ signup: null, sim: { ...s.sim, signedOut: false, viewer: true } })); toast({ text: how === 'login' ? 'Signed in' : 'Welcome to Snaplore', icon: Check }) }} />}
     </div>
   )
 }
@@ -1279,10 +1289,12 @@ function StepIcon({ s }: { s: 'working' | 'waiting' | 'done' }) {
   if (s === 'done') return <span className="size-4 rounded-full bg-rec flex items-center justify-center text-white"><Check size={10} strokeWidth={3} /></span>
   return <svg width={16} height={16} viewBox="0 0 16 16" className="shrink-0 text-disabled" aria-hidden><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 2.2" /></svg>
 }
-function FormatIcons({ value, onChange, gen, fresh }: { value: Format; onChange: (f: Format) => void; gen?: Gen; fresh?: Item['guideNew'] }) {
+function FormatIcons({ value, onChange, gen, fresh, only }: { value: Format; onChange: (f: Format) => void; gen?: Gen; fresh?: Item['guideNew']; only?: Format[] }) {
+  const list = only ? FMT_ICONS.filter((x) => only.includes(x.f)) : FMT_ICONS
+  if (list.length < 2) return null
   return (
     <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-10 p-[3px] rounded-full bg-muted flex gap-0.5" role="tablist" aria-label="Format">
-      {FMT_ICONS.map((x) => {
+      {list.map((x) => {
         const on = value === x.f
         return (
           <button key={x.f} role="tab" aria-selected={on} onClick={() => onChange(x.f)}
