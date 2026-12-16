@@ -1,109 +1,246 @@
 # Snaplore prototype · handoff
 
-Clickable prototype of Snaplore: the Chrome extension recording flow, the web app library, and the watch page (video + article), plus sharing.
-Live: https://ihorbilyi.github.io/snaplore-proto/ · Repo: IhorBilyi/snaplore-proto (main)
-Designer / owner: Ihor. Source of truth: Figma file `C3VenqQ1BEAmu9zBMB3WxU` ("[Snaplore] Redesign").
+For the team (and their AI agents) rebuilding the real Snaplore app to follow this prototype.
+Updated Dec 16, 2026 · main `9ff62dc`
 
-## Run and ship
-- `npm ci` · `npm run dev` · `npm run build` (tsc + vite) · `npx vite preview`
-- Push to `main` → `.github/workflows/deploy.yml` builds and force-pushes `dist` to `gh-pages`. Live ~1 min later.
-- GitHub Pages caches pages for 10 min: ask for a hard refresh (⌘⇧R) when a change "isn't there".
-- No backend, no tests. Check changes with Playwright screenshots (Chromium is preinstalled in cloud sessions).
+- Live: https://ihorbilyi.github.io/snaplore-proto/
+- Repo: `IhorBilyi/snaplore-proto`, branch `main` only
+- Figma: https://www.figma.com/design/C3VenqQ1BEAmu9zBMB3WxU ("[Snaplore] Redesign")
+- Design owner: Ihor
+- Known issues: [docs/qa-findings.md](docs/qa-findings.md)
 
-## Stack
-- Vite 8 + React 19 + TypeScript, Tailwind v4 (tokens in `@theme`, `src/index.css`), `motion/react`, `lucide-react`, Geist + Geist Mono.
-- Icons: always use the `Ic` wrapper (`src/ui.tsx`), which keeps a 1.75 px stroke. Solid icons (play, pause, stop, bookmark, chapters) are custom SVGs in `ui.tsx`.
-- Screenshots used as content are in `public/img`. Logo: `public/logo.svg`.
+## 0. Read this first
+- [ ] This is a design prototype, not a codebase to fork. Copy the look, behaviour, copy and tokens. Do not copy the data model, the store or the component structure.
+- [ ] Nothing is real: no backend, no auth, no recording, no video file, no AI. Every result is seeded or on a timer.
+- [ ] Reload = everything resets. Nothing is saved.
+- [ ] Desktop only (about 1280 px and up). No tablet or mobile layouts exist.
+- [ ] Not built for accessibility: no focus traps, cards and rows not keyboard reachable. Do not treat it as the a11y spec.
+- [ ] Sections 5 and 6 say what is decided and what is not. If something is not listed as decided, ask before building it as final.
+- [ ] Section 11 lists what only Ihor can answer. Get those answers before planning.
 
-## Files
-- `src/store.ts`: one global store (`useStore`, `set`, `go`, `reset`, `setSim`, `updateItem`).
-  - `Route`: `finish` | `library` (`folder`, `view: trash|shared`) | `watch` (`id`, `format: video|article`).
-  - `sim`: edge-case toggles (camera blocked, no mic, offline, viewer, signedOut, empty, loading, fast).
-  - `gate`: null | signin | noaccess | off. These are the screens a recipient sees when the link is limited or turned off.
-- `src/data.ts`: people, items, chapters and comments, plus `transcriptFor()`.
-  - `r-export` is the fully specced demo item: 4 chapters, descriptions, a copy block on chapter 2, a transcript, "Before you start" and an article note.
-  - `r-close` has 20 chapters. `r-billing` has no chapters. `a-billing` is an article-only item.
-  - `Item.share` holds `{video, article}`, which the Share popover's format chips set.
-- `src/App.tsx`: app shell and the Review panel (the "Review" pill at bottom right, toggled with the backtick key).
-  - The Review panel jumps to any state. `watchAs()` opens the watch page as the owner, a recipient or a signed-out visitor.
-- `src/browser.tsx`: fake Chrome window.
-  - The browser chrome shows only on the host tab (the Acme billing page, where recording happens).
-  - The Snaplore app (library, watch, finish) renders full screen without chrome. This is on purpose (Ihor, Nov 30).
-- `src/ext.tsx`: extension popup, Chrome share picker, countdown, recording bar.
-- `src/ChapterManager.tsx`: chapters window used while recording and from "Edit chapters and trim".
-- `src/nav.tsx`: rail, Ask field and the Library panel. The panel follows Figma P11 (Dec 4, to be refined later): views (All videos, Recent, Favourites, Watch later), Pinned and Folders (Needs attention removed for now, Dec 4). The lists behind them are static in `data.ts` (`favourites`, `watchLater`, `pinned`).
-- `src/Library.tsx`: library grid and list, folders, filters, sort, selection bar, Move dialog, Trash, Finish screen, card ··· menus.
-- `src/Watch.tsx`: watch page.
-  - Video layout (R1): full-bleed player, title, transcript and comments in the left column. The right column is the 400 px "In this video" panel.
-  - Article page (A01).
-  - Access gate screens.
-- `src/ask.tsx`: Ask Snaplore (Figma "Ask Snaplore · final" 1009:88231). `AskBox` = top bar field + dropdown (typing results, answer, clip answer, no answer; video pages scope it to This video; the answer stays in the dropdown, no Ask tab in the side panel). `AnswerPins` = answer moments on the scrubber. `AskPage` = rail Ask page (route `ask`, `q`, `n`) with source picker and threads. Answers are canned for the demo questions, transcript search otherwise. Review panel group "Ask Snaplore" jumps to each state via `store.askDemo`.
-- `src/Share.tsx`: Share popover v2 (main view, Embed view, QR poster view).
-- `src/ui.tsx`: shared building blocks (Btn, IconBtn, Toggle, Checkbox, Avatar, Menu, Dialog, toasts, Badge, `useOutside`, `useKey`, `fmt`).
-  - `useOutside` swallows the click on a popover's own trigger, so a second click closes the popover instead of reopening it.
+## 1. How to look at it
+- [ ] Bare URL opens signed-in Home. `?start=library` = Library. `?start=extension` = fake browser with the extension (recording flow starts here).
+- [ ] Review panel: "Review" pill bottom right, or the backtick key. It is a test tool, not product UI.
+  - [ ] Plan switch: Free / Pro / Team / Enterprise (default Team = full demo)
+  - [ ] Jumps: Start, Video and Guide, Shared link · recipient, Empty states, Playground
+  - [ ] Simulate: camera blocked, no mic, offline, viewer, signed out, new account (empty), loading, fast clock
+- [ ] Main demo path: record → video page → Find chapters → Make a guide → move to a space → find both in the space and in Library
+- [ ] Dev flags (ignore for product): `?vpanel`, `?vpanel=guide`, `?classic` (old watch page), `?w03`, `?tilehover`, `?transcript`
+- [ ] Run locally: `npm ci` · `npm run dev` · `npm run build`. Push to `main` deploys to GitHub Pages (cached about 10 min, hard refresh).
 
-## Demo path (Dec 9): record → video → chapters → guide → move → find
-- Every recording opens the **Video page** for its owner (`vp` in `Watch.tsx`). Recipients keep the shared-link page; `?classic` shows the old watch page.
-- **Make a guide** (`store.makeGuide`) keeps the video and creates a new Guide item next to it (`Item.from` = the video's id, same space and folder), then opens it. The video always keeps the Make a guide button (Ihor Dec 10: no "Open guide").
-- Where things live: `Item.space` + `Item.sfolder` (space folder) or `Item.folder` (a Personal library folder). `spaceContent.ts` is the one source for space pages, folder pages and the sidebar tree: `spaceItems` = directly in the space, `folderItems` / `folderContents` = inside a folder. Sample spaces only pad with items nobody placed.
-- Personal lists the library folders (same ones the Move dialog shows under Personal). **New folder** on a space page really creates the folder.
+## 2. Prototype-only (do not port)
+- [ ] `src/store.ts`: one in-memory global store. Not an API shape.
+- [ ] `src/data.ts`, `src/spacesData.ts`: seeded people, items, spaces ("Acme"). Current user has id `marta` but shows as Ihor.
+- [ ] Sample padding: spaces show generated folders (up to 300) and filler items. Counts on a few seeded folder cards are fake.
+- [ ] `src/browser.tsx`, `src/ext.tsx`: fake Chrome window, fake extension popup, fake share picker. The real extension has real Chrome constraints.
+- [ ] "Video" = screenshots plus a 100 ms timer. No media element, no buffering, no real captions.
+- [ ] AI is canned: chapter finding, chapter names, article, slides, Ask answers, AI document writer, transcript. Timings are invented.
+- [ ] Translation and the language menu change a label only.
+- [ ] Upgrade dialog button "Switch to X · Prototype" stands in for checkout. No billing exists.
+- [ ] Image upload in documents always inserts the same image.
+- [ ] Permissions: nothing checks who you are. "Viewer" is a simulate switch that only affects the video page.
+- [ ] Toasts standing in for real features (need real design + build):
+  - [ ] Upload a video
+  - [ ] Download, Download PDF, Print
+  - [ ] Invite people / Invite members
+  - [ ] Account menu: Keyboard shortcuts, Help, What's new, Create or join workspace, Log out
+  - [ ] Show all viewers, Regenerate
+  - [ ] Guide from existing videos (just opens the space)
+- [ ] Settings (profile, preferences, notifications, retention period, member roles) save nowhere and drive nothing.
 
-## Product rules (from Ihor; don't break)
-- Naming (Dec 10): a standalone written item (`kind: 'article'`) is called a **Document** everywhere in the UI. Inside a Guide the format is still **Article** (format switch, share chips, generating states).
-- [ ] Formats (Ihor, Dec 2): **Video**, **Guide**, **Article**, possibly **Slides**. The switch is a four-part segmented control in the header left (Figma F02 `812:52033`); a header dropdown (F06 `812:53169`) is the adaptive fallback. Guide and Slides are placeholders in the prototype. No "Guide me".
-- [ ] Recordings are split into **chapters**. Never call them "steps" or "paragraphs". Chapters exist only if the user marks them, so always design the no-chapters case. No auto chapter naming.
-- [ ] Recording controls: timer, pause, mark chapter, stop. No mic or camera toggles.
-- [ ] Watch page: no tab row and no hide-panel button (full screen instead). Auto-continue is off by default. When it's on, Next chapter and Replay are hidden.
-- [ ] When a chapter ends with Auto-continue off, the player pauses and shows the "Chapter N done" card.
-- [ ] Comments live under the video, separate from chapters. No likes or reactions.
-- [ ] Coral (`rec` / `rec-bright`) is for record, selection, focus and the current item. Copy actions use blue `accent`. Focus colour is coral, never blue.
-- [ ] Greys are only the faint warm neutrals in `index.css`. Don't add tinted or orange greys.
-- [ ] Geist only. Icons: Lucide at 1.75 stroke. Solid icons only for recording controls.
-- [ ] No tablet or mobile layouts for now.
-- [ ] **Implement what's designed.** Don't restyle or invent UI. When Ihor asks for a behaviour change, change only the behaviour.
-- [ ] Ihor prefers short replies and terse checklists.
+## 3. Product model and naming
+- [ ] **Video**: a recording. Page = video + side panel (Chapters, Transcript, Comments).
+- [ ] **Guide**: made from a video. Formats: Video, Article, Slides. Its own item, sits next to its video.
+- [ ] **Document**: standalone written item. Called Document everywhere. Inside a Guide the format is still called **Article**.
+- [ ] **Chapters**: never "steps" or "paragraphs". Users mark them while recording and can rearrange later.
+- [ ] Chapter verb is **Find**: Find chapters, Find the rest, Find chapters again. Never "Generate chapters".
+- [ ] **Spaces**: shared areas (the old app's "workspaces"). Visibility: Private / Everyone in Acme / Public. Roles: Admin / Can edit / Can view.
+- [ ] **Private**: the user's own area (was "Personal", then "My drafts"). Code id `me`.
+- [ ] **Inbox**: the name for notifications and Home's "Needs you". Notification *settings* keep the name Notifications.
+- [ ] **Library**, **Shared**, **Trash**: top nav. Trash stays in the top nav, not at the sidebar bottom.
+- [ ] Kind colours: Video coral, Guide teal, Document blue (`--color-kind-*` in `src/index.css`).
 
-## Figma map (page 44:2 "Extension — Final" unless noted)
-- R1 watch states: section `576:20839`. Rows are Chapter descriptions, Progress, Player P01–P07, Chapter list CH1–CH13, Transcript TR1–TR10, Comments C01–C08, Page G01–G07, Share G08–G11, Article A01–A04 and AR1–AR8.
-- Share states v2 (F3 chips): section `660:32528` (SH01–SH18).
-- Recipient views: section `665:30225` (RV01–RV14: what the link recipient sees, access screens, embeds).
-- Library: grid L01 / list L02 and recordings management `195:2209`. List view components `285:834`.
-- Recording bar and extension: see the "Recording bar · states" section. DS page `109:2` holds variables, components and Share DS `617:1212`.
-- Old explorations live on the Trash page `83:126`. Ignore them.
+## 4. Product rules (decided by Ihor)
+**Recording**
+- [ ] Controls: timer, pause, mark chapter, stop. No mic or camera toggles on the bar.
+- [ ] Start shortcut ⌥ ⇧ S. Record colour is coral everywhere.
+- [ ] Chapters exist only if the user marks them or asks Snaplore to find them. Always handle the no-chapters case.
+- [ ] After stop: no "Saved to…" toast. The video opens on its page. New recordings go to Private, or to the space you recorded from.
+- [ ] Chapters marked while recording get AI names automatically the first time; the user can stop it. Unnamed chapters show a button to name them.
+- [ ] Default chapter names are "Chapter N" by position and renumber; a renamed chapter keeps its name.
+- [ ] Split (trim tool) cuts the video. It never creates a chapter.
 
-## What's built (Nov 30)
-- [x] Extension: popup, picker, countdown, recording bar, chapters window, re-record, mic-lost sim
-- [x] Library: grid and list, folders (selectable, equal height), filters, sort, multi-select bar, drag to folder, Move dialog, Trash, empty and loading states
-- [x] Watch R1:
-  - [x] player with chapter-segmented scrubber and marker hover thumbnail
-  - [x] captions toggle, speed, full screen
-  - [x] "In this video" panel: Auto-continue, "Read the article" card, expanded current chapter (description, copy block, Next chapter / Replay)
-  - [x] completed check badges, 20-chapter search, no-chapters empty state
-  - [x] P01 end-of-chapter card, finished card (V07)
-  - [x] transcript (current chapter, full view, translate menu, copy)
-  - [x] comments (timestamp chips, Reply, own-comment ··· menu, signed-out prompt)
-- [x] Article A01: On this page, Before you start, numbered chapters, copy block, Play clip (jumps into the video), "Watch the video" card, comments
-- [x] Share v2:
-  - [x] main view: Video guide / Article checkbox chips, link card with access menu (anyone / Acme only / invited + invite field)
-  - [x] Copy link states: creating, copied, error with Try again, disabled when nothing is picked
-  - [x] Embed view: preview varies by format, Copy code, Show chapters/contents, Fit to page width
-  - [x] QR poster view: Print, Download PDF
-  - [x] watermark line and Pro
-- [x] Recipient views (Review panel group "Shared link · recipient"): both shared, video only, article only, signed out, sign in (Acme only), no access, link off
+**Video and Guide pages**
+- [ ] Top bar 52 px. Header = space icon + path only. Title sits under the video (bold 24, max 2 lines).
+- [ ] Top bar order: ···, Language, Trim, Share.
+- [ ] Guide format switch: centred pill with full labels (Video / Article / Slides). No format switch on a plain Video.
+- [ ] No counters anywhere in the side panel.
+- [ ] Video with no chapters opens the side panel on Transcript.
+- [ ] Make a guide: the video stays untouched, a new Guide is created next to it and opens. Guide chapters are found from scratch, never copied from the video.
+- [ ] The video keeps saying "Make a guide" even when a guide exists. No "Open guide". Each press makes another guide.
+- [ ] No toasts for guide creation. Coral checks on the format switch are the only "ready" signal.
+- [ ] Ask lives in the nav ("Search or ask", ⌘K) and answers in a dropdown. No Ask tab in the side panel.
+- [ ] Breadcrumbs never end with a chevron.
 
-## Gaps and ideas to refine
-- [ ] Player P03 loading, P04 failed and P05 processing states are not simulated (could be Review sims).
-- [ ] Transcript TR6 generating, TR8 failed and TR7 no speech are not simulated. Translation only changes the label, not the text.
-- [ ] Comments: C05 "load more" and C06 "not posted" (offline) are missing. Replies are local only.
-- [ ] Page G01/G02 ··· menus and G03 draft, G05 no access and G06 not available exist only partly. Compare with the R1 Page row.
-- [ ] Share: the SH17 poster dialog is folded into the QR view. The access setting doesn't drive the recipient gate yet (the Review jumps set it).
-- [ ] Recipient embeds on a host page (RV, acme-help.com) are not built.
-- [ ] Article page for items with no chapters is minimal. Article-only item `a-billing` uses fixed text.
-- [ ] Pixel pass against Figma: spacing, type sizes, colours. Use the Figma MCP (`get_screenshot`, `get_design_context`) on the node ids above.
-- [ ] `Library.tsx` (~600 lines) and `Watch.tsx` (~700 lines) are large. Split them if you touch them a lot.
+**Navigation**
+- [ ] Sidebar (240) ⇄ icon rail. Video pages use the rail. Toggle fixed bottom left.
+- [ ] Sidebar: Spaces and Private as two groups. Max 5 spaces and 5 recent private items (12 private on Free/Pro).
+- [ ] No arrows on space rows, no search inside the nav tree, no all caps headings.
+- [ ] Navigation must not blink: shell persists, no animation between folders, sidebar switch between library and video is instant.
+- [ ] No top bar on library pages.
 
-## Gotchas
-- Tailwind v4: when both `relative` and `absolute` are on one element, `relative` wins. `MoreBtn` checks for `absolute` in its className.
-- Popovers use `useOutside` (mousedown outside closes them). Put a menu inside a `relative` wrapper next to its trigger button.
-- Playback runs on `useInterval` at 100 ms. Chapter-end detection lives in the `Watch` interval.
-- Commit trailers used so far: `Co-Authored-By` plus a session link.
+**Share**
+- [ ] Three formats as checkbox chips: Video, Article, Slides. No Guide chip.
+- [ ] Share button is a split: Share opens the popover, link icon copies at once.
+- [ ] Preview (eye, popover header) shows the link as a recipient. Awaiting Ihor's review.
+- [ ] Free plan shows the "Made with Snaplore" mark.
+
+**Documents**
+- [ ] Create → Document opens "Untitled document" with the title focused. No starter buttons, only the "/" hint.
+- [ ] States: Draft → Published. In spaces with approvals on: Draft → Waiting for review → Approved.
+- [ ] No toasts on publish or approve.
+
+**Counts and data**
+- [ ] Spaces and folders always show the real number of items inside.
+
+## 5. Plans and gating
+Table copied from the parallel prototype ("Version B"). Numbers are not confirmed pricing, see section 11.
+
+| | Free | Pro | Team | Enterprise |
+|---|---|---|---|---|
+| Recordings | 25, up to 5 min | Unlimited | Unlimited | Unlimited |
+| Guides | 3 | Unlimited | Unlimited | Unlimited |
+| Ask | No | Own content | All spaces you can open | Same |
+| Spaces, members, approvals | No | No | Yes | Yes |
+| QR codes, analytics | No | No | Yes | Yes |
+| Languages | Original | Original | 3 | All |
+| Branding, custom domain, SSO | No | No | No | Yes |
+| "Made with Snaplore" mark | Yes | No | No | No |
+
+- [ ] **No spaces at all on Free and Pro** (Ihor, Dec 15). No teaser rows, no Space in the Create menu, no space bylines. Everything lives in Private; Home is Inbox only.
+- [ ] Upgrade moment = dialog showing your plan vs the needed plan, then carries on with what was interrupted.
+- [ ] Source: `src/plans.tsx` (`PLAN_TABLE`, `PLAN_LIMITS`, `UPGRADE` copy per reason).
+- [ ] Not enforced in the prototype: 5 min length limit, 3 languages on Team, analytics / branding gates, downgrade and over-limit states.
+- [ ] The prototype hides spaces by moving items into Private when the plan drops. That is a demo trick, not the real downgrade behaviour (undefined).
+
+**Retention**
+- [ ] Workspace setting: Forever / 2 years / 1 year / 90 days. Trash keeps items 30 days.
+- [ ] Owner sees expiry in the last 14 days: page banner, card badge, Library "Expiring" filter, Home Inbox row, "Keep for the long term".
+- [ ] Prototype expiry dates are seeded and never change with the setting. Nothing actually expires. No expired state is designed.
+
+## 6. Decided vs not decided
+**Decided (build as shown)**
+- [ ] Everything in sections 3 and 4
+- [ ] Sidebar ⇄ rail nav with Spaces + Private
+- [ ] Video page and Guide page layout (Figma `1290:43162`)
+- [ ] Chapter creation states C01–C25 (`1300:15115`)
+- [ ] Chapter end overlay (scrubber callout + dim)
+- [ ] Share popover: 3 format chips, link card, Embed, QR
+- [ ] View-only teammate and signed-out link pages (`1305:23011`)
+- [ ] Space management M01–M16 (`1344:38427`)
+- [ ] Tabs: underline style
+- [ ] Toast with coral timer bar
+- [ ] Library card: preview first, title below, kind icon tile in the footer
+- [ ] Home: cards + Inbox + In your spaces (`1484:5023`)
+- [ ] Recording bar, extension popup, trim modal states
+
+**"For now" (works, expect changes)**
+- [ ] Side panel content and layout
+- [ ] "Search or ask" field and its collapsed tile
+- [ ] Chapters empty state ("No chapters yet")
+- [ ] Home page
+- [ ] Create menu
+
+**Built in code only, no Figma, ported from Version B (treat as behaviour sketches)**
+- [ ] Documents: block editor, "/" menu, AI writer, approvals
+- [ ] Plans, upgrade dialog, Plan and billing settings
+- [ ] Retention
+- [ ] Context menu actions (rename, duplicate, reader view, regenerate screenshots)
+- [ ] Record on your phone (QR dialog)
+- [ ] Empty state illustrations (`src/empty.tsx`), awaiting Ihor's review
+
+**Open, awaiting Ihor's pick (do not build as final)**
+- [ ] Telling a Guide from a plain Video in lists (`1256:40211`)
+- [ ] Kind marks for Video / Guide / Document (`1489:6284`)
+- [ ] Notifications surface: popover vs drawer vs page (`1361:51687`)
+- [ ] AI search mixed results (`1391:60845`)
+- [ ] Space description on the space page (`1338:35288`)
+- [ ] What a video shows once it has a guide; link from a guide back to its video
+- [ ] Ihor's to-do list: tooltips polish, guide/video/document differentiation, "all spaces" access, clearer "Make a guide" CTA (ideas on `1423:50859`)
+
+## 7. Figma vs prototype
+- [ ] Proposed rule, Ihor to confirm: Figma wins for visuals (tokens, type, spacing, component states). Prototype `main` wins for flows and behaviour, and for anything changed after Dec 8.
+- [ ] Figma is behind the prototype for: Documents, plans, retention, context menus, record on phone, empty states.
+- [ ] Tokens in `src/index.css` mirror Figma variables one to one. Use either.
+
+**Figma map** (node ids)
+- [ ] Design system: page `109:2`
+- [ ] Extension, recording bar, trim, old watch page: page `44:2`
+  - [ ] Extension popup `44:3` · recording bar states `145:797` · trim modal `442:17618`
+  - [ ] Share states `660:32528` · recipient views `665:30225` · Ask final `1009:88231`
+- [ ] Video + Guide pages: page `1112:47169`
+  - [ ] Current screens `1290:43162` · chapter creation `1300:15115` · components `1113:2960` · viewer / signed out / share preview `1305:23011`
+- [ ] Navigation, spaces, settings: page `1043:2960`
+  - [ ] Sidebar `1068:13394` · space management `1344:38427` · tabs `1354:48653`
+- [ ] Sidebar Spaces + Private: page `1462:3624`
+- [ ] Home: `1484:5023`
+- [ ] Library card: page `1504:3624`, picked version `1515:8515`
+- [ ] Original app reference (old workspace screens): page `1336:3591`
+- [ ] Ignore: "🗑 Trash" page `83:126` and anything labelled with idea codes that is not listed above
+
+## 8. Visual rules
+- [ ] Font: Geist only (Geist Mono for timers and time chips)
+- [ ] Icons: Lucide, 1.75 px stroke. Solid icons only for recording controls. Chapter icon = solid bookmark, no number.
+- [ ] Coral (`rec` #CF432D, `rec-bright` #E0503A): record, primary action, selection, current item, focus. Focus is never blue.
+- [ ] Blue (`accent` #2E5BFF): Document kind and secondary accents. Ink #191818.
+- [ ] Danger (`danger` #C8281D in code) only for irreversible actions. It sits close to coral; Ihor asked for a more aggressive red (not done in code).
+- [ ] Page background is white. Greys are very faint warm neutrals anchored on #F1F0F0. No tinted or orange greys.
+- [ ] Never use layer opacity for colour or disabled states. Use the solid tokens.
+- [ ] Hover shows only on hover. Default screens show no hover styling.
+- [ ] Menu rows 40 px, semibold 14, 18 px icons. Dialog titles 18 semibold.
+- [ ] Every icon-only button has a tooltip (`src/tooltip.tsx` shows one for any `title`, `data-tip` or `aria-label`).
+
+## 9. Motion
+Tokens in `src/ui.tsx`:
+- [ ] `EASE_OUT` cubic-bezier(0.23, 1, 0.32, 1) · `EASE_IN_OUT` cubic-bezier(0.77, 0, 0.175, 1)
+- [ ] `ui` 200 ms · `pop` 160 ms (menus, popovers) · `exit` 100 ms · `move` 240 ms · `modal` spring 320 ms, no bounce
+- [ ] Press: scale 0.97 on `:active` (`.press`)
+- [ ] Toast: enter 280 ms, exit 140 ms
+- [ ] Respect reduced motion
+- [ ] No page fades, no folder-to-folder animation (see Navigation rules)
+
+## 10. Branches
+- [ ] `main`: the prototype. The only branch to follow.
+- [ ] `gh-pages`: build output. Ignore.
+- [ ] `motion-version-b`: Version B animations. **Do not merge, do not use** (Ihor, Dec 15).
+- [ ] `library-card-i03`: superseded card idea. Ignore.
+- [ ] `ds-alignment`, `record-to-space-flow`, `video-side-panel-s2`: old work branches. Ignore.
+
+## 11. Ihor to fill in (not in the repo or Figma)
+- [ ] Mapping to the current app: which existing entities become Video / Guide / Document / Space / Private, and what happens to existing user content
+- [ ] Scope and order: what ships first, what is out of scope for v1
+- [ ] How close "closely followed" is: pixel match, or behaviour match on the existing component library
+- [ ] Confirm the Figma vs prototype rule in section 7
+- [ ] Plans: are the limits and tiers real, or placeholders from Version B
+- [ ] Permission matrix: role (Admin / Can edit / Can view / owner / recipient) × action. The prototype checks nothing.
+- [ ] Which AI features exist today and which are aspirational (find chapters, naming, article, slides, Ask, AI writer, translation, translated voice-over)
+- [ ] Extension: is the redesigned popup and recording bar in scope, and any Chrome limits already known
+- [ ] Targets: browsers, minimum width, mobile, accessibility level, languages
+- [ ] Picks for the open items in section 6
+- [ ] Version B: which of its ideas are still wanted beyond what is ported here
+- [ ] Is the UI copy final, and who owns it
+- [ ] How design changes after handoff reach the team, and who answers questions
+
+## 12. Known issues
+- [ ] Full list: [docs/qa-findings.md](docs/qa-findings.md) (Dec 15, by severity)
+- [ ] Use it as an edge-case checklist for the real app: most "missing states" there have no design yet
+- [ ] Biggest groups: no permission checks, missing loading / failed / expired states, plan limits bypassable, folder move and duplicate-name bugs, dialogs not closing on Esc
+
+## 13. If you edit this repo
+- [ ] Stack: Vite 8, React 19, TypeScript, Tailwind v4 (`@theme` tokens in `src/index.css`), `motion/react`, `lucide-react`. No tests.
+- [ ] Use the `Ic` icon wrapper and the `T` motion presets from `src/ui.tsx`
+- [ ] `src/Watch.tsx` (about 2,200 lines): keep every hook above the early returns, or leaving the page white-screens the app
+- [ ] Tailwind v4: `relative` beats `absolute` when both are on one element
+- [ ] Popovers close through `useOutside`; put a menu in a `relative` wrapper next to its trigger
+- [ ] Dialogs portal into `#app-root`
+- [ ] Files: `App.tsx` shell + Review panel · `nav.tsx` sidebar, spaces dialogs · `Library.tsx` · `Watch.tsx` video, guide, recipient pages · `Doc.tsx` + `docs.ts` documents · `Share.tsx` · `home.tsx` · `pages.tsx` spaces, settings · `plans.tsx` · `retention.ts` · `ask.tsx`, `searchPalette.tsx`, `search.ts` · `ChapterManager.tsx`, `ChapterEditor.tsx` · `ext.tsx`, `browser.tsx` · `menuActions.tsx` · `empty.tsx` · `tooltip.tsx`
