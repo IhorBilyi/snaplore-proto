@@ -50,6 +50,9 @@ const subs = new Set<() => void>()
 const put = (p: Partial<S>) => { st = { ...st, ...p }; subs.forEach((f) => f()) }
 const useMcp = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => st)
 
+/* Names of the AI clients connected right now (the guide Skill tab lists them) */
+export const connectedClientNames = () => CLIENTS.filter((c) => st.conns[c.id]).map((c) => c.name)
+
 /* Review panel jumps */
 export const openConsent = (id: ClientId = 'claude-desktop') => put({ consent: id })
 export const resetMcp = (connected = true) => put({ consent: null, conns: connected ? SEED_CONNS : {} })

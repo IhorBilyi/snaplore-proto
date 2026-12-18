@@ -205,12 +205,20 @@ export const setSim = (k: keyof State['sim'], v: boolean) => (k === 'empty' ? se
 export const updateItem = (id: string, p: Partial<Item>) =>
   set((s) => ({ items: s.items.map((i) => (i.id === id ? staleLangs(i, { ...i, ...p }) : i)) }))
 /* Languages (doc G2): changing a guide's chapters puts its finished translations out of date, listing what changed */
-function staleLangs(was: Item, now: Item): Item {
+function staleLangs(was: Item, now0: Item): Item {
+  const now = staleSkill(was, now0)
   if (!now.langs?.length || !('chapters' in now) || was.chapters === now.chapters) return now
   const changed = now.chapters.filter((c) => { const o = was.chapters.find((x) => x.id === c.id); return !o || o.title !== c.title || o.desc !== c.desc || o.start !== c.start }).map((c) => c.id)
   const gone = was.chapters.some((c) => !now.chapters.find((x) => x.id === c.id))
   if (!changed.length && !gone) return now
   return { ...now, langs: now.langs.map((l) => (l.state === 'translating' ? l : { ...l, state: 'outdated' as const, changed: [...new Set([...(l.changed ?? []), ...changed])] })) }
+}
+
+/* Agent skill (doc G5): changing chapters after the skill was approved puts it out of date (agents keep the approved one) */
+function staleSkill(was: Item, now: Item): Item {
+  if (now.skill?.state !== 'approved' || was.chapters === now.chapters) return now
+  const same = was.chapters.length === now.chapters.length && now.chapters.every((c, i) => { const o = was.chapters[i]; return o.id === c.id && o.title === c.title && o.desc === c.desc && o.agent === c.agent })
+  return same ? now : { ...now, skill: { ...now.skill, changed: true } }
 }
 
 /* Chapters from markers made while recording. No markers = no chapters. */

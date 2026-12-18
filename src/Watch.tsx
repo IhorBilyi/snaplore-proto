@@ -1,3 +1,5 @@
+import { SkillIcon, SkillPanel } from './skill'
+import { FileCode2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   AudioLines, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
@@ -283,6 +285,7 @@ export function Watch() {
                     { label: 'Regenerate screenshots', icon: ImageUp, disabled: !!it.guideGen || !it.chapters.length, onClick: () => { remakeSlides(it.id); setFormat('slides') } },
                     { label: 'View as reader', icon: Eye, onClick: () => set((s) => ({ readerPreview: true, sim: { ...s.sim, viewer: true } })) },
                     { label: 'Agent permissions…', icon: Bot, disabled: !it.chapters.length, onClick: () => setAgentsDlg(true) },
+                    { label: it.skill ? 'Agent skill' : 'Make agent skill', icon: FileCode2, disabled: !it.chapters.length, onClick: () => { setFormat('guide'); setTimeout(() => window.dispatchEvent(new Event('snaplore:show-skill')), 50) } },
                     { label: 'Languages…', icon: Languages, sub: it.langs?.length ? `${it.langs.length + 1} languages` : undefined, onClick: () => setLangsDlg(true) },
                     /* Mark as out of date (doc G4, O1) */
                     ...outdatedMenu(it, toast),
@@ -1369,22 +1372,27 @@ function FormatIcons({ value, onChange, gen, fresh, only }: { value: Format; onC
     </div>
   )
 }
-type VTab = 'chapters' | 'transcript' | 'comments'
+type VTab = 'chapters' | 'transcript' | 'comments' | 'skill'
 const VTABS: { id: VTab; label: string; icon: (on: boolean) => React.ReactNode }[] = [
   { id: 'chapters', label: 'Chapters', icon: (on) => <ChaptersIcon color={on ? '#191818' : '#6B6868'} /> },
   { id: 'transcript', label: 'Transcript', icon: () => <Ic icon={FileText} size={16} /> },
   { id: 'comments', label: 'Comments', icon: () => <Ic icon={MessageSquare} size={16} /> },
+  /* Agent skill (doc G5, S1): only for the guide's owner */
+  { id: 'skill', label: 'Skill', icon: () => <Ic icon={SkillIcon} size={16} /> },
 ]
 /* 02 VB-b (Ihor Dec 15): every segment carries its name next to the icon, like Make a guide; the panel heading is gone */
-function IconSwitch({ value, onChange }: { value: VTab; onChange: (v: VTab) => void }) {
+/* With the owner's 4th tab (Skill, doc G5) there isn't room for four labels: only the open tab keeps its name, the rest are icons with a tooltip */
+function IconSwitch({ value, onChange, skill }: { value: VTab; onChange: (v: VTab) => void; skill?: boolean }) {
+  const tabs = VTABS.filter((x) => x.id !== 'skill' || skill)
+  const compact = tabs.length > 3
   return (
     <div className="h-10 p-[3px] rounded-full bg-muted flex gap-0.5" role="tablist" aria-label="Panel">
-      {VTABS.map((x) => (
-        <button key={x.id} role="tab" aria-selected={value === x.id} onClick={() => onChange(x.id)}
-          className={cx('h-[34px] pl-3 pr-3.5 relative rounded-full flex items-center justify-center gap-1.5 text-[13px] font-medium transition-colors', value === x.id ? 'text-ink' : 'text-secondary hover:text-ink')}>
+      {tabs.map((x) => (
+        <button key={x.id} role="tab" aria-selected={value === x.id} onClick={() => onChange(x.id)} aria-label={x.label}
+          className={cx('h-[34px] relative rounded-full flex items-center justify-center gap-1.5 text-[13px] font-medium transition-colors', compact && value !== x.id ? 'w-10' : 'pl-3 pr-3.5', value === x.id ? 'text-ink' : 'text-secondary hover:text-ink')}>
           {value === x.id && <motion.span layoutId="vp-pill" transition={T.ui} className="absolute inset-0 rounded-full bg-white shadow-segment" />}
           <span className="relative flex">{x.icon(value === x.id)}</span>
-          <span className="relative">{x.label}</span>
+          {(!compact || value === x.id) && <span className="relative">{x.label}</span>}
         </button>
       ))}
     </div>
@@ -1397,6 +1405,9 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
   const [scripts, setScripts] = useState(false)
   const narration = guide && owner && !signedOut && it.chapters.length > 0
   const [tab, setTab] = useState<VTab>(it.chapters.length ? 'chapters' : 'transcript') // Ihor Dec 8: no chapters → Transcript first
+  const skillTab = guide && owner && !signedOut
+  useEffect(() => { if (!skillTab && tab === 'skill') setTab('chapters') }, [skillTab, tab])
+  useEffect(() => { const h = () => setTab('skill'); window.addEventListener('snaplore:show-skill', h); return () => window.removeEventListener('snaplore:show-skill', h) }, [])
   /* ··· → Find chapters brings the Chapters tab forward so you see them load */
   useEffect(() => { const h = () => setTab('chapters'); window.addEventListener('snaplore:show-chapters', h); return () => window.removeEventListener('snaplore:show-chapters', h) }, [])
   const finding = it.guideGen?.phase === 'chapters'
@@ -1418,7 +1429,7 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
   // Ihor Dec 8: no counters anywhere on the side panel
   return (<>
     <div className="shrink-0 pl-6 pr-4 pt-3 pb-1 flex items-center gap-1.5">
-      <IconSwitch value={tab} onChange={setTab} />
+      <IconSwitch value={tab} onChange={setTab} skill={skillTab} />
     </div>
     {tab === 'chapters' && it.guideGen?.phase === 'chapters' ? (
       /* P08: no chapters yet → rows load first, the article and slides are made from them */
@@ -1438,6 +1449,8 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
           ? <NarrationList it={it} onManage={onManageLangs} />
           : <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare details guide={guide} />}
       </div>
+    ) : tab === 'skill' && skillTab ? (
+      <SkillPanel it={it} toChapters={() => setTab('chapters')} />
     ) : tab === 'transcript' ? (
       <PanelTranscript it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} />
     ) : (
