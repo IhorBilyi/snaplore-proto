@@ -134,6 +134,9 @@ export type Item = {
      view = watch and read, review = also comment (default, today's prototype behaviour), edit = change it (needs a sign-in,
      so not for "Anyone with the link"). */
   shareRole?: ShareRole
+  /* Public link (doc S8): linkOff = "Anyone with the link" turned off (visitors get the "This link no longer works" screen);
+     a reset gives the item a new slug, so the old link stops working. */
+  linkOff?: boolean
   /* AI voice-over (doc G3, Dec 18, Figma 1563:3926 V1+V3+V4+V5, see voiceover.tsx): when langVoice is an AI voice, each chapter
      is read from its script (voScripts[chapter id], default = the chapter's description). Editing a script puts that chapter's
      sound out of date (voStale) until it is re-voiced; voBusy = chapters being voiced right now. */

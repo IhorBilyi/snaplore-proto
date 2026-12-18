@@ -97,6 +97,7 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Preview (eye, popover header) shows the link as a recipient. Awaiting Ihor's review.
 - [ ] Free plan shows the "Made with Snaplore" mark.
 - [ ] Link role (doc G7, R1): the line under the access picks Can view / Can review (default) / Can edit. Can edit is off for "Anyone with the link" (falls back to Can review). Can view recipients see comments but can't post or reply ("Only reviewers can comment here."). Awaiting Ihor's review.
+- [ ] Public link (doc S8): with "Anyone with the link" the link card has an on/off switch, the address, and Reset link (asks first; new address, the old one stops working). Off = Copy link disabled and visitors get "This link no longer works". Groups: Only invited people takes groups.
 - [ ] Guides: "Open in the reader's language" row under the link = the same langAuto switch as the Languages dialog. Off when the guide has no translations ("Add a language" opens Languages).
 
 **Documents**

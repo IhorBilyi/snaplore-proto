@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { AlertTriangle, AppWindow, Languages, MessageSquare, Pencil, ArrowLeft, Check, ChevronDown, ChevronRight, Download, ExternalLink, Eye, FileText, Globe, Link2, Lock, Presentation, Printer, QrCode, Users, Video, X } from 'lucide-react'
+import { AlertTriangle, AppWindow, RefreshCw, Languages, MessageSquare, Pencil, ArrowLeft, Check, ChevronDown, ChevronRight, Download, ExternalLink, Eye, FileText, Globe, Link2, Lock, Presentation, Printer, QrCode, Users, Video, X } from 'lucide-react'
 import { PlanTag, openUpgrade, planAllows } from './plans'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { people, roleOf, type Item, type ShareFormats, type ShareRole } from './data'
@@ -45,6 +45,16 @@ export function SharePopover({ item, onClose, onPublish, className, guide }: { i
   const [acc, setAcc] = useState<Access>(() => (get().itemGroups[item.id]?.length ? 'Only invited people' : 'Anyone with the link'))
   const [accOpen, setAccOpen] = useState(false)
   const [roleOpen, setRoleOpen] = useState(false)
+  /* Doc S8: the public link can be turned off and reset (new address, the old one stops working) */
+  const [resetAsk, setResetAsk] = useState(false)
+  const pub = acc === 'Anyone with the link'
+  const off = pub && !!item.linkOff
+  const resetLink = () => {
+    const base = item.slug.replace(/-[a-z0-9]{4}$/, '')
+    updateItem(item.id, { slug: `${base}-${Math.random().toString(36).slice(2, 6)}`, linkOff: false })
+    setResetAsk(false)
+    toast({ text: 'New link ready. The old one no longer works.', icon: RefreshCw })
+  }
   const role = roleOf(item)
   const roleLabel = ROLES.find((x) => x.r === role)!.label
   /* Can edit needs a sign-in: an open link drops back to Can review */
@@ -112,14 +122,27 @@ export function SharePopover({ item, onClose, onPublish, className, guide }: { i
                   <AnimatePresence>{accOpen && <AccessMenu value={acc} onPick={pickAccess} onClose={() => setAccOpen(false)} />}</AnimatePresence>
                   <AnimatePresence>{roleOpen && <RoleMenu value={role} open={acc === 'Anyone with the link'} onPick={(r) => { updateItem(item.id, { shareRole: r }); setRoleOpen(false) }} onClose={() => setRoleOpen(false)} />}</AnimatePresence>
                 </div>
-                <button disabled={none || link === 'creating' || link === 'error'} onClick={copy}
+                <button disabled={none || off || link === 'creating' || link === 'error'} onClick={copy}
                   className={cx('press h-10 px-[14px] rounded-[8px] flex items-center gap-2 text-[14px] font-medium text-white transition-colors shrink-0',
-                    none || link === 'error' ? 'bg-[#e9a497] cursor-not-allowed' : link === 'creating' ? 'bg-rec opacity-70' : 'bg-rec hover:bg-rec-hover active:bg-rec-pressed')}>
+                    none || off || link === 'error' ? 'bg-[#e9a497] cursor-not-allowed' : link === 'creating' ? 'bg-rec opacity-70' : 'bg-rec hover:bg-rec-hover active:bg-rec-pressed')}>
                   <Swap k={link === 'creating' ? 'c' : link === 'copied' ? 'ok' : 'l'}>{link === 'creating' ? <Spinner size={16} /> : <Ic icon={link === 'copied' ? Check : Link2} size={16} />}</Swap>
                   {link === 'copied' ? 'Copied' : link === 'creating' ? 'Creating link…' : 'Copy link'}
                 </button>
               </div>
               {none && <div className="text-[12px] text-secondary mt-2.5">Pick at least one format first.</div>}
+              {pub && link !== 'creating' && link !== 'error' && (
+                <div className="mt-3 pt-3 border-t border-line flex items-center gap-2.5">
+                  <Toggle on={!off} onChange={(v) => { updateItem(item.id, { linkOff: !v }); setResetAsk(false) }} />
+                  {resetAsk ? (<>
+                    <span className="flex-1 min-w-0 text-[12px] text-secondary">Make a new link? The old one stops working.</span>
+                    <button onClick={() => setResetAsk(false)} className="text-[12px] font-medium text-secondary hover:text-ink">Cancel</button>
+                    <button onClick={resetLink} className="text-[12px] font-medium text-rec hover:text-rec-hover">Reset</button>
+                  </>) : (<>
+                    <span className={cx('flex-1 min-w-0 truncate text-[12px]', off ? 'text-secondary' : 'font-mono text-secondary')} title={off ? undefined : 'https://' + url}>{off ? 'Link is off. Nobody can open it.' : url}</span>
+                    <button onClick={() => setResetAsk(true)} data-tip="Make a new link. The old one stops working" className="h-7 px-2 rounded-[6px] flex items-center gap-1 text-[12px] font-medium hover:bg-white shrink-0"><Ic icon={RefreshCw} size={13} />Reset link</button>
+                  </>)}
+                </div>
+              )}
               {link === 'error' && !none && (
                 <div className="mt-2.5 flex items-center gap-1.5 text-[12px] text-danger">
                   <Ic icon={AlertTriangle} size={14} /><span className="flex-1">Couldn’t create a link. Check your connection.</span>

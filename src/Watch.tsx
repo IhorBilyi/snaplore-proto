@@ -158,7 +158,8 @@ export function Watch() {
   })
   const langsOk = useStore((s) => planAllows(s.plan, 'languages3'))
   if (!it) return <div className="p-10">Not found</div>
-  if (gate) return <GateScreen gate={gate} it={it} />
+  /* Doc S8: a visitor opening a public link the owner turned off */
+  if (gate || (signedOut && !sharePreview && it.linkOff)) return <GateScreen gate={gate ?? 'off'} it={it} />
   /* Documents have their own page: typed in place by the owner, read by everyone else (Dec 15, from Version B) */
   if (it.kind === 'article') return <DocPage it={it} signedOut={signedOut} viewer={viewer} />
 
