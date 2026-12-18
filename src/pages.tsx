@@ -16,6 +16,8 @@ import { CreateSpaceDialog, Field, SpaceSettingsDialog, spaceAvatar, useSpaceMen
 import { EmptyNote, EmptyState } from './empty'
 import { openNewFolder } from './menuActions'
 import { ActiveSessions } from './sessions'
+import { useCurrentCompany } from './companies'
+const CurrentCompanyName = () => <>{useCurrentCompany().name}</>
 import { AiClients } from './integrations'
 import { AddMembersBtn, CreateGroupBtn, GroupsSettings, MembersSettings } from './users'
 
@@ -306,7 +308,7 @@ export function SettingsPage() {
         <div className="px-2 pb-3 text-[16px] font-semibold">Settings</div>
         <div className="h-6 px-2 flex items-center text-[12px] font-medium text-secondary">Account</div>
         {ACCOUNT.map(row)}
-        <div className="h-6 px-2 mt-2.5 flex items-center text-[12px] font-medium text-secondary">Workspace · Acme</div>
+        <div className="h-6 px-2 mt-2.5 flex items-center text-[12px] font-medium text-secondary">Workspace · <CurrentCompanyName /></div>
         {WORKSPACE.filter((w) => team || (w[0] !== 'spaces' && w[0] !== 'groups')).map(row)}
       </aside>
       <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">

@@ -21,6 +21,7 @@ import { IMG } from './data'
 import { createDocument, demoUnpublished, saveDraft } from './docs'
 import { chaptersFromMarkers, finishRecording, get, go, navDemo, reset, set, setEmptyAccount, setSim, setSimple, useStore, type Gate, type LibView, type Route, type State, updateItem } from './store'
 import { Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
+import { CompaniesHost } from './companies'
 import { ConsentHost, openConsent, resetMcp } from './integrations'
 
 export default function App() {
@@ -34,6 +35,7 @@ export default function App() {
             <AppTab />
           </BrowserWindow>
           <Overlays />
+          <CompaniesHost />
         </ToastHost>
       </div>
       <ReviewPanel />

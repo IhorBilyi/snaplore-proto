@@ -19,6 +19,8 @@ import { SearchAiIcon } from './nav'
 import { SearchPalette } from './searchPalette'
 import { useState } from 'react'
 import { Upload } from 'lucide-react'
+import { useCurrentCompany } from './companies'
+const CurrentCompanyName = () => <>{useCurrentCompany().name.replace(/ Inc\.$/, '')}</>
 import { Art } from './empty'
 
 const lib = (items: Item[]) => items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
@@ -64,7 +66,7 @@ export function HomePage() {
             <button onClick={() => setSearching(true)} aria-label="Search or ask Snaplore"
               className="h-12 w-full pl-4 pr-3 rounded-[12px] border border-line-strong flex items-center gap-3 text-left text-[14px] text-secondary hover:bg-subtle hover:text-ink transition-colors">
               <span className="flex shrink-0"><SearchAiIcon size={18} /></span>
-              <span className="flex-1 truncate">Search or ask about anything in Acme</span>
+              <span className="flex-1 truncate">Search or ask about anything in <CurrentCompanyName /></span>
               <Kbd>⌘K</Kbd>
             </button>
           )}

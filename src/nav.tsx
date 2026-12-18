@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  ArrowUp, Inbox, House, LayoutGrid, Check, CheckCheck, ChevronDown, FileText, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
+  ArrowUp, ChevronsUpDown, Inbox, House, LayoutGrid, Check, CheckCheck, ChevronDown, FileText, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
   FilePen, Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, X, EyeOff, Archive, FolderPlus, CreditCard, Blocks, Smartphone, Plug, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -20,6 +20,7 @@ import { peekDelay, peekGrace } from './navTuner'
 import { folderContents, folderCount, folderRoute, spaceContents, spaceOf, spaceTotal } from './spaceContent'
 import { Art } from './empty'
 import { SourceFlowView, SourcesTab, type SourceFlow } from './sources'
+import { CompanyList, CompanyTile, companyShortcut, openCreateCompany, useCurrentCompany } from './companies'
 
 /* Ask Snaplore icon (DS Icon/search-ai): ink lens, coral sparkle */
 export function SearchAiIcon({ size = 16 }: { size?: number }) {
@@ -143,6 +144,7 @@ export function AppNav({ active, onVideo }: { active: NavActive; onVideo: boolea
     const t = e.target as HTMLElement
     if ((e.metaKey || e.ctrlKey) && e.key === '\\' && !t.closest('input, textarea')) { e.preventDefault(); toggle(true) }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setAsk((a) => !a) }
+    if (!t.closest('input, textarea, [contenteditable]') && companyShortcut(e)) return
   })
 
   // C · Peek: rest on the rail for 220ms to peek, leave to close
@@ -250,11 +252,29 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
       <span className="h-px bg-divider my-2 shrink-0" />
       <button onClick={() => setPop(pop === 'account' ? null : 'account')} title={c ? me.name : undefined}
         className={cx('nav-account h-10 w-full px-2 rounded-[10px] flex items-center gap-2.5 text-left shrink-0 transition-colors', pop === 'account' ? 'bg-muted' : 'hover:bg-subtle')}>
-        <Avatar person={me} size={24} />
-        <Lbl className="flex-1 min-w-0 text-[14px] font-medium truncate">{me.name}</Lbl>
+        <AccountAvatar />
+        {/* W2 (Ihor Dec 18): current company under your name; the account menu switches companies */}
+        <Lbl className="flex-1 min-w-0"><span className="block text-[14px] leading-[18px] font-medium truncate">{me.name}</span><CompanyName /></Lbl>
         <Lbl><PlanBadge /></Lbl>
+        <Lbl><Ic icon={ChevronsUpDown} size={14} className="text-secondary shrink-0" /></Lbl>
       </button>
     </>
+  )
+}
+
+function CompanyName() {
+  const c = useCurrentCompany()
+  return <span className="block text-[12px] leading-4 text-secondary truncate">{c.name}</span>
+}
+/* Avatar with a small company badge in its corner (shows on the collapsed rail, W2) */
+function AccountAvatar() {
+  const c = useCurrentCompany()
+  const { c: collapsed } = useNav()
+  return (
+    <span className="relative shrink-0">
+      <Avatar person={me} size={24} />
+      {collapsed && <span className="absolute -right-1 -bottom-1 rounded-[4px] ring-[1.5px] ring-white flex"><CompanyTile c={c} size={13} /></span>}
+    </span>
   )
 }
 
@@ -694,6 +714,7 @@ function Pop({ children, className, style, width, onClose, origin = 'bottom left
 /* ---------- Account menu (G01 / G02): settings live behind the account row ---------- */
 function AccountMenu({ close }: { close: () => void }) {
   const toast = useToast()
+  const company = useCurrentCompany()
   const n = useStore(() => usageOf().recordings)
   const plan = useStore((s) => s.plan)
   const row = (label: string, icon: LucideIcon, fn: () => void, extra?: React.ReactNode) => (
@@ -705,8 +726,12 @@ function AccountMenu({ close }: { close: () => void }) {
     <div className="p-1.5">
       <div className="flex items-center gap-2.5 p-2">
         <Avatar person={me} size={32} />
-        <div className="min-w-0"><div data-tip={me.name} className="text-[14px] font-medium truncate">{me.name}</div><div className="text-[12px] text-secondary truncate">{me.email}</div></div>
+        <div className="min-w-0"><div data-tip={me.name} className="text-[14px] font-medium truncate">{me.name}</div><div className="text-[12px] text-secondary truncate">{company.role} at {company.name}</div></div>
       </div>
+      <div className="h-px bg-line my-1 mx-1" />
+      {/* W2 (Ihor Dec 18): companies right under you */}
+      <CompanyList close={close} />
+      {row('Create company', Plus, openCreateCompany)}
       <div className="h-px bg-line my-1 mx-1" />
       {/* Version B plans: Free shows usage + Upgrade to Pro; Pro offers Team; Team offers Enterprise */}
       <div className="px-2 py-2.5">
@@ -723,10 +748,6 @@ function AccountMenu({ close }: { close: () => void }) {
       {row('Keyboard shortcuts', Command, () => toast({ text: '⌘\\ sidebar · ⌥ ⇧ S record' }), <Kbd>?</Kbd>)}
       {row('Help and feedback', HelpCircle, () => toast({ text: 'Help centre opens in a new tab' }))}
       {row('What’s new', Sparkles, () => toast({ text: 'Spaces are here. Pin the ones you use.' }))}
-      <div className="h-px bg-line my-1 mx-1" />
-      <div className="h-6 px-2.5 flex items-center text-[12px] text-secondary">Workspace</div>
-      {row('Acme', Check, () => {}, <Check size={16} className="text-rec-bright" />)}
-      {row('Create or join a workspace', Plus, () => toast({ text: 'Workspaces: coming later in the prototype' }))}
       <div className="h-px bg-line my-1 mx-1" />
       {row('Log out', LogOut, () => toast({ text: 'Logged out (prototype)' }))}
     </div>

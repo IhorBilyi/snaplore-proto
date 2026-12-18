@@ -43,7 +43,9 @@ Updated Dec 16, 2026 · main `9ff62dc`
   - [ ] Upload a video
   - [ ] Download, Download PDF, Print
   - [ ] Invite people (space ··· menu)
-  - [ ] Account menu: Keyboard shortcuts, Help, What's new, Create or join workspace, Log out
+  - [ ] Account menu: Keyboard shortcuts, Help, What's new, Log out
+  - [ ] Companies (doc S20, Ihor Dec 18, Figma W2 + O1): the account row shows the current company under your name; the account menu lists every company you belong to (role, members, check on the current one, "Extension" chip on the company extension recordings go to) + Create company (name, URL, optional logo; you become the owner). Switching lands on that company's Home. ⌘K lists companies for "switch", "company" or a name; ⌃1–⌃9 switch directly. Collapsed rail: small company badge on the avatar.
+  - [ ] Prototype only: every company shows the same sample library (src/companies.tsx)
   - [ ] Show all viewers, Regenerate
   - [ ] Guide from existing videos (just opens the space)
 - [ ] Settings (profile, preferences, notifications, retention period, member roles) save nowhere and drive nothing.

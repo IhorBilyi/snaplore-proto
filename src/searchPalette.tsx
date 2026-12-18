@@ -1,4 +1,4 @@
-import { ArrowLeft, Clock, CornerDownLeft, Folder, MessageSquare, Play, Settings, UserPlus, Video, X } from 'lucide-react'
+import { ArrowLeft, Clock, CornerDownLeft, Folder, MessageSquare, Play, Plus, Settings, UserPlus, Video, X } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { people, type Item, type Person } from './data'
@@ -7,6 +7,15 @@ import { get, go, set, startRecord, useStore } from './store'
 import { gateRecording, has, openUpgrade } from './plans'
 import { SearchAiIcon } from './nav'
 import { GLOBAL_SUGGEST, Rich, SourceChip, Suggestion, Thinking, answerVideo, remember, videoSuggest, type Answer } from './ask'
+import { CompanyTile, companyList, currentCompany, openCreateCompany, switchCompany, type Company } from './companies'
+/* Which companies to list for a query: "switch"/"company" lists all, otherwise names that start with a typed word */
+function companiesFor(v: string): { c: Company; i: number; current: boolean }[] {
+  const list = companyList()
+  const cur = currentCompany().id
+  const all = /^(switch|compan|create comp|new comp)/i.test(v)
+  const w = v.toLowerCase().split(/\s+/).filter((x) => x.length >= 2)
+  return list.map((c, i) => ({ c, i, current: c.id === cur })).filter(({ c }) => all || (w.length > 0 && w.every((q) => c.name.toLowerCase().split(/\s+/).some((n) => n.startsWith(q)))))
+}
 import { answer, parse, search, stem, tokens, type Hit, type Result } from './search'
 
 /* ============ AI search · S01 grouped palette (Figma 1391:60845, Ihor Dec 11) ============
@@ -16,7 +25,8 @@ import { answer, parse, search, stem, tokens, type Hit, type Result } from './se
    Enter on a question answers inside the palette with timestamp sources. Everything runs locally (src/search.ts). */
 
 type Row = {
-  key: string; kind: Hit['kind'] | 'ask' | 'recent' | 'record' | 'invite' | 'settings' | 'person-ask'
+  key: string; kind: Hit['kind'] | 'ask' | 'recent' | 'record' | 'invite' | 'settings' | 'person-ask' | 'company' | 'company-new'
+  company?: Company; kbd?: string
   title: ReactNode; meta?: string; t?: number; img?: string; tag?: string; person?: Person; color?: string; letter?: string
   act: () => void
 }
@@ -53,6 +63,8 @@ function Lead({ r }: { r: Row }) {
     case 'record': return <span className="w-[52px] shrink-0">{tile(<Ic icon={Video} className="text-rec" />, 'bg-rec-subtle')}</span>
     case 'invite': return <span className="w-[52px] shrink-0">{tile(<Ic icon={UserPlus} className="text-secondary" />)}</span>
     case 'settings': return <span className="w-[52px] shrink-0">{tile(<Ic icon={Settings} className="text-secondary" />)}</span>
+    case 'company': return <span className="w-[52px] shrink-0"><CompanyTile c={r.company!} size={32} /></span>
+    case 'company-new': return <span className="w-[52px] shrink-0">{tile(<Ic icon={Plus} className="text-secondary" />)}</span>
   }
 }
 
@@ -66,6 +78,7 @@ function RowView({ r, sel, onHover }: { r: Row; sel: boolean; onHover: () => voi
         {r.meta && <span className="block truncate text-[12px] leading-4 text-secondary">{r.meta}</span>}
       </span>
       {r.tag && <span className="h-5 px-1.5 rounded-[5px] bg-muted text-[11px] font-medium text-secondary flex items-center shrink-0 ml-2">{r.tag}</span>}
+      {r.kbd && <span className="h-5 px-1.5 rounded-[5px] border border-line text-[11px] font-medium text-secondary flex items-center shrink-0 ml-2">{r.kbd}</span>}
       {r.t != null && <span className="font-mono text-[12px] leading-4 px-[5px] py-px rounded-[4px] bg-rec-subtle text-rec shrink-0 ml-2">{fmt(r.t)}</span>}
       <span className={cx('w-5 flex justify-center shrink-0 ml-1 text-secondary', !sel && 'invisible')}><Ic icon={CornerDownLeft} size={14} /></span>
     </button>
@@ -150,6 +163,11 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
       if (/settings/i.test(v)) a.push({ key: 'act:set', kind: 'settings', title: 'Open settings', act: () => { close(); go({ name: 'settings' }) } })
       if (a.length) out.push({ label: 'Actions', rows: a })
     }
+    /* O1 (Ihor Dec 18): companies in ⌘K: "switch", "company" or a company name; ⌃1–⌃9 shown on each */
+    {
+      const comp = companiesFor(v)
+      if (comp.length) out.unshift({ label: 'Companies', rows: comp.map(({ c, i, current }): Row => ({ key: 'co:' + c.id, kind: 'company', company: c, title: <Hl text={c.name} words={words} />, meta: `${c.role} · ${c.members} ${c.members === 1 ? 'member' : 'members'}`, tag: current ? 'Current' : undefined, kbd: i < 9 ? `⌃${i + 1}` : undefined, act: () => { close(); switchCompany(c.id) } })).concat(/^(switch|compan|create|new)/i.test(v) ? [{ key: 'co:new', kind: 'company-new', title: 'Create company', meta: 'You’ll be the owner', act: () => { close(); openCreateCompany() } }] : []) })
+    }
     for (const g of result.groups) out.push({ label: g.label, rows: g.hits.map(toRow) })
     if (intent !== 'question' && result.total > 0) {
       const tail: Row[] = [askRow(v, `Ask Snaplore about “${v}”`)]
@@ -159,7 +177,7 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
   }, [q, result, scope, history, words])
 
   const rows = mode === 'search' ? sections.flatMap((s) => s.rows) : []
-  const empty = mode === 'search' && q.trim() !== '' && result.total === 0 && result.intent !== 'question' && result.intent !== 'action'
+  const empty = mode === 'search' && q.trim() !== '' && result.total === 0 && result.intent !== 'question' && result.intent !== 'action' && !sections.some((x) => x.label === 'Companies')
   useEffect(() => setSel(0), [q, mode])
   useEffect(() => { list.current?.querySelectorAll('[data-row]')[sel]?.scrollIntoView({ block: 'nearest' }) }, [sel])
 
