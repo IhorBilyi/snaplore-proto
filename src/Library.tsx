@@ -377,8 +377,9 @@ export function ItemCard({ it, showSpace, by, selected, selecting, onToggle, onT
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       onClick={(e) => { e.stopPropagation(); selecting ? onToggle() : go({ name: 'watch', id: it.id }) }}
       className={cx('relative h-full rounded-[16px] cursor-pointer transition-colors', hover && !selected ? KIND_BG[kindKey(it)] : 'bg-white', selected && 'ring-2 ring-accent')}>
-      {/* F1b (Ihor Dec 16, Figma 1515:8515): preview first, then title, then the footer led by the kind icon on a tinted tile */}
-      <div className="relative h-[146px] mx-2 mt-2 rounded-[10px] overflow-hidden bg-muted">
+      {/* F1b (Ihor Dec 16, Figma 1515:8515): preview first, then title, then the footer led by the kind icon on a tinted tile.
+          Ihor Dec 18: the preview runs edge to edge (no inset), rounded only at the top with the card; square bottom corners */}
+      <div className="relative h-[146px] rounded-t-[16px] overflow-hidden bg-muted">
         {it.kind === 'article' ? <ArticleThumb it={it} hover={hover} /> : <img src={it.img} className="absolute inset-0 size-full object-cover object-top" draggable={false} />}
         {selected && <div className="absolute inset-0 bg-[#2e5bff1a]" />}
         {it.kind !== 'article' && (
