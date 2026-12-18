@@ -4,7 +4,8 @@ import {
   Globe, Hourglass, LayoutGrid, Link2, List, Lock, MessageSquare, MoreHorizontal, Pencil, Play, Scissors, Share, Trash2, Upload, Users, Video, X, RotateCcw,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { favourites, people, watchLater, type Item } from './data'
+import { favourites, me, people, watchLater, type Item } from './data'
+import { outdatedMenu } from './outdated'
 import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, KIND_BG, KIND_TINT, KindIc, Menu, cx, fmt, kindKey, useToast, type MenuItem } from './ui'
 import { get, go, set, updateItem, useStore, type LibView } from './store'
 import { SharePopover } from './Share'
@@ -353,6 +354,8 @@ function useItemMenu(it: Item, onTrash: () => void, onMove: () => void, openShar
   return [
     { label: 'Open', icon: Play, onClick: open }, { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) }, { label: 'Share…', icon: Share, onClick: openShare },
     ...(it.entity === 'guide' ? [{ label: 'Open as article', icon: FileText, onClick: () => go({ name: 'watch', id: it.id, format: 'article' }) }] : []),
+    /* Mark as out of date (doc G4, O1): the owner flags a guide or marks it up to date from the card too */
+    ...(it.entity === 'guide' && it.owner === me.id ? outdatedMenu(it, toast) : []),
     { divider: true, label: '' }, { label: 'Rename', icon: Pencil, onClick: () => openRename(it.id) }, { label: 'Move to…', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => duplicateItem(it.id) },
     { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started', icon: Download }) },
     ...(it.owner === 'marta' && daysLeft(it) !== undefined ? [{ label: 'Keep for the long term', icon: Clock, sub: expiryText(daysLeft(it)!), onClick: () => keepItem(it.id, toast) }] : []),
@@ -388,9 +391,11 @@ export function ItemCard({ it, showSpace, by, selected, selecting, onToggle, onT
             <Chip>{fmt(it.duration)}</Chip>
           </div>
         )}
-        {(it.fresh || expiring || (it.kind === 'article' && it.state && it.state !== 'published' && it.state !== 'approved')) && (
+        {(it.fresh || expiring || it.stale || (it.kind === 'article' && it.state && it.state !== 'published' && it.state !== 'approved')) && (
           <span className="absolute left-2 bottom-2 flex gap-1">
             {it.fresh && <Badge tone="success">New</Badge>}
+            {/* Mark as out of date (doc G4, O1) */}
+            {it.stale && <Badge tone="warning">Out of date</Badge>}
             {/* Version B: Waiting for review on documents not out yet */}
             {it.state === 'waiting' && <Badge tone="warning">Waiting for review</Badge>}
             {/* Version B retention: the owner sees it within two weeks of expiring */}
@@ -543,6 +548,7 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
         </span>
         <span data-tip={it.title} className="truncate">{it.title}</span>
         {rowExpiring && <Badge tone="warning">{expiryText(daysLeft(it)!)}</Badge>}
+        {it.stale && <span className="shrink-0"><Badge tone="warning">Out of date</Badge></span>}
         {it.state === 'waiting' && <span className="shrink-0"><Badge tone="warning">Waiting for review</Badge></span>}
         {folder && <span className="text-[13px] text-secondary shrink-0">{folderCount(it)} {folderCount(it) === 1 ? 'item' : 'items'}</span>}
       </span>

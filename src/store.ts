@@ -77,6 +77,8 @@ export type State = {
   moveFor: string[] | null
   /* Context menu dialogs (menuActions.tsx): Rename, New folder in a space ('me' = Private), Create a space */
   renameFor: string | null
+  /* Mark as out of date dialog (doc G4, outdated.tsx) */
+  staleFor: string | null
   newFolderIn: string | null
   newSpace: boolean
   /* View as reader (Version B): the owner previews their guide as a teammate who can only view it */
@@ -137,7 +139,7 @@ const init = (first = false): State => ({
   items: [...initialItems, ...seedSourceDocs()], connections: SEED_CONNECTIONS.map((c) => ({ ...c, pending: c.pending && [...c.pending] })), lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
   navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, archivedSpaces: ARCHIVED, spaceConfirm: null, pinnedSpaces: ['me', 's0', 's1', 's2', 's3', 's4', 's5'], recentSpaces: ['s6', 's7'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
-  recordSpace: null, moveFor: null, renameFor: null, newFolderIn: null, newSpace: false, readerPreview: false, sharePreview: null, shareOpenFor: null, retention: '1y', libExpiring: false, phoneFor: null, plan: 'team', upgrade: null,
+  recordSpace: null, moveFor: null, renameFor: null, staleFor: null, newFolderIn: null, newSpace: false, readerPreview: false, sharePreview: null, shareOpenFor: null, retention: '1y', libExpiring: false, phoneFor: null, plan: 'team', upgrade: null,
   profile: { first: 'Ihor', last: 'Bilyi', org: 'Acme', title: 'Product designer', birth: '1992-04-17', email: 'ihor@acme.com', pendingEmail: null, pwChanged: '3 months ago' },
   users: USERS, security: { require2FA: false, timeoutDays: 30 }, membersNo2FA: false, groups: GROUPS, spaceGroups: seedSpaceGroups(SPACES), itemGroups: ITEM_GROUPS,
 })

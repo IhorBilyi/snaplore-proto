@@ -20,6 +20,7 @@ import { duplicateItem } from './menuActions'
 import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
 import { EmptyNote } from './empty'
 import { gateGuide, openUpgrade, planAllows, useTeam } from './plans'
+import { OutdatedBanner, outdatedMenu } from './outdated'
 import { LanguagesDialog, ORIGINAL_VOICE, langOf, readerLangs, sourceOf, titleIn } from './languages'
 import { AgentMark, AgentPermissionsDialog } from './agents'
 import { HelpfulCard, useIsReader } from './helpful'
@@ -281,6 +282,8 @@ export function Watch() {
                     { label: 'View as reader', icon: Eye, onClick: () => set((s) => ({ readerPreview: true, sim: { ...s.sim, viewer: true } })) },
                     { label: 'Agent permissions…', icon: Bot, disabled: !it.chapters.length, onClick: () => setAgentsDlg(true) },
                     { label: 'Languages…', icon: Languages, sub: it.langs?.length ? `${it.langs.length + 1} languages` : undefined, onClick: () => setLangsDlg(true) },
+                    /* Mark as out of date (doc G4, O1) */
+                    ...outdatedMenu(it, toast),
                   ] : []),
                   { divider: true, label: '' },
                   { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
@@ -333,6 +336,8 @@ export function Watch() {
               {!vp && <SpaceCrumbs it={it} />}
               {vp ? (<>
                 {/* 02 VB-b final (Ihor Dec 15, Figma 1476:4212): video on top, strip, then title and the two-line byline; no description */}
+                {/* Mark as out of date (doc G4, Figma O1 1569:4934): amber banner with the note above the title, Mark up to date for the owner */}
+                {vpG && <OutdatedBanner it={it} owner={!recipient} className="mb-4" />}
                 {!recipient ? (
                   <InlineEdit value={it.title} editing={renaming} setEditing={setRenaming} single onSave={(v) => updateItem(it.id, { title: v || it.title })}
                     className="text-[24px] tracking-[-0.3px] leading-tight font-bold" view={(v, pen) => <h1 title={v} className="line-clamp-2">{translated ? titleIn(v, lang) : v}{pen}</h1>} label="Edit title" />
@@ -1914,6 +1919,7 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner, rate, voice }: { 
       ) : <div />}
       <article className="pt-10 pb-24 min-w-0">
         {/* no space above the title (Ihor Dec 10): the header already carries the path */}
+        {it.entity === 'guide' && <OutdatedBanner it={it} owner={owner} className="mb-6" />}
         <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{it.title}</h1>
         <Byline it={it} meta={`Updated ${it.date} · ${it.views} views`} />
         <p className="text-[16px] text-secondary leading-[26px] mt-5">{intro || 'A written version of the recording.'}</p>

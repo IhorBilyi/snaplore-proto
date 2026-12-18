@@ -9,6 +9,7 @@ import { startProcessing } from './store'
 import { Badge } from './ui'
 import type { Item } from './data'
 import { CreateSpaceDialog } from './nav'
+import { MarkOutdatedHost } from './outdated'
 import { folderRoute } from './spaceContent'
 import { addFolder, folderById } from './spacesData'
 import { get, go, set, updateItem, useStore } from './store'
@@ -160,6 +161,7 @@ export function MenuHosts() {
   const newSpace = useStore((s) => s.newSpace)
   return (<>
     <RenameHost />
+    <MarkOutdatedHost />
     <NewFolderHost />
     <PhoneUploadHost />
     <CreateSpaceDialog open={newSpace} onClose={() => set({ newSpace: false })} />

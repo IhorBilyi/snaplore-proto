@@ -138,6 +138,12 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Guides only. Shown under the title column, at the end of the Article (before Comments), and on the player's completion screen ("You finished the guide") when a reader reaches the end.
 - [ ] Yes / No thumbs. No asks "What was missing?": reason chips (A step is missing, Steps were unclear, It's out of date, Didn't solve my problem, Too long) + optional note to the author, Send or Skip. Tap the same thumb again to take the rating back. One rating per reader per guide, shared across formats.
 
+**Mark as out of date** (doc G4, Dec 18, `src/outdated.tsx`, Figma O1 1569:4934 on page 1569:4929, Ihor picked O1)
+- [ ] Owner: guide ··· (page and Library card) › Mark as out of date… asks "What changed?" (optional). Flagged guides offer Mark up to date and Edit out-of-date note….
+- [ ] Everyone who opens it (owner, teammates, shared link) sees an amber banner above the title: "Out of date · Oleh Bondar, Dec 12: "note"". The guide still plays. Also above the title in Article.
+- [ ] Owner gets Mark up to date on the banner. Both actions toast with Undo.
+- [ ] Library grid card and list row show an amber "Out of date" badge. Seed: "Set up SSO with Okta guide" (Private), flagged by Oleh.
+
 ## 5. Plans and gating
 Table copied from the parallel prototype ("Version B"). Numbers are not confirmed pricing, see section 11.
 
