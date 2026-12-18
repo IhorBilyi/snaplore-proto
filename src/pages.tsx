@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'motion/react'
 import {
   Archive, ArchiveRestore, ArrowDown, ArrowUp, MoreHorizontal, Pin, Plus,
-  ArrowDownUp, Bell, Check, Eye, EyeOff, KeyRound, Mail, ChevronDown, Folder, FolderPlus, Globe, Link2, Plug, Search, Settings, SlidersHorizontal, Upload, Users, BarChart3, LayoutGrid, Hourglass, MonitorSmartphone, Bot, UsersRound, type LucideIcon,
+  ArrowDownUp, Bell, Check, Eye, EyeOff, KeyRound, Mail, ChevronDown, Folder, FolderPlus, Globe, Link2, Plug, Search, Settings, SlidersHorizontal, Upload, Users, BarChart3, LayoutGrid, Hourglass, MonitorSmartphone, Bot, Shield, UsersRound, type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { me, people } from './data'
@@ -16,6 +16,7 @@ import { CreateSpaceDialog, Field, SpaceSettingsDialog, spaceAvatar, useSpaceMen
 import { EmptyNote, EmptyState } from './empty'
 import { openNewFolder } from './menuActions'
 import { ActiveSessions } from './sessions'
+import { SecuritySettings, TwoFactorRow } from './security'
 import { useCurrentCompany } from './companies'
 const CurrentCompanyName = () => <>{useCurrentCompany().name}</>
 import { AiClients } from './integrations'
@@ -292,7 +293,7 @@ function Outside({ onClose, className, children }: { onClose: () => void; classN
 
 /* ============ G03–G05 · Settings: rail stays, a settings panel replaces the library panel ============ */
 const ACCOUNT: [SettingsTab, string, LucideIcon][] = [['profile', 'Profile', Users], ['preferences', 'Preferences', SlidersHorizontal], ['notifications', 'Notifications', Bell], ['sessions', 'Active sessions', MonitorSmartphone], ['ai-clients', 'AI clients', Bot]]
-const WORKSPACE: [SettingsTab, string, LucideIcon][] = [['general', 'General', Settings], ['members', 'Members', Users], ['groups', 'Groups', UsersRound], ['spaces', 'Spaces', Globe], ['plan', 'Plan and billing', BarChart3], ['integrations', 'Integrations', Link2], ['retention', 'Retention', Hourglass]]
+const WORKSPACE: [SettingsTab, string, LucideIcon][] = [['general', 'General', Settings], ['security', 'Security', Shield], ['members', 'Members', Users], ['groups', 'Groups', UsersRound], ['spaces', 'Spaces', Globe], ['plan', 'Plan and billing', BarChart3], ['integrations', 'Integrations', Link2], ['retention', 'Retention', Hourglass]]
 
 export function SettingsPage() {
   const team = useTeam()
@@ -321,6 +322,7 @@ export function SettingsPage() {
             {tab === 'sessions' && <ActiveSessions />}
             {tab === 'ai-clients' && <AiClients />}
             {tab === 'general' && <General />}
+            {tab === 'security' && (team ? <SecuritySettings /> : <WaitsForTeam />)}
             {tab === 'members' && (team ? <MembersSettings /> : <WaitsForTeam />)}
             {tab === 'groups' && (team ? <GroupsSettings /> : <WaitsForTeam />)}
             {tab === 'spaces' && (team ? <SpacesSettings /> : <WaitsForTeam />)}
@@ -400,6 +402,7 @@ function Profile() {
           <span className="flex-1 min-w-0"><span className="block text-[14px]">Password</span><span className="block text-[13px] text-secondary mt-0.5">Last changed {p.pwChanged}</span></span>
           <Btn size="sm" icon={KeyRound} onClick={() => setPwOpen(true)}>Change password</Btn>
         </div>
+        <TwoFactorRow />
       </div>
       <ChangeEmailDialog open={emailOpen} onClose={() => setEmailOpen(false)} current={p.email} />
       <ChangePasswordDialog open={pwOpen} onClose={() => setPwOpen(false)} email={p.email} />

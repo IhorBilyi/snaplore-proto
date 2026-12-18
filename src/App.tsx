@@ -190,6 +190,15 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
     ],
   },
   {
+    /* Security (doc G10): company-wide two-factor rule + session timeout; your own two-factor in Profile */
+    group: 'Settings · Security', items: [
+      ['Security page', () => { reset(); setPlan('team'); set({ navOpen: true }); go({ name: 'settings', tab: 'security' }) }],
+      ['Two-factor required', () => { reset(); setPlan('team'); set((s) => ({ navOpen: true, security: { ...s.security, require2FA: true } })); go({ name: 'settings', tab: 'security' }) }],
+      ['You have no two-factor yet', () => { reset(); setPlan('team'); set((s) => ({ navOpen: true, users: s.users.map((u) => (u.id === 'marta' ? { ...u, twoFA: false } : u)) })); go({ name: 'settings', tab: 'security' }) }],
+      ['Members without two-factor', () => { reset(); setPlan('team'); set({ navOpen: true, membersNo2FA: true }); go({ name: 'settings', tab: 'members' }) }],
+    ],
+  },
+  {
     /* AI clients (doc S15): connect Claude Code / Claude Desktop / GitHub Copilot over MCP, OAuth consent page */
     group: 'Settings · AI clients', items: [
       ['AI clients page', () => { reset(); resetMcp(true); set({ navOpen: true }); go({ name: 'settings', tab: 'ai-clients' }) }],

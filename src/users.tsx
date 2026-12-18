@@ -5,7 +5,7 @@
    spaces and share items with it. Group space access is the same data each space's Members tab edits. */
 import { AnimatePresence } from 'motion/react'
 import {
-  Check, ChevronDown, Copy, Eye, EyeOff, KeyRound, LifeBuoy, Mail, MoreHorizontal, Pencil, Plus, RefreshCw, Search, ShieldCheck,
+  Check, ChevronDown, Copy, Eye, EyeOff, KeyRound, LifeBuoy, Mail, MoreHorizontal, Pencil, Plus, RefreshCw, Search, ShieldCheck, Smartphone,
   Trash2, UserMinus, UserPlus, UserRoundCheck, UserRoundX, Users, Wand2, X,
 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -148,6 +148,10 @@ export function MembersSettings() {
   const [status, setStatus] = useState<string[]>([])
   const [role, setRole] = useState<string[]>([])
   const [grp, setGrp] = useState<string[]>([])
+  /* Two-factor filter (doc G10): Security's "See in Members" opens with Off picked */
+  const [tfa, setTfa] = useState<string[]>(() => (get().membersNo2FA ? ['off'] : []))
+  useEffect(() => { if (get().membersNo2FA) set({ membersNo2FA: false }) }, [])
+  const required2FA = useStore((s) => s.security.require2FA)
   const [dlg, setDlg] = useState<MemberDialog>(null)
   const toast = useToast()
   const query = q.trim().toLowerCase()
@@ -155,11 +159,12 @@ export function MembersSettings() {
     const p = personOf(u.id)
     return (!query || p.name.toLowerCase().includes(query) || p.email.toLowerCase().includes(query))
       && (!status.length || status.includes(u.status)) && (!role.length || role.includes(u.role))
+      && (!tfa.length || (tfa.includes('on') && u.twoFA) || (tfa.includes('off') && !u.twoFA && u.status === 'active'))
       && (!grp.length || grp.some((g) => groups.find((x) => x.id === g)?.people.includes(u.id)))
   })
   const n = (st: WsStatus) => users.filter((u) => u.status === st).length
-  const filtered = !!(query || status.length || role.length || grp.length)
-  const clear = () => { setQ(''); setStatus([]); setRole([]); setGrp([]) }
+  const filtered = !!(query || status.length || role.length || grp.length || tfa.length)
+  const clear = () => { setQ(''); setStatus([]); setRole([]); setGrp([]); setTfa([]) }
 
   const menuFor = (u: WsUser): MenuItem[] => {
     const p = personOf(u.id)
@@ -199,6 +204,7 @@ export function MembersSettings() {
           options={(['active', 'invited', 'deactivated'] as WsStatus[]).map((k) => ({ value: k, label: WS_STATUS_LABEL[k] }))} />
         <PickChip icon={ShieldCheck} label="Role" multi value={role} onChange={setRole}
           options={(['owner', 'admin', 'member', 'viewer'] as WsRole[]).map((k) => ({ value: k, label: WS_ROLE_LABEL[k] }))} />
+        <PickChip icon={Smartphone} label="Two-factor" multi value={tfa} onChange={setTfa} options={[{ value: 'on', label: 'Two-factor on' }, { value: 'off', label: 'No two-factor' }]} />
         {groups.length > 0 && <PickChip icon={Users} label="Group" multi value={grp} onChange={setGrp} options={groups.map((g) => ({ value: g.id, label: g.name }))} />}
         {filtered && <button onClick={clear} className="h-8 px-2 text-[13px] font-medium text-secondary hover:text-ink">Clear</button>}
       </div>
@@ -218,7 +224,7 @@ export function MembersSettings() {
                 <span className="flex items-center gap-1.5 text-[14px] font-medium min-w-0">
                   <span data-tip={p.name} className="truncate">{p.name}</span>{mine && <span className="font-normal text-secondary">(you)</span>}
                   {u.status === 'invited' && <Badge tone="amber">Invited</Badge>}{u.status === 'deactivated' && <Badge>Deactivated</Badge>}
-                  {u.status === 'active' && !u.twoFA && <Badge>No two-factor</Badge>}
+                  {u.status === 'active' && !u.twoFA && (required2FA ? <Badge tone="amber">Sets up two-factor at sign-in</Badge> : <Badge>No two-factor</Badge>)}
                 </span>
                 <span data-tip={note} className="block text-[12px] text-secondary truncate">{note === p.email ? p.email : <>{p.email} · {note}</>}</span>
               </span>

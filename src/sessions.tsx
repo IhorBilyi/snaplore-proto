@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Laptop, LogOut, Monitor, MonitorSmartphone, Puzzle, Smartphone, type LucideIcon } from 'lucide-react'
 import { Badge, Btn, Dialog, Ic, useToast } from './ui'
 import { EmptyNote } from './empty'
+import { SessionTimeoutNote } from './security'
 
 /* Settings › Active sessions (doc S14): every device signed in to your account, with location and last activity.
    Sign out one device, all other devices, or everywhere (this one too). No backend: the list lives in this module,
@@ -36,6 +37,7 @@ export function ActiveSessions() {
   return (
     <div className="w-[640px]">
       <p className="text-[14px] text-secondary">Devices signed in to your Snaplore account. Don’t recognise one? Sign it out and change your password.</p>
+      <SessionTimeoutNote />
 
       <div className="mt-6 text-[14px] font-semibold">This device</div>
       <Row s={here} />
