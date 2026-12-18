@@ -83,6 +83,7 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] No toasts for guide creation. Coral checks on the format switch are the only "ready" signal.
 - [ ] Ask lives in the nav ("Search or ask", ⌘K) and answers in a dropdown. No Ask tab in the side panel.
 - [ ] Breadcrumbs never end with a chevron.
+- [ ] Detect text (doc S10, src/detectText.tsx): player control (scan icon, T) pauses and lays the frame's recognised text over it as line boxes. Click a line, drag to select several (Shift/⌘ adds), ⌘A, ⌘C or Copy; "All text" opens the frame's text as plain selectable text. Play, another frame or Esc closes it. Prototype boxes come from a one-off OCR of public/img (src/ocrData.ts); the real app runs OCR on the paused frame. Awaiting Ihor's review.
 
 **Navigation**
 - [ ] Sidebar (240) ⇄ icon rail. Video pages use the rail. Toggle fixed bottom left.

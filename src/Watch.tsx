@@ -27,6 +27,7 @@ import { OutdatedBanner, outdatedMenu } from './outdated'
 import { LanguagesDialog, ORIGINAL_VOICE, langOf, readerLangs, sourceOf, titleIn } from './languages'
 import { AgentMark, AgentPermissionsDialog } from './agents'
 import { HelpfulCard, useIsReader } from './helpful'
+import { DetectTextIcon, TextLayer } from './detectText'
 import { ListenBar, ListenPill, NarrationBar, NarrationList, NarrationPage, hasNarrationChoice, narrationVoice, useArticleListen } from './voiceover'
 
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
@@ -574,6 +575,12 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
   const reader = useIsReader()
   const line = useMemo(() => { const tr = transcriptFor(it); let l = tr[0]; for (const x of tr) if (x.t <= pl.t) l = x; return l }, [it, pl.t])
   const toggle = () => { if (ended) seek(0); else setPl((p) => ({ ...p, playing: !p.playing })) }
+  /* Detect text (doc S10): pauses and lays the frame's text over it; playing or moving to another frame closes it */
+  const [ocr, setOcr] = useState(false)
+  useEffect(() => { if (pl.playing) setOcr(false) }, [pl.playing])
+  useEffect(() => { setOcr(false) }, [img])
+  const detect = () => { if (ocr) { setOcr(false); return } setPl((p) => ({ ...p, playing: false })); setMenu(null); setSpeedOpen(false); setOcr(true) }
+  useKey((e) => { if (e.key === 't' && !e.metaKey && !e.ctrlKey && !e.altKey) detect() })
 
   return (
     <div className={cx('bg-black select-none flex flex-col relative', full && 'absolute inset-0 z-[55]')}>
@@ -582,10 +589,10 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
           <motion.img key={img} src={img} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} className="absolute inset-0 size-full object-cover object-top" />
         </AnimatePresence>
         {/* fake cursor so it reads like a screen recording */}
-        <motion.div className="absolute pointer-events-none" animate={{ left: `${30 + 40 * Math.abs(Math.sin(pl.t / 4))}%`, top: `${25 + 45 * Math.abs(Math.cos(pl.t / 5))}%` }} transition={{ ease: 'linear', duration: 0.1 }}>
+        <motion.div className={cx('absolute pointer-events-none', ocr && 'hidden')} animate={{ left: `${30 + 40 * Math.abs(Math.sin(pl.t / 4))}%`, top: `${25 + 45 * Math.abs(Math.cos(pl.t / 5))}%` }} transition={{ ease: 'linear', duration: 0.1 }}>
           <svg width="20" height="22" viewBox="0 0 20 22"><path d="M2 1.5v16l4.3-4 2.8 6.4 2.6-1.1-2.8-6.3H15L2 1.5Z" fill="#111" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" /></svg>
         </motion.div>
-        {cc && !pins && !(trOn && !full) && line && <div className="absolute left-1/2 -translate-x-1/2 bottom-5 max-w-[80%] px-3 py-1.5 rounded-[6px] bg-[#191818d9] text-white text-[15px] leading-[22px] text-center pointer-events-none">{line.text}</div>}
+        {cc && !pins && !ocr && !(trOn && !full) && line && <div className="absolute left-1/2 -translate-x-1/2 bottom-5 max-w-[80%] px-3 py-1.5 rounded-[6px] bg-[#191818d9] text-white text-[15px] leading-[22px] text-center pointer-events-none">{line.text}</div>}
         <AnimatePresence>
           {wait != null ? (
             <ChapterEndCallout key="end" it={it} i={wait} onNext={() => onNext(wait)} onReplay={() => onReplay(wait)} />
@@ -599,12 +606,13 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
             <motion.div key="replay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} className="absolute inset-0 bg-[#19181866] flex items-center justify-center">
               <span className="h-11 px-4 rounded-full bg-white text-ink text-[14px] font-medium flex items-center gap-2 shadow-popup"><Ic icon={RotateCcw} />Replay from start</span>
             </motion.div>
-          ) : !pl.playing && (
+          ) : !pl.playing && !ocr && (
             <motion.div key="play" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.08, transition: { duration: 0.14 } }} transition={{ duration: 0.16 }} className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <span className="size-16 rounded-full bg-[#191818cc] flex items-center justify-center"><PlayIcon size={26} /></span>
             </motion.div>
           )}
         </AnimatePresence>
+        <AnimatePresence>{ocr && <TextLayer key={img} img={img} onClose={() => setOcr(false)} />}</AnimatePresence>
       </div>
       {/* Chapter-segmented progress */}
       <div className="bg-inverse px-4 pt-2">
@@ -661,6 +669,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
           <button onClick={() => { setSpeedOpen(!speedOpen); setMenu(null) }} data-ctl="speed" aria-label="Playback speed" aria-expanded={speedOpen} className={cx(CTL, 'w-auto pl-2 pr-1.5 gap-0.5 text-[13px] font-medium tnum', speedOpen && 'bg-inv-control-pressed')}>{pl.speed}×<Ic icon={ChevronDown} size={14} /></button>
           <AnimatePresence>{speedOpen && <SpeedMenu speed={pl.speed} setSpeed={(v) => setPl((p) => ({ ...p, speed: v }))} onClose={() => setSpeedOpen(false)} />}</AnimatePresence>
         </PTip>
+        <PTip label={ocr ? 'Hide detected text' : 'Detect text'} k="T"><button onClick={detect} data-ctl="detect-text" aria-label="Detect text" aria-pressed={ocr} className={cx(CTL, ocr && 'bg-inv-control-pressed')}><Ic icon={DetectTextIcon} size={16} /></button></PTip>
         <PTip label="Settings" hide={!!menu}><button onClick={() => { setMenu(menu ? null : 'main'); setSpeedOpen(false) }} data-ctl="settings" aria-label="Settings" aria-expanded={!!menu} className={cx(CTL, menu && 'bg-inv-control-pressed')}><CogIcon size={16} /></button></PTip>
         <PTip label={full ? 'Exit full screen' : 'Full screen'} k="F" align="end"><button onClick={() => setFull(!full)} aria-label={full ? 'Exit full screen' : 'Full screen'} className={CTL}><Ic icon={full ? Minimize : Maximize} size={16} /></button></PTip>
       </div>
