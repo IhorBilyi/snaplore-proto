@@ -22,6 +22,7 @@ import { EmptyNote } from './empty'
 import { gateGuide, openUpgrade, planAllows, useTeam } from './plans'
 import { LanguagesDialog, ORIGINAL_VOICE, langOf, readerLangs, sourceOf, titleIn } from './languages'
 import { AgentMark, AgentPermissionsDialog } from './agents'
+import { HelpfulCard, useIsReader } from './helpful'
 import { ListenBar, ListenPill, NarrationBar, NarrationList, NarrationPage, hasNarrationChoice, narrationVoice, useArticleListen } from './voiceover'
 
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
@@ -359,6 +360,8 @@ export function Watch() {
                 )}
                 {/* Version B: what's linked to this video or guide, with Add document */}
                 {!signedOut && <LinkedList it={it} owner={!recipient} onWrite={() => setWriteDoc(true)} />}
+                {/* "Was this helpful?" (doc G9): readers only, never the author */}
+                {vpG && recipient && <HelpfulCard it={it} place="page" />}
               </>) : renaming ? (
                 <input autoFocus defaultValue={it.title} onBlur={(e) => { updateItem(it.id, { title: e.target.value || it.title }); setRenaming(false) }}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
@@ -405,7 +408,7 @@ export function Watch() {
         <SlidesView it={it} t={pl.t} onSlide={(t) => seek(t, false)} onClip={toVideo} owner={!recipient} />
       ) : (
         <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
-          <ArticleView it={it} hasVideo={hasVideo} onClip={toVideo} signedOut={signedOut} owner={!recipient} voice={vpG ? narrationVoice(it, lang, narr) : undefined} />
+          <ArticleView it={it} hasVideo={hasVideo} onClip={toVideo} signedOut={signedOut} owner={!recipient} rate={vpG && recipient} voice={vpG ? narrationVoice(it, lang, narr) : undefined} />
         </div>
       )}
 
@@ -556,6 +559,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
   const pct = (t: number) => `${(t / it.duration) * 100}%`
   const tFromX = (x: number) => { const r = barRef.current!.getBoundingClientRect(); return Math.max(0, Math.min(it.duration, ((x - r.left) / r.width) * it.duration)) }
   const ended = pl.t >= it.duration - 0.01 && !pl.playing
+  const reader = useIsReader()
   const line = useMemo(() => { const tr = transcriptFor(it); let l = tr[0]; for (const x of tr) if (x.t <= pl.t) l = x; return l }, [it, pl.t])
   const toggle = () => { if (ended) seek(0); else setPl((p) => ({ ...p, playing: !p.playing })) }
 
@@ -573,6 +577,12 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
         <AnimatePresence>
           {wait != null ? (
             <ChapterEndCallout key="end" it={it} i={wait} onNext={() => onNext(wait)} onReplay={() => onReplay(wait)} />
+          ) : ended && guide && reader ? (
+            /* Completion screen (doc G9): a reader who reaches the end of a guide is asked if it helped */
+            <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} className="absolute inset-0 bg-[#19181899] backdrop-blur-[2px] flex flex-col items-center justify-center gap-3">
+              <HelpfulCard it={it} place="end" />
+              <button onClick={(e) => { e.stopPropagation(); seek(0) }} className="press h-9 px-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-[13px] font-medium flex items-center gap-2"><Ic icon={RotateCcw} size={16} />Replay from start</button>
+            </motion.div>
           ) : ended ? (
             <motion.div key="replay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} className="absolute inset-0 bg-[#19181866] flex items-center justify-center">
               <span className="h-11 px-4 rounded-full bg-white text-ink text-[14px] font-medium flex items-center gap-2 shadow-popup"><Ic icon={RotateCcw} />Replay from start</span>
@@ -1855,7 +1865,7 @@ function FormatSwitch({ value, onChange }: { value: Format; onChange: (f: Format
   )
 }
 
-function ArticleView({ it, hasVideo, onClip, signedOut, owner, voice }: { it: Item; hasVideo: boolean; onClip: (t: number) => void; signedOut: boolean; owner: boolean; voice?: string }) {
+function ArticleView({ it, hasVideo, onClip, signedOut, owner, rate, voice }: { it: Item; hasVideo: boolean; onClip: (t: number) => void; signedOut: boolean; owner: boolean; rate?: boolean; voice?: string }) {
   const n = it.chapters.length
   /* AI voice-over (doc G3, Figma V5): a guide's chapters can be listened to from the Article, one after another */
   const listen = useArticleListen(it)
@@ -1951,6 +1961,7 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner, voice }: { it: It
             </div>
           </section>
         ))}
+        {rate && <div className="mt-10"><HelpfulCard it={it} place="article" /></div>}
         <div className="h-px bg-divider my-10" />
         <div ref={reg(off + n)} className="scroll-mt-6"><Comments it={it} t={0} signedOut={signedOut} article /></div>
       </article>

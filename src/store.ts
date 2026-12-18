@@ -100,6 +100,8 @@ export type State = {
   signup: null | 'comment' | 'header'
   /* Languages (doc G2): the visitor's browser language, simulated by the Review panel (a shared guide opens in it) */
   readerLang: string | null
+  /* "Was this helpful?" (doc G9): a reader's rating of a guide, by item id. Readers only, never shown to the author */
+  helpful: Record<string, { vote: 'up' | 'down'; reasons?: string[]; note?: string; sent?: boolean }>
   /* Settings › Profile (doc S13): personal details, sign-in email (with a pending change until the link is
      confirmed; the old email keeps working and the change can be cancelled) and when the password was last changed */
   /* Connected sources (doc S11): GitHub / Bitbucket / Google Docs / Confluence connections per space, see sources.tsx */
@@ -131,7 +133,7 @@ const init = (first = false): State => ({
   source: 'Full screen', camera: true, mic: true, cameraName: 'FaceTime HD Camera', micName: 'MacBook Air Microphone',
   sim: { cameraBlocked: false, noMic: false, offline: false, viewer: false, signedOut: false, empty: false, loading: false, fast: false },
   gate: null,
-  signup: null, readerLang: null,
+  signup: null, readerLang: null, helpful: {},
   items: [...initialItems, ...seedSourceDocs()], connections: SEED_CONNECTIONS.map((c) => ({ ...c, pending: c.pending && [...c.pending] })), lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
   navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, archivedSpaces: ARCHIVED, spaceConfirm: null, pinnedSpaces: ['me', 's0', 's1', 's2', 's3', 's4', 's5'], recentSpaces: ['s6', 's7'], notifs: NOTIFS, navDemo: null, navDemoN: 0,

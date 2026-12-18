@@ -133,6 +133,11 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Readers: player ⚙ › Narration = the AI voice or Original narration. Shown when the guide has an AI voice in the current language. In a translation the original is greyed ("English only").
 - [ ] Article: Listen on every chapter heading; a slim bar plays the chapter with the current voice and moves on to the next.
 
+**"Was this helpful?" rating** (doc G9, Dec 18, `src/helpful.tsx`, code only, awaiting Ihor's review)
+- [ ] Readers only (view-only teammates and shared-link visitors, signed in or not). The author and editors never see it.
+- [ ] Guides only. Shown under the title column, at the end of the Article (before Comments), and on the player's completion screen ("You finished the guide") when a reader reaches the end.
+- [ ] Yes / No thumbs. No asks "What was missing?": reason chips (A step is missing, Steps were unclear, It's out of date, Didn't solve my problem, Too long) + optional note to the author, Send or Skip. Tap the same thumb again to take the rating back. One rating per reader per guide, shared across formats.
+
 ## 5. Plans and gating
 Table copied from the parallel prototype ("Version B"). Numbers are not confirmed pricing, see section 11.
 
