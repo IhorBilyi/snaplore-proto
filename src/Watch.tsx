@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
+  AudioLines, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
   Link as LinkIcon, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
   Plus, Captions, ChevronUp, SmilePlus, Sparkles, Clock, Eye, FileDown, Printer, ImageUp, CopyPlus as CopyIcon,
 } from 'lucide-react'
@@ -20,7 +20,8 @@ import { duplicateItem } from './menuActions'
 import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
 import { EmptyNote } from './empty'
 import { gateGuide, openUpgrade, planAllows, useTeam } from './plans'
-import { LanguagesDialog, langOf, readerLangs, sourceOf, titleIn } from './languages'
+import { LanguagesDialog, ORIGINAL_VOICE, langOf, readerLangs, sourceOf, titleIn } from './languages'
+import { ListenBar, ListenPill, NarrationBar, NarrationList, NarrationPage, hasNarrationChoice, narrationVoice, useArticleListen } from './voiceover'
 
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
    Video = no side panel, centred player (VA). Article = A01. Slides = one screenshot per chapter (SA deck + SD present).
@@ -78,6 +79,8 @@ export function Watch() {
   const [trOn, setTrOn] = useState(false)
   const [trFull, setTrFull] = useState(false)
   const [lang, setLang] = useState(LANGS[0])
+  /* AI voice-over (doc G3): the reader's Narration choice in player ⚙ (AI voice or the original recording) */
+  const [narr, setNarr] = useState<'ai' | 'original'>('ai')
   const [langOpen, setLangOpen] = useState(false)
   /* Languages (doc G2): the author's Languages dialog, and whether the link opened in the reader's browser language */
   const [langsDlg, setLangsDlg] = useState(false)
@@ -318,7 +321,7 @@ export function Watch() {
             {/* Video (VA): no side panel, player centred at 1120 with title and comments on the same column */}
             <div className={cx(view === 'video' && !full && 'max-w-[1120px] mx-auto mt-8 rounded-[12px] overflow-hidden', vp && !full && 'rounded-[12px] overflow-hidden')}>
             <VideoPlayer it={it} pl={pl} setPl={setPl} seek={seek} full={full} setFull={setFull} wait={wait} onNext={next} onReplay={replay} auto={auto} setAuto={(v) => { setAuto(v); if (v && wait != null) next(wait) }}
-              cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} langs={langList} guide={vpG} setLang={(l) => { pickLang(l); if (l !== langList[0] && !vpG) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} pins={pins} />
+              cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} langs={langList} guide={vpG} setLang={(l) => { pickLang(l); if (l !== langList[0] && !vpG) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} pins={pins} narr={narr} setNarr={(v) => { setNarr(v); toast({ text: v === 'original' ? 'Playing the original narration' : `Narration by ${it.langVoice}`, icon: AudioLines }) }} />
             </div>
             {trOn && !full && <div className={cx(view === 'video' && 'max-w-[1120px] mx-auto')}><ReadAlong it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} onExpand={() => setTrFull(true)} /></div>}
             {vp && !full && <ReactStrip t={pl.t} signedOut={signedOut} />}
@@ -376,7 +379,7 @@ export function Watch() {
           </div>
           {vp ? (
             <aside className="w-[400px] border-l border-divider shrink-0 flex flex-col min-h-0">
-              <VideoSidePanel guide={vpG} it={it} pl={pl} ci={ci} done={done} seek={seek} signedOut={signedOut} owner={!recipient} onAdd={recipient ? undefined : () => setEdit(true)} />
+              <VideoSidePanel guide={vpG} it={it} pl={pl} ci={ci} done={done} seek={seek} signedOut={signedOut} owner={!recipient} onAdd={recipient ? undefined : () => setEdit(true)} onManageLangs={() => setLangsDlg(true)} />
             </aside>
           ) : view === 'video' ? null : W03 ? (
             <aside className="w-[400px] border-l border-divider shrink-0 relative overflow-hidden flex flex-col">
@@ -399,7 +402,7 @@ export function Watch() {
         <SlidesView it={it} t={pl.t} onSlide={(t) => seek(t, false)} onClip={toVideo} owner={!recipient} />
       ) : (
         <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
-          <ArticleView it={it} hasVideo={hasVideo} onClip={toVideo} signedOut={signedOut} owner={!recipient} />
+          <ArticleView it={it} hasVideo={hasVideo} onClip={toVideo} signedOut={signedOut} owner={!recipient} voice={vpG ? narrationVoice(it, lang, narr) : undefined} />
         </div>
       )}
 
@@ -531,18 +534,18 @@ function GeneratePlaceholder({ icon, title, busyTitle, text, cta, busyCta = 'Gen
 }
 
 /* ============ Player ============ */
-function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onReplay, auto, setAuto, cc, setCc, trOn, setTrOn, lang, setLang, pins, langs, guide }: {
+function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onReplay, auto, setAuto, cc, setCc, trOn, setTrOn, lang, setLang, pins, langs, guide, narr = 'ai', setNarr }: {
   it: Item; pl: Player; setPl: React.Dispatch<React.SetStateAction<Player>>; seek: (t: number, play?: boolean) => void
   full: boolean; setFull: (v: boolean) => void; wait: number | null; onNext: (i: number) => void; onReplay: (i: number) => void
   auto: boolean; setAuto: (v: boolean) => void
   cc: boolean; setCc: (v: boolean) => void; trOn: boolean; setTrOn: (v: boolean) => void; lang: string; setLang: (l: string) => void; langs?: string[]; guide?: boolean
-  pins?: { t: number; label: string }[]
+  pins?: { t: number; label: string }[]; narr?: 'ai' | 'original'; setNarr?: (v: 'ai' | 'original') => void
 }) {
   const n = it.chapters.length
   const ci = n ? chapterAt(it, pl.t) : -1
   const img = n ? it.chapters[ci].img : it.img
   const [hover, setHover] = useState<number | null>(null)
-  const [menu, setMenu] = useState<null | 'main' | 'quality' | 'language'>(null)
+  const [menu, setMenu] = useState<null | 'main' | 'quality' | 'language' | 'narration'>(null)
   const [speedOpen, setSpeedOpen] = useState(false)
   const [quality, setQuality] = useState('Auto')
   const barRef = useRef<HTMLDivElement>(null)
@@ -636,7 +639,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
         <PTip label={full ? 'Exit full screen' : 'Full screen'} k="F" align="end"><button onClick={() => setFull(!full)} aria-label={full ? 'Exit full screen' : 'Full screen'} className={CTL}><Ic icon={full ? Minimize : Maximize} size={16} /></button></PTip>
       </div>
       <AnimatePresence>
-        {menu && <SettingsMenu page={menu} setPage={setMenu} cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={setLang} langs={langs} guide={guide} quality={quality} setQuality={setQuality} />}
+        {menu && <SettingsMenu page={menu} setPage={setMenu} cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={setLang} langs={langs} guide={guide} quality={quality} setQuality={setQuality} it={guide && setNarr && hasNarrationChoice(it, lang) ? it : undefined} narr={narr} setNarr={setNarr} />}
       </AnimatePresence>
     </div>
   )
@@ -712,8 +715,9 @@ function SpeedMenu({ speed, setSpeed, onClose }: { speed: number; setSpeed: (v: 
 /* ============ Player settings menu (Figma DS "Player settings menu" 969:2624; Video player "Settings open") ============ */
 const LANGS = ['English (original)', 'Ukrainian', 'German', 'Spanish', 'French', 'Polish']
 const QUALITIES: [string, string][] = [['2160p', '4K'], ['1440p', ''], ['1080p', 'HD'], ['720p', ''], ['480p', ''], ['360p', ''], ['Auto', '(1080p)']]
-function SettingsMenu({ page, setPage, cc, setCc, trOn, setTrOn, lang, setLang, quality, setQuality, langs = LANGS, guide }: {
-  page: 'main' | 'quality' | 'language'; setPage: (p: null | 'main' | 'quality' | 'language') => void
+function SettingsMenu({ page, setPage, cc, setCc, trOn, setTrOn, lang, setLang, quality, setQuality, langs = LANGS, guide, it, narr = 'ai', setNarr }: {
+  page: 'main' | 'quality' | 'language' | 'narration'; setPage: (p: null | 'main' | 'quality' | 'language' | 'narration') => void
+  it?: Item; narr?: 'ai' | 'original'; setNarr?: (v: 'ai' | 'original') => void
   cc: boolean; setCc: (v: boolean) => void; trOn: boolean; setTrOn: (v: boolean) => void; lang: string; setLang: (l: string) => void; langs?: string[]; guide?: boolean
   quality: string; setQuality: (q: string) => void
 }) {
@@ -747,8 +751,11 @@ function SettingsMenu({ page, setPage, cc, setCc, trOn, setTrOn, lang, setLang, 
         </button>
         <button onClick={() => setCc(!cc)} className={row} role="switch" aria-checked={cc}><CCIcon size={16} /><span className="flex-1">Captions</span>{sw(cc)}</button>
         <button onClick={() => setPage('language')} className={row}><Ic icon={Languages} size={15} /><span className="flex-1">Language</span><span className="text-white/50 truncate max-w-[130px]">{lang}</span><Ic icon={ChevronRight} size={16} className="text-white/50" /></button>
+        {/* AI voice-over (doc G3, Figma V4): who reads the guide, the AI voice or the original recording */}
+        {it && <button onClick={() => setPage('narration')} className={row}><Ic icon={AudioLines} size={15} /><span className="flex-1">Narration</span><span className="text-white/50 truncate max-w-[140px]">{(() => { const v = narrationVoice(it, lang, narr); return v === ORIGINAL_VOICE ? 'Original' : `AI voice · ${v.split(' · ')[0]}` })()}</span><Ic icon={ChevronRight} size={16} className="text-white/50" /></button>}
         <button onClick={() => setPage('quality')} className={row}><Ic icon={Monitor} size={15} /><span className="flex-1">Quality</span><span className="text-white/50">{quality === 'Auto' ? 'Auto (1080p)' : quality}</span><Ic icon={ChevronRight} size={16} className="text-white/50" /></button>
-      </>) : page === 'quality' ? sub('Quality', QUALITIES.map((q) => q[0]), quality, setQuality, undefined, (v) => QUALITIES.find((q) => q[0] === v)![1])
+      </>) : page === 'narration' && it && setNarr ? <NarrationPage it={it} lang={lang} narr={narr} setNarr={setNarr} onBack={() => setPage('main')} row={row} />
+        : page === 'quality' ? sub('Quality', QUALITIES.map((q) => q[0]), quality, setQuality, undefined, (v) => QUALITIES.find((q) => q[0] === v)![1])
         : sub('Language', langs, lang, setLang, guide ? 'The chapters, article, slides and captions are translated by Snaplore and read by an AI voice.' : 'Captions and the transcript are translated by Snaplore. The voice stays original.')}
     </motion.div>
   )
@@ -1360,9 +1367,12 @@ function IconSwitch({ value, onChange }: { value: VTab; onChange: (v: VTab) => v
     </div>
   )
 }
-function VideoSidePanel({ guide: _guide, it, pl, ci, done, seek, signedOut, owner, onAdd }: {
-  guide: boolean; it: Item; pl: Player; ci: number; done: number[]; seek: (t: number, play?: boolean) => void; signedOut: boolean; owner: boolean; onAdd?: () => void
+function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd, onManageLangs }: {
+  guide: boolean; it: Item; pl: Player; ci: number; done: number[]; seek: (t: number, play?: boolean) => void; signedOut: boolean; owner: boolean; onAdd?: () => void; onManageLangs?: () => void
 }) {
+  /* AI voice-over (doc G3, Figma V3): the owner of a guide gets a Narration bar on top of the chapters; Scripts opens each chapter's script */
+  const [scripts, setScripts] = useState(false)
+  const narration = guide && owner && !signedOut && it.chapters.length > 0
   const [tab, setTab] = useState<VTab>(it.chapters.length ? 'chapters' : 'transcript') // Ihor Dec 8: no chapters → Transcript first
   /* ··· → Find chapters brings the Chapters tab forward so you see them load */
   useEffect(() => { const h = () => setTab('chapters'); window.addEventListener('snaplore:show-chapters', h); return () => window.removeEventListener('snaplore:show-chapters', h) }, [])
@@ -1400,7 +1410,10 @@ function VideoSidePanel({ guide: _guide, it, pl, ci, done, seek, signedOut, owne
       </div>
     ) : tab === 'chapters' ? (
       <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
-        <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare details />
+        {narration && <NarrationBar it={it} editing={scripts && !!it.langVoice && it.langVoice !== ORIGINAL_VOICE} setEditing={setScripts} />}
+        {narration && scripts && it.langVoice && it.langVoice !== ORIGINAL_VOICE
+          ? <NarrationList it={it} onManage={onManageLangs} />
+          : <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare details />}
       </div>
     ) : tab === 'transcript' ? (
       <PanelTranscript it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} />
@@ -1836,8 +1849,10 @@ function FormatSwitch({ value, onChange }: { value: Format; onChange: (f: Format
   )
 }
 
-function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; hasVideo: boolean; onClip: (t: number) => void; signedOut: boolean; owner: boolean }) {
+function ArticleView({ it, hasVideo, onClip, signedOut, owner, voice }: { it: Item; hasVideo: boolean; onClip: (t: number) => void; signedOut: boolean; owner: boolean; voice?: string }) {
   const n = it.chapters.length
+  /* AI voice-over (doc G3, Figma V5): a guide's chapters can be listened to from the Article, one after another */
+  const listen = useArticleListen(it)
   const [cur, setCur] = useState(0)
   const refs = useRef<(HTMLElement | null)[]>([])
   const root = useRef<HTMLDivElement>(null)
@@ -1911,8 +1926,9 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
           </section>
         ) : (
           <section key={c.id} ref={n ? reg(off + i) : undefined} className="mt-10 scroll-mt-6">
-            {n > 0 && <h2 className="text-[22px] leading-[30px] tracking-[-0.11px] font-semibold flex items-center gap-3"><span className="size-7 rounded-[6px] bg-rec-subtle text-rec text-[14px] flex items-center justify-center">{i + 1}</span>{c.title}</h2>}
-            <p className="text-[17px] leading-[28px] mt-3">{c.desc ?? (n ? 'Follow along on screen, then move on to the next part.' : 'This recording has no chapters, so the article is one section.')}</p>
+            {n > 0 && <h2 className="text-[22px] leading-[30px] tracking-[-0.11px] font-semibold flex items-center gap-3"><span className="size-7 rounded-[6px] bg-rec-subtle text-rec text-[14px] flex items-center justify-center">{i + 1}</span>{c.title}
+              {voice && hasVideo && <ListenPill playing={listen.ci === i && !listen.paused} t={listen.ci === i ? listen.t : 0} onClick={() => listen.toggle(i)} />}</h2>}
+            <p className={cx('text-[17px] leading-[28px] mt-3 transition-[padding,border-color]', voice && listen.ci === i && 'border-l-2 border-rec-bright pl-3.5')}>{c.desc ?? (n ? 'Follow along on screen, then move on to the next part.' : 'This recording has no chapters, so the article is one section.')}</p>
             {blocksOf(c).map((b) => b.kind === 'callout' ? <div key={b.id} className="mt-3"><CalloutView tone={b.tone} text={b.text} /></div> : (
               <div key={b.id} className="mt-3 rounded-[8px] bg-subtle border border-line px-3 py-2.5">
                 <div className="text-[13px] text-secondary">{b.label}</div>
@@ -1932,6 +1948,7 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner }: { it: Item; has
         <div className="h-px bg-divider my-10" />
         <div ref={reg(off + n)} className="scroll-mt-6"><Comments it={it} t={0} signedOut={signedOut} article /></div>
       </article>
+      {voice && <ListenBar it={it} l={listen} voice={voice} />}
     </div>
   )
 }

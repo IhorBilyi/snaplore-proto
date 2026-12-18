@@ -127,6 +127,12 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Limit: Free/Pro original only (→ Team), Team 3 per guide not counting the original (→ Enterprise), Enterprise all.
 - [ ] Switch "Open shared links in the reader's language" (default on, browser language, else the original). Readers only see languages that are not still translating; the page says "Opened in German, your browser's language · Show original".
 
+**AI voice-over** (doc G3, Dec 18, `src/voiceover.tsx`, Figma page 1563:3926 V1 + V3 + V4 + V5, awaiting Ihor's review)
+- [ ] One voice per language, shared with Languages: the recorded language is read by Original narration or an AI voice (Languages dialog source row, or the Narration bar on top of a guide's Chapters panel, owner only). Picking an AI voice voices every chapter.
+- [ ] Scripts (Narration bar): each chapter shows the script it is read from (default = the chapter description), Listen, Re-voice. Editing a script puts only that chapter out of date (Re-voice / Re-voice all) and puts translations of it Out of date too.
+- [ ] Readers: player ⚙ › Narration = the AI voice or Original narration. Shown when the guide has an AI voice in the current language. In a translation the original is greyed ("English only").
+- [ ] Article: Listen on every chapter heading; a slim bar plays the chapter with the current voice and moves on to the next.
+
 ## 5. Plans and gating
 Table copied from the parallel prototype ("Version B"). Numbers are not confirmed pricing, see section 11.
 

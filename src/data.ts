@@ -124,6 +124,12 @@ export type Item = {
   langSource?: string
   langVoice?: string
   langAuto?: boolean
+  /* AI voice-over (doc G3, Dec 18, Figma 1563:3926 V1+V3+V4+V5, see voiceover.tsx): when langVoice is an AI voice, each chapter
+     is read from its script (voScripts[chapter id], default = the chapter's description). Editing a script puts that chapter's
+     sound out of date (voStale) until it is re-voiced; voBusy = chapters being voiced right now. */
+  voScripts?: Record<string, string>
+  voStale?: string[]
+  voBusy?: string[]
 }
 export type GuideLang = { name: string; voice: string; state: 'translating' | 'ready' | 'outdated'; done?: number; changed?: string[]; muted?: string[]; at?: string }
 export type DocState = 'waiting' | 'published' | 'approved'

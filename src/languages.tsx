@@ -16,6 +16,7 @@ import type { GuideLang, Item } from './data'
 import { get, updateItem, useStore } from './store'
 import { Badge, Btn, Dialog, Ic, Menu, Spinner, T, Toggle, cx, useOutside, useToast } from './ui'
 import { PLAN_LABELS, langLimit, openUpgrade } from './plans'
+import { setSourceVoice } from './voiceover'
 
 export const VOICES: [string, string][] = [['Ava · warm', 'Friendly, unhurried'], ['Leo · calm', 'Low and steady'], ['Mia · bright', 'Quick and upbeat']]
 export const ORIGINAL_VOICE = 'Original narration'
@@ -108,7 +109,7 @@ export function LanguagesDialog({ it, open, onClose, onPreview }: { it: Item; op
                 <div className="text-[14px] font-medium flex items-center gap-2">{sourceOf(it)}<Badge tone="neutral">Original</Badge></div>
                 <div className="text-[12px] text-secondary">Recorded language</div>
               </div>
-              <VoicePicker value={it.langVoice ?? ORIGINAL_VOICE} original onChange={(v) => updateItem(it.id, { langVoice: v })} />
+              <VoicePicker value={it.langVoice ?? ORIGINAL_VOICE} original onChange={(v) => setSourceVoice(it, v)} />
               <span className="w-8" />
             </div>
             <AnimatePresence initial={false}>
@@ -243,7 +244,7 @@ function ChapterSound({ it, l, i }: { it: Item; l: GuideLang; i: number }) {
 }
 
 /* Voice model picker with a short preview per voice. The source language can also keep the original narration. */
-function VoicePicker({ value, onChange, original }: { value: string; onChange: (v: string) => void; original?: boolean }) {
+export function VoicePicker({ value, onChange, original }: { value: string; onChange: (v: string) => void; original?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="relative">
