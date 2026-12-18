@@ -93,14 +93,19 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Navigation must not blink: shell persists, no animation between folders, sidebar switch between library and video is instant.
 - [ ] No top bar on library pages.
 
-**Share**
-- [ ] Three formats as checkbox chips: Video, Article, Slides. No Guide chip.
+**Share** (B · Tabs, Ihor picked Dec 18, Figma `1597:4525`. Awaiting Ihor's review.)
+- [ ] One 440 popover with tabs Share · Embed · Export. Same width on every tab.
+- [ ] Share tab: invite field (people, groups or emails) → "Who has access": owner, groups, people (each with a role menu + Remove access), then "Anyone with the link" / "Only people at Acme" / "Only invited people" as the last row with its own role.
+- [ ] Roles: Can view / Can review (default) / Can edit. Can edit is off for "Anyone with the link" (falls back to Can review). Can view recipients see comments but can't post or reply.
+- [ ] "The link opens": three checkbox chips Video, Article, Slides. No Guide chip. Documents have no chips.
+- [ ] Guides: "Open in the reader's language" row = the same langAuto switch as the Languages dialog. Off when the guide has no translations ("Add a language" opens Languages).
+- [ ] Footer: Preview (shows the link as a recipient) + ··· (Turn link off / on, Reset link…) on the left; the primary follows the tab: Copy link · Copy code · Download PDF.
+- [ ] Link off: the access row says "Link is off · Nobody can open it. People above still can." with Turn on; Copy link disabled; visitors get "This link no longer works".
+- [ ] Reset link asks first in a dialog (old link, embeds and printed QR posters stop working), then gives a new address.
+- [ ] Embed tab: chips, preview (⤢ opens a larger preview on a sample page), Size Responsive | Fixed (W × H), Show chapters, code. Free plan line about the Snaplore watermark + Upgrade.
+- [ ] Export tab: QR poster preview, "QR code poster" Print (Team plan), documents add "Print the document". Download PDF = poster, or the document for documents.
+- [ ] Documents with unpublished edits: the note with Publish sits on top of the Share tab.
 - [ ] Share button is a split: Share opens the popover, link icon copies at once.
-- [ ] Preview (eye, popover header) shows the link as a recipient. Awaiting Ihor's review.
-- [ ] Free plan shows the "Made with Snaplore" mark.
-- [ ] Link role (doc G7, R1): the line under the access picks Can view / Can review (default) / Can edit. Can edit is off for "Anyone with the link" (falls back to Can review). Can view recipients see comments but can't post or reply ("Only reviewers can comment here."). Awaiting Ihor's review.
-- [ ] Public link (doc S8): with "Anyone with the link" the link card has an on/off switch, the address, and Reset link (asks first; new address, the old one stops working). Off = Copy link disabled and visitors get "This link no longer works". Groups: Only invited people takes groups.
-- [ ] Guides: "Open in the reader's language" row under the link = the same langAuto switch as the Languages dialog. Off when the guide has no translations ("Add a language" opens Languages).
 
 **Documents**
 - [ ] Create → Document opens "Untitled document" with the title focused. No starter buttons, only the "/" hint.
@@ -219,7 +224,7 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Video page and Guide page layout (Figma `1290:43162`)
 - [ ] Chapter creation states C01–C25 (`1300:15115`)
 - [ ] Chapter end overlay (scrubber callout + dim)
-- [ ] Share popover: 3 format chips, link card, Embed, QR
+- [ ] Share popover B · Tabs (`1597:4525`): Share / Embed / Export tabs, who has access list, footer primary follows the tab
 - [ ] View-only teammate and signed-out link pages (`1305:23011`)
 - [ ] Space management M01–M16 (`1344:38427`)
 - [ ] Connected sources C01–C10 (`1555:76076`)

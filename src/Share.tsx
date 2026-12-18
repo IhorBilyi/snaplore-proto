@@ -1,14 +1,17 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { AlertTriangle, AppWindow, RefreshCw, Languages, MessageSquare, Pencil, ArrowLeft, Check, ChevronDown, ChevronRight, Download, ExternalLink, Eye, FileText, Globe, Link2, Lock, Presentation, Printer, QrCode, Users, Video, X } from 'lucide-react'
+import { AlertTriangle, RefreshCw, Languages, MessageSquare, Pencil, Check, ChevronDown, Download, ExternalLink, Eye, FileText, Globe, Link2, Lock, MoreHorizontal, Power, Presentation, Printer, QrCode, Trash2, Users, Video, X, Maximize2 } from 'lucide-react'
 import { PlanTag, openUpgrade, planAllows } from './plans'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { people, roleOf, type Item, type ShareFormats, type ShareRole } from './data'
 import { sourceOf } from './languages'
 import { hasChanges, markShared, pubAt, when } from './docs'
-import { Avatar, Btn, EASE_OUT, Ic, Swap, T, Logo, PlayIcon, Quote, Spinner, Toggle, cx, useOutside, useToast } from './ui'
+import { Avatar, Btn, Dialog, EASE_OUT, Ic, Menu, Swap, T, Logo, PlayIcon, Quote, Spinner, Tabs, Toggle, cx, useOutside, useToast } from './ui'
 import { get, go, set, updateItem, useStore } from './store'
 
-/* Share popover v3 (Figma: Share states SH01–SH18). Dec 11: three format chips (Video, Article, Slides) pick what the link opens; a Guide = video + article + slides. */
+/* Share popover B · Tabs (Ihor picked Dec 18, Figma "Share · Holistic redesign" 1597:4525).
+   One 440 popover, three tabs: Share (who has access + what the link opens), Embed, Export (QR poster, PDF, print).
+   The footer keeps Preview and ··· (turn the link off, reset it) on the left; the primary button follows the tab. */
 type Fmt = 'video' | 'guide' | 'article' | 'slides'
 const FORMATS: { k: Fmt; label: string; icon: typeof Globe }[] = [
   { k: 'video', label: 'Video', icon: Video },
@@ -17,34 +20,37 @@ const FORMATS: { k: Fmt; label: string; icon: typeof Globe }[] = [
 ]
 type Fm = Required<ShareFormats>
 const NO_GROUPS: string[] = []
-/* Can review (doc G7, R1): one role for everyone who opens the link */
+/* Can review (doc G7, R1) */
 const ROLES: { r: ShareRole; label: string; sub: string; icon: typeof Globe }[] = [
   { r: 'view', label: 'Can view', sub: 'Watch and read', icon: Eye },
   { r: 'review', label: 'Can review', sub: 'Watch, read and comment', icon: MessageSquare },
   { r: 'edit', label: 'Can edit', sub: 'Change chapters, article and slides', icon: Pencil },
 ]
+const roleLabel = (r: ShareRole) => ROLES.find((x) => x.r === r)!.label
 type Access = 'Anyone with the link' | 'Only people at Acme' | 'Only invited people'
 const access: { a: Access; icon: typeof Globe; sub: string }[] = [
   { a: 'Anyone with the link', icon: Globe, sub: 'No sign-in needed' },
   { a: 'Only people at Acme', icon: Users, sub: 'Signed in with an @acme.com account' },
-  { a: 'Only invited people', icon: Lock, sub: 'Only the people and groups you add' },
+  { a: 'Only invited people', icon: Lock, sub: 'Only the people and groups above' },
 ]
+type Tab = 'share' | 'embed' | 'export'
 
 export function SharePopover({ item, onClose, onPublish, className, guide }: { item: Item; onClose: () => void; onPublish?: () => void; className?: string; guide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
+  /* the reset confirm and the larger embed preview use the "upgrade" layer: they stand in front of this popover and clicks in them don't close it */
   useOutside(ref, onClose)
   const offline = useStore((s) => s.sim.offline)
   const toast = useToast()
-  const [view, setView] = useState<'main' | 'embed' | 'qr'>('main')
+  const [tab, setTab] = useState<Tab>('share')
   /* Version B plans: QR codes come with Team */
   const qrOk = useStore((s) => planAllows(s.plan, 'qr'))
   const [link, setLink] = useState<'creating' | 'ready' | 'error' | 'copied'>('creating')
   /* Doc S18: groups this item is shared with (also listed in Settings › Groups › Access) */
   const itemGroups = useStore((s) => s.itemGroups[item.id]) ?? NO_GROUPS
   const allGroups = useStore((s) => s.groups)
+  const setGroups = (ids: string[]) => set((s) => ({ itemGroups: { ...s.itemGroups, [item.id]: ids } }))
   const [acc, setAcc] = useState<Access>(() => (get().itemGroups[item.id]?.length ? 'Only invited people' : 'Anyone with the link'))
-  const [accOpen, setAccOpen] = useState(false)
-  const [roleOpen, setRoleOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   /* Doc S8: the public link can be turned off and reset (new address, the old one stops working) */
   const [resetAsk, setResetAsk] = useState(false)
   const pub = acc === 'Anyone with the link'
@@ -56,13 +62,13 @@ export function SharePopover({ item, onClose, onPublish, className, guide }: { i
     toast({ text: 'New link ready. The old one no longer works.', icon: RefreshCw })
   }
   const role = roleOf(item)
-  const roleLabel = ROLES.find((x) => x.r === role)!.label
   /* Can edit needs a sign-in: an open link drops back to Can review */
-  const pickAccess = (a: Access) => { setAcc(a); setAccOpen(false); if (a === 'Anyone with the link' && role === 'edit') updateItem(item.id, { shareRole: 'review' }) }
+  const pickAccess = (a: Access) => { setAcc(a); if (a === 'Anyone with the link' && role === 'edit') updateItem(item.id, { shareRole: 'review' }) }
   /* Version B plans: the “Made with Snaplore” mark is Free's only */
   const pro = useStore((s) => !planAllows(s.plan, 'madeWithMark'))
-  const [invite, setInvite] = useState('')
+  /* People and groups with their own role (B: "Who has access" list) */
   const [invited, setInvited] = useState<string[]>([])
+  const [roles, setRoles] = useState<Record<string, ShareRole>>({})
   const isArticle = item.kind === 'article'
   const fm: Fm = isArticle
     ? { video: false, guide: false, article: true, slides: false }
@@ -76,169 +82,269 @@ export function SharePopover({ item, onClose, onPublish, className, guide }: { i
   const pending = isArticle && hasChanges(item)
   const url = `snaplore.com/r/${item.slug}${fm.article && !fm.video && !fm.guide && !isArticle ? '?view=article' : ''}`
   const copy = () => { navigator.clipboard?.writeText('https://' + url).catch(() => {}); setLink('copied'); setTimeout(() => setLink('ready'), 2000) }
-  const AccIcon = access.find((x) => x.a === acc)!.icon
+
+  /* Embed settings live here so the footer's Copy code uses them */
+  const [chapters, setChapters] = useState(true)
+  const [size, setSize] = useState<'responsive' | 'fixed'>('responsive')
+  const [dim, setDim] = useState({ w: 640, h: 360 })
+  const [codeCopied, setCodeCopied] = useState(false)
+  const vid = fm.video || fm.guide
+  const kind = vid && fm.article ? 'both' : vid ? 'video' : 'article'
+  const code = `<iframe src="https://snaplore.com/embed/${item.slug}?view=${kind}${chapters ? '' : '&chapters=0'}" ${size === 'responsive' ? 'width="100%" style="aspect-ratio:16/9"' : `width="${dim.w}" height="${dim.h}"`} allowfullscreen></iframe>`
+  const copyCode = () => { navigator.clipboard?.writeText(code).catch(() => {}); setCodeCopied(true); setTimeout(() => setCodeCopied(false), 2000) }
+
+  const download = () => {
+    if (isArticle) { toast({ text: `Downloaded ${item.slug}.pdf`, icon: Download }); return }
+    const go = () => toast({ text: 'Downloaded qr-poster.pdf', icon: Download })
+    if (qrOk) go(); else openUpgrade('qr', go)
+  }
+
+  const linkBusy = link === 'creating' || link === 'error'
+  const primary = tab === 'share'
+    ? <Btn kind="primary" disabled={none || off || linkBusy} onClick={copy} className={cx(link === 'creating' && 'opacity-70')}>
+        <Swap k={link === 'creating' ? 'c' : link === 'copied' ? 'ok' : 'l'}>{link === 'creating' ? <Spinner size={16} /> : <Ic icon={link === 'copied' ? Check : Link2} size={16} />}</Swap>
+        {link === 'copied' ? 'Copied' : link === 'creating' ? 'Creating link…' : 'Copy link'}
+      </Btn>
+    : tab === 'embed'
+    ? <Btn kind="primary" disabled={none} onClick={copyCode}><Swap k={codeCopied ? 'y' : 'n'}><Ic icon={codeCopied ? Check : Link2} size={16} /></Swap>{codeCopied ? 'Copied' : 'Copy code'}</Btn>
+    : <Btn kind="primary" icon={Download} disabled={!isArticle && none} onClick={download}>Download PDF</Btn>
 
   return (
     <motion.div ref={ref} initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -3, scale: 0.98, transition: T.exit }} transition={T.ui}
       style={{ transformOrigin: 'top right' }} onClick={(e) => e.stopPropagation()}
-      className={cx('absolute z-[60] bg-white rounded-[16px] shadow-popup border border-line text-left transition-[width] duration-200', view === 'embed' ? 'w-[560px]' : 'w-[400px]', className)}>
+      className={cx('absolute z-[60] w-[440px] bg-white rounded-[16px] shadow-popup border border-line text-left', className)}>
+      {/* Header + T1 tabs */}
+      <div className="pt-3 pl-5 pr-3 flex items-center">
+        <div className="flex-1 text-[18px] font-semibold tracking-[-0.005em] leading-8">Share</div>
+        <button onClick={onClose} className="size-8 rounded-[6px] hover:bg-muted flex items-center justify-center shrink-0" aria-label="Close"><Ic icon={X} className="text-secondary" /></button>
+      </div>
+      <Tabs className="px-5 mt-1" value={tab} onChange={setTab} items={[['share', 'Share'], ['embed', 'Embed'], ['export', 'Export']] as const} />
+
       <AnimatePresence mode="wait" initial={false}>
-        {view === 'main' ? (
-          <motion.div key="main" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.18, ease: EASE_OUT }} >
-            {/* Preview (Ihor Dec 16): see the link the way a recipient will, with the formats and access picked here */}
-            <Header title="Share" onClose={onClose} extra={
-              <button disabled={none} onClick={() => { onClose(); startSharePreview(item.id, acc === 'Anyone with the link' ? 'link' : 'teammate') }}
-                data-tip={acc === 'Anyone with the link' ? 'See what anyone with the link sees' : 'See what your teammates see'}
-                className="press h-8 pl-2 pr-2.5 rounded-[6px] hover:bg-muted flex items-center gap-1.5 text-[13px] font-medium text-ink disabled:opacity-45 disabled:hover:bg-transparent shrink-0">
-                <Ic icon={Eye} size={16} />Preview
-              </button>
-            } />
-            <div className="px-4 pt-3 pb-4">
-            {/* Share options: format chips + link card, grouped tight */}
-            <div className="flex flex-col gap-2">
-            {!isArticle && <FormatChips fm={fm} onToggle={toggle} />}
-            {/* D04 (Figma Share/Unpublished note 1529:3758): your edits aren't on the link yet */}
-            {pending && (
-              <div className="rounded-[10px] bg-subtle border border-line p-3 flex items-center gap-3">
-                <span className="size-2 rounded-full bg-rec-bright shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <div className="text-[13px] font-semibold">You have unpublished changes</div>
-                  <div className="text-[13px] text-secondary">The link still shows the version published {when(pubAt(item))}.</div>
-                </div>
-                {onPublish && <Btn size="sm" onClick={() => { onClose(); onPublish() }}>Publish</Btn>}
-              </div>
-            )}
-            {/* Link card */}
-            <div className="rounded-[12px] bg-muted p-3">
-              <div className="flex items-center gap-3">
-                <span className="size-8 rounded-[8px] bg-white border border-line flex items-center justify-center shrink-0"><Ic icon={AccIcon} /></span>
-                <div className="relative flex-1 min-w-0">
-                  <button onClick={() => setAccOpen(!accOpen)} className="flex items-center gap-1 text-[14px] font-medium hover:text-secondary max-w-full">
-                    <span className="truncate">{acc}</span><Ic icon={ChevronDown} size={15} className={cx('transition-transform', accOpen && 'rotate-180')} />
-                  </button>
-                  <button onClick={() => setRoleOpen(!roleOpen)} aria-label={`People with the link: ${roleLabel}`} className="flex items-center gap-0.5 text-[12px] font-medium hover:text-secondary">
-                    {roleLabel}<Ic icon={ChevronDown} size={12} className={cx('text-secondary transition-transform', roleOpen && 'rotate-180')} />
-                  </button>
-                  <AnimatePresence>{accOpen && <AccessMenu value={acc} onPick={pickAccess} onClose={() => setAccOpen(false)} />}</AnimatePresence>
-                  <AnimatePresence>{roleOpen && <RoleMenu value={role} open={acc === 'Anyone with the link'} onPick={(r) => { updateItem(item.id, { shareRole: r }); setRoleOpen(false) }} onClose={() => setRoleOpen(false)} />}</AnimatePresence>
-                </div>
-                <button disabled={none || off || link === 'creating' || link === 'error'} onClick={copy}
-                  className={cx('press h-10 px-[14px] rounded-[8px] flex items-center gap-2 text-[14px] font-medium text-white transition-colors shrink-0',
-                    none || off || link === 'error' ? 'bg-[#e9a497] cursor-not-allowed' : link === 'creating' ? 'bg-rec opacity-70' : 'bg-rec hover:bg-rec-hover active:bg-rec-pressed')}>
-                  <Swap k={link === 'creating' ? 'c' : link === 'copied' ? 'ok' : 'l'}>{link === 'creating' ? <Spinner size={16} /> : <Ic icon={link === 'copied' ? Check : Link2} size={16} />}</Swap>
-                  {link === 'copied' ? 'Copied' : link === 'creating' ? 'Creating link…' : 'Copy link'}
-                </button>
-              </div>
-              {none && <div className="text-[12px] text-secondary mt-2.5">Pick at least one format first.</div>}
-              {pub && link !== 'creating' && link !== 'error' && (
-                <div className="mt-3 pt-3 border-t border-line flex items-center gap-2.5">
-                  <Toggle on={!off} onChange={(v) => { updateItem(item.id, { linkOff: !v }); setResetAsk(false) }} />
-                  {resetAsk ? (<>
-                    <span className="flex-1 min-w-0 text-[12px] text-secondary">Make a new link? The old one stops working.</span>
-                    <button onClick={() => setResetAsk(false)} className="text-[12px] font-medium text-secondary hover:text-ink">Cancel</button>
-                    <button onClick={resetLink} className="text-[12px] font-medium text-rec hover:text-rec-hover">Reset</button>
-                  </>) : (<>
-                    <span className={cx('flex-1 min-w-0 truncate text-[12px]', off ? 'text-secondary' : 'font-mono text-secondary')} title={off ? undefined : 'https://' + url}>{off ? 'Link is off. Nobody can open it.' : url}</span>
-                    <button onClick={() => setResetAsk(true)} data-tip="Make a new link. The old one stops working" className="h-7 px-2 rounded-[6px] flex items-center gap-1 text-[12px] font-medium hover:bg-white shrink-0"><Ic icon={RefreshCw} size={13} />Reset link</button>
-                  </>)}
-                </div>
-              )}
-              {link === 'error' && !none && (
-                <div className="mt-2.5 flex items-center gap-1.5 text-[12px] text-danger">
-                  <Ic icon={AlertTriangle} size={14} /><span className="flex-1">Couldn’t create a link. Check your connection.</span>
-                  <button onClick={() => { setLink('creating'); setTimeout(() => setLink('ready'), 800) }} className="font-medium text-ink hover:underline">Try again</button>
-                </div>
-              )}
-              {acc === 'Only invited people' && (() => {
-                const q = invite.trim().toLowerCase()
-                const gSugg = q ? allGroups.filter((g) => g.name.toLowerCase().includes(q) && !itemGroups.includes(g.id)).slice(0, 3) : []
-                const setGroups = (ids: string[]) => set((s) => ({ itemGroups: { ...s.itemGroups, [item.id]: ids } }))
-                const addGroup = (id: string) => { setGroups([...itemGroups, id]); setInvite('') }
-                const addTyped = () => { if (!invite.trim()) return; if (gSugg[0] && gSugg[0].name.toLowerCase().startsWith(q)) { addGroup(gSugg[0].id); return } setInvited([...invited, invite.trim()]); setInvite('') }
-                return (
-                <div className="mt-3">
-                  <div className="relative flex gap-2">
-                    <input value={invite} onChange={(e) => setInvite(e.target.value)} placeholder="Add people, groups or emails"
-                      onKeyDown={(e) => { if (e.key === 'Enter') addTyped() }}
-                      className="flex-1 h-9 rounded-[8px] border border-line-strong bg-white px-3 text-[13px] outline-none focus:border-rec-bright min-w-0" />
-                    <Btn size="sm" className="h-9" kind={invite.trim() ? 'primary' : 'secondary'} disabled={!invite.trim()} onClick={addTyped}>Invite</Btn>
-                    {gSugg.length > 0 && (
-                      <div className="absolute left-0 right-0 top-10 z-20 rounded-[10px] border border-line bg-white p-1 shadow-[0_8px_24px_rgba(25,24,24,0.12)]">
-                        {gSugg.map((g) => (
-                          <button key={g.id} onClick={() => addGroup(g.id)} className="w-full flex items-center gap-2.5 h-10 px-2 rounded-[8px] text-left hover:bg-subtle">
-                            <Avatar person={{ initials: '', color: 'grey', icon: Users }} size={24} />
-                            <span className="flex-1 min-w-0"><span className="block text-[13px] font-medium truncate">{g.name}</span><span className="block text-[11px] text-secondary truncate">Group · {g.people.length} {g.people.length === 1 ? 'person' : 'people'}</span></span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
+        <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.14, ease: EASE_OUT }}>
+          {tab === 'share' ? (
+            <div className="px-5 pt-4 pb-5 flex flex-col gap-4">
+              {/* D04 (Figma Share/Unpublished note 1529:3758): your edits aren't on the link yet */}
+              {pending && (
+                <div className="rounded-[10px] bg-subtle border border-line p-3 flex items-center gap-3">
+                  <span className="size-2 rounded-full bg-rec-bright shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[13px] font-semibold">You have unpublished changes</div>
+                    <div className="text-[13px] text-secondary">The link still shows the version published {when(pubAt(item))}.</div>
                   </div>
-                  {(invited.length > 0 || itemGroups.length > 0) && (
-                    <div className="flex flex-wrap gap-1.5 mt-2">
-                      {itemGroups.map((gid) => { const g = allGroups.find((x) => x.id === gid); return g && (
-                        <span key={gid} className="h-6 pl-1 pr-1.5 rounded-full bg-white border border-line flex items-center gap-1.5 text-[12px] font-medium">
-                          <Avatar person={{ initials: '', color: 'grey', icon: Users }} size={16} />{g.name}
-                          <button aria-label={`Remove ${g.name}`} onClick={() => setGroups(itemGroups.filter((x) => x !== gid))}><Ic icon={X} size={12} /></button>
-                        </span>
-                      ) })}
-                      {invited.map((e, i) => {
-                        const p = Object.values(people).find((x) => x.email === e || x.name.toLowerCase().startsWith(e.toLowerCase()))
-                        return <span key={i} className="h-6 pl-1 pr-1.5 rounded-full bg-white border border-line flex items-center gap-1.5 text-[12px] font-medium">
-                          <Avatar person={p ?? { initials: e[0].toUpperCase(), color: 'grey' }} size={16} />{p?.name ?? e}
-                          <button onClick={() => setInvited(invited.filter((_, j) => j !== i))}><Ic icon={X} size={12} /></button>
-                        </span>
-                      })}
-                    </div>
-                  )}
+                  {onPublish && <Btn size="sm" onClick={() => { onClose(); onPublish() }}>Publish</Btn>}
                 </div>
-              )})()}
+              )}
+              <InviteField allGroups={allGroups} itemGroups={itemGroups} invited={invited}
+                onGroup={(id) => setGroups([...itemGroups, id])} onPerson={(e) => setInvited([...invited, e])} />
+
+              <div>
+                <div className="text-[13px] font-medium text-secondary mb-1">Who has access</div>
+                <div className="flex flex-col">
+                  <OwnerRow item={item} />
+                  {itemGroups.map((gid) => { const g = allGroups.find((x) => x.id === gid); return g && (
+                    <PersonRow key={gid} avatar={<Avatar person={{ initials: '', color: 'grey', icon: Users }} size={32} />}
+                      name={g.name} sub={`Group · ${g.people.length} ${g.people.length === 1 ? 'person' : 'people'}`}
+                      role={roles[gid] ?? 'review'} onRole={(r) => setRoles({ ...roles, [gid]: r })} onRemove={() => setGroups(itemGroups.filter((x) => x !== gid))} />
+                  ) })}
+                  {invited.map((e, i) => {
+                    const p = Object.values(people).find((x) => x.email === e || x.name.toLowerCase().startsWith(e.toLowerCase()))
+                    return <PersonRow key={e + i} avatar={<Avatar person={p ?? { initials: e[0].toUpperCase(), color: 'grey' }} size={32} />}
+                      name={p?.name ?? e} sub={p?.email ?? 'Invited · gets an email'}
+                      role={roles[e] ?? 'review'} onRole={(r) => setRoles({ ...roles, [e]: r })} onRemove={() => setInvited(invited.filter((_, j) => j !== i))} />
+                  })}
+                  <GeneralRow acc={acc} off={off} role={role} onAccess={pickAccess} onRole={(r) => updateItem(item.id, { shareRole: r })}
+                    onTurnOn={() => updateItem(item.id, { linkOff: false })} />
+                </div>
+                {link === 'error' && !none && (
+                  <div className="mt-2 flex items-center gap-1.5 text-[12px] text-danger">
+                    <Ic icon={AlertTriangle} size={14} /><span className="flex-1">Couldn’t create a link. Check your connection.</span>
+                    <button onClick={() => { setLink('creating'); setTimeout(() => setLink('ready'), 800) }} className="font-medium text-ink hover:underline">Try again</button>
+                  </div>
+                )}
+              </div>
+
+              {!isArticle && (
+                <div className="pt-4 border-t border-line">
+                  <div className="text-[13px] font-medium text-secondary mb-2">The link opens</div>
+                  <FormatChips fm={fm} onToggle={toggle} />
+                  {none && <div className="text-[12px] text-secondary mt-2">Pick at least one format first.</div>}
+                </div>
+              )}
+              {/* Link language (doc G7, R1): the same setting as Guide ··· › Languages (item.langAuto) */}
+              {(guide ?? item.entity === 'guide') && <LinkLanguage item={item} onManage={() => { onClose(); window.dispatchEvent(new Event('snaplore:languages')) }} />}
             </div>
-            {/* Link language (doc G7, R1): the same setting as Guide ··· › Languages (item.langAuto) */}
-            {(guide ?? item.entity === 'guide') && <LinkLanguage item={item} onManage={() => { onClose(); window.dispatchEvent(new Event('snaplore:languages')) }} />}
-            </div>
-            </div>
-            {/* More ways: grey band, set apart from the link */}
-            <div className="bg-subtle border-t border-line-strong rounded-b-[15px] px-1 pt-2 pb-3 flex flex-col">
-              <WayRow icon={AppWindow} label="Embed on a website" disabled={none} onClick={() => setView('embed')} />
-              <WayRow icon={QrCode} label="Print a QR code" disabled={none} tag={qrOk ? undefined : 'Team'} onClick={() => (qrOk ? setView('qr') : openUpgrade('qr', () => setView('qr')))} />
-              {/* Version B Export, for documents: the whole page as a PDF, or on paper */}
-              {isArticle && <WayRow icon={Download} label="Download as PDF" onClick={() => toast({ text: `Downloaded ${item.slug}.pdf`, icon: Download })} />}
-              {isArticle && <WayRow icon={Printer} label="Print" onClick={() => toast({ text: 'Opening print dialog', icon: Printer })} />}
-              <div className="px-3 pt-2"><WatermarkLine pro={pro} onUpgrade={() => openUpgrade('mark')} /></div>
-            </div>
-          </motion.div>
-        ) : view === 'embed' ? (
-          <motion.div key="embed" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.18, ease: EASE_OUT }}>
-            <EmbedView item={item} fm={fm} onToggle={isArticle ? undefined : toggle} pro={pro} onBack={() => setView('main')} onClose={onClose} />
-          </motion.div>
-        ) : (
-          <motion.div key="qr" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.18, ease: EASE_OUT }}>
-            <QrView item={item} url={url} fm={fm} onToggle={isArticle ? undefined : toggle} onBack={() => setView('main')} onClose={onClose} />
-          </motion.div>
-        )}
+          ) : tab === 'embed' ? (
+            <EmbedTab item={item} fm={fm} onToggle={isArticle ? undefined : toggle} pro={pro} kind={kind} code={code}
+              chapters={chapters} setChapters={setChapters} size={size} setSize={setSize} dim={dim} setDim={setDim} />
+          ) : (
+            <ExportTab item={item} url={url} fm={fm} qrOk={qrOk} isArticle={isArticle} />
+          )}
+        </motion.div>
       </AnimatePresence>
+
+      {/* Footer: Preview + ··· on the left, the tab's primary on the right */}
+      <div className="h-[64px] px-3 pr-5 border-t border-line flex items-center gap-1">
+        {/* Preview (Ihor Dec 16): see the link the way a recipient will, with the formats and access picked here */}
+        <Btn kind="ghost" size="sm" icon={Eye} disabled={none} className="disabled:text-disabled disabled:hover:bg-transparent"
+          data-tip={pub ? 'See what anyone with the link sees' : 'See what your teammates see'}
+          onClick={() => { onClose(); startSharePreview(item.id, pub ? 'link' : 'teammate') }}>Preview</Btn>
+        {pub && (
+          <div className="relative">
+            <button aria-label="More link options" onClick={() => setMoreOpen(!moreOpen)}
+              className={cx('press size-8 rounded-[6px] flex items-center justify-center hover:bg-muted', moreOpen && 'bg-muted')}><Ic icon={MoreHorizontal} /></button>
+            <AnimatePresence>{moreOpen && (
+              <Menu className="left-0 bottom-10" width={232} onClose={() => setMoreOpen(false)} items={[
+                off ? { label: 'Turn link on', icon: Power, onClick: () => updateItem(item.id, { linkOff: false }) }
+                    : { label: 'Turn link off', icon: Power, sub: 'Nobody can open it. People above still can.', onClick: () => updateItem(item.id, { linkOff: true }) },
+                { label: 'Reset link…', icon: RefreshCw, sub: 'Make a new link. The old one stops working.', onClick: () => setResetAsk(true) },
+              ]} />
+            )}</AnimatePresence>
+          </div>
+        )}
+        <span className="flex-1" />
+        {primary}
+      </div>
+
+      {/* Reset confirm (borrowed from A3b) */}
+      {createPortal(<Dialog layer="upgrade" open={resetAsk} onClose={() => setResetAsk(false)} width={400}>
+        <div className="text-[18px] font-semibold">Reset this link?</div>
+        <div className="text-[14px] text-secondary mt-2">Anyone using <span className="font-mono text-[13px] text-ink">snaplore.com/r/{item.slug}</span> loses access. Embeds and printed QR posters stop working too. You get a new link to share.</div>
+        <div className="flex justify-end gap-2 mt-6">
+          <Btn onClick={() => setResetAsk(false)}>Cancel</Btn>
+          <Btn kind="danger" onClick={resetLink}>Reset link</Btn>
+        </div>
+      </Dialog>, document.getElementById('app-root') ?? document.body)}
     </motion.div>
   )
 }
 
-/* Header (Figma Share/Popover header): full width, padding 12 / 8 / 0 / 16 (8 left with a back button),
-   small ghost buttons so the ✕ and ← line up with the 16 content edge. */
-const HdrBtn = ({ icon, label, onClick }: { icon: typeof X; label: string; onClick: () => void }) => (
-  <button onClick={onClick} className="size-8 rounded-[6px] hover:bg-muted flex items-center justify-center shrink-0" aria-label={label}><Ic icon={icon} className="text-secondary" /></button>
-)
-function Header({ title, onBack, onClose, extra }: { title: string; onBack?: () => void; onClose: () => void; extra?: ReactNode }) {
+/* Invite field: people, groups or emails. Group names autocomplete. */
+function InviteField({ allGroups, itemGroups, invited, onGroup, onPerson }: { allGroups: { id: string; name: string; people: string[] }[]; itemGroups: string[]; invited: string[]; onGroup: (id: string) => void; onPerson: (e: string) => void }) {
+  const [invite, setInvite] = useState('')
+  const q = invite.trim().toLowerCase()
+  const gSugg = q ? allGroups.filter((g) => g.name.toLowerCase().includes(q) && !itemGroups.includes(g.id)).slice(0, 3) : []
+  const pSugg = q ? Object.values(people).filter((p) => p.id !== 'marta' && !invited.includes(p.email) && (p.name.toLowerCase().includes(q) || p.email.startsWith(q))).slice(0, 3) : []
+  const addTyped = () => {
+    if (!q) return
+    if (gSugg[0] && gSugg[0].name.toLowerCase().startsWith(q)) { onGroup(gSugg[0].id); setInvite(''); return }
+    if (pSugg[0]) { onPerson(pSugg[0].email); setInvite(''); return }
+    onPerson(invite.trim()); setInvite('')
+  }
+  const open = gSugg.length + pSugg.length > 0
   return (
-    <div className={cx('pt-3 pr-2 flex items-center gap-2', onBack ? 'pl-2' : 'pl-4')}>
-      {onBack && <HdrBtn icon={ArrowLeft} label="Back" onClick={onBack} />}
-      <div className="flex-1 text-[18px] font-semibold tracking-[-0.005em] leading-8">{title}</div>
-      {extra}
-      <HdrBtn icon={X} label="Close" onClick={onClose} />
+    <div className="relative flex gap-2">
+      <input value={invite} onChange={(e) => setInvite(e.target.value)} placeholder="Add people, groups or emails"
+        onKeyDown={(e) => { if (e.key === 'Enter') addTyped() }}
+        className="flex-1 h-10 rounded-[8px] border border-line-strong bg-white px-3 text-[14px] outline-none focus:border-rec-bright min-w-0" />
+      <Btn kind={q ? 'primary' : 'secondary'} disabled={!q} onClick={addTyped}>Invite</Btn>
+      {open && (
+        <div className="absolute left-0 right-0 top-11 z-20 rounded-[10px] border border-line bg-white p-1 shadow-menu">
+          {gSugg.map((g) => (
+            <button key={g.id} onClick={() => { onGroup(g.id); setInvite('') }} className="w-full flex items-center gap-2.5 h-11 px-2 rounded-[8px] text-left hover:bg-muted">
+              <Avatar person={{ initials: '', color: 'grey', icon: Users }} size={28} />
+              <span className="flex-1 min-w-0"><span className="block text-[13px] font-medium truncate">{g.name}</span><span className="block text-[12px] text-secondary truncate">Group · {g.people.length} {g.people.length === 1 ? 'person' : 'people'}</span></span>
+            </button>
+          ))}
+          {pSugg.map((p) => (
+            <button key={p.id} onClick={() => { onPerson(p.email); setInvite('') }} className="w-full flex items-center gap-2.5 h-11 px-2 rounded-[8px] text-left hover:bg-muted">
+              <Avatar person={p} size={28} />
+              <span className="flex-1 min-w-0"><span className="block text-[13px] font-medium truncate">{p.name}</span><span className="block text-[12px] text-secondary truncate">{p.email}</span></span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
 
-/* Format chips (Figma Format chip 630:1452): one row of 3, in the popover and the wider Embed view */
-function FormatChips({ fm, onToggle }: { fm: Fm; onToggle: (k: Fmt) => void; row?: boolean }) {
+function OwnerRow({ item }: { item: Item }) {
+  const p = people[item.owner] ?? people.marta
+  return (<>
+    <div className="h-12 flex items-center gap-3">
+      <Avatar person={p} size={32} />
+      <div className="flex-1 min-w-0">
+        <div className="text-[14px] font-medium truncate">{p.name}{p.id === 'marta' && <span className="text-secondary font-normal"> (you)</span>}</div>
+        <div className="text-[12px] text-secondary truncate">{p.email}</div>
+      </div>
+      <span className="text-[13px] text-secondary pr-2">Owner</span>
+    </div>
+    {/* sharing someone else's item: you're on the list too */}
+    {p.id !== 'marta' && (
+      <div className="h-12 flex items-center gap-3">
+        <Avatar person={people.marta} size={32} />
+        <div className="flex-1 min-w-0">
+          <div className="text-[14px] font-medium truncate">{people.marta.name}<span className="text-secondary font-normal"> (you)</span></div>
+          <div className="text-[12px] text-secondary truncate">{people.marta.email}</div>
+        </div>
+        <span className="text-[13px] text-secondary pr-2">Can edit</span>
+      </div>
+    )}
+  </>)
+}
+
+function PersonRow({ avatar, name, sub, role, onRole, onRemove }: { avatar: ReactNode; name: string; sub: string; role: ShareRole; onRole: (r: ShareRole) => void; onRemove: () => void }) {
+  return (
+    <div className="h-12 flex items-center gap-3">
+      {avatar}
+      <div className="flex-1 min-w-0">
+        <div data-tip={name} className="text-[14px] font-medium truncate">{name}</div>
+        <div className="text-[12px] text-secondary truncate">{sub}</div>
+      </div>
+      <RoleSelect value={role} onPick={onRole} onRemove={onRemove} />
+    </div>
+  )
+}
+
+/* Role select: quiet text button, menu with the three roles (+ Remove access for people and groups) */
+function RoleSelect({ value, onPick, onRemove, openLink }: { value: ShareRole; onPick: (r: ShareRole) => void; onRemove?: () => void; openLink?: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="relative shrink-0">
+      <button onClick={() => setOpen(!open)} aria-label={`Role: ${roleLabel(value)}`}
+        className={cx('h-8 pl-2.5 pr-1.5 rounded-[6px] flex items-center gap-1 text-[13px] font-medium hover:bg-muted', open && 'bg-muted')}>
+        {roleLabel(value)}<Ic icon={ChevronDown} size={14} className={cx('text-secondary transition-transform', open && 'rotate-180')} />
+      </button>
+      <AnimatePresence>{open && (
+        <Menu className="right-0 top-9" width={272} onClose={() => setOpen(false)} items={[
+          ...ROLES.map((x) => {
+            const dis = openLink && x.r === 'edit'
+            return { label: x.label, icon: x.icon, sub: dis ? 'Only for people at Acme or invited people' : x.sub, checked: x.r === value, disabled: dis, onClick: () => onPick(x.r) }
+          }),
+          ...(onRemove ? [{ label: '', divider: true }, { label: 'Remove access', icon: Trash2, danger: true, onClick: onRemove }] : []),
+        ]} />
+      )}</AnimatePresence>
+    </div>
+  )
+}
+
+/* General access: who else can open the link. Last row of "Who has access". */
+function GeneralRow({ acc, off, role, onAccess, onRole, onTurnOn }: { acc: Access; off: boolean; role: ShareRole; onAccess: (a: Access) => void; onRole: (r: ShareRole) => void; onTurnOn: () => void }) {
+  const [open, setOpen] = useState(false)
+  const a = access.find((x) => x.a === acc)!
+  return (
+    <div className="min-h-12 py-1 flex items-center gap-3">
+      <span className={cx('size-8 rounded-full flex items-center justify-center shrink-0', off ? 'bg-subtle text-disabled' : 'bg-muted')}><Ic icon={off ? Link2 : a.icon} /></span>
+      <div className="relative flex-1 min-w-0">
+        {off ? (<>
+          <div className="text-[14px] font-medium">Link is off</div>
+          <div className="text-[12px] text-secondary">Nobody can open it. People above still can.</div>
+        </>) : (<>
+          <button onClick={() => setOpen(!open)} className="flex items-center gap-1 text-[14px] font-medium hover:text-secondary max-w-full">
+            <span className="truncate">{acc}</span><Ic icon={ChevronDown} size={14} className={cx('text-secondary transition-transform', open && 'rotate-180')} />
+          </button>
+          <div className="text-[12px] text-secondary truncate">{a.sub}</div>
+        </>)}
+        <AnimatePresence>{open && <AccessMenu value={acc} onPick={(x) => { onAccess(x); setOpen(false) }} onClose={() => setOpen(false)} />}</AnimatePresence>
+      </div>
+      {off ? <Btn size="sm" onClick={onTurnOn}>Turn on</Btn>
+        : acc !== 'Only invited people' && <RoleSelect value={role} onPick={onRole} openLink={acc === 'Anyone with the link'} />}
+    </div>
+  )
+}
+
+/* Format chips (Figma Format chip 630:1452): one row of 3 */
+function FormatChips({ fm, onToggle }: { fm: Fm; onToggle: (k: Fmt) => void }) {
   return (
     <div className="grid grid-cols-3 gap-2">
       {FORMATS.map((f) => <FormatChip key={f.k} on={fm[f.k]} icon={f.icon} label={f.label} onClick={() => onToggle(f.k)} />)}
@@ -263,7 +369,7 @@ function AccessMenu({ value, onPick, onClose }: { value: Access; onPick: (a: Acc
   useOutside(ref, onClose)
   return (
     <motion.div ref={ref} initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.99, transition: T.exit }} transition={T.pop} style={{ transformOrigin: 'top left' }}
-      className="absolute left-0 top-11 z-10 w-[300px] bg-white rounded-[12px] shadow-menu border border-line p-1">
+      className="absolute left-0 top-6 z-30 w-[300px] bg-white rounded-[12px] shadow-menu border border-line p-1">
       {access.map((x) => (
         <button key={x.a} onClick={() => onPick(x.a)} className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-[8px] hover:bg-muted text-left">
           <Ic icon={x.icon} className="mt-0.5" />
@@ -275,26 +381,6 @@ function AccessMenu({ value, onPick, onClose }: { value: Access; onPick: (a: Acc
   )
 }
 
-function RoleMenu({ value, open, onPick, onClose }: { value: ShareRole; open: boolean; onPick: (r: ShareRole) => void; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useOutside(ref, onClose)
-  return (
-    <motion.div ref={ref} initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.99, transition: T.exit }} transition={T.pop} style={{ transformOrigin: 'top left' }}
-      className="absolute left-0 top-11 z-10 w-[300px] bg-white rounded-[12px] shadow-menu border border-line p-1">
-      {ROLES.map((x) => {
-        const off = open && x.r === 'edit'
-        return (
-          <button key={x.r} disabled={off} onClick={() => onPick(x.r)} className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-[8px] hover:bg-muted disabled:hover:bg-transparent disabled:text-disabled text-left">
-            <Ic icon={x.icon} className="mt-0.5" />
-            <span className="flex-1"><span className="block text-[14px] font-medium">{x.label}</span><span className={cx('block text-[12px]', off ? 'text-disabled' : 'text-secondary')}>{off ? 'Only for people at Acme or invited people' : x.sub}</span></span>
-            {x.r === value && <Ic icon={Check} className="text-rec-bright mt-0.5" />}
-          </button>
-        )
-      })}
-    </motion.div>
-  )
-}
-
 function LinkLanguage({ item, onManage }: { item: Item; onManage: () => void }) {
   const langs = (item.langs ?? []).map((l) => l.name)
   const none = langs.length === 0
@@ -302,10 +388,10 @@ function LinkLanguage({ item, onManage }: { item: Item; onManage: () => void }) 
   const list = [...langs, sourceOf(item)]
   const sub = none ? 'No translations yet.' : on ? `${list.slice(0, -1).join(', ')} or ${list[list.length - 1]}, from their browser` : `Everyone gets ${sourceOf(item)}`
   return (
-    <div className="rounded-[12px] border border-line px-3 py-2.5 flex items-center gap-3">
-      <Ic icon={Languages} className="text-secondary" />
+    <div className="flex items-center gap-3">
+      <span className="size-8 rounded-full bg-muted flex items-center justify-center shrink-0"><Ic icon={Languages} /></span>
       <div className="flex-1 min-w-0 text-[13px] leading-[18px]">
-        <div className={cx('font-medium', none && 'text-secondary')}>Open in the reader’s language</div>
+        <div className={cx('text-[14px] font-medium', none && 'text-secondary')}>Open in the reader’s language</div>
         <div className="text-[12px] text-secondary">{sub}{!on && <> <button onClick={onManage} className="text-rec font-medium hover:text-rec-hover">{none ? 'Add a language' : 'Languages…'}</button></>}</div>
       </div>
       <Toggle on={on} disabled={none} onChange={(v) => updateItem(item.id, { langAuto: v })} />
@@ -313,112 +399,142 @@ function LinkLanguage({ item, onManage }: { item: Item; onManage: () => void }) 
   )
 }
 
-function WayRow({ icon, label, onClick, disabled, tag }: { icon: typeof Globe; label: string; onClick: () => void; disabled?: boolean; tag?: string }) {
-  return (
-    <button disabled={disabled} onClick={onClick} className="h-12 px-3 rounded-[10px] flex items-center gap-3 hover:bg-muted disabled:opacity-45 disabled:hover:bg-transparent text-left">
-      <span className="size-8 rounded-[8px] bg-white border border-line flex items-center justify-center"><Ic icon={icon} /></span>
-      <span className="flex-1 text-[14px] font-medium">{label}</span>
-      {tag && <PlanTag plan={tag} />}
-      <Ic icon={ChevronRight} className="text-secondary" />
-    </button>
-  )
-}
-
-function WatermarkLine({ pro, onUpgrade }: { pro: boolean; onUpgrade: () => void }) {
+function WatermarkLine({ pro }: { pro: boolean }) {
   return pro
-    ? <div className="text-[12px] text-secondary">No watermark on shared videos</div>
-    : <div className="text-[12px] text-secondary">Watermark on · <button onClick={onUpgrade} className="text-rec font-medium hover:underline">Upgrade</button> to remove it</div>
+    ? <div className="text-[12px] text-secondary">No Snaplore watermark on the player.</div>
+    : <div className="text-[12px] text-secondary">Free plan · Snaplore watermark shows on the player. <button onClick={() => openUpgrade('mark')} className="text-rec font-medium hover:underline">Upgrade</button></div>
 }
 
-/* ---------- Embed ---------- */
-function EmbedView({ item, fm, onToggle, pro, onBack, onClose }: { item: Item; fm: Fm; onToggle?: (k: Fmt) => void; pro: boolean; onBack: () => void; onClose: () => void }) {
-  const [chapters, setChapters] = useState(true)
-  const [fit, setFit] = useState(true)
-  const [copied, setCopied] = useState(false)
-  const vid = fm.video || fm.guide
-  const kind = vid && fm.article ? 'both' : vid ? 'video' : 'article'
+/* ---------- Embed tab ---------- */
+function EmbedPreview({ item, kind, chapters, pro }: { item: Item; kind: string; chapters: boolean; pro: boolean }) {
   const n = item.chapters.length
-  const code = `<iframe src="https://snaplore.com/embed/${item.slug}?view=${kind}${chapters ? '' : '&chapters=0'}" ${fit ? 'width="100%"' : 'width="640"'} style="aspect-ratio:16/9" allowfullscreen></iframe>`
-  return (
-    <>
-    <Header title="Embed" onBack={onBack} onClose={onClose} />
-    <div className="px-4 pt-3 pb-4 flex flex-col gap-4">
-      {onToggle && <FormatChips fm={fm} onToggle={onToggle} row />}
-      <div className="rounded-[12px] bg-subtle p-3">
-        <div className={cx('mx-auto transition-all', fit ? 'w-full' : 'w-[78%]')}>
-          {kind !== 'article' ? (
-            <div className="rounded-[8px] overflow-hidden border border-line bg-black">
-              <div className="relative aspect-video">
-                <img src={n ? item.chapters[0].img : item.img} className="absolute inset-0 size-full object-cover object-top" />
-                <span className="absolute inset-0 flex items-center justify-center"><span className="size-9 rounded-full bg-[#191818cc] flex items-center justify-center"><PlayIcon size={14} /></span></span>
-                {!pro && <span className="absolute left-1.5 bottom-1.5 bg-white rounded-[3px] px-1 py-[2px]"><img src="./logo.svg" className="h-[6px]" /></span>}
-              </div>
-              <div className="h-5 px-2 flex items-center gap-[2px] bg-inverse">
-                {(chapters && n ? item.chapters : [item.chapters[0]]).map((_, i) => <span key={i} className={cx('h-[2px] flex-1 rounded-full', i === 0 ? 'bg-rec-bright' : 'bg-white/30')} />)}
-              </div>
-              {kind === 'both' && (
-                <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 text-[11px] font-medium"><Ic icon={FileText} size={12} /><span className="flex-1 truncate">{item.kind === 'article' ? 'Read the document' : 'Read the article'}</span><Ic icon={ExternalLink} size={11} className="text-secondary" /></div>
-              )}
-            </div>
-          ) : (
-            <div className="rounded-[8px] border border-line bg-white p-3 flex gap-3">
-              {chapters && n > 0 && (
-                <div className="w-[90px] shrink-0 border-r border-line pr-2 flex flex-col gap-1">
-                  <div className="text-[8px] font-semibold tracking-[0.4px] text-secondary">CONTENTS</div>
-                  {item.chapters.slice(0, 4).map((c, i) => <div key={c.id} className={cx('text-[9px] truncate pl-1 border-l', i === 0 ? 'border-rec-bright text-ink' : 'border-transparent text-secondary')}>{i + 1}. {c.title}</div>)}
-                </div>
-              )}
-              <div className="flex-1 min-w-0">
-                <div data-tip={item.title} className="text-[12px] font-semibold truncate">{item.title}</div>
-                <div className="h-1.5 rounded bg-muted mt-2 w-[92%]" /><div className="h-1.5 rounded bg-muted mt-1.5 w-[80%]" /><div className="h-1.5 rounded bg-muted mt-1.5 w-[86%]" />
-                <div className="mt-2 aspect-[16/7] rounded-[4px] overflow-hidden border border-line"><img src={n ? item.chapters[0].img : item.img} className="size-full object-cover object-top" /></div>
-              </div>
-            </div>
-          )}
+  return kind !== 'article' ? (
+    <div className="rounded-[8px] overflow-hidden border border-line bg-black">
+      <div className="relative aspect-video">
+        <img src={n ? item.chapters[0].img : item.img} className="absolute inset-0 size-full object-cover object-top" />
+        <span className="absolute inset-0 flex items-center justify-center"><span className="size-9 rounded-full bg-[#191818cc] flex items-center justify-center"><PlayIcon size={14} /></span></span>
+        {!pro && <span className="absolute left-1.5 bottom-1.5 bg-white rounded-[3px] px-1 py-[2px]"><img src="./logo.svg" className="h-[6px]" /></span>}
+      </div>
+      <div className="h-5 px-2 flex items-center gap-[2px] bg-inverse">
+        {(chapters && n ? item.chapters : [item.chapters[0]]).map((_, i) => <span key={i} className={cx('h-[2px] flex-1 rounded-full', i === 0 ? 'bg-rec-bright' : 'bg-white/30')} />)}
+      </div>
+      {kind === 'both' && (
+        <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 text-[11px] font-medium"><Ic icon={FileText} size={12} /><span className="flex-1 truncate">{item.kind === 'article' ? 'Read the document' : 'Read the article'}</span><Ic icon={ExternalLink} size={11} className="text-secondary" /></div>
+      )}
+    </div>
+  ) : (
+    <div className="rounded-[8px] border border-line bg-white p-3 flex gap-3">
+      {chapters && n > 0 && (
+        <div className="w-[90px] shrink-0 border-r border-line pr-2 flex flex-col gap-1">
+          <div className="text-[9px] font-semibold text-secondary">Contents</div>
+          {item.chapters.slice(0, 4).map((c, i) => <div key={c.id} className={cx('text-[9px] truncate pl-1 border-l', i === 0 ? 'border-rec-bright text-ink' : 'border-transparent text-secondary')}>{i + 1}. {c.title}</div>)}
         </div>
-      </div>
-      <div className="h-10 rounded-[8px] border border-line-strong flex items-stretch overflow-hidden">
-        <div className="flex-1 flex items-center px-3 font-mono text-[12px] truncate min-w-0 text-secondary">{code}</div>
-        <button onClick={() => { navigator.clipboard?.writeText(code).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 2000) }}
-          className="px-3 flex items-center gap-1.5 text-[13px] font-medium text-white transition-colors bg-rec hover:bg-rec-hover active:bg-rec-pressed">
-          <Swap k={copied ? 'y' : 'n'} className="gap-1.5"><Ic icon={copied ? Check : Link2} size={15} />{copied ? 'Copied' : 'Copy code'}</Swap>
-        </button>
-      </div>
-      <div className="flex flex-col gap-3">
-        {n > 0 && <label className="flex items-center justify-between text-[14px]">{kind === 'article' ? 'Show contents' : 'Show chapters'}<Toggle on={chapters} onChange={setChapters} /></label>}
-        <label className="flex items-center justify-between text-[14px]">Fit to page width<Toggle on={fit} onChange={setFit} /></label>
+      )}
+      <div className="flex-1 min-w-0">
+        <div data-tip={item.title} className="text-[12px] font-semibold truncate">{item.title}</div>
+        <div className="h-1.5 rounded bg-muted mt-2 w-[92%]" /><div className="h-1.5 rounded bg-muted mt-1.5 w-[80%]" /><div className="h-1.5 rounded bg-muted mt-1.5 w-[86%]" />
+        {(n > 0 || item.img) && <div className="mt-2 aspect-[16/7] rounded-[4px] overflow-hidden border border-line"><img src={n ? item.chapters[0].img : item.img} className="size-full object-cover object-top" /></div>}
       </div>
     </div>
-    </>
   )
 }
 
-/* ---------- QR poster ---------- */
-function QrView({ item, url, fm, onToggle, onBack, onClose }: { item: Item; url: string; fm: Fm; onToggle?: (k: Fmt) => void; onBack: () => void; onClose: () => void }) {
-  const toast = useToast()
-  const picked = FORMATS.filter((f) => fm[f.k]).map((f) => f.label)
-  const opens = picked.length ? picked.join(', ').replace(/, ([^,]*)$/, ' and $1') : 'nothing yet'
+function EmbedTab({ item, fm, onToggle, pro, kind, code, chapters, setChapters, size, setSize, dim, setDim }: {
+  item: Item; fm: Fm; onToggle?: (k: Fmt) => void; pro: boolean; kind: string; code: string
+  chapters: boolean; setChapters: (v: boolean) => void; size: 'responsive' | 'fixed'; setSize: (v: 'responsive' | 'fixed') => void
+  dim: { w: number; h: number }; setDim: (d: { w: number; h: number }) => void
+}) {
+  const [large, setLarge] = useState(false)
+  const n = item.chapters.length
   return (
-    <>
-    <Header title="QR code" onBack={onBack} onClose={onClose} />
-    <div className="px-4 pt-3 pb-4 flex flex-col gap-4">
+    <div className="px-5 pt-4 pb-5 flex flex-col gap-4">
       {onToggle && <FormatChips fm={fm} onToggle={onToggle} />}
+      <div className="relative rounded-[12px] bg-subtle p-3">
+        <div className={cx('mx-auto transition-all', size === 'responsive' ? 'w-full' : 'w-[78%]')}><EmbedPreview item={item} kind={kind} chapters={chapters} pro={pro} /></div>
+        {/* "Open larger preview" (borrowed from C) */}
+        <button onClick={() => setLarge(true)} aria-label="Open larger preview"
+          className="press absolute right-2 top-2 size-7 rounded-[6px] bg-white border border-line flex items-center justify-center hover:bg-subtle"><Ic icon={Maximize2} size={14} /></button>
+      </div>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex-1 text-[14px]">Size</span>
+          {size === 'fixed' && (
+            <span className="flex items-center gap-1 text-[13px] text-secondary">
+              <input aria-label="Width" value={dim.w} onChange={(e) => setDim({ ...dim, w: +e.target.value.replace(/\D/g, '') || 0 })} className="w-14 h-8 rounded-[6px] border border-line-strong px-2 text-[13px] text-ink outline-none focus:border-rec-bright" />
+              ×
+              <input aria-label="Height" value={dim.h} onChange={(e) => setDim({ ...dim, h: +e.target.value.replace(/\D/g, '') || 0 })} className="w-14 h-8 rounded-[6px] border border-line-strong px-2 text-[13px] text-ink outline-none focus:border-rec-bright" />
+            </span>
+          )}
+          <div className="h-8 p-[3px] rounded-[8px] bg-muted flex gap-0.5" role="radiogroup" aria-label="Size">
+            {(['responsive', 'fixed'] as const).map((k) => (
+              <button key={k} role="radio" aria-checked={size === k} onClick={() => setSize(k)}
+                className={cx('h-[26px] px-2.5 rounded-[6px] text-[13px] font-medium transition-colors', size === k ? 'bg-white text-ink shadow-[0_1px_2px_rgba(25,24,24,0.08)]' : 'text-secondary hover:text-ink')}>
+                {k === 'responsive' ? 'Responsive' : 'Fixed'}
+              </button>
+            ))}
+          </div>
+        </div>
+        {n > 0 && <label className="flex items-center justify-between text-[14px]">{kind === 'article' ? 'Show contents' : 'Show chapters'}<Toggle on={chapters} onChange={setChapters} /></label>}
+      </div>
+      <div className="rounded-[8px] bg-subtle border border-line px-3 py-2.5 font-mono text-[12px] leading-[18px] text-secondary break-all line-clamp-3">{code}</div>
+      <WatermarkLine pro={pro} />
+      {createPortal(<Dialog layer="upgrade" open={large} onClose={() => setLarge(false)} width={860}>
+        <div className="flex items-center mb-4">
+          <div className="flex-1 text-[18px] font-semibold">Embed preview</div>
+          <button onClick={() => setLarge(false)} className="size-8 rounded-[6px] hover:bg-muted flex items-center justify-center" aria-label="Close"><Ic icon={X} className="text-secondary" /></button>
+        </div>
+        <div className="rounded-[12px] bg-subtle p-6">
+          <div className="h-2 w-40 rounded bg-line mb-2" /><div className="h-2 w-72 rounded bg-line mb-5" />
+          <div className={cx('mx-auto', size === 'responsive' ? 'w-full' : '')} style={size === 'fixed' ? { width: Math.min(dim.w, 760) } : undefined}><EmbedPreview item={item} kind={kind} chapters={chapters} pro={pro} /></div>
+          <div className="h-2 w-64 rounded bg-line mt-5" /><div className="h-2 w-52 rounded bg-line mt-2" />
+        </div>
+        <div className="text-[12px] text-secondary mt-3">On a sample page · {size === 'responsive' ? 'fills the page width' : `${dim.w} × ${dim.h}`}</div>
+      </Dialog>, document.getElementById('app-root') ?? document.body)}
+    </div>
+  )
+}
+
+/* ---------- Export tab: QR poster (Team), plus PDF and print for documents ---------- */
+function ExportTab({ item, url, fm, qrOk, isArticle }: { item: Item; url: string; fm: Fm; qrOk: boolean; isArticle: boolean }) {
+  const toast = useToast()
+  const picked = isArticle ? ['the document'] : FORMATS.filter((f) => fm[f.k]).map((f) => f.label)
+  const opens = picked.length ? picked.join(', ').replace(/, ([^,]*)$/, ' and $1') : 'nothing yet'
+  const printPoster = () => { const p = () => toast({ text: 'Opening print dialog', icon: Printer }); if (qrOk) p(); else openUpgrade('qr', p) }
+  return (
+    <div className="px-5 pt-4 pb-5 flex flex-col gap-4">
       <div className="rounded-[12px] bg-subtle p-4 flex justify-center">
-        <div className="w-[220px] bg-white rounded-[10px] shadow-menu px-5 pt-4 pb-5 flex flex-col items-center text-center">
-          <Logo height={14} />
-          <div className="text-[15px] font-semibold mt-4 leading-tight">Scan for a quick guide</div>
-          <div className="mt-3 p-2 rounded-[8px] border border-line"><QrCodeArt seed={item.slug} size={132} /></div>
-          <div className="text-[12px] font-medium mt-3 line-clamp-2">{item.title}</div>
+        <div className="w-[188px] bg-white rounded-[10px] shadow-menu px-4 pt-3.5 pb-4 flex flex-col items-center text-center">
+          <Logo height={12} />
+          <div className="text-[14px] font-semibold mt-3 leading-tight">Scan for a quick guide</div>
+          <div className="mt-2.5 p-1.5 rounded-[8px] border border-line"><QrCodeArt seed={item.slug} size={112} /></div>
+          <div className="text-[12px] font-medium mt-2.5 line-clamp-2">{item.title}</div>
           <div className="text-[10px] text-secondary font-mono mt-1 truncate max-w-full">{url}</div>
         </div>
       </div>
-      <div className="text-[12px] text-secondary -mt-1">The code opens {opens}. A4 poster, ready to print.</div>
-      <div className="grid grid-cols-2 gap-2">
-        <Btn icon={Printer} onClick={() => toast({ text: 'Opening print dialog', icon: Printer })}>Print</Btn>
-        <Btn kind="primary" icon={Download} disabled={!picked.length} onClick={() => toast({ text: 'Downloaded qr-poster.pdf', icon: Download })}>Download PDF</Btn>
+      <div className="flex flex-col">
+        <ExportRow icon={QrCode} label="QR code poster" sub={`A4, opens ${opens}`} tag={qrOk ? undefined : 'Team'}>
+          <Btn size="sm" icon={Printer} onClick={printPoster}>Print</Btn>
+        </ExportRow>
+        {isArticle && (
+          <ExportRow icon={Printer} label="Print the document" sub="The published version, without comments">
+            <Btn size="sm" icon={Printer} onClick={() => toast({ text: 'Opening print dialog', icon: Printer })}>Print</Btn>
+          </ExportRow>
+        )}
       </div>
+      <div className="text-[12px] text-secondary">{isArticle ? 'Download PDF saves the document.' : 'Download PDF saves the poster.'}</div>
     </div>
-    </>
+  )
+}
+function ExportRow({ icon, label, sub, tag, children }: { icon: typeof Globe; label: string; sub: string; tag?: string; children: ReactNode }) {
+  return (
+    <div className="h-14 flex items-center gap-3">
+      <span className="size-8 rounded-full bg-muted flex items-center justify-center shrink-0"><Ic icon={icon} /></span>
+      <div className="flex-1 min-w-0">
+        <div className="text-[14px] font-medium flex items-center gap-2">{label}{tag && <PlanTag plan={tag} />}</div>
+        <div className="text-[12px] text-secondary truncate">{sub}</div>
+      </div>
+      {children}
+    </div>
   )
 }
 
