@@ -3,13 +3,13 @@
    lists every company (check on the current one, "Extension" chip on the one extension recordings go to) + Create company.
    O1: ⌘K lists companies too (type "switch", "company" or a name), and ⌃1–⌃9 switch straight away.
    Prototype: every company shows the same sample library; switching changes the name everywhere and lands on Home. */
-import { useState, useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, Upload, X } from 'lucide-react'
 import { Btn, Dialog, Ic, IconBtn, T, cx, useToast } from './ui'
 import { go } from './store'
 
-export type Company = { id: string; name: string; letter: string; color: CompanyColor; role: 'Owner' | 'Admin' | 'Member' | 'Viewer'; members: number; url: string }
+export type Company = { id: string; name: string; letter: string; color: CompanyColor; role: 'Owner' | 'Admin' | 'Member' | 'Viewer'; members: number; url: string; logo?: string }
 type CompanyColor = 'ink' | 'blue' | 'green' | 'purple' | 'teal' | 'amber' | 'pink'
 const TILE: Record<CompanyColor, [string, string]> = {
   ink: ['#191818', '#ffffff'], blue: ['#dce3ff', '#1a3bbf'], green: ['#d6efdd', '#166534'], purple: ['#e7e0fa', '#5b3a9e'],
@@ -35,6 +35,18 @@ export const companyList = () => s.list
 export const currentCompany = () => s.list.find((c) => c.id === s.current)!
 export const useCurrentCompany = () => useCompanies((x) => x.list.find((c) => c.id === x.current)!)
 export const openCreateCompany = () => put({ creating: true })
+/* Settings › General (doc S16): rename, change URL, upload / replace / remove the logo of the current company */
+export const updateCompany = (id: string, p: Partial<Pick<Company, 'name' | 'url' | 'logo'>>) =>
+  put({ list: s.list.map((c) => (c.id === id ? { ...c, ...p, letter: (p.name ?? c.name).trim()[0]?.toUpperCase() ?? c.letter } : c)) })
+export const urlTaken = (url: string, except?: string) => s.list.some((c) => c.url === url && c.id !== except)
+
+/* Logo file → data URL. PNG, JPG, SVG or WebP, up to 2 MB. Returns an error string instead when the file won't do. */
+export const LOGO_ACCEPT = 'image/png,image/jpeg,image/svg+xml,image/webp'
+export function readLogo(file: File): Promise<string> {
+  if (!LOGO_ACCEPT.split(',').includes(file.type)) return Promise.reject('Use a PNG, JPG, SVG or WebP image')
+  if (file.size > 2 * 1024 * 1024) return Promise.reject('That image is over 2 MB. Try a smaller one')
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej('Couldn’t read that file'); r.readAsDataURL(file) })
+}
 
 /* Switch: short "Switching to …" cover, then Home of that company */
 export function switchCompany(id: string) {
@@ -52,9 +64,16 @@ export function companyShortcut(e: KeyboardEvent) {
 
 export function CompanyTile({ c, size = 24, className }: { c: Company; size?: number; className?: string }) {
   const [bg, fg] = TILE[c.color]
+  const radius = Math.round(size * 0.26)
+  if (c.logo) return (
+    <span className={cx('inline-flex items-center justify-center shrink-0 overflow-hidden bg-white', className)}
+      style={{ width: size, height: size, borderRadius: radius, boxShadow: 'inset 0 0 0 1px rgba(25,24,24,0.08)' }}>
+      <img src={c.logo} alt="" className="size-full object-contain" draggable={false} />
+    </span>
+  )
   return (
     <span className={cx('inline-flex items-center justify-center shrink-0 font-semibold', className)}
-      style={{ width: size, height: size, borderRadius: Math.round(size * 0.26), background: bg, color: fg, fontSize: size >= 32 ? 14 : size >= 22 ? 12 : size >= 14 ? 10 : 7 }}>
+      style={{ width: size, height: size, borderRadius: radius, background: bg, color: fg, fontSize: size >= 32 ? 14 : size >= 22 ? 12 : size >= 14 ? 10 : 7 }}>
       {c.letter}
     </span>
   )
@@ -108,14 +127,16 @@ function CreateCompanyDialog({ open, onClose }: { open: boolean; onClose: () => 
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
   const [urlTouched, setUrlTouched] = useState(false)
+  const [logo, setLogo] = useState<string | undefined>()
+  const fileRef = useRef<HTMLInputElement>(null)
   const toast = useToast()
   const u = urlTouched ? url : slug(name)
   const taken = s.list.some((c) => c.url === u)
   const ok = name.trim().length > 1 && u.length > 1 && !taken
-  const done = () => { setName(''); setUrl(''); setUrlTouched(false); onClose() }
+  const done = () => { setName(''); setUrl(''); setUrlTouched(false); setLogo(undefined); onClose() }
   const create = () => {
     if (!ok) return
-    const c: Company = { id: 'c-' + Date.now(), name: name.trim(), letter: name.trim()[0].toUpperCase(), color: NEW_COLORS[s.list.length % NEW_COLORS.length], role: 'Owner', members: 1, url: u }
+    const c: Company = { id: 'c-' + Date.now(), name: name.trim(), letter: name.trim()[0].toUpperCase(), color: NEW_COLORS[s.list.length % NEW_COLORS.length], role: 'Owner', members: 1, url: u, logo }
     put({ list: [...s.list, c] })
     done()
     switchCompany(c.id)
@@ -140,10 +161,15 @@ function CreateCompanyDialog({ open, onClose }: { open: boolean; onClose: () => 
           </span>
           {taken && <span className="text-[12px] text-danger">That URL is taken. Try another.</span>}
         </label>
-        <button type="button" onClick={() => toast({ text: 'Logo upload (prototype)' })} className="flex items-center gap-3 text-left group">
-          <span className="size-12 rounded-[12px] border border-dashed border-line-strong flex items-center justify-center text-secondary group-hover:bg-subtle"><Ic icon={Upload} /></span>
-          <span><span className="block text-[13px] font-medium">Logo (optional)</span><span className="block text-[12px] text-secondary">PNG or SVG, at least 128 px</span></span>
-        </button>
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={() => fileRef.current?.click()} aria-label={logo ? 'Replace logo' : 'Upload logo'}
+            className={cx('size-12 rounded-[12px] flex items-center justify-center text-secondary overflow-hidden shrink-0', logo ? 'border border-line bg-white' : 'border border-dashed border-line-strong hover:bg-subtle')}>
+            {logo ? <img src={logo} alt="" className="size-full object-contain" /> : <Ic icon={Upload} />}
+          </button>
+          <span className="flex-1 min-w-0"><span className="block text-[13px] font-medium">Logo (optional)</span><span className="block text-[12px] text-secondary">PNG, JPG or SVG, at least 128 px, up to 2 MB</span></span>
+          {logo && <Btn size="sm" type="button" onClick={() => setLogo(undefined)}>Remove</Btn>}
+          <input ref={fileRef} type="file" accept={LOGO_ACCEPT} hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) readLogo(f).then(setLogo, (m) => toast({ text: m, kind: 'error' })) }} />
+        </div>
         <p className="text-[12px] text-secondary">You’ll be the owner. Invite people right after, or later from Members.</p>
         <div className="flex justify-end gap-2">
           <Btn type="button" onClick={done}>Cancel</Btn>

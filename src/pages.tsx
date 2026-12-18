@@ -17,8 +17,8 @@ import { EmptyNote, EmptyState } from './empty'
 import { openNewFolder } from './menuActions'
 import { ActiveSessions } from './sessions'
 import { SecuritySettings, TwoFactorRow } from './security'
-import { useCurrentCompany } from './companies'
-const CurrentCompanyName = () => <>{useCurrentCompany().name}</>
+import { CompanyTile, LOGO_ACCEPT, readLogo, updateCompany, urlTaken, useCurrentCompany } from './companies'
+const CurrentCompanyName = () => { const c = useCurrentCompany(); return <span className="inline-flex items-center gap-1.5 ml-1 min-w-0"><CompanyTile c={c} size={14} /><span className="truncate">{c.name}</span></span> }
 import { AiClients } from './integrations'
 import { AddMembersBtn, CreateGroupBtn, GroupsSettings, MembersSettings } from './users'
 
@@ -309,7 +309,7 @@ export function SettingsPage() {
         <div className="px-2 pb-3 text-[16px] font-semibold">Settings</div>
         <div className="h-6 px-2 flex items-center text-[12px] font-medium text-secondary">Account</div>
         {ACCOUNT.map(row)}
-        <div className="h-6 px-2 mt-2.5 flex items-center text-[12px] font-medium text-secondary">Workspace · <CurrentCompanyName /></div>
+        <div className="h-6 px-2 mt-2.5 flex items-center text-[12px] font-medium text-secondary">Workspace ·<CurrentCompanyName /></div>
         {WORKSPACE.filter((w) => team || (w[0] !== 'spaces' && w[0] !== 'groups')).map(row)}
       </aside>
       <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
@@ -579,14 +579,71 @@ function WaitsForTeam() {
   )
 }
 
+/* Settings › General (doc S16): the current company's logo, name and URL. Logo changes apply straight away
+   (upload, drop, replace, remove with Undo); name and URL wait for Save. Only owners and admins can edit. */
 function General() {
-  const [name, setName] = useState('Acme')
+  const c = useCurrentCompany()
   const toast = useToast()
+  const [name, setName] = useState(c.name)
+  const [url, setUrl] = useState(c.url)
+  const [drag, setDrag] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+  useEffect(() => { setName(c.name); setUrl(c.url) }, [c.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const canEdit = c.role === 'Owner' || c.role === 'Admin'
+  const slugUrl = url.toLowerCase().replace(/[^a-z0-9-]+/g, '-')
+  const taken = urlTaken(slugUrl, c.id)
+  const dirty = name.trim() !== c.name || slugUrl !== c.url
+  const take = (f?: File) => {
+    if (!f || !canEdit) return
+    const had = !!c.logo
+    readLogo(f).then((logo) => { updateCompany(c.id, { logo }); toast({ text: had ? 'Logo replaced' : 'Logo added', icon: Check }) }, (m) => toast({ text: m, kind: 'error' }))
+  }
+  const remove = () => {
+    const prev = c.logo, id = c.id
+    updateCompany(id, { logo: undefined })
+    toast({ text: 'Logo removed', action: { label: 'Undo', onClick: () => updateCompany(id, { logo: prev }) } })
+  }
+  const save = () => {
+    if (name.trim().length < 2) { toast({ text: 'Company name needs at least 2 characters', kind: 'error' }); return }
+    if (taken || slugUrl.length < 2) return
+    updateCompany(c.id, { name: name.trim(), url: slugUrl }); setUrl(slugUrl)
+    toast({ text: 'Company settings saved' })
+  }
   return (
-    <div className="w-[480px] flex flex-col gap-4">
-      <Field label="Workspace name" value={name} onChange={setName} />
-      <Field label="Workspace URL" value="snaplore.com/acme" onChange={() => {}} />
-      <div><Btn kind="primary" onClick={() => toast({ text: 'Workspace saved' })}>Save changes</Btn></div>
+    <div className="w-[520px] flex flex-col gap-6">
+      {!canEdit && <div className="px-3 py-2.5 rounded-[8px] bg-subtle text-[13px] text-secondary">You’re a {c.role.toLowerCase()} in {c.name}. Only owners and admins can change these settings.</div>}
+      <div>
+        <div className="text-[13px] font-medium mb-2">Company logo</div>
+        <div className="flex items-center gap-4">
+          <button type="button" disabled={!canEdit} onClick={() => fileRef.current?.click()} aria-label={c.logo ? 'Replace logo' : 'Upload logo'}
+            onDragOver={(e) => { if (!canEdit) return; e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
+            onDrop={(e) => { e.preventDefault(); setDrag(false); take(e.dataTransfer.files?.[0]) }}
+            className={cx('rounded-[18px] transition-shadow', drag && 'ring-2 ring-rec-bright ring-offset-2', canEdit && 'hover:opacity-90')}>
+            <CompanyTile c={c} size={64} />
+          </button>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <Btn size="sm" icon={Upload} disabled={!canEdit} onClick={() => fileRef.current?.click()}>{c.logo ? 'Replace logo' : 'Upload logo'}</Btn>
+              {c.logo && <Btn size="sm" icon={Trash2} disabled={!canEdit} onClick={remove}>Remove</Btn>}
+            </div>
+            <div className="text-[12px] text-secondary mt-1.5">{c.logo ? 'Shows in the account menu, company switcher and ⌘K.' : 'PNG, JPG or SVG, at least 128 px, up to 2 MB. Or drop it on the tile.'}</div>
+          </div>
+          <input ref={fileRef} type="file" accept={LOGO_ACCEPT} hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; take(f) }} />
+        </div>
+      </div>
+      <fieldset disabled={!canEdit} className="flex flex-col gap-4 disabled:opacity-60">
+        <Field label="Company name" value={name} onChange={setName} />
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[13px] font-medium">Company URL</span>
+          <span className={cx('h-10 px-3 rounded-[8px] border flex items-center text-[14px] focus-within:ring-1', taken ? 'border-danger focus-within:ring-danger' : 'border-line-strong focus-within:border-rec-bright focus-within:ring-rec-bright')}>
+            <span className="text-secondary">snaplore.com/</span>
+            <input value={url} onChange={(e) => setUrl(e.target.value.toLowerCase())} className="flex-1 min-w-0 outline-none bg-transparent" />
+          </span>
+          {taken && <span className="text-[12px] text-danger">That URL is taken. Try another.</span>}
+          {!taken && slugUrl !== c.url && <span className="text-[12px] text-secondary">Old links to snaplore.com/{c.url} keep working.</span>}
+        </label>
+      </fieldset>
+      {canEdit && <div className="flex gap-2"><Btn kind="primary" disabled={!dirty || taken} onClick={save}>Save changes</Btn>{dirty && <Btn onClick={() => { setName(c.name); setUrl(c.url) }}>Cancel</Btn>}</div>}
     </div>
   )
 }
