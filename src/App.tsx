@@ -21,6 +21,7 @@ import { IMG } from './data'
 import { createDocument, demoUnpublished, saveDraft } from './docs'
 import { chaptersFromMarkers, finishRecording, get, go, navDemo, reset, set, setEmptyAccount, setSim, setSimple, useStore, type Gate, type LibView, type Route, type State, updateItem } from './store'
 import { Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
+import { ConsentHost, openConsent, resetMcp } from './integrations'
 
 export default function App() {
   const app = useStore((s) => s.activeTab === 'app')
@@ -131,6 +132,7 @@ function AppTab() {
       <MoveDialog />
       <MenuHosts />
       <PlanHosts />
+      <ConsentHost />
       <NavTuner />
     </div>
     </div>
@@ -181,6 +183,14 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
     group: 'Documents · co-editing', items: [
       ['Others editing (team space)', () => { reset(); set({ navOpen: true }); updateItem('a-invite', { space: 's2', shared: true }); go({ name: 'watch', id: 'a-invite' }) }],
       ['Only you (Private)', () => { reset(); set({ navOpen: true }); go({ name: 'watch', id: 'a-invite' }) }],
+    ],
+  },
+  {
+    /* AI clients (doc S15): connect Claude Code / Claude Desktop / GitHub Copilot over MCP, OAuth consent page */
+    group: 'Settings · AI clients', items: [
+      ['AI clients page', () => { reset(); resetMcp(true); set({ navOpen: true }); go({ name: 'settings', tab: 'ai-clients' }) }],
+      ['Sign-in page · Claude Desktop', () => { reset(); resetMcp(true); set({ navOpen: true }); go({ name: 'settings', tab: 'ai-clients' }); openConsent('claude-desktop') }],
+      ['Sign-in page · GitHub Copilot', () => { reset(); resetMcp(true); set({ navOpen: true }); go({ name: 'settings', tab: 'ai-clients' }); openConsent('copilot') }],
     ],
   },
   {

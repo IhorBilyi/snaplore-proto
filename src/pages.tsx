@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'motion/react'
 import {
   Archive, ArchiveRestore, ArrowDown, ArrowUp, MoreHorizontal, Pin, Plus,
-  ArrowDownUp, Bell, Check, Eye, EyeOff, KeyRound, Mail, ChevronDown, Folder, FolderPlus, Globe, Link2, Plug, Search, Settings, SlidersHorizontal, Upload, UserPlus, Users, BarChart3, LayoutGrid, Hourglass, MonitorSmartphone, type LucideIcon,
+  ArrowDownUp, Bell, Check, Eye, EyeOff, KeyRound, Mail, ChevronDown, Folder, FolderPlus, Globe, Link2, Plug, Search, Settings, SlidersHorizontal, Upload, UserPlus, Users, BarChart3, LayoutGrid, Hourglass, MonitorSmartphone, Bot, type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { me, people } from './data'
@@ -16,6 +16,7 @@ import { CreateSpaceDialog, Field, SpaceSettingsDialog, spaceAvatar, useSpaceMen
 import { EmptyNote, EmptyState } from './empty'
 import { openNewFolder } from './menuActions'
 import { ActiveSessions } from './sessions'
+import { AiClients } from './integrations'
 
 /* ============ Space header bits, shared by the space page (Library) and the folders list ============ */
 export function SpaceActions({ sp }: { sp: Space }) {
@@ -287,7 +288,7 @@ function Outside({ onClose, className, children }: { onClose: () => void; classN
 }
 
 /* ============ G03–G05 · Settings: rail stays, a settings panel replaces the library panel ============ */
-const ACCOUNT: [SettingsTab, string, LucideIcon][] = [['profile', 'Profile', Users], ['preferences', 'Preferences', SlidersHorizontal], ['notifications', 'Notifications', Bell], ['sessions', 'Active sessions', MonitorSmartphone]]
+const ACCOUNT: [SettingsTab, string, LucideIcon][] = [['profile', 'Profile', Users], ['preferences', 'Preferences', SlidersHorizontal], ['notifications', 'Notifications', Bell], ['sessions', 'Active sessions', MonitorSmartphone], ['ai-clients', 'AI clients', Bot]]
 const WORKSPACE: [SettingsTab, string, LucideIcon][] = [['general', 'General', Settings], ['members', 'Members', Users], ['spaces', 'Spaces', Globe], ['plan', 'Plan and billing', BarChart3], ['integrations', 'Integrations', Link2], ['retention', 'Retention', Hourglass]]
 
 export function SettingsPage() {
@@ -315,6 +316,7 @@ export function SettingsPage() {
             {tab === 'preferences' && <Toggles rows={[['Name chapters automatically after recording', true], ['Auto-continue to the next chapter', false], ['Open new recordings as a guide', true]]} />}
             {tab === 'notifications' && <Toggles rows={[['Comments on my videos', true], ['Mentions', true], ['Someone joins a space I own', true], ['Weekly views digest', false]]} />}
             {tab === 'sessions' && <ActiveSessions />}
+            {tab === 'ai-clients' && <AiClients />}
             {tab === 'general' && <General />}
             {tab === 'members' && (team ? <Members /> : <WaitsForTeam />)}
             {tab === 'spaces' && (team ? <SpacesSettings /> : <WaitsForTeam />)}
@@ -604,6 +606,8 @@ function Integrations() {
           {on.includes(n) ? <Btn size="sm" icon={Check} onClick={() => setOn(on.filter((x) => x !== n))}>Connected</Btn> : <Btn size="sm" kind="neutral" onClick={() => { setOn([...on, n]); toast({ text: `${n} connected` }) }}>Connect</Btn>}
         </div>
       ))}
+      {/* MCP clients sign in as a person, so they live under Account (doc S15) */}
+      <div className="mt-4 text-[13px] text-secondary">Looking for Claude or GitHub Copilot? Connect them in <button className="text-ink font-medium hover:underline underline-offset-2" onClick={() => go({ name: 'settings', tab: 'ai-clients' })}>AI clients</button>.</div>
     </div>
   )
 }

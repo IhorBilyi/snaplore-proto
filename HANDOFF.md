@@ -139,6 +139,12 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] A group's role applies to everyone in it. Someone with their own role and a group role gets the higher one (row says "Gets Can edit from Design team").
 - [ ] Groups are seeded (`GROUPS` in `src/spacesData.ts`). Managing groups themselves (doc S18) is not built.
 
+**AI clients / MCP** (doc S15, `src/integrations.tsx`)
+- [ ] Settings › Account › AI clients: server address (copy), Claude Code, Claude Desktop, GitHub Copilot rows with status, last use, companies and permissions. Connect opens per-client setup steps; Disconnect confirms and revokes the client's sign-in.
+- [ ] Connecting ends on the OAuth consent page: pick companies (at least one), "Search and read" always on, Ask / Create drafts / Comment optional. It can't change sharing or delete anything.
+- [ ] Plans: Free sees an upgrade card. Pro reads your own content, Team and up every space you can open (plan table "Ask Snaplore and MCP").
+- [ ] Prototype only: the server address, the second company (Northwind Studio) and connections are seeded; "Open sign-in page (demo)" stands in for the client opening the browser.
+
 ## 6. Decided vs not decided
 **Decided (build as shown)**
 - [ ] Everything in sections 3 and 4
