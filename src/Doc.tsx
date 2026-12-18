@@ -3,13 +3,14 @@
    See docs.ts for the model and the flow. */
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Bell, BellOff, Check, ChevronDown, ChevronRight, FilePen, Loader2, CopyPlus, Eye, FileText, Globe, Lock, Undo2, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, Link2, List, MoreHorizontal, Pencil, Search, Sparkles, Trash2, Upload, Video, X, History, RotateCcw,
+  Bell, BellOff, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Eye, FilePen, FileSpreadsheet, FileText, Globe, GripVertical, History, Lightbulb, Loader2, Lock, RotateCcw, Undo2, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, Link2, List, ListOrdered, ListTodo, MessageSquare, MoreHorizontal, Paperclip, Pencil, Search, SeparatorHorizontal, Smile, Sparkles, SquareCode, Table, TextQuote, Trash2, Upload, Video, X,
 } from 'lucide-react'
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
-import { IMG, people, type DocBlock, type Item } from './data'
-import { Badge, Btn, Dialog, GuideIcon, Ic, KindIc, Logo, Menu, T, cx, fmt, useToast } from './ui'
-import { go, set, updateItem, useStore } from './store'
+import { IMG, people, type DocBlock, type Item, type TextKind } from './data'
+import { Badge, Btn, Dialog, GuideIcon, Ic, KindIc, Logo, Menu, T, cx, fmt, useToast, type MenuItem } from './ui'
+import { get, go, set, updateItem, useStore } from './store'
+import { EmojiMenu, SelectionBubble, formatShortcut, type Turn } from './rte'
 import { duplicateItem } from './menuActions'
 import { SharePopover, startSharePreview } from './Share'
 import { Byline, Comments, HeaderCrumbs, ShareSplit } from './Watch'
@@ -20,8 +21,8 @@ import { CURRENT, RestoreDialog, VersionPanel, VersionView, pickedVersion } from
 import { ensureHistory, historyOf, previousOf, restoreVersion, undoRestore } from './versions'
 
 type PickOf = Extract<DocBlock, { kind: 'pick' }>['of']
-type TextBlock = Extract<DocBlock, { kind: 'h' | 'p' | 'li' }>
-const isText = (b: DocBlock): b is TextBlock => b.kind === 'h' || b.kind === 'p' || b.kind === 'li'
+type TextBlock = Extract<DocBlock, { text: string }>
+const isText = (b: DocBlock): b is TextBlock => 'text' in b
 
 /* ============ The page ============ */
 export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolean; viewer: boolean }) {
@@ -158,7 +159,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
             {owner ? <DocEditor key={`${it.id}:${discardKey(it)}`} ref={editorRef} docId={it.id} body={body} changed={changed} /> : <DocRead blocks={pubBody(it)} />}
           </div>
           <div className="h-px bg-divider my-10" />
-          <Comments it={it} t={0} signedOut={signedOut} article />
+          <div id="doc-comments" className="scroll-mt-6"><Comments it={it} t={0} signedOut={signedOut} article /></div>
           </>}
         </article>
       </div>
@@ -263,24 +264,56 @@ function TitleField({ it, changed, onEnter }: { it: Item; changed?: boolean; onE
 /* ============ Read-only body (viewers, shared link) ============ */
 export function DocRead({ blocks }: { blocks: DocBlock[] }) {
   const parts: ReactNode[] = []
-  let list: string[] = []
-  const endList = (k: number) => { if (list.length) { parts.push(<ul key={`l${k}`} className={UL}>{list.map((t, i) => <li key={i}>{t}</li>)}</ul>); list = [] } }
-  blocks.forEach((b, i) => {
-    if (b.kind === 'li') { list.push(b.text); return }
-    endList(i)
-    if (b.kind === 'h') parts.push(<h2 key={i} className={H2}>{b.text}</h2>)
-    else if (b.kind === 'p') parts.push(<p key={i} className={P}>{b.text}</p>)
-    else if (b.kind === 'img') parts.push(<Shot key={i} src={b.src} />)
-    else if (b.kind === 'embed') parts.push(<Embed key={i} itemId={b.itemId} t={b.t} />)
-  })
-  endList(blocks.length)
-  return <div className={BODY}>{parts}</div>
+  for (let i = 0; i < blocks.length;) {
+    const b = blocks[i]
+    if (b.kind === 'li' || b.kind === 'ol') {
+      const run: TextBlock[] = []
+      while (i < blocks.length && blocks[i].kind === b.kind) run.push(blocks[i++] as TextBlock)
+      const items = run.map((r, k) => <li key={k}><Rich b={r} /></li>)
+      parts.push(b.kind === 'ol' ? <ol key={i} className={OL}>{items}</ol> : <ul key={i} className={UL}>{items}</ul>)
+      continue
+    }
+    parts.push(<ReadBlock key={i} b={b} />)
+    i++
+  }
+  return <div className={cx(BODY, 'doc-rich')}>{parts}</div>
+}
+const Rich = ({ b }: { b: TextBlock }) => (b.html ? <span dangerouslySetInnerHTML={{ __html: b.html }} /> : <>{b.text}</>)
+function ReadBlock({ b }: { b: DocBlock }) {
+  const toast = useToast()
+  switch (b.kind) {
+    case 'h': { const H = HTAG[b.level ?? 2]; return <H className={HCLS[b.level ?? 2]}><Rich b={b} /></H> }
+    case 'p': return <p className={P}><Rich b={b} /></p>
+    case 'todo': return <div className={TODO}><span className={cx(BOX, b.done ? BOX_ON : BOX_OFF)}>{b.done && <Ic icon={Check} size={12} />}</span><span className={cx('flex-1', b.done && 'line-through text-secondary')}><Rich b={b} /></span></div>
+    case 'quote': return <blockquote className={QUOTE}><Rich b={b} /></blockquote>
+    case 'code': return <pre className={CODE}><Rich b={b} /></pre>
+    case 'callout': return <div className={CALLOUT}><Ic icon={Lightbulb} size={20} className="mt-1 text-warning" /><div className="flex-1 min-w-0"><Rich b={b} /></div></div>
+    case 'copy': return <div className={COPY}><div className="flex-1 min-w-0 font-mono text-[15px] leading-6 whitespace-pre-wrap">{b.text}</div><Btn size="sm" icon={Copy} onClick={() => { navigator.clipboard?.writeText(b.text).catch(() => {}); toast({ text: 'Copied' }) }}>Copy</Btn></div>
+    case 'img': return <Shot src={b.src} />
+    case 'embed': return <Embed itemId={b.itemId} t={b.t} />
+    case 'hr': return <hr className={HR} />
+    case 'file': return <FileChip name={b.name} size={b.size} />
+    case 'table': return <TableBlock cells={b.cells} />
+    default: return null
+  }
 }
 
 const BODY = 'text-[17px] leading-[28px] text-ink'
 const H2 = 'mt-8 mb-1 text-[22px] leading-[30px] tracking-[-0.11px] font-semibold first:mt-0'
+const HCLS = { 1: 'mt-10 mb-2 text-[28px] leading-[36px] tracking-[-0.28px] font-semibold first:mt-0', 2: H2, 3: 'mt-6 mb-1 text-[18px] leading-[26px] font-semibold first:mt-0' } as const
+const HTAG = { 1: 'h2', 2: 'h3', 3: 'h4' } as const
 const P = 'my-2'
 const UL = 'my-2 flex list-disc flex-col gap-1 pl-6 marker:text-n500'
+const OL = 'my-2 flex list-decimal flex-col gap-1 pl-6 marker:text-n500 marker:text-[15px]'
+const TODO = 'my-1 flex items-start gap-2.5'
+const BOX = 'mt-[5px] size-[18px] shrink-0 rounded-[5px] border-[1.5px] flex items-center justify-center text-white transition-colors'
+const BOX_ON = 'bg-ink border-ink'
+const BOX_OFF = 'bg-white border-n400'
+const QUOTE = 'my-3 border-l-[3px] border-line-strong pl-4 text-n800'
+const CODE = 'my-3 rounded-[10px] bg-subtle border border-line px-4 py-3 font-mono text-[14px] leading-[22px] whitespace-pre-wrap'
+const CALLOUT = 'my-3 rounded-[12px] bg-subtle px-4 py-3 flex gap-3'
+const COPY = 'my-3 min-h-12 rounded-[10px] border border-line-strong flex items-center gap-2 pl-4 pr-1.5 py-1.5'
+const HR = 'my-6 border-0 h-px bg-line-strong'
 
 function Shot({ src, onRemove }: { src: string; onRemove?: () => void }) {
   return (
@@ -313,6 +346,56 @@ function Embed({ itemId, t, onRemove }: { itemId: string; t?: number; onRemove?:
   )
 }
 
+function FileChip({ name, size, onRemove }: { name: string; size: string; onRemove?: () => void }) {
+  const toast = useToast()
+  const sheet = /\.(xlsx|csv)$/i.test(name)
+  return (
+    <WithRemove label="file" onRemove={onRemove}>
+      <div contentEditable={false} className="my-3 h-14 pl-2 pr-2 rounded-[12px] border border-line flex items-center gap-3">
+        <span className="size-10 rounded-[8px] bg-kind-doc-tint text-kind-doc flex items-center justify-center shrink-0"><Ic icon={sheet ? FileSpreadsheet : FileText} size={20} /></span>
+        <span className="flex-1 min-w-0">
+          <span data-tip={name} className="block truncate text-[15px] leading-5 font-semibold">{name}</span>
+          <span className="block text-[13px] leading-[18px] text-secondary">{size}</span>
+        </span>
+        <button onClick={() => toast({ text: `${name} downloaded`, icon: Download })} aria-label={`Download ${name}`} className="press size-8 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink"><Ic icon={Download} /></button>
+      </div>
+    </WithRemove>
+  )
+}
+
+/* A simple table: the first row is the header. In the editor each cell is typed in place; rows and columns add from the edges. */
+function TableBlock({ cells, onChange }: { cells: string[][]; onChange?: (cells: string[][]) => void }) {
+  const edit = !!onChange
+  const set = (r: number, c: number, v: string) => { if (cells[r][c] !== v) onChange?.(cells.map((row, i) => (i === r ? row.map((x, j) => (j === c ? v : x)) : row))) }
+  return (
+    <div className="group/t relative my-4" contentEditable={false}>
+      <div className="overflow-x-auto thin-scroll">
+        <table className="w-full border-collapse text-[15px] leading-[22px]">
+          <tbody>
+            {cells.map((row, r) => (
+              <tr key={r} className={r === 0 ? 'bg-subtle font-semibold' : ''}>
+                {row.map((v, c) => (
+                  <td key={c} className="border border-line px-3 py-2 align-top min-w-[96px]">
+                    {edit ? <div contentEditable suppressContentEditableWarning spellCheck aria-label={`Row ${r + 1}, column ${c + 1}`}
+                      ref={(el) => { if (el && el.dataset.init !== '1') { el.textContent = v; el.dataset.init = '1' } }}
+                      onBlur={(e) => set(r, c, e.currentTarget.textContent ?? '')}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.currentTarget.closest('tr')?.nextElementSibling?.children[c]?.firstElementChild as HTMLElement | null)?.focus() } }}
+                      className="outline-none focus-visible:outline-none min-h-[22px]" /> : v}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {edit && (<>
+        <button onClick={() => onChange([...cells, cells[0].map(() => '')])} aria-label="Add a row" className="absolute left-0 right-0 -bottom-3 h-3 rounded-b-[6px] flex items-center justify-center text-[11px] text-secondary bg-muted opacity-0 group-hover/t:opacity-100 hover:bg-muted-hover transition-opacity"><Ic icon={Plus} size={12} /></button>
+        <button onClick={() => onChange(cells.map((row) => [...row, '']))} aria-label="Add a column" className="absolute top-0 bottom-0 -right-3 w-3 rounded-r-[6px] flex items-center justify-center text-secondary bg-muted opacity-0 group-hover/t:opacity-100 hover:bg-muted-hover transition-opacity"><Ic icon={Plus} size={12} /></button>
+      </>)}
+    </div>
+  )
+}
+
 function WithRemove({ label, onRemove, children }: { label: string; onRemove?: () => void; children: ReactNode }) {
   if (!onRemove) return <>{children}</>
   return (
@@ -326,23 +409,35 @@ function WithRemove({ label, onRemove, children }: { label: string; onRemove?: (
   )
 }
 
-/* ============ The editor (B's NoteEditor) ============
-   Each text block is typed in place (contentEditable, plain text). Enter starts a new block (an empty list item ends the list,
-   at the start of a heading it puts a line above), Backspace at a block's start joins it to the one before, the arrows move
-   between blocks, "/" at the start of an empty block opens the block menu. Saves 400ms after typing stops, on leaving a block,
-   and at once on any change of structure. */
+/* ============ The editor (B's NoteEditor, rich text since Dec 18) ============
+   Each text block is typed in place (contentEditable). Inline marks (bold, italic, underline, strike, code, colour, link,
+   comment) come from the selection bubble (rte.tsx) or the shortcuts and are kept as the block's html. Enter starts a new
+   block (an empty list item, to-do, quote or callout turns back into text), Backspace at a block's start joins it to the one
+   before, the arrows move between blocks, "/" on an empty line opens the block menu, ":" after a space opens emoji, and
+   Markdown at the start of an empty line (#, ##, ###, -, 1., [], >, ```, ---) turns it into that block. Each block has a
+   handle on hover (Figma Block handle 1542:4597): + opens the block menu below it, the grip drags it or opens Duplicate/Delete.
+   Saves 400ms after typing stops, on leaving a block, and at once on any change of structure. */
 type Row = { key: string; block: DocBlock }
 type Caret = { key: string; at: number | 'end' }
 const SAVE_MS = 400
 let made = 0
 const newKey = () => `b${++made}`
 const emptyLine = (): Row => ({ key: newKey(), block: { kind: 'p', text: '' } })
-const withLastLine = (rows: Row[]): Row[] => { const last = rows[rows.length - 1]; return last && isText(last.block) ? rows : [...rows, emptyLine()] }
+const OPEN_END: TextKind[] = ['p', 'h', 'li', 'ol', 'todo', 'quote', 'callout']
+const withLastLine = (rows: Row[]): Row[] => { const last = rows[rows.length - 1]; return last && OPEN_END.includes(last.block.kind as TextKind) ? rows : [...rows, emptyLine()] }
 const rowsOf = (body: DocBlock[]): Row[] => withLastLine(body.map((block) => ({ key: newKey(), block: { ...block } })))
 const bodyOf = (rows: Row[]): DocBlock[] => { const b = rows.map((r) => r.block); return b.length === 1 && b[0].kind === 'p' && b[0].text === '' ? [] : b }
-const HINT: Record<TextBlock['kind'], string> = { p: 'Type / for headings, lists, videos and AI', h: 'Heading', li: 'List' }
+const HINT: Record<TextKind, string> = { p: 'Type / for blocks, : for emoji', h: 'Heading', li: 'List', ol: 'List', todo: 'To-do', quote: 'Quote', code: 'Code', callout: 'Callout', copy: 'Text people can copy' }
+const hintOf = (b: TextBlock) => (b.kind === 'h' ? `Heading ${b.level ?? 2}` : HINT[b.kind])
 const textOf = (el: HTMLElement) => el.textContent ?? ''
+/* What a block saves: its plain text (code keeps its line breaks) and its html once it has marks in it */
+const plainOf = (el: HTMLElement) => (el.dataset.kind === 'code' ? el.innerText.replace(/\n$/, '') : textOf(el))
+const htmlOf = (el: HTMLElement) => { const h = el.innerHTML.replace(/<br\s*\/?>$/i, ''); return /<[a-z]/i.test(h) ? h : undefined }
+/* Marks left empty by a split (an Enter right after bold text) go away */
+function prune(root: HTMLElement) { root.querySelectorAll('b, i, u, s, strike, strong, em, code, span, a, mark, font').forEach((n) => { if (!n.textContent) n.remove() }) }
 function setText(el: HTMLElement, text: string) { el.textContent = text; el.dataset.empty = String(text === '') }
+function setContent(el: HTMLElement, b: TextBlock) { if (b.html) el.innerHTML = b.html; else el.textContent = b.text; el.dataset.empty = String(textOf(el) === '') }
+const isEmpty = (b: DocBlock) => isText(b) && b.text === '' && !b.html
 function caretOffset(el: HTMLElement): number | null {
   const sel = window.getSelection()
   if (!sel || !sel.rangeCount) return null
@@ -366,41 +461,92 @@ function placeCaret(el: HTMLElement, at: number | 'end') {
     const len = n.textContent?.length ?? 0
     if (left <= len) { range.setStart(n, left); placed = true } else left -= len
   }
-  if (!placed) range.selectNodeContents(el)
+  if (!placed) { range.selectNodeContents(el); range.collapse(at === 0) }
   range.collapse(true)
   sel.removeAllRanges(); sel.addRange(range)
 }
+/* Markdown at the start of an empty line */
+const MD: Record<string, Turn | 'hr'> = { '#': { kind: 'h', level: 1 }, '##': { kind: 'h', level: 2 }, '###': { kind: 'h', level: 3 }, '-': { kind: 'li' }, '*': { kind: 'li' }, '1.': { kind: 'ol' }, '[]': { kind: 'todo' }, '[ ]': { kind: 'todo' }, '>': { kind: 'quote' } }
+function markdown(text: string): Turn | 'hr' | null {
+  const t = text.replace(/\u00a0/g, ' ')
+  if (t === '```') return { kind: 'code' }
+  if (t === '---') return 'hr'
+  return t.endsWith(' ') ? MD[t.slice(0, -1)] ?? null : null
+}
 
-function EditableBlock({ row, lone, register, onKeyDown, onTyped, onLeave }: {
-  row: { key: string; block: TextBlock }; lone: boolean
+/* Where the handle sits: left of the text, centred on the first line */
+const HANDLE_TOP: Partial<Record<DocBlock['kind'], number>> = { p: 5, li: 5, ol: 5, todo: 5, quote: 5, code: 15, callout: 17, copy: 15, img: 16, embed: 22, hr: -9, file: 31, table: 18, pick: 18 }
+const handleTop = (b: DocBlock) => (b.kind === 'h' ? { 1: 49, 2: 38, 3: 28 }[b.level ?? 2] : HANDLE_TOP[b.kind] ?? 5)
+
+function EditableBlock({ row, lone, slashing, register, onKeyDown, onTyped, onLeave, onToggle, onCopy }: {
+  row: { key: string; block: TextBlock }; lone: boolean; slashing: boolean
   register: (key: string, el: HTMLElement) => () => void
   onKeyDown: (e: KeyboardEvent<HTMLElement>, key: string) => void
   onTyped: (key: string, el: HTMLElement) => void
   onLeave: () => void
+  onToggle: (key: string) => void
+  onCopy: (text: string) => void
 }) {
   const ref = useRef<HTMLElement | null>(null)
   const { key, block } = row
-  useLayoutEffect(() => { const el = ref.current; if (!el) return; setText(el, block.text); return register(key, el) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { const el = ref.current; if (!el) return; setContent(el, block); return register(key, el) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const onPaste = (e: ClipboardEvent<HTMLElement>) => {
     e.preventDefault()
-    const text = e.clipboardData.getData('text/plain').replace(/\s*[\r\n]+\s*/g, ' ')
-    if (text && document.execCommand('insertText', false, text)) return
+    const raw = e.clipboardData.getData('text/plain')
+    const text = block.kind === 'code' ? raw : raw.replace(/\s*[\r\n]+\s*/g, ' ')
+    if (text) document.execCommand('insertText', false, text)
   }
   const props = {
     ref: (el: HTMLElement | null) => { ref.current = el },
-    contentEditable: true, suppressContentEditableWarning: true, spellCheck: true,
-    'data-placeholder': HINT[block.kind], 'data-lone': lone || undefined,
+    contentEditable: true, suppressContentEditableWarning: true, spellCheck: block.kind !== 'code' && block.kind !== 'copy',
+    'data-rte': '', 'data-key': key, 'data-kind': block.kind, 'data-slashq': slashing || undefined,
+    'data-placeholder': hintOf(block), 'data-lone': lone || undefined,
     onInput: (e: FormEvent<HTMLElement>) => { const el = e.currentTarget; el.dataset.empty = String(textOf(el) === ''); onTyped(key, el) },
     onKeyDown: (e: KeyboardEvent<HTMLElement>) => onKeyDown(e, key),
     onPaste, onDrop: (e: { preventDefault(): void }) => e.preventDefault(), onBlur: onLeave,
   }
-  // The hint shows in an empty block: a heading's and a list item's always, a line's while the cursor is in it (or when it's the only line)
+  // The hint shows in an empty block: a line's while the cursor is in it (or when it's the only line), every other block's always
   const hint = 'doc-block whitespace-pre-wrap outline-none focus-visible:outline-none before:pointer-events-none before:text-n400 ' + (block.kind === 'p'
     ? 'focus:data-[empty=true]:before:content-[attr(data-placeholder)] data-lone:data-[empty=true]:before:content-[attr(data-placeholder)]'
     : 'data-[empty=true]:before:content-[attr(data-placeholder)]')
-  if (block.kind === 'h') return <h2 {...props} className={cx(H2, hint)} />
-  if (block.kind === 'li') return <li {...props} className={hint} />
-  return <p {...props} className={cx(P, hint)} />
+  switch (block.kind) {
+    case 'h': { const H = HTAG[block.level ?? 2]; return <H {...props} className={cx(HCLS[block.level ?? 2], hint)} /> }
+    case 'li': case 'ol': return <div {...props} className={hint} />
+    case 'todo': return (
+      <div className={TODO}>
+        <button contentEditable={false} onMouseDown={(e) => e.preventDefault()} onClick={() => onToggle(key)} role="checkbox" aria-checked={!!block.done} aria-label={block.done ? 'Mark as not done' : 'Mark as done'}
+          className={cx('press', BOX, block.done ? BOX_ON : `${BOX_OFF} hover:border-n500`)}>{block.done && <Ic icon={Check} size={12} />}</button>
+        <div {...props} className={cx('flex-1 min-w-0', hint, block.done && 'line-through text-secondary')} />
+      </div>
+    )
+    case 'quote': return <blockquote {...props} className={cx(QUOTE, hint)} />
+    case 'code': return <pre {...props} className={cx(CODE, hint)} />
+    case 'callout': return <div className={CALLOUT}><span contentEditable={false}><Ic icon={Lightbulb} size={20} className="mt-1 text-warning" /></span><div {...props} className={cx('flex-1 min-w-0', hint)} /></div>
+    case 'copy': return (
+      <div className={COPY}>
+        <div {...props} className={cx('flex-1 min-w-0 font-mono text-[15px] leading-6', hint)} />
+        <span contentEditable={false}><Btn size="sm" icon={Copy} onClick={() => onCopy(ref.current ? textOf(ref.current) : block.text)}>Copy</Btn></span>
+      </div>
+    )
+    default: return <p {...props} className={cx(P, hint)} />
+  }
+}
+
+/* + and the grip, left of a block on hover (Figma Block handle 1542:4597) */
+function BlockHandle({ top, list, onPlus, onDragStart, onDragEnd, menu }: { top: number; list: boolean; onPlus: () => void; onDragStart: (e: DragEvent<HTMLElement>) => void; onDragEnd: () => void; menu: (close: () => void) => MenuItem[] }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div contentEditable={false} style={{ top, right: list ? 'calc(100% + 34px)' : 'calc(100% + 10px)' }}
+      className={cx('absolute flex items-center gap-0.5 text-n400 transition-opacity', open ? 'opacity-100' : 'opacity-0 group-hover/row:opacity-100 focus-within:opacity-100')}>
+      <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={onPlus} aria-label="Add a block below" data-tip="Add a block below"
+        className="size-[18px] rounded-[4px] flex items-center justify-center hover:bg-muted hover:text-ink"><Ic icon={Plus} size={18} /></button>
+      <div className="relative">
+        <button type="button" draggable onDragStart={onDragStart} onDragEnd={onDragEnd} onClick={() => setOpen(!open)} aria-label="Drag to move, click for options" data-tip="Drag to move · click for options"
+          className={cx('size-[18px] rounded-[4px] flex items-center justify-center hover:bg-muted hover:text-ink cursor-grab active:cursor-grabbing', open && 'bg-muted text-ink')}><Ic icon={GripVertical} size={18} /></button>
+        <AnimatePresence>{open && <Menu className="left-0 top-6" width={200} onClose={() => setOpen(false)} items={menu(() => setOpen(false))} />}</AnimatePresence>
+      </div>
+    </div>
+  )
 }
 
 type EditorHandle = { focusStart: () => void }
@@ -410,26 +556,23 @@ function DocEditor({ docId, body, changed, ref }: { docId: string; body: DocBloc
   const els = useRef(new Map<string, HTMLElement>())
   const timer = useRef<number | undefined>(undefined)
   const caretAfter = useRef<Caret | null>(null)
+  const slashAfter = useRef<string | null>(null)
   const [slash, setSlash] = useState<{ key: string; anchor: HTMLElement; query: string } | null>(null)
+  const [emoji, setEmoji] = useState<{ key: string; at: number; rect: DOMRect; colon: boolean } | null>(null)
+  const [drag, setDrag] = useState<string | null>(null)
+  const [drop, setDrop] = useState<{ key: string; after: boolean } | null>(null)
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
+  const toast = useToast()
   useLayoutEffect(() => { latest.current = rows }, [rows])
 
   const register = useCallback((key: string, el: HTMLElement) => {
     els.current.set(key, el)
     return () => { if (els.current.get(key) === el) els.current.delete(key) }
   }, [])
-  const read = (): Row[] => latest.current.map((r) => { const el = els.current.get(r.key); return el && isText(r.block) ? { ...r, block: { ...r.block, text: textOf(el) } } : r })
+  const readRow = (r: Row): Row => { const el = els.current.get(r.key); return el && isText(r.block) ? { ...r, block: { ...r.block, text: plainOf(el), html: htmlOf(el) } } : r }
+  const read = (): Row[] => latest.current.map(readRow)
   const save = (list: Row[]) => { window.clearTimeout(timer.current); timer.current = undefined; saveDocBody(docId, bodyOf(list)) }
   const flush = () => { if (timer.current !== undefined) save(read()) }
-  const typed = (key: string, el: HTMLElement) => {
-    const text = textOf(el)
-    latest.current = latest.current.map((r) => (r.key === key && isText(r.block) ? { ...r, block: { ...r.block, text } } : r))
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => save(read()), SAVE_MS)
-  }
-  const flushRef = useRef(flush)
-  useLayoutEffect(() => { flushRef.current = flush })
-  useEffect(() => () => flushRef.current(), [])
-
   const change = (next: Row[], caret?: Caret) => {
     const now = withLastLine(next)
     caretAfter.current = caret ?? null
@@ -437,6 +580,27 @@ function DocEditor({ docId, body, changed, ref }: { docId: string; body: DocBloc
     setRows(now)
     save(now)
   }
+  const indexOf = (list: Row[], key: string) => list.findIndex((r) => r.key === key)
+  const typed = (key: string, el: HTMLElement) => {
+    const list = latest.current, i = indexOf(list, key), row = list[i]
+    // Markdown on an empty line: "# " → heading, "- " → list, "---" → divider…
+    if (row && row.block.kind === 'p' && !el.querySelector('*')) {
+      const to = markdown(textOf(el))
+      if (to) {
+        const next = [...list]
+        if (to === 'hr') { const line = emptyLine(); next.splice(i, 1, { key: newKey(), block: { kind: 'hr' } }, line); change(next, { key: line.key, at: 0 }) }
+        else { next[i] = { key, block: { kind: to.kind, text: '', ...(to.level ? { level: to.level } : {}) } }; change(next, { key, at: 0 }) }
+        return
+      }
+    }
+    latest.current = list.map((r) => (r.key === key ? readRow(r) : r))
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => save(read()), SAVE_MS)
+  }
+  const flushRef = useRef(flush)
+  useLayoutEffect(() => { flushRef.current = flush })
+  useEffect(() => () => flushRef.current(), [])
+
   useImperativeHandle(ref, () => ({
     focusStart: () => {
       const first = latest.current.find((r) => isText(r.block))
@@ -448,20 +612,32 @@ function DocEditor({ docId, body, changed, ref }: { docId: string; body: DocBloc
     const c = caretAfter.current; caretAfter.current = null
     const el = c && els.current.get(c.key)
     if (c && el) { el.focus(); placeCaret(el, c.at) }
+    const s = slashAfter.current; slashAfter.current = null
+    const sEl = s && els.current.get(s)
+    if (s && sEl) { setText(sEl, '/'); sEl.focus(); placeCaret(sEl, 'end'); setSlash({ key: s, anchor: sEl, query: '' }) }
   }, [rows])
 
-  const indexOf = (list: Row[], key: string) => list.findIndex((r) => r.key === key)
   const split = (key: string, el: HTMLElement) => {
     const list = read(), i = indexOf(list, key), row = list[i]
     if (!row || !isText(row.block)) return
     const next = [...list]
-    if (row.block.kind === 'li' && row.block.text === '') { next[i] = { key, block: { kind: 'p', text: '' } }; change(next, { key, at: 0 }); return }
-    const { text } = row.block
-    const at = caretOffset(el) ?? text.length
-    if (row.block.kind === 'h' && at === 0 && text !== '') { next.splice(i, 0, emptyLine()); change(next, { key, at: 0 }); return }
-    setText(el, text.slice(0, at))
-    const added: Row = { key: newKey(), block: { kind: row.block.kind === 'li' ? 'li' : 'p', text: text.slice(at) } }
-    next[i] = { key, block: { ...row.block, text: text.slice(0, at) } }
+    const b = row.block
+    // An empty list item, to-do, quote or callout ends it: the line turns back into text
+    if (['li', 'ol', 'todo', 'quote', 'callout', 'code', 'copy'].includes(b.kind) && b.text === '') { next[i] = { key, block: { kind: 'p', text: '' } }; change(next, { key, at: 0 }); return }
+    const at = caretOffset(el) ?? b.text.length
+    if (b.kind === 'h' && at === 0 && b.text !== '') { next.splice(i, 0, emptyLine()); change(next, { key, at: 0 }); return }
+    // Cut what's after the caret, marks and all, into the new block
+    const sel = window.getSelection()
+    const r = document.createRange(); r.selectNodeContents(el)
+    if (sel?.rangeCount && el.contains(sel.getRangeAt(0).startContainer)) { sel.getRangeAt(0).deleteContents(); r.setStart(sel.getRangeAt(0).startContainer, sel.getRangeAt(0).startOffset) }
+    else r.collapse(false)
+    const tmp = document.createElement('div'); tmp.appendChild(r.extractContents())
+    prune(tmp); prune(el)
+    el.dataset.empty = String(textOf(el) === '')
+    const restText = tmp.textContent ?? '', restHtml = /<[a-z]/i.test(tmp.innerHTML) && restText ? tmp.innerHTML : undefined
+    const nextKind: TextKind = b.kind === 'li' || b.kind === 'ol' || b.kind === 'todo' ? b.kind : 'p'
+    const added: Row = { key: newKey(), block: { kind: nextKind, text: restText, html: restHtml } }
+    next[i] = { key, block: { ...b, text: plainOf(el), html: htmlOf(el) } }
     next.splice(i + 1, 0, added)
     change(next, { key: added.key, at: 0 })
   }
@@ -469,19 +645,21 @@ function DocEditor({ docId, body, changed, ref }: { docId: string; body: DocBloc
     const list = read(), i = indexOf(list, key), row = list[i]
     if (!row || !isText(row.block)) return false
     const next = [...list]
-    if (row.block.kind !== 'p') { next[i] = { key, block: { kind: 'p', text: row.block.text } }; change(next, { key, at: 0 }); return true }
+    if (row.block.kind !== 'p') { next[i] = { key, block: { kind: 'p', text: row.block.text, html: row.block.html } }; change(next, { key, at: 0 }); return true }
     const before = list[i - 1]
     if (!before) return false
     if (isText(before.block)) {
       const bEl = els.current.get(before.key); if (!bEl) return false
-      const joined = before.block.text + row.block.text
-      setText(bEl, joined)
-      next[i - 1] = { ...before, block: { ...before.block, text: joined } }
+      const html = (before.block.html ?? esc(before.block.text)) + (row.block.html ?? esc(row.block.text))
+      const joined: TextBlock = { ...before.block, text: before.block.text + row.block.text, html: /<[a-z]/i.test(html) ? html : undefined }
+      setContent(bEl, joined)
+      next[i - 1] = { ...before, block: joined }
       next.splice(i, 1)
       change(next, { key: before.key, at: before.block.text.length })
       return true
     }
     if (row.block.text === '' && i < list.length - 1) { next.splice(i, 1); const f = next.slice(i).find((r) => isText(r.block)); change(next, f ? { key: f.key, at: 0 } : undefined) }
+    else if (row.block.text === '') { next.splice(i - 1, 1); change(next, { key, at: 0 }) }
     return true
   }
   const moveTo = (key: string, step: -1 | 1) => {
@@ -495,27 +673,53 @@ function DocEditor({ docId, body, changed, ref }: { docId: string; body: DocBloc
   const onKeyDown = (e: KeyboardEvent<HTMLElement>, key: string) => {
     if (e.nativeEvent.isComposing) return
     const el = e.currentTarget, mod = e.metaKey || e.ctrlKey
-    if (mod && /^[biu]$/i.test(e.key)) { e.preventDefault(); return } // plain text
+    if (formatShortcut(e)) return
+    if (el.dataset.kind === 'code' && mod && /^[biu]$/i.test(e.key)) { e.preventDefault(); return }
     if (e.key === '/' && !mod && !e.altKey && textOf(el) === '') { e.preventDefault(); flush(); setText(el, '/'); setSlash({ key, anchor: el, query: '' }); return }
-    if (e.key === 'Enter') { e.preventDefault(); if (!mod) split(key, el); return }
+    if (e.key === ':' && !mod) {
+      const at = caretOffset(el) ?? 0, before = textOf(el).slice(0, at)
+      if (at === 0 || /\s$/.test(before)) window.setTimeout(() => { const sel = window.getSelection(); const rect = sel?.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : el.getBoundingClientRect(); setEmoji({ key, at: at + 1, rect: rect.height ? rect : el.getBoundingClientRect(), colon: true }) }, 0)
+    }
+    if (e.key === 'Enter') {
+      if (el.dataset.kind === 'code' && !mod && !e.shiftKey) { e.preventDefault(); document.execCommand('insertLineBreak'); return }
+      e.preventDefault(); if (!mod || el.dataset.kind === 'code') split(key, el); return
+    }
     if (e.key === 'Backspace' && caretAt(el, 'start')) { if (joinBack(key)) e.preventDefault(); return }
     if ((e.key === 'ArrowUp' && caretAt(el, 'start')) || (e.key === 'ArrowDown' && caretAt(el, 'end'))) { if (moveTo(key, e.key === 'ArrowUp' ? -1 : 1)) e.preventDefault() }
   }
 
-  /* Put a block where the empty line was (slash menu) or after the last line (the empty-document starters) */
-  const insert = (atKey: string | null, choice: Choice) => {
+  /* Put a block where the empty line was (slash menu) */
+  const insert = (atKey: string, choice: Choice) => {
     const list = read()
-    const i = atKey ? indexOf(list, atKey) : list.length - 1
+    const i = indexOf(list, atKey)
     if (i < 0) return
     const next = [...list]
-    const k = atKey ?? list[i].key
-    if (choice === 'h' || choice === 'li') { next[i] = { key: k, block: { kind: choice, text: '' } }; change(next, { key: k, at: 0 }); return }
-    const empty = isText(list[i].block) && list[i].block.text === ''
+    const a = choice.act
+    if (a.t === 'turn') { next[i] = { key: atKey, block: { kind: a.to.kind, text: '', ...(a.to.level ? { level: a.to.level } : {}) } }; change(next, { key: atKey, at: 0 }); return }
+    const empty = isEmpty(list[i].block)
     const line = emptyLine()
-    next.splice(empty ? i : i + 1, empty ? 1 : 0, { key: newKey(), block: { kind: 'pick', of: choice } }, line)
-    change(next)
+    const block: DocBlock = a.t === 'hr' ? { kind: 'hr' } : a.t === 'table' ? { kind: 'table', cells: [['', '', ''], ['', '', ''], ['', '', '']] } : a.t === 'copy' ? { kind: 'copy', text: '' } : { kind: 'pick', of: (a as { of: PickOf }).of }
+    const added: Row = { key: newKey(), block }
+    next.splice(empty ? i : i + 1, empty ? 1 : 0, added, line)
+    change(next, a.t === 'copy' ? { key: added.key, at: 0 } : a.t === 'hr' || a.t === 'table' ? { key: line.key, at: 0 } : undefined)
   }
-  const choose = (c: Choice) => { const t = slash; setSlash(null); if (t) { setText(t.anchor, ''); insert(t.key, c) } }
+  const choose = (c: Choice) => {
+    const t = slash; setSlash(null)
+    if (!t) return
+    setText(t.anchor, '')
+    if (c.act.t === 'emoji') { t.anchor.focus(); placeCaret(t.anchor, 0); setEmoji({ key: t.key, at: 0, rect: t.anchor.getBoundingClientRect(), colon: false }); return }
+    insert(t.key, c)
+  }
+  const pickEmoji = (e: string | null) => {
+    const m = emoji; setEmoji(null)
+    const el = m && els.current.get(m.key)
+    if (!m || !el) return
+    el.focus(); placeCaret(el, m.at)
+    if (e) {
+      if (m.colon && textOf(el).charAt(m.at - 1) === ':') window.getSelection()?.modify('extend', 'backward', 'character')
+      document.execCommand('insertText', false, e)
+    }
+  }
   const closeSlash = (how: 'escape' | 'backspace' | 'outside') => {
     const t = slash; setSlash(null)
     const el = t && els.current.get(t.key)
@@ -531,7 +735,29 @@ function DocEditor({ docId, body, changed, ref }: { docId: string; body: DocBloc
     const c = next.slice(i).find((r) => isText(r.block)) ?? next.slice(0, i).reverse().find((r) => isText(r.block))
     change(next, c ? { key: c.key, at: 0 } : undefined)
   }
-  /* A pick block is done: it becomes the image, the embed or what the AI wrote */
+  const duplicate = (key: string) => {
+    const list = read(), i = indexOf(list, key); if (i < 0) return
+    const next = [...list]; next.splice(i + 1, 0, { key: newKey(), block: { ...list[i].block } }); change(next)
+  }
+  const update = (key: string, patch: (b: DocBlock) => DocBlock) => change(read().map((r) => (r.key === key ? { ...r, block: patch(r.block) } : r)))
+  /* + on the handle: the block menu on this line if it's empty, else on a new line below it */
+  const plus = (key: string) => {
+    const list = read(), i = indexOf(list, key), row = list[i]
+    if (!row) return
+    if (isEmpty(row.block) && row.block.kind === 'p') { slashAfter.current = key; setRows([...list]); return }
+    const line = emptyLine(), next = [...list]; next.splice(i + 1, 0, line)
+    slashAfter.current = line.key
+    change(next)
+  }
+  const move = (from: string, to: string, after: boolean) => {
+    if (from === to) return
+    const list = read(), row = list.find((r) => r.key === from); if (!row) return
+    const next = list.filter((r) => r.key !== from)
+    const j = indexOf(next, to); if (j < 0) return
+    next.splice(after ? j + 1 : j, 0, row)
+    change(next)
+  }
+  /* A pick block is done: it becomes the image, the embed, the file or what the AI wrote */
   const resolve = (key: string, blocks: DocBlock[]) => {
     const list = read(), i = indexOf(list, key)
     if (i < 0) return
@@ -540,87 +766,156 @@ function DocEditor({ docId, body, changed, ref }: { docId: string; body: DocBloc
     const after = next.slice(i + blocks.length).find((r) => isText(r.block))
     change(next, after ? { key: after.key, at: 0 } : undefined)
   }
+  /* Bubble › Turn into: the block keeps its text (code drops the marks) */
+  const turnInto = (host: HTMLElement, to: Turn) => {
+    const key = host.dataset.key; if (!key) return
+    const list = read(), i = indexOf(list, key), b = list[i]?.block
+    if (!b || !isText(b)) return
+    const next = [...list]
+    next[i] = { key, block: { kind: to.kind, text: b.text, html: to.kind === 'code' ? undefined : b.html, ...(to.level ? { level: to.level } : {}) } }
+    change(next, { key, at: 'end' })
+  }
+  const kindOf = (host: HTMLElement) => { const b = latest.current.find((r) => r.key === host.dataset.key)?.block; return b && isText(b) ? { kind: b.kind, level: b.level } : { kind: 'p' as TextKind } }
+  const comment = (quote: string, text: string) => {
+    const it = get().items.find((x) => x.id === docId); if (!it) return
+    updateItem(docId, { comments: [...it.comments, { id: 'k' + Date.now(), who: 'marta', at: 0, text, ago: 'now', quote }], commentCount: it.commentCount + 1 })
+    toast({ text: 'Comment added', icon: MessageSquare, action: { label: 'View', onClick: () => document.getElementById('doc-comments')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) } })
+  }
 
   const lone = rows.length === 1 && rows[0].block.kind === 'p'
-  const empty = lone && (rows[0].block as TextBlock).text === ''
+  const empty = lone && isEmpty(rows[0].block)
+  const rowProps = (row: Row) => ({
+    'data-row': row.key,
+    onDragOver: (e: DragEvent<HTMLElement>) => {
+      if (!drag) return
+      e.preventDefault(); e.dataTransfer.dropEffect = 'move'
+      const box = e.currentTarget.getBoundingClientRect(), after = e.clientY > box.top + box.height / 2
+      if (drop?.key !== row.key || drop.after !== after) setDrop({ key: row.key, after })
+    },
+    onDrop: (e: DragEvent<HTMLElement>) => { e.preventDefault(); if (drag && drop) move(drag, drop.key, drop.after); setDrag(null); setDrop(null) },
+  })
+  const handle = (row: Row, list = false) => (
+    <BlockHandle top={handleTop(row.block)} list={list} onPlus={() => plus(row.key)}
+      onDragStart={(e) => { flush(); setDrag(row.key); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); const w = e.currentTarget.closest('[data-row]'); if (w) e.dataTransfer.setDragImage(w, 0, 12) }}
+      onDragEnd={() => { setDrag(null); setDrop(null) }}
+      menu={(close) => [
+        { label: 'Duplicate', icon: CopyPlus, onClick: () => { close(); duplicate(row.key) } },
+        { label: 'Delete', icon: Trash2, danger: true, onClick: () => { close(); remove(row.key) } },
+      ]} />
+  )
+  const dropLine = (row: Row) => drop?.key === row.key && drag !== row.key && (
+    <span aria-hidden className={cx('absolute -left-2 -right-2 h-0.5 rounded-full bg-rec-bright pointer-events-none', drop.after ? '-bottom-px' : '-top-px')} />
+  )
   const textBlock = (row: { key: string; block: TextBlock }) => (
-    <EditableBlock key={`${row.key}:${row.block.kind}`} row={row} lone={lone} register={register} onKeyDown={onKeyDown} onTyped={(k, el) => { typed(k, el); if (empty && textOf(el)) setRows((r) => [...r]) }} onLeave={flush} />
+    <EditableBlock key={`${row.key}:${row.block.kind}:${row.block.level ?? ''}`} row={row} lone={lone} slashing={slash?.key === row.key && slash.query === ''} register={register} onKeyDown={onKeyDown}
+      onTyped={(k, el) => { typed(k, el); if (empty && textOf(el)) setRows((r) => [...r]) }} onLeave={flush}
+      onToggle={(k) => update(k, (b) => ({ ...b, done: !(b as TextBlock).done } as DocBlock))}
+      onCopy={(t) => { navigator.clipboard?.writeText(t).catch(() => {}); toast({ text: 'Copied' }) }} />
   )
   const parts: ReactNode[] = []
-  let list: { key: string; block: TextBlock }[] = []
-  const endList = () => { if (list.length) { parts.push(<ul key={`ul-${list[0].key}`} className={UL}>{list.map(textBlock)}</ul>); list = [] } }
-  for (const row of rows) {
-    const b = row.block
-    if (b.kind === 'li') { list.push({ key: row.key, block: b }); continue }
-    endList()
-    if (b.kind === 'img') parts.push(<div key={row.key} data-row={row.key} className="relative"><Shot src={b.src} onRemove={() => remove(row.key)} /></div>)
-    else if (b.kind === 'embed') parts.push(<div key={row.key} data-row={row.key} className="relative"><Embed itemId={b.itemId} t={b.t} onRemove={() => remove(row.key)} /></div>)
-    else if (b.kind === 'pick') parts.push(<PickBlock key={row.key} of={b.of} docId={docId} onDone={(blocks) => resolve(row.key, blocks)} onRemove={() => remove(row.key)} />)
-    else parts.push(textBlock({ key: row.key, block: b }))
+  for (let i = 0; i < rows.length;) {
+    const row = rows[i], b = row.block
+    if (b.kind === 'li' || b.kind === 'ol') {
+      const run: Row[] = []
+      while (i < rows.length && rows[i].block.kind === b.kind) run.push(rows[i++])
+      const items = run.map((r) => (
+        <li key={r.key} {...rowProps(r)} className={cx('group/row relative', drag === r.key && 'opacity-40')}>
+          {handle(r, true)}{textBlock(r as { key: string; block: TextBlock })}{dropLine(r)}
+        </li>
+      ))
+      parts.push(b.kind === 'ol' ? <ol key={`ol-${run[0].key}`} className={OL}>{items}</ol> : <ul key={`ul-${run[0].key}`} className={UL}>{items}</ul>)
+      continue
+    }
+    i++
+    let inner: ReactNode
+    if (b.kind === 'img') inner = <Shot src={b.src} onRemove={() => remove(row.key)} />
+    else if (b.kind === 'embed') inner = <Embed itemId={b.itemId} t={b.t} onRemove={() => remove(row.key)} />
+    else if (b.kind === 'hr') inner = <WithRemove label="divider" onRemove={() => remove(row.key)}><div className="py-3"><hr className="border-0 h-px bg-line-strong" /></div></WithRemove>
+    else if (b.kind === 'file') inner = <FileChip name={b.name} size={b.size} onRemove={() => remove(row.key)} />
+    else if (b.kind === 'table') inner = <WithRemove label="table" onRemove={() => remove(row.key)}><TableBlock cells={b.cells} onChange={(cells) => update(row.key, () => ({ kind: 'table', cells }))} /></WithRemove>
+    else if (b.kind === 'pick') inner = <PickBlock of={b.of} docId={docId} onDone={(blocks) => resolve(row.key, blocks)} onRemove={() => remove(row.key)} />
+    else inner = textBlock({ key: row.key, block: b })
+    parts.push(
+      <div key={row.key} {...rowProps(row)} className={cx('group/row relative', drag === row.key && 'opacity-40', b.kind === 'hr' && 'my-3')}>
+        {handle(row)}{inner}{dropLine(row)}
+      </div>,
+    )
   }
-  endList()
 
   /* Changed since the last publish (Figma Doc/Change bar): a coral bar in the margin, owner only */
-  const bodyRef = useRef<HTMLDivElement>(null)
   const changedKey = changed ? [...changed].join(',') : ''
   useLayoutEffect(() => {
-    const root = bodyRef.current; if (!root) return
+    if (!root) return
     root.querySelectorAll('[data-changed]').forEach((el) => el.removeAttribute('data-changed'))
-    rows.forEach((r, i) => {
-      if (!changed?.has(i)) return
-      const el = els.current.get(r.key) ?? root.querySelector(`[data-row="${r.key}"]`)
-      el?.setAttribute('data-changed', '')
-    })
-  }, [changedKey, rows]) // eslint-disable-line react-hooks/exhaustive-deps
+    rows.forEach((r, i) => { if (changed?.has(i)) root.querySelector(`[data-row="${r.key}"]`)?.setAttribute('data-changed', '') })
+  }, [changedKey, rows, root]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div ref={bodyRef} className={BODY}>
+    <div ref={setRoot} className={cx(BODY, 'doc-rich')}>
       {parts}
       {slash && <SlashMenu anchor={slash.anchor} query={slash.query} onQuery={filterSlash} onChoose={choose} onClose={closeSlash} />}
+      {emoji && <EmojiMenu rect={emoji.rect} onPick={(e) => pickEmoji(e)} onClose={() => pickEmoji(null)} />}
+      <SelectionBubble root={root} kindOf={kindOf} onTurnInto={turnInto} onComment={comment} />
     </div>
   )
 }
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-/* ============ Slash menu (B's SlashMenu): Heading, List, Image, Video, Guide, Write with AI ============ */
-type Choice = 'h' | 'li' | PickOf
-const CHOICES: { value: Choice; label: string; icon: ReactNode }[] = [
-  { value: 'h', label: 'Heading', icon: <Ic icon={Heading} /> },
-  { value: 'li', label: 'List', icon: <Ic icon={List} /> },
-  { value: 'image', label: 'Image', icon: <Ic icon={ImageIcon} /> },
-  { value: 'video', label: 'Video', icon: <Ic icon={Video} className="text-kind-video" /> },
-  { value: 'guide', label: 'Guide', icon: <GuideIcon className="text-kind-guide" /> },
-  { value: 'ai', label: 'Write with AI', icon: <Ic icon={Sparkles} className="text-kind-doc" /> },
+/* ============ "/" menu, grouped (Figma B2 1542:4608): Text, Media, More, AI. Markdown hints on the right. ============ */
+type Act = { t: 'turn'; to: Turn } | { t: 'hr' } | { t: 'table' } | { t: 'copy' } | { t: 'emoji' } | { t: 'pick'; of: PickOf }
+type Choice = { id: string; label: string; group: 'Text' | 'Media' | 'More' | 'AI'; icon: ReactNode; hint?: string; alias?: string; act: Act }
+const CHOICES: Choice[] = [
+  { id: 'h1', label: 'Heading 1', group: 'Text', icon: <Ic icon={Heading} size={18} />, hint: '#', alias: 'h1 title', act: { t: 'turn', to: { kind: 'h', level: 1 } } },
+  { id: 'h2', label: 'Heading 2', group: 'Text', icon: <Ic icon={Heading} size={18} />, hint: '##', alias: 'h2', act: { t: 'turn', to: { kind: 'h', level: 2 } } },
+  { id: 'h3', label: 'Heading 3', group: 'Text', icon: <Ic icon={Heading} size={18} />, hint: '###', alias: 'h3', act: { t: 'turn', to: { kind: 'h', level: 3 } } },
+  { id: 'li', label: 'Bulleted list', group: 'Text', icon: <Ic icon={List} size={18} />, hint: '-', alias: 'bullet ul', act: { t: 'turn', to: { kind: 'li' } } },
+  { id: 'ol', label: 'Numbered list', group: 'Text', icon: <Ic icon={ListOrdered} size={18} />, hint: '1.', alias: 'ol ordered', act: { t: 'turn', to: { kind: 'ol' } } },
+  { id: 'todo', label: 'To-do list', group: 'Text', icon: <Ic icon={ListTodo} size={18} />, hint: '[]', alias: 'todo checkbox task check', act: { t: 'turn', to: { kind: 'todo' } } },
+  { id: 'quote', label: 'Quote', group: 'Text', icon: <Ic icon={TextQuote} size={18} />, hint: '>', act: { t: 'turn', to: { kind: 'quote' } } },
+  { id: 'code', label: 'Code block', group: 'Text', icon: <Ic icon={SquareCode} size={18} />, hint: '```', alias: 'snippet', act: { t: 'turn', to: { kind: 'code' } } },
+  { id: 'hr', label: 'Divider', group: 'Text', icon: <Ic icon={SeparatorHorizontal} size={18} />, hint: '---', alias: 'line hr separator', act: { t: 'hr' } },
+  { id: 'image', label: 'Image', group: 'Media', icon: <Ic icon={ImageIcon} size={18} />, alias: 'screenshot picture', act: { t: 'pick', of: 'image' } },
+  { id: 'video', label: 'Video', group: 'Media', icon: <Ic icon={Video} size={18} className="text-kind-video" />, act: { t: 'pick', of: 'video' } },
+  { id: 'guide', label: 'Guide', group: 'Media', icon: <GuideIcon size={18} className="text-kind-guide" />, act: { t: 'pick', of: 'guide' } },
+  { id: 'file', label: 'File attachment', group: 'Media', icon: <Ic icon={Paperclip} size={18} />, alias: 'pdf upload attach', act: { t: 'pick', of: 'file' } },
+  { id: 'table', label: 'Table', group: 'More', icon: <Ic icon={Table} size={18} />, alias: 'grid', act: { t: 'table' } },
+  { id: 'callout', label: 'Callout', group: 'More', icon: <Ic icon={Lightbulb} size={18} />, alias: 'note tip info', act: { t: 'turn', to: { kind: 'callout' } } },
+  { id: 'copy', label: 'Copy field', group: 'More', icon: <Ic icon={Copy} size={18} />, alias: 'clipboard', act: { t: 'copy' } },
+  { id: 'emoji', label: 'Emoji', group: 'More', icon: <Ic icon={Smile} size={18} />, hint: ':', act: { t: 'emoji' } },
+  { id: 'ai', label: 'Write with AI', group: 'AI', icon: <Ic icon={Sparkles} size={18} className="text-kind-doc" />, alias: 'ai', act: { t: 'pick', of: 'ai' } },
 ]
 function named(q: string) {
   if (q === '') return CHOICES
   const t = q.trimEnd().toLowerCase()
   if (!t) return []
-  return CHOICES.filter(({ label }) => { const n = label.toLowerCase(); return n.startsWith(t) || n.split(' ').some((w) => w.startsWith(t)) || (t === 'ai' && n.includes('ai')) })
+  return CHOICES.filter(({ label, alias }) => { const n = `${label} ${alias ?? ''}`.toLowerCase(); return n.startsWith(t) || n.split(' ').some((w) => w.startsWith(t)) })
 }
 function SlashMenu({ anchor, query, onQuery, onChoose, onClose }: { anchor: HTMLElement; query: string; onQuery: (q: string) => void; onChoose: (c: Choice) => void; onClose: (how: 'escape' | 'backspace' | 'outside') => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const shown = named(query)
   const [sel, setSel] = useState(0)
+  const [kbd, setKbd] = useState(false)
   useEffect(() => setSel(0), [query])
   useLayoutEffect(() => {
     const m = ref.current; if (!m) return
     const box = anchor.getBoundingClientRect()
     const below = box.bottom + 4 + m.offsetHeight <= window.innerHeight - 8
-    m.style.top = `${Math.round(below ? box.bottom + 4 : box.top - 4 - m.offsetHeight)}px`
+    m.style.top = `${Math.round(below ? box.bottom + 4 : Math.max(8, box.top - 6 - m.offsetHeight))}px`
     m.style.left = `${Math.round(Math.min(box.left, window.innerWidth - 8 - m.offsetWidth))}px`
     m.focus()
   }, [anchor, shown.length])
+  useEffect(() => { if (kbd) ref.current?.querySelector(`[data-i="${sel}"]`)?.scrollIntoView({ block: 'nearest' }) }, [sel, kbd])
   useEffect(() => {
     const fn = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) onClose('outside') }
     document.addEventListener('pointerdown', fn); return () => document.removeEventListener('pointerdown', fn)
   })
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const n = shown.length
-    if (e.key === 'ArrowDown') setSel((s) => (n ? (s + 1) % n : 0))
-    else if (e.key === 'ArrowUp') setSel((s) => (n ? (s - 1 + n) % n : 0))
+    if (e.key === 'ArrowDown') { setKbd(true); setSel((s) => (n ? (s + 1) % n : 0)) }
+    else if (e.key === 'ArrowUp') { setKbd(true); setSel((s) => (n ? (s - 1 + n) % n : 0)) }
     else if (e.key === 'Escape') onClose('escape')
     else if (e.key === 'Tab') onClose('outside')
     else if (e.key === 'Backspace') { if (query === '') onClose('backspace'); else onQuery(query.slice(0, -1)) }
-    else if (e.key === 'Enter') { if (n) onChoose(shown[sel].value); else onClose('escape') }
+    else if (e.key === 'Enter') { if (n) onChoose(shown[sel]); else onClose('escape') }
     else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
       const q = query + e.key
       onQuery(q)
@@ -628,16 +923,22 @@ function SlashMenu({ anchor, query, onQuery, onChoose, onClose }: { anchor: HTML
     } else return
     e.preventDefault(); e.stopPropagation()
   }
+  const rows: ReactNode[] = []
+  shown.forEach((c, i) => {
+    if (i === 0 || shown[i - 1].group !== c.group) rows.push(<div key={`g-${c.group}`} className="pt-2 pb-1 pl-2.5 text-[12px] font-medium text-secondary">{c.group}</div>)
+    rows.push(
+      <button key={c.id} data-i={i} role="menuitem" tabIndex={-1} onClick={() => onChoose(c)} onMouseMove={() => { setKbd(false); setSel(i) }}
+        className={cx('w-full h-9 px-2.5 rounded-[8px] flex items-center gap-2.5 text-left text-[14px] font-medium text-ink shrink-0', i === sel && 'bg-muted')}>
+        <span className="flex shrink-0 text-secondary">{c.icon}</span><span className="flex-1">{c.label}</span>
+        {c.hint && <span className="text-[12px] font-normal text-secondary">{c.hint}</span>}
+      </button>,
+    )
+  })
   return createPortal(
     <motion.div ref={ref} role="menu" aria-label="Insert a block" tabIndex={-1} onKeyDown={onKeyDown}
       initial={{ opacity: 0, y: -4, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={T.pop} style={{ transformOrigin: 'top left' }}
-      className="fixed z-[80] w-[232px] bg-white rounded-[12px] shadow-menu border border-line p-1 outline-none focus-visible:outline-none">
-      {shown.map((c, i) => (
-        <button key={c.value} role="menuitem" tabIndex={-1} onClick={() => onChoose(c.value)} onMouseMove={() => setSel(i)}
-          className={cx('w-full h-9 px-2.5 rounded-[8px] flex items-center gap-2.5 text-left text-[14px] font-medium text-ink', i === sel && 'bg-muted')}>
-          <span className="flex shrink-0 text-secondary">{c.icon}</span>{c.label}
-        </button>
-      ))}
+      className="fixed z-[80] w-[300px] max-h-[440px] overflow-y-auto thin-scroll bg-white rounded-[12px] shadow-menu border border-line p-1 outline-none focus-visible:outline-none">
+      {rows}
       {!shown.length && <div className="h-9 px-2.5 flex items-center text-[14px] text-secondary">No blocks match</div>}
     </motion.div>,
     document.getElementById('app-root') ?? document.body)
@@ -656,7 +957,33 @@ function PickHead({ icon, title, onRemove }: { icon: ReactNode; title: string; o
 function PickBlock({ of, docId, onDone, onRemove }: { of: PickOf; docId: string; onDone: (b: DocBlock[]) => void; onRemove: () => void }) {
   if (of === 'image') return <PickImage onDone={onDone} onRemove={onRemove} />
   if (of === 'ai') return <AiWriter docId={docId} onDone={onDone} onRemove={onRemove} />
+  if (of === 'file') return <PickFile onDone={onDone} onRemove={onRemove} />
   return <PickVideo guide={of === 'guide'} onDone={onDone} onRemove={onRemove} />
+}
+
+/* File attachment: a few files from your drive, or upload one (prototype: a sample PDF) */
+const FILES = [
+  { name: 'Refund policy 2027.pdf', size: 'PDF · 240 KB' },
+  { name: 'Pricing and plans.xlsx', size: 'Spreadsheet · 88 KB' },
+  { name: 'Onboarding checklist.pdf', size: 'PDF · 1.2 MB' },
+]
+function PickFile({ onDone, onRemove }: { onDone: (b: DocBlock[]) => void; onRemove: () => void }) {
+  return (
+    <div className={PICK_BOX} contentEditable={false}>
+      <PickHead icon={<Ic icon={Paperclip} className="text-secondary" />} title="Attach a file" onRemove={onRemove} />
+      <div className="mt-3 text-[13px] text-secondary">Recent files</div>
+      <div className="mt-1 -mx-1">
+        {FILES.map((f) => (
+          <button key={f.name} onClick={() => onDone([{ kind: 'file', ...f }])} className="w-full h-11 px-1 rounded-[8px] flex items-center gap-3 text-left hover:bg-kind-doc-hover">
+            <span className="size-8 rounded-[6px] bg-kind-doc-tint text-kind-doc flex items-center justify-center shrink-0"><Ic icon={/xlsx$/.test(f.name) ? FileSpreadsheet : FileText} /></span>
+            <span className="flex-1 min-w-0 truncate font-medium">{f.name}</span>
+            <span className="text-[12px] text-secondary pr-2">{f.size}</span>
+          </button>
+        ))}
+      </div>
+      <Btn size="sm" icon={Upload} className="mt-3" onClick={() => onDone([{ kind: 'file', name: 'Uploaded file.pdf', size: 'PDF · 512 KB' }])}>Upload a file</Btn>
+    </div>
+  )
 }
 
 function PickImage({ onDone, onRemove }: { onDone: (b: DocBlock[]) => void; onRemove: () => void }) {

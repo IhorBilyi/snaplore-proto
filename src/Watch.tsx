@@ -1507,7 +1507,8 @@ function PanelComments({ it, t, seek, signedOut, focusN = 0 }: { it: Item; t: nu
                 <span className="flex-1" />
                 <span className="text-[12px] text-secondary">{c.ago}</span>
               </div>
-              <div className="text-[14px] mt-1 leading-[20px]">{c.text}</div>
+              {c.quote && <div className="mt-1 pl-2.5 border-l-2 border-warning/40 text-[13px] leading-[18px] text-secondary line-clamp-2">{c.quote}</div>}
+                  <div className="text-[14px] mt-1 leading-[20px]">{c.text}</div>
               {!signedOut && <button className="text-[12px] text-rec mt-1.5 hover:text-rec-hover font-medium">Reply</button>}
             </div>
           </motion.div>
@@ -1763,6 +1764,7 @@ export function Comments({ it, t, seek, signedOut, article }: { it: Item; t: num
                       </div>
                     )}
                   </div>
+                  {c.quote && <div className="mt-1 pl-2.5 border-l-2 border-warning/40 text-[13px] leading-[18px] text-secondary line-clamp-2">{c.quote}</div>}
                   <div className="text-[14px] mt-1 leading-[20px]">{c.text}</div>
                   {!signedOut && <button onClick={() => { setReplyTo(replyTo === c.id ? null : c.id); setReply('') }} className="text-[12px] text-rec mt-1.5 hover:text-rec-hover font-medium">Reply</button>}
                   {(replies[c.id] ?? []).map((r) => (

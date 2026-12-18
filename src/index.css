@@ -308,3 +308,13 @@ input, textarea { font: inherit; color: inherit; }
 /* Publish changes (Ihor Dec 16, Figma Doc/Change bar 1527:3656): blocks edited since the last publish, owner only */
 [data-changed] { position: relative; }
 [data-changed]::after, .change-bar { content: ''; position: absolute; left: -24px; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--color-rec-bright); pointer-events: none; }
+
+/* Rich text in documents (Dec 18, Figma 1540:3876): inline marks the bubble adds */
+.doc-rich code:not(pre code) { font-family: var(--font-mono, 'Geist Mono Variable', monospace); font-size: 0.85em; padding: 1px 5px; border-radius: 5px; background: var(--color-muted); border: 1px solid var(--color-line); }
+.doc-rich a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.doc-rich mark.cmt { background: var(--color-warning-subtle); color: inherit; border-bottom: 2px solid #f2c48d; border-radius: 2px; }
+.doc-rich b, .doc-rich strong { font-weight: 600; }
+/* "/" typed on an empty line: the hint after it (Figma B2 "Type to filter blocks") */
+[data-slashq="true"]::after { content: 'Type to filter blocks'; color: var(--color-n400); margin-left: 4px; pointer-events: none; }
+/* List items sit 24px further in: keep their change bar in line with the other blocks' */
+li[data-changed]::after { left: -48px; }

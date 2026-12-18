@@ -5,7 +5,7 @@
    Restore puts that version back as the current one (the current one stays in history, so it can be undone); on a shared
    document the restore stays an unpublished change until Publish. Make a copy opens a new private document with it.
    The prototype has no real history, so a document gets a believable one the first time the panel opens (seedHistory). */
-import { me, people, type DocBlock, type Item } from './data'
+import { me, people, type DocBlock, type Item, type TextKind } from './data'
 import { docBody, hasChanges, isShared, saveDocBody } from './docs'
 import { get, updateItem } from './store'
 
@@ -23,7 +23,7 @@ export type DocVersion = {
   autosaves?: DocVersion[]
 }
 
-const isText = (b: DocBlock): b is Extract<DocBlock, { kind: 'h' | 'p' | 'li' }> => b.kind === 'h' || b.kind === 'p' || b.kind === 'li'
+const isText = (b: DocBlock): b is Extract<DocBlock, { text: string }> => 'text' in b
 const key = (b: DocBlock) => JSON.stringify(b)
 
 /* ---------- Diff: block by block, a changed line shows what stayed, then the old ending (red) and the new one (green) ---------- */
@@ -31,7 +31,7 @@ export type DiffRow =
   | { op: 'same'; b: DocBlock }
   | { op: 'add'; b: DocBlock }
   | { op: 'del'; b: DocBlock }
-  | { op: 'edit'; kind: 'h' | 'p' | 'li'; keep: string; was: string; now: string }
+  | { op: 'edit'; kind: TextKind; keep: string; was: string; now: string }
 
 export function diffBlocks(before: DocBlock[], after: DocBlock[]): DiffRow[] {
   const a = before.map(key), b = after.map(key)
@@ -61,7 +61,7 @@ export function diffBlocks(before: DocBlock[], after: DocBlock[]): DiffRow[] {
   return out
 }
 
-function editOf(kind: 'h' | 'p' | 'li', was: string, now: string): DiffRow {
+function editOf(kind: TextKind, was: string, now: string): DiffRow {
   const w = was.split(' '), n = now.split(' ')
   let p = 0
   while (p < w.length && p < n.length && w[p] === n[p]) p++

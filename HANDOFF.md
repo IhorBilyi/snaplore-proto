@@ -100,6 +100,10 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] States: Draft → Published. In spaces with approvals on: Draft → Waiting for review → Approved.
 - [ ] No toasts on publish or approve.
 - [ ] Publish is a split button (Figma A2, Dec 18): the main half publishes and notifies; the chevron opens Publish and notify, Publish without notifying, Save as draft. Plain items, no description lines. With approvals on: Send for approval, Save as draft.
+- [ ] Rich text (Figma `1540:3876`, B): no toolbar on the page. Selecting text shows a bubble: Turn into · Bold Italic Underline Strikethrough Code · Colour (8 text colours, 8 highlights, Clear formatting) · Link · Comment · Ask AI. Shortcuts ⌘B ⌘I ⌘U ⌘⇧X ⌘E ⌘K ⌘\. Code: `src/rte.tsx`.
+- [ ] "/" menu grouped Text / Media / More / AI: Heading 1–3, Bulleted, Numbered, To-do, Quote, Code block, Divider, Image, Video, Guide, File attachment, Table, Callout, Copy field, Emoji, Write with AI. Markdown on an empty line does the same (`#`, `-`, `1.`, `[]`, `>`, ` ``` `, `---`); `:` opens emoji.
+- [ ] Every block has a hover handle: + opens the "/" menu below it, the grip drags it or opens Duplicate / Delete.
+- [ ] A comment from the bubble marks the text and shows it quoted above the comment.
 
 **Counts and data**
 - [ ] Spaces and folders always show the real number of items inside.

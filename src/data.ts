@@ -33,7 +33,8 @@ const cycle = [IMG.stripeReporting, IMG.stripeFull, IMG.stripeInvoicing, IMG.str
 export type Block = { id: string; kind: 'copy'; label: string; value: string } | { id: string; kind: 'callout'; tone: 'tip' | 'warning'; text: string }
 export type Chapter = { id: string; title: string; start: number; img: string; desc?: string; copy?: { label: string; value: string }; copy2?: { label: string; value: string }; blocks?: Block[]; unnamed?: boolean; fresh?: boolean }
 export const blocksOf = (c: Chapter): Block[] => c.blocks ?? [c.copy, c.copy2].flatMap((cp, k) => (cp ? [{ id: `${c.id}-copy${k}`, kind: 'copy' as const, ...cp }] : []))
-export type Comment = { id: string; who: string; at: number; text: string; ago: string }
+/* quote = the text it was left on, when made from a selection in a document (rich text bubble › Comment) */
+export type Comment = { id: string; who: string; at: number; text: string; ago: string; quote?: string }
 export type Item = {
   id: string
   kind: 'recording' | 'article' | 'folder'
@@ -116,11 +117,18 @@ export type DocState = 'waiting' | 'published' | 'approved'
 
 /* A document's blocks (Version B note editor): text you type in place, screenshots, embedded videos or guides that open at a
    moment, and "pick" blocks the slash menu drops in while you choose an image, a video or what the AI writer should write. */
+/* Rich text (Ihor Dec 18, Figma 1540:3876 B · Selection bubble + slash menu): text blocks keep plain text (search, Ask, read
+   time) and, once formatted, html with inline marks (b, i, u, s, code, a, coloured spans, comment marks).
+   h has a level (1–3; undefined = 2, the older documents' heading). todo has done. */
+export type TextKind = 'p' | 'h' | 'li' | 'ol' | 'todo' | 'quote' | 'code' | 'callout' | 'copy'
 export type DocBlock =
-  | { kind: 'h' | 'p' | 'li'; text: string }
+  | { kind: TextKind; text: string; html?: string; level?: 1 | 2 | 3; done?: boolean }
   | { kind: 'img'; src: string }
   | { kind: 'embed'; itemId: string; t?: number }
-  | { kind: 'pick'; of: 'image' | 'video' | 'guide' | 'ai' }
+  | { kind: 'hr' }
+  | { kind: 'file'; name: string; size: string }
+  | { kind: 'table'; cells: string[][] }
+  | { kind: 'pick'; of: 'image' | 'video' | 'guide' | 'ai' | 'file' }
 
 let cid = 0
 export const mkChapters = (list: [string, number, string?][], imgs = cycle): Chapter[] =>

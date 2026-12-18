@@ -28,7 +28,7 @@ function spotsFor(body: DocBlock[], title: string): Spot[] {
   const paras: { i: number; nth: number; text: string; section: string }[] = []
   let section = title, nth = -1
   body.forEach((b, i) => {
-    if (b.kind === 'h' || b.kind === 'p' || b.kind === 'li') nth++ // the editor draws one .doc-block per text block, in order
+    if ('text' in b) nth++ // the editor draws one .doc-block per text block, in order
     if (b.kind === 'h') section = b.text || section
     else if ((b.kind === 'p' || b.kind === 'li') && b.text.trim().length > 12) paras.push({ i, nth, text: b.text, section })
   })

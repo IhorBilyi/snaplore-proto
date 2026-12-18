@@ -35,10 +35,10 @@ function derived(body: DocBlock[]): Pick<Item, 'sections' | 'intro' | 'readTime'
   const intro: string[] = []
   let words = 0
   for (const b of body) {
-    if (b.kind === 'h' || b.kind === 'p' || b.kind === 'li') words += b.text.split(/\s+/).filter(Boolean).length
+    if ('text' in b) words += b.text.split(/\s+/).filter(Boolean).length
     const cur = sections[sections.length - 1]
     if (b.kind === 'h') sections.push({ h: b.text, p: '' })
-    else if ((b.kind === 'p' || b.kind === 'li') && b.text.trim()) {
+    else if ('text' in b && b.kind !== 'code' && b.kind !== 'copy' && b.text.trim()) {
       if (cur) cur.p = cur.p ? `${cur.p} ${b.text}` : b.text
       else intro.push(b.text)
     } else if (b.kind === 'img' && cur && !cur.img) cur.img = b.src
