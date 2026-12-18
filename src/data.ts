@@ -128,6 +128,10 @@ export type Item = {
   langSource?: string
   langVoice?: string
   langAuto?: boolean
+  /* Can review (doc G7, Ihor Dec 18 picked R1, Figma 1572:72154): what people who open the share link can do.
+     view = watch and read, review = also comment (default, today's prototype behaviour), edit = change it (needs a sign-in,
+     so not for "Anyone with the link"). */
+  shareRole?: ShareRole
   /* AI voice-over (doc G3, Dec 18, Figma 1563:3926 V1+V3+V4+V5, see voiceover.tsx): when langVoice is an AI voice, each chapter
      is read from its script (voScripts[chapter id], default = the chapter's description). Editing a script puts that chapter's
      sound out of date (voStale) until it is re-voiced; voBusy = chapters being voiced right now. */
@@ -328,4 +332,7 @@ export const thumbFor = (it: Item, t = 0) => {
 }
 
 /* Formats a share link includes. Guide = the video with chapters; on the watch page it counts as video. */
+export type ShareRole = 'view' | 'review' | 'edit'
+/* What a link recipient can do (doc G7); review is the default */
+export const roleOf = (it: { shareRole?: ShareRole }): ShareRole => it.shareRole ?? 'review'
 export type ShareFormats = { video: boolean; guide?: boolean; article: boolean; slides?: boolean }

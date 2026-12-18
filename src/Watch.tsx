@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import { DocPage, LinkedList, WriteDocDialog } from './Doc'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { IMG, blocksOf, me, people, transcriptFor, type Chapter, type Item } from './data'
+import { IMG, blocksOf, me, people, roleOf, transcriptFor, type Chapter, type Item } from './data'
 import { CalloutView, ChapterEditCard } from './ChapterEditor'
 import { Avatar, Btn, ChaptersIcon, Dialog, CogIcon, EASE_OUT, GuideIcon, Ic, IconBtn, Kbd, Logo, Menu, PauseIcon, PlayIcon, Ring, Spinner, T, cx, fmt, tintVars, useInterval, useKey, useToast } from './ui'
 import { addChapterAt, autoName, refindChapters, chapterStartsAt, findRestChapters, generateArticle, generateChapters, get, go, makeGuide, remakeSlides, set, stopNaming, updateItem, useStore, type Gate } from './store'
@@ -87,6 +87,8 @@ export function Watch() {
   const [langOpen, setLangOpen] = useState(false)
   /* Languages (doc G2): the author's Languages dialog, and whether the link opened in the reader's browser language */
   const [langsDlg, setLangsDlg] = useState(false)
+  /* Share › link language row (doc G7) opens the same Languages dialog */
+  useEffect(() => { const h = () => setLangsDlg(true); window.addEventListener('snaplore:languages', h); return () => window.removeEventListener('snaplore:languages', h) }, [])
   const [agentsDlg, setAgentsDlg] = useState(false)
   const [autoLang, setAutoLang] = useState(false)
   useEffect(() => {
@@ -309,7 +311,7 @@ export function Watch() {
             {vp && <IconBtn icon={Scissors} label="Trim" outline width={36} onClick={() => setEdit(true)} />}
             <div className="relative">
               {vp ? <ShareSplit onShare={() => setShare(!share)} slug={it.slug} /> : <Btn kind="primary" size="sm" icon={Share} onClick={() => setShare(!share)}>Share</Btn>}
-              <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className="right-0 top-10" />}</AnimatePresence>
+              <AnimatePresence>{share && <SharePopover item={it} guide={vpG} onClose={() => setShare(false)} className="right-0 top-10" />}</AnimatePresence>
             </div>
           </>
         )}
@@ -331,7 +333,7 @@ export function Watch() {
               cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} langs={langList} guide={vpG} setLang={(l) => { pickLang(l); if (l !== langList[0] && !vpG) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} pins={pins} narr={narr} setNarr={(v) => { setNarr(v); toast({ text: v === 'original' ? 'Playing the original narration' : `Narration by ${it.langVoice}`, icon: AudioLines }) }} />
             </div>
             {trOn && !full && <div className={cx(view === 'video' && 'max-w-[1120px] mx-auto')}><ReadAlong it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} onExpand={() => setTrFull(true)} /></div>}
-            {vp && !full && <ReactStrip t={pl.t} signedOut={signedOut} />}
+            {vp && !full && <ReactStrip t={pl.t} signedOut={signedOut} readOnly={recipient && roleOf(it) === 'view'} />}
             <div className={cx(vp ? 'pt-3 pb-8' : 'pt-6', vp ? '' : view === 'video' ? 'max-w-[1120px] mx-auto' : 'px-6 max-w-[900px]')}>
               {!vp && <SpaceCrumbs it={it} />}
               {vp ? (<>
@@ -484,7 +486,7 @@ function ViewsLink({ it, owner }: { it: Item; owner: boolean }) {
 /* Strip under the video (Version B, Ihor Dec 15): one-tap emoji reactions on the left, "Comment at m:ss" on the right.
    The comment button opens the Comments tab with the field ready at the playhead. */
 const REACTIONS = ['👍', '❤️', '🎉', '😂', '👀', '🙏', '🔥']
-function ReactStrip({ t, signedOut }: { t: number; signedOut: boolean }) {
+function ReactStrip({ t, signedOut, readOnly }: { t: number; signedOut: boolean; readOnly?: boolean }) {
   const [mine, setMine] = useState<string[]>([])
   const toggle = (e: string) => { if (signedOut) { set({ signup: 'comment' }); return } setMine((m) => (m.includes(e) ? m.filter((x) => x !== e) : [...m, e])) }
   return (
@@ -499,7 +501,7 @@ function ReactStrip({ t, signedOut }: { t: number; signedOut: boolean }) {
         <button title="More reactions" aria-label="More reactions" className="press size-8 rounded-full flex items-center justify-center text-secondary hover:bg-muted hover:text-ink"><Ic icon={SmilePlus} size={16} /></button>
       </div>
       <span className="flex-1" />
-      <Btn size="sm" icon={MessageSquare} onClick={() => (signedOut ? set({ signup: 'comment' }) : window.dispatchEvent(new Event('snaplore:comment')))}>Comment at {fmt(t)}</Btn>
+      {!readOnly && <Btn size="sm" icon={MessageSquare} onClick={() => (signedOut ? set({ signup: 'comment' }) : window.dispatchEvent(new Event('snaplore:comment')))}>Comment at {fmt(t)}</Btn>}
     </div>
   )
 }
@@ -1542,6 +1544,8 @@ function NoTranscript({ it, className }: { it: Item; className?: string }) {
   )
 }
 function PanelComments({ it, t, seek, signedOut, focusN = 0 }: { it: Item; t: number; seek: (t: number) => void; signedOut: boolean; focusN?: number }) {
+  /* Can view on the share link (doc G7): comments are read-only for recipients */
+  const readOnly = useStore((s) => (s.sim.viewer || s.sim.signedOut) && roleOf(it) === 'view')
   const [text, setText] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
   const fieldRef = useRef<HTMLInputElement>(null)
@@ -1555,8 +1559,8 @@ function PanelComments({ it, t, seek, signedOut, focusN = 0 }: { it: Item; t: nu
   return (<>
     <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 pt-3 pb-4 flex flex-col gap-5">
       {it.comments.length === 0 && (
-        <EmptyNote icon={MessageSquare} title="No comments yet" text={signedOut ? 'Sign up to ask a question or leave a note at any moment of the video.' : 'Ask a question or leave a note. It’s pinned to the moment you’re watching.'}>
-          {signedOut ? <Btn size="sm" onClick={() => set({ signup: 'comment' })}>Sign up to comment</Btn> : <Btn size="sm" onClick={() => fieldRef.current?.focus()}>Comment at {fmt(t)}</Btn>}
+        <EmptyNote icon={MessageSquare} title="No comments yet" text={readOnly ? 'Only reviewers can comment here.' : signedOut ? 'Sign up to ask a question or leave a note at any moment of the video.' : 'Ask a question or leave a note. It’s pinned to the moment you’re watching.'}>
+          {readOnly ? null : signedOut ? <Btn size="sm" onClick={() => set({ signup: 'comment' })}>Sign up to comment</Btn> : <Btn size="sm" onClick={() => fieldRef.current?.focus()}>Comment at {fmt(t)}</Btn>}
         </EmptyNote>
       )}
       <AnimatePresence initial={false}>
@@ -1572,7 +1576,7 @@ function PanelComments({ it, t, seek, signedOut, focusN = 0 }: { it: Item; t: nu
               </div>
               {c.quote && <div className="mt-1 pl-2.5 border-l-2 border-warning/40 text-[13px] leading-[18px] text-secondary line-clamp-2">{c.quote}</div>}
                   <div className="text-[14px] mt-1 leading-[20px]">{c.text}</div>
-              {!signedOut && <button className="text-[12px] text-rec mt-1.5 hover:text-rec-hover font-medium">Reply</button>}
+              {!signedOut && !readOnly && <button className="text-[12px] text-rec mt-1.5 hover:text-rec-hover font-medium">Reply</button>}
             </div>
           </motion.div>
         ))}
@@ -1580,7 +1584,7 @@ function PanelComments({ it, t, seek, signedOut, focusN = 0 }: { it: Item; t: nu
     </div>
     {/* Comment field pinned to the bottom (VP/Comment composer 1113:2976); the time follows the playhead */}
     <div className="shrink-0 border-t border-divider p-4">
-      {signedOut ? (
+      {readOnly ? <div data-readonly="comments" className="flex items-center gap-2.5 text-[13px] text-secondary"><Ic icon={Lock} size={15} /><span>Only reviewers can comment here.</span></div> : signedOut ? (
         /* VP/Comment gate · Field (Figma U1b 1305:24134): looks like the comment field; clicking it opens the sign-up dialog */
         <button onClick={() => set({ signup: 'comment' })} className="w-full h-10 pl-3 pr-1 rounded-[8px] border border-line flex items-center gap-2 text-left hover:border-line-hover transition-colors">
           <span className="flex-1 text-[14px] text-secondary">Sign up to leave a comment…</span>
@@ -1769,6 +1773,7 @@ function TranscriptLoading() {
 
 /* ============ Comments (under the video and the article) ============ */
 export function Comments({ it, t, seek, signedOut, article }: { it: Item; t: number; seek?: (t: number) => void; signedOut: boolean; article?: boolean }) {
+  const readOnly = useStore((s) => (s.sim.viewer || s.sim.signedOut) && roleOf(it) === 'view')
   const [text, setText] = useState('')
   const [focus, setFocus] = useState(false)
   const [menu, setMenu] = useState<string | null>(null)
@@ -1786,7 +1791,7 @@ export function Comments({ it, t, seek, signedOut, article }: { it: Item; t: num
   return (
     <section>
       <h2 className="text-[18px] font-semibold">Comments <span className="text-secondary font-normal">{count}</span></h2>
-      {signedOut ? (
+      {readOnly ? <div className="mt-3 rounded-[12px] bg-subtle p-4"><div data-readonly="comments" className="flex items-center gap-2.5 text-[13px] text-secondary"><Ic icon={Lock} size={15} /><span>Only reviewers can comment here.</span></div></div> : signedOut ? (
         <div className="mt-3 rounded-[12px] bg-subtle p-4 flex items-center gap-3">
           <span className="flex-1 text-[14px] text-secondary">Sign up to leave a comment.</span>
           <Btn size="sm" kind="primary" onClick={() => set({ signup: 'comment' })}>Sign up</Btn>
@@ -1802,7 +1807,7 @@ export function Comments({ it, t, seek, signedOut, article }: { it: Item; t: num
           </div>
         </div>
       )}
-      {count === 0 && !signedOut && <div data-empty="note" className="mt-4 text-[14px] text-secondary">No comments yet. Be the first to say something.</div>}
+      {count === 0 && !signedOut && !readOnly && <div data-empty="note" className="mt-4 text-[14px] text-secondary">No comments yet. Be the first to say something.</div>}
       {count > 0 && (
         <div className="mt-5 flex flex-col gap-5">
           <AnimatePresence initial={false}>
@@ -1829,7 +1834,7 @@ export function Comments({ it, t, seek, signedOut, article }: { it: Item; t: num
                   </div>
                   {c.quote && <div className="mt-1 pl-2.5 border-l-2 border-warning/40 text-[13px] leading-[18px] text-secondary line-clamp-2">{c.quote}</div>}
                   <div className="text-[14px] mt-1 leading-[20px]">{c.text}</div>
-                  {!signedOut && <button onClick={() => { setReplyTo(replyTo === c.id ? null : c.id); setReply('') }} className="text-[12px] text-rec mt-1.5 hover:text-rec-hover font-medium">Reply</button>}
+                  {!signedOut && !readOnly && <button onClick={() => { setReplyTo(replyTo === c.id ? null : c.id); setReply('') }} className="text-[12px] text-rec mt-1.5 hover:text-rec-hover font-medium">Reply</button>}
                   {(replies[c.id] ?? []).map((r) => (
                     <div key={r.id} className="flex gap-2.5 mt-3">
                       <Avatar person={me} size={24} />

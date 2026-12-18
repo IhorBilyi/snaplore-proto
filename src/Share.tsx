@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { AlertTriangle, AppWindow, ArrowLeft, Check, ChevronDown, ChevronRight, Download, ExternalLink, Eye, FileText, Globe, Link2, Lock, Presentation, Printer, QrCode, Users, Video, X } from 'lucide-react'
+import { AlertTriangle, AppWindow, Languages, MessageSquare, Pencil, ArrowLeft, Check, ChevronDown, ChevronRight, Download, ExternalLink, Eye, FileText, Globe, Link2, Lock, Presentation, Printer, QrCode, Users, Video, X } from 'lucide-react'
 import { PlanTag, openUpgrade, planAllows } from './plans'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { people, type Item, type ShareFormats } from './data'
+import { people, roleOf, type Item, type ShareFormats, type ShareRole } from './data'
+import { sourceOf } from './languages'
 import { hasChanges, markShared, pubAt, when } from './docs'
 import { Avatar, Btn, EASE_OUT, Ic, Swap, T, Logo, PlayIcon, Quote, Spinner, Toggle, cx, useOutside, useToast } from './ui'
 import { get, go, set, updateItem, useStore } from './store'
@@ -16,6 +17,12 @@ const FORMATS: { k: Fmt; label: string; icon: typeof Globe }[] = [
 ]
 type Fm = Required<ShareFormats>
 const NO_GROUPS: string[] = []
+/* Can review (doc G7, R1): one role for everyone who opens the link */
+const ROLES: { r: ShareRole; label: string; sub: string; icon: typeof Globe }[] = [
+  { r: 'view', label: 'Can view', sub: 'Watch and read', icon: Eye },
+  { r: 'review', label: 'Can review', sub: 'Watch, read and comment', icon: MessageSquare },
+  { r: 'edit', label: 'Can edit', sub: 'Change chapters, article and slides', icon: Pencil },
+]
 type Access = 'Anyone with the link' | 'Only people at Acme' | 'Only invited people'
 const access: { a: Access; icon: typeof Globe; sub: string }[] = [
   { a: 'Anyone with the link', icon: Globe, sub: 'No sign-in needed' },
@@ -23,7 +30,7 @@ const access: { a: Access; icon: typeof Globe; sub: string }[] = [
   { a: 'Only invited people', icon: Lock, sub: 'Only the people and groups you add' },
 ]
 
-export function SharePopover({ item, onClose, onPublish, className }: { item: Item; onClose: () => void; onPublish?: () => void; className?: string }) {
+export function SharePopover({ item, onClose, onPublish, className, guide }: { item: Item; onClose: () => void; onPublish?: () => void; className?: string; guide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   useOutside(ref, onClose)
   const offline = useStore((s) => s.sim.offline)
@@ -37,6 +44,11 @@ export function SharePopover({ item, onClose, onPublish, className }: { item: It
   const allGroups = useStore((s) => s.groups)
   const [acc, setAcc] = useState<Access>(() => (get().itemGroups[item.id]?.length ? 'Only invited people' : 'Anyone with the link'))
   const [accOpen, setAccOpen] = useState(false)
+  const [roleOpen, setRoleOpen] = useState(false)
+  const role = roleOf(item)
+  const roleLabel = ROLES.find((x) => x.r === role)!.label
+  /* Can edit needs a sign-in: an open link drops back to Can review */
+  const pickAccess = (a: Access) => { setAcc(a); setAccOpen(false); if (a === 'Anyone with the link' && role === 'edit') updateItem(item.id, { shareRole: 'review' }) }
   /* Version B plans: the “Made with Snaplore” mark is Free's only */
   const pro = useStore((s) => !planAllows(s.plan, 'madeWithMark'))
   const [invite, setInvite] = useState('')
@@ -94,8 +106,11 @@ export function SharePopover({ item, onClose, onPublish, className }: { item: It
                   <button onClick={() => setAccOpen(!accOpen)} className="flex items-center gap-1 text-[14px] font-medium hover:text-secondary max-w-full">
                     <span className="truncate">{acc}</span><Ic icon={ChevronDown} size={15} className={cx('transition-transform', accOpen && 'rotate-180')} />
                   </button>
-                  <div className="text-[12px] text-secondary">Can view</div>
-                  <AnimatePresence>{accOpen && <AccessMenu value={acc} onPick={(a) => { setAcc(a); setAccOpen(false) }} onClose={() => setAccOpen(false)} />}</AnimatePresence>
+                  <button onClick={() => setRoleOpen(!roleOpen)} aria-label={`People with the link: ${roleLabel}`} className="flex items-center gap-0.5 text-[12px] font-medium hover:text-secondary">
+                    {roleLabel}<Ic icon={ChevronDown} size={12} className={cx('text-secondary transition-transform', roleOpen && 'rotate-180')} />
+                  </button>
+                  <AnimatePresence>{accOpen && <AccessMenu value={acc} onPick={pickAccess} onClose={() => setAccOpen(false)} />}</AnimatePresence>
+                  <AnimatePresence>{roleOpen && <RoleMenu value={role} open={acc === 'Anyone with the link'} onPick={(r) => { updateItem(item.id, { shareRole: r }); setRoleOpen(false) }} onClose={() => setRoleOpen(false)} />}</AnimatePresence>
                 </div>
                 <button disabled={none || link === 'creating' || link === 'error'} onClick={copy}
                   className={cx('press h-10 px-[14px] rounded-[8px] flex items-center gap-2 text-[14px] font-medium text-white transition-colors shrink-0',
@@ -155,6 +170,8 @@ export function SharePopover({ item, onClose, onPublish, className }: { item: It
                 </div>
               )})()}
             </div>
+            {/* Link language (doc G7, R1): the same setting as Guide ··· › Languages (item.langAuto) */}
+            {(guide ?? item.entity === 'guide') && <LinkLanguage item={item} onManage={() => { onClose(); window.dispatchEvent(new Event('snaplore:languages')) }} />}
             </div>
             </div>
             {/* More ways: grey band, set apart from the link */}
@@ -232,6 +249,44 @@ function AccessMenu({ value, onPick, onClose }: { value: Access; onPick: (a: Acc
         </button>
       ))}
     </motion.div>
+  )
+}
+
+function RoleMenu({ value, open, onPick, onClose }: { value: ShareRole; open: boolean; onPick: (r: ShareRole) => void; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useOutside(ref, onClose)
+  return (
+    <motion.div ref={ref} initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.99, transition: T.exit }} transition={T.pop} style={{ transformOrigin: 'top left' }}
+      className="absolute left-0 top-11 z-10 w-[300px] bg-white rounded-[12px] shadow-menu border border-line p-1">
+      {ROLES.map((x) => {
+        const off = open && x.r === 'edit'
+        return (
+          <button key={x.r} disabled={off} onClick={() => onPick(x.r)} className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-[8px] hover:bg-muted disabled:hover:bg-transparent disabled:text-disabled text-left">
+            <Ic icon={x.icon} className="mt-0.5" />
+            <span className="flex-1"><span className="block text-[14px] font-medium">{x.label}</span><span className={cx('block text-[12px]', off ? 'text-disabled' : 'text-secondary')}>{off ? 'Only for people at Acme or invited people' : x.sub}</span></span>
+            {x.r === value && <Ic icon={Check} className="text-rec-bright mt-0.5" />}
+          </button>
+        )
+      })}
+    </motion.div>
+  )
+}
+
+function LinkLanguage({ item, onManage }: { item: Item; onManage: () => void }) {
+  const langs = (item.langs ?? []).map((l) => l.name)
+  const none = langs.length === 0
+  const on = !none && item.langAuto !== false
+  const list = [...langs, sourceOf(item)]
+  const sub = none ? 'No translations yet.' : on ? `${list.slice(0, -1).join(', ')} or ${list[list.length - 1]}, from their browser` : `Everyone gets ${sourceOf(item)}`
+  return (
+    <div className="rounded-[12px] border border-line px-3 py-2.5 flex items-center gap-3">
+      <Ic icon={Languages} className="text-secondary" />
+      <div className="flex-1 min-w-0 text-[13px] leading-[18px]">
+        <div className={cx('font-medium', none && 'text-secondary')}>Open in the reader’s language</div>
+        <div className="text-[12px] text-secondary">{sub}{!on && <> <button onClick={onManage} className="text-rec font-medium hover:text-rec-hover">{none ? 'Add a language' : 'Languages…'}</button></>}</div>
+      </div>
+      <Toggle on={on} disabled={none} onChange={(v) => updateItem(item.id, { langAuto: v })} />
+    </div>
   )
 }
 
