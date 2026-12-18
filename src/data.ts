@@ -32,7 +32,11 @@ const cycle = [IMG.stripeReporting, IMG.stripeFull, IMG.stripeInvoicing, IMG.str
 /* Chapter content blocks (Ihor Dec 9, R1 editor): copy fields people copy in one click, and callouts (tip / heads up).
    Older chapters only have copy/copy2; blocksOf() reads either. */
 export type Block = { id: string; kind: 'copy'; label: string; value: string } | { id: string; kind: 'callout'; tone: 'tip' | 'warning'; text: string }
-export type Chapter = { id: string; title: string; start: number; img: string; desc?: string; copy?: { label: string; value: string }; copy2?: { label: string; value: string }; blocks?: Block[]; unnamed?: boolean; fresh?: boolean }
+/* Agent permission per chapter (doc G6, from Version B "Agent: auto / alone / ask first / never"): what an AI agent may do
+   when it follows a guide over MCP. acts = what the chapter does that can't be taken back; such chapters always ask first. */
+export type AgentMode = 'auto' | 'alone' | 'ask' | 'never'
+export type ChapterAct = 'delete' | 'pay' | 'send' | 'submit'
+export type Chapter = { id: string; title: string; start: number; img: string; desc?: string; copy?: { label: string; value: string }; copy2?: { label: string; value: string }; blocks?: Block[]; unnamed?: boolean; fresh?: boolean; agent?: AgentMode; acts?: ChapterAct }
 export const blocksOf = (c: Chapter): Block[] => c.blocks ?? [c.copy, c.copy2].flatMap((cp, k) => (cp ? [{ id: `${c.id}-copy${k}`, kind: 'copy' as const, ...cp }] : []))
 /* quote = the text it was left on, when made from a selection in a document (rich text bubble › Comment) */
 export type Comment = { id: string; who: string; at: number; text: string; ago: string; quote?: string }
@@ -160,6 +164,12 @@ const exportChapters = mkChapters([
   ['Download the CSV', 125, 'Click Export, then Download CSV. The file lands in Downloads as report-2026-10.csv.'],
 ])
 exportChapters[1].copy = { label: 'Paste this into the search field to filter the same range:', value: 'created:2026-10-01..2026-10-31' }
+/* The guide made from it: its own copy of the chapters, with agent permissions set (doc G6). The last chapter also emails
+   the file to Finance, so it sends something and agents always ask first there. */
+const guideExportChapters: Chapter[] = exportChapters.map((c) => ({ ...c }))
+guideExportChapters[1].agent = 'alone'
+guideExportChapters[2].agent = 'auto'
+guideExportChapters[3] = { ...guideExportChapters[3], desc: 'Click Export, then Download CSV. The file lands in Downloads as report-2026-10.csv. Then click Email to send it to Finance.', acts: 'send', agent: 'ask' }
 
 // Long description + two copy blocks (Figma V04), shown on its own review state
 const longChapters = exportChapters.map((c) => ({ ...c, id: c.id + 'L' }))
@@ -196,7 +206,7 @@ const seedItems: Item[] = [
   { id: 'r-billing', kind: 'recording', title: 'Billing settings walkthrough', owner: 'marta', duration: 167, img: IMG.desktop, chapters: [], views: 24, comments: [], commentCount: 3, date: '2 days ago', group: 'This week', slug: 'billing-8f2k' },
   { id: 'r-onboard', kind: 'recording', title: 'Onboard a new teammate', owner: 'tom', duration: 252, img: IMG.slack, chapters: [], views: 118, comments: [], commentCount: 12, date: 'Yesterday', group: 'This week', slug: 'onboard-a91c' },
   { id: 'r-export', kind: 'recording', title: 'Export the monthly report', owner: 'oleh', duration: 167, img: IMG.stripeReporting, chapters: exportChapters, views: 128, comments, commentCount: 3, date: '2 days ago', group: 'This week', folder: undefined, slug: 'export-3d7e', readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
-  { id: 'g-export', kind: 'recording', entity: 'guide', space: 'me', title: 'Monthly report export guide', owner: 'marta', duration: 167, img: IMG.stripeReporting, chapters: exportChapters, views: 12, comments, commentCount: 3, date: 'Today', group: 'This week', slug: 'export-guide-4k2p', langs: [{ name: 'Ukrainian', voice: 'Ava · warm', state: 'ready', at: 'Dec 16' }, { name: 'German', voice: 'Leo · calm', state: 'outdated', changed: [exportChapters[2].id], at: 'Dec 12' }], langAuto: true, readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
+  { id: 'g-export', kind: 'recording', entity: 'guide', space: 'me', title: 'Monthly report export guide', owner: 'marta', duration: 167, img: IMG.stripeReporting, chapters: guideExportChapters, views: 12, comments, commentCount: 3, date: 'Today', group: 'This week', slug: 'export-guide-4k2p', langs: [{ name: 'Ukrainian', voice: 'Ava · warm', state: 'ready', at: 'Dec 16' }, { name: 'German', voice: 'Leo · calm', state: 'outdated', changed: [exportChapters[2].id], at: 'Dec 12' }], langAuto: true, readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
   { id: 'r-export-long', kind: 'recording', title: 'Export the monthly report', owner: 'marta', duration: 167, img: IMG.stripeReporting, chapters: longChapters, views: 128, comments, commentCount: 3, date: '2 days ago', group: 'This week', folder: '_states', slug: 'export-long', readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
   /* Review state "Video · nothing yet": no chapters, no comments, no views, and nothing was said (silent) */
   { id: 'r-blank', kind: 'recording', space: 'me', title: 'Quick screen capture', owner: 'marta', duration: 48, img: IMG.desktop, chapters: [], views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week', folder: '_states', slug: 'blank', silent: true, article: false },

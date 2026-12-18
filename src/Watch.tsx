@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import {
   AudioLines, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
   Link as LinkIcon, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
-  Plus, Captions, ChevronUp, SmilePlus, Sparkles, Clock, Eye, FileDown, Printer, ImageUp, CopyPlus as CopyIcon,
+  Plus, Bot, Captions, ChevronUp, SmilePlus, Sparkles, Clock, Eye, FileDown, Printer, ImageUp, CopyPlus as CopyIcon,
 } from 'lucide-react'
 import { DocPage, LinkedList, WriteDocDialog } from './Doc'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -21,6 +21,7 @@ import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
 import { EmptyNote } from './empty'
 import { gateGuide, openUpgrade, planAllows, useTeam } from './plans'
 import { LanguagesDialog, ORIGINAL_VOICE, langOf, readerLangs, sourceOf, titleIn } from './languages'
+import { AgentMark, AgentPermissionsDialog } from './agents'
 import { ListenBar, ListenPill, NarrationBar, NarrationList, NarrationPage, hasNarrationChoice, narrationVoice, useArticleListen } from './voiceover'
 
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
@@ -84,6 +85,7 @@ export function Watch() {
   const [langOpen, setLangOpen] = useState(false)
   /* Languages (doc G2): the author's Languages dialog, and whether the link opened in the reader's browser language */
   const [langsDlg, setLangsDlg] = useState(false)
+  const [agentsDlg, setAgentsDlg] = useState(false)
   const [autoLang, setAutoLang] = useState(false)
   useEffect(() => {
     const i = get().items.find((x) => x.id === route.id), rl = get().readerLang
@@ -276,6 +278,7 @@ export function Watch() {
                   ...(vpG ? [
                     { label: 'Regenerate screenshots', icon: ImageUp, disabled: !!it.guideGen || !it.chapters.length, onClick: () => { remakeSlides(it.id); setFormat('slides') } },
                     { label: 'View as reader', icon: Eye, onClick: () => set((s) => ({ readerPreview: true, sim: { ...s.sim, viewer: true } })) },
+                    { label: 'Agent permissions…', icon: Bot, disabled: !it.chapters.length, onClick: () => setAgentsDlg(true) },
                     { label: 'Languages…', icon: Languages, sub: it.langs?.length ? `${it.langs.length + 1} languages` : undefined, onClick: () => setLangsDlg(true) },
                   ] : []),
                   { divider: true, label: '' },
@@ -422,6 +425,7 @@ export function Watch() {
       </AnimatePresence>
       </div>
       {!recipient && <WriteDocDialog video={it} open={writeDoc} onClose={() => setWriteDoc(false)} />}
+      {!recipient && vpG && <AgentPermissionsDialog it={it} open={agentsDlg} onClose={() => setAgentsDlg(false)} />}
       {!recipient && vpG && <LanguagesDialog it={it} open={langsDlg} onClose={() => setLangsDlg(false)} onPreview={(l) => { pickLang(l); toast({ text: `Previewing in ${l}`, icon: Languages }) }} />}
       {signedOut && <SignUpDialog onDone={(how) => { if (sharePreview) { set({ signup: null }); toast({ text: 'Preview only: visitors sign up here' }); return } set((s) => ({ signup: null, sim: { ...s.sim, signedOut: false, viewer: true } })); toast({ text: how === 'login' ? 'Signed in' : 'Welcome to Snaplore', icon: Check }) }} />}
     </div>
@@ -902,12 +906,14 @@ function TranscriptFull({ it, pl, setPl, seek, onClose, lang, setLang, langs = L
 }
 
 /* ============ Side panel: In this video ============ */
-function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArticle, onAdd, owner, bare, details }: {
+function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArticle, onAdd, owner, bare, details, guide }: {
   it: Item; pl: Player; ci: number; done: number[]; seek: (t: number) => void
   finished: boolean; onRestart: () => void
   hasArticle: boolean; toArticle: () => void; onAdd?: () => void; owner: boolean
   /* bare (Video page review, ?vpanel): no panel header and no chapter details, just the chapter rows */
   bare?: boolean; details?: boolean
+  /* a Guide: the editor gets the AI agents field and rows show a non-Auto agent permission (doc G6) */
+  guide?: boolean
 }) {
   const n = it.chapters.length
   /* U2 (Ihor Dec 3, under review): coral only on the playing tile outline; details sit in a 1px grey card. */
@@ -1000,7 +1006,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
               const blocks = blocksOf(c)
               const hasD = (!bare || !!details) && !!(c.desc || blocks.length)
               if (editing === c.id && owner) return (
-                <ChapterEditCard key={c.id} it={it} i={i} onClose={() => setEditing(null)}
+                <ChapterEditCard key={c.id} it={it} i={i} guide={guide} onClose={() => setEditing(null)}
                   thumb={<Thumb it={it} c={c} i={i} done={false} />} />
               )
               const card = on && hasD
@@ -1020,7 +1026,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
                     <Thumb it={it} c={c} i={i} done={done.includes(i)} playing={outlined} />
                     <div className={cx('min-w-0', owner && 'pr-9')}>
                       <ChapterTitle it={it} c={c} i={i} q={q} active={on} noNum={bare} />
-                      <Time it={it} c={c} i={i} swap />
+                      <Time it={it} c={c} i={i} swap extra={guide && owner ? <AgentMark c={c} /> : undefined} />
                     </div>
                   </button>
                   {/* E1 (Ihor Dec 9): owner sees a pencil on row hover, tinted toward the row's tile colour */}
@@ -1211,8 +1217,8 @@ function ChapterEndCallout({ it, i, onNext, onReplay }: { it: Item; i: number; o
 }
 
 /* Chapter time line: start · length, plain caption text. */
-function Time({ it, c, i, swap }: { it: Item; c: Chapter; i: number; swap?: boolean }) {
-  const t = <>{fmt(c.start)} · {fmt(chEnd(it, i) - c.start)}</>
+function Time({ it, c, i, swap, extra }: { it: Item; c: Chapter; i: number; swap?: boolean; extra?: React.ReactNode }) {
+  const t = <>{fmt(c.start)} · {fmt(chEnd(it, i) - c.start)}{extra}</>
   if (!swap) return <div className="mt-[5px] text-[12px] leading-4 text-secondary tnum">{t}</div>
   return (
     <div className="ch-time mt-[5px] text-[12px] leading-4 text-secondary tnum">
@@ -1413,7 +1419,7 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
         {narration && <NarrationBar it={it} editing={scripts && !!it.langVoice && it.langVoice !== ORIGINAL_VOICE} setEditing={setScripts} />}
         {narration && scripts && it.langVoice && it.langVoice !== ORIGINAL_VOICE
           ? <NarrationList it={it} onManage={onManageLangs} />
-          : <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare details />}
+          : <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare details guide={guide} />}
       </div>
     ) : tab === 'transcript' ? (
       <PanelTranscript it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} />

@@ -1,9 +1,10 @@
 import { AnimatePresence, Reorder, useDragControls } from 'motion/react'
 import { ChevronDown, Copy, GripVertical, Info, Plus, Scissors, StickyNote, Trash2, TriangleAlert } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { blocksOf, type Block, type Chapter, type Item } from './data'
+import { blocksOf, type AgentMode, type Block, type Chapter, type Item } from './data'
 import { Btn, Ic, Menu, cx, fmt, useToast } from './ui'
 import { dropChapter, updateItem } from './store'
+import { AgentField } from './agents'
 
 /* R1 "Expand in place" chapter editor (Ihor Dec 9, Figma VP/Chapter editor R1 1185:24769).
    The pencil on a chapter row opens this card right where the row was: title, start time (+ set to playhead),
@@ -21,7 +22,7 @@ function AutoText({ value, onChange, className, placeholder, autoFocus }: { valu
   return <textarea ref={ref} rows={1} value={value} placeholder={placeholder} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} className={cx('resize-none overflow-hidden block', className)} />
 }
 
-export function ChapterEditCard({ it, i, thumb, onClose }: { it: Item; i: number; thumb: ReactNode; onClose: () => void }) {
+export function ChapterEditCard({ it, i, thumb, onClose, guide }: { it: Item; i: number; thumb: ReactNode; onClose: () => void; guide?: boolean }) {
   const c = it.chapters[i]
   /* A chapter just added at the playhead (Ihor Dec 10, C02/C17): needs a title before Save, Cancel takes it away again */
   const isNew = !!c.fresh
@@ -30,6 +31,8 @@ export function ChapterEditCard({ it, i, thumb, onClose }: { it: Item; i: number
   const [desc, setDesc] = useState(c.desc ?? '')
   const [blocks, setBlocks] = useState<Block[]>(() => blocksOf(c).map((b) => ({ ...b })))
   const [adding, setAdding] = useState(false)
+  /* Guides only (doc G6): what an AI agent may do in this chapter */
+  const [agent, setAgent] = useState<AgentMode>(c.agent ?? 'auto')
   const [fresh, setFresh] = useState<string | null>(null) /* a block just added gets the focus */
   const root = useRef<HTMLDivElement>(null)
 
@@ -45,6 +48,7 @@ export function ChapterEditCard({ it, i, thumb, onClose }: { it: Item; i: number
     const name = title.trim() || `Chapter ${i + 1}`
     const next: Chapter = {
       ...c, title: name, fresh: undefined, unnamed: c.unnamed && name === c.title, desc: desc.trim() || undefined, blocks: clean,
+      ...(guide ? { agent: agent === 'auto' ? undefined : agent } : {}),
       /* keep the older fields in step for views that still read them (article) */
       copy: copies[0] && { label: copies[0].label, value: copies[0].value }, copy2: copies[1] && { label: copies[1].label, value: copies[1].value },
     }
@@ -102,6 +106,8 @@ export function ChapterEditCard({ it, i, thumb, onClose }: { it: Item; i: number
           ]} />}
         </AnimatePresence>
       </div>
+
+      {guide && <AgentField c={{ ...c, title, desc }} value={agent} onChange={setAgent} />}
 
       {/* Save bar: sticks to the bottom of the panel while the card is taller than the view (Figma R1 footer) */}
       <div className="sticky bottom-0 -mx-2 mt-1 px-2 py-2.5 bg-white border-t border-divider rounded-b-[12px] flex items-center gap-1.5 z-10">

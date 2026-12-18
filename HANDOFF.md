@@ -213,6 +213,7 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Context menu actions (rename, duplicate, reader view, regenerate screenshots)
 - [ ] Record on your phone (QR dialog)
 - [ ] Empty state illustrations (`src/empty.tsx`), awaiting Ihor's review
+- [ ] Agent permission per chapter on Guides (doc G6, `src/agents.tsx`): Auto / On its own / Ask first / Never in the chapter editor, a quiet mark on non-Auto rows, ··· › Agent permissions… for all chapters. Chapters that delete, pay, send or submit always ask first (`acts` on the chapter, keyword fallback). Owner only. Awaiting Ihor's review
 
 **Open, awaiting Ihor's pick (do not build as final)**
 - [ ] Telling a Guide from a plain Video in lists (`1256:40211`)
