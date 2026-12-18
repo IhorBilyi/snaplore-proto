@@ -3,7 +3,7 @@
    See docs.ts for the model and the flow. */
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Bell, BellOff, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Eye, FilePen, FileSpreadsheet, FileText, Globe, GripVertical, History, Lightbulb, Loader2, Lock, RotateCcw, Undo2, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, Link2, List, ListOrdered, ListTodo, MessageSquare, MoreHorizontal, Paperclip, Pencil, Search, SeparatorHorizontal, Smile, Sparkles, SquareCode, Table, TextQuote, Trash2, Upload, Video, X,
+  Bell, BellOff, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Eye, FilePen, FileSpreadsheet, FileText, Globe, GripVertical, History, Lightbulb, Loader2, Lock, RotateCcw, Undo2, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, ImagePlus, PenLine, Link2, List, ListOrdered, ListTodo, MessageSquare, MoreHorizontal, Paperclip, Pencil, Search, SeparatorHorizontal, Smile, Sparkles, SquareCode, Table, TextQuote, Trash2, Upload, Video, X,
 } from 'lucide-react'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
@@ -11,6 +11,7 @@ import { IMG, people, type DocBlock, type Item, type TextKind } from './data'
 import { Badge, Btn, Dialog, GuideIcon, Ic, KindIc, Logo, Menu, T, cx, fmt, useToast, type MenuItem } from './ui'
 import { get, go, set, updateItem, useStore } from './store'
 import { EmojiMenu, SelectionBubble, formatShortcut, type Turn } from './rte'
+import { AI_MS, IMAGE_STYLES, continuation, generateImage, type ImageStyle } from './aiText'
 import { duplicateItem } from './menuActions'
 import { SharePopover, startSharePreview } from './Share'
 import { Byline, Comments, HeaderCrumbs, ShareSplit } from './Watch'
@@ -688,6 +689,7 @@ function DocEditor({ docId, body, changed, ref }: { docId: string; body: DocBloc
     if (e.nativeEvent.isComposing) return
     const el = e.currentTarget, mod = e.metaKey || e.ctrlKey
     if (formatShortcut(e)) return
+    if (mod && !e.shiftKey && e.key.toLowerCase() === 'j' && window.getSelection()?.isCollapsed) { e.preventDefault(); continueAt(key); return }
     if (el.dataset.kind === 'code' && mod && /^[biu]$/i.test(e.key)) { e.preventDefault(); return }
     if (e.key === '/' && !mod && !e.altKey && textOf(el) === '') { e.preventDefault(); flush(); setText(el, '/'); setSlash({ key, anchor: el, query: '' }); return }
     if (e.key === ':' && !mod) {
@@ -717,10 +719,24 @@ function DocEditor({ docId, body, changed, ref }: { docId: string; body: DocBloc
     next.splice(empty ? i : i + 1, empty ? 1 : 0, added, line)
     change(next, a.t === 'copy' ? { key: added.key, at: 0 } : a.t === 'hr' || a.t === 'table' ? { key: line.key, at: 0 } : undefined)
   }
+  /* Continue writing (doc S2, "Complete sentence"): one more sentence at the caret, after a short "Writing…" */
+  const continueAt = (key: string) => {
+    const el = els.current.get(key); if (!el || el.dataset.writing) return
+    const at = caretOffset(el) ?? textOf(el).length
+    const before = textOf(el).slice(0, at)
+    el.dataset.writing = 'true'
+    window.setTimeout(() => {
+      delete el.dataset.writing
+      if (!el.isConnected) return
+      el.focus(); placeCaret(el, at)
+      document.execCommand('insertText', false, `${before && !/\s$/.test(before) ? (/[.!?]$/.test(before) ? ' ' : '. ') : ''}${continuation()}`)
+    }, AI_MS)
+  }
   const choose = (c: Choice) => {
     const t = slash; setSlash(null)
     if (!t) return
     setText(t.anchor, '')
+    if (c.act.t === 'continue') { t.anchor.focus(); continueAt(t.key); return }
     if (c.act.t === 'emoji') { t.anchor.focus(); placeCaret(t.anchor, 0); setEmoji({ key: t.key, at: 0, rect: t.anchor.getBoundingClientRect(), colon: false }); return }
     insert(t.key, c)
   }
@@ -875,7 +891,7 @@ function DocEditor({ docId, body, changed, ref }: { docId: string; body: DocBloc
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 /* ============ "/" menu, grouped (Figma B2 1542:4608): Text, Media, More, AI. Markdown hints on the right. ============ */
-type Act = { t: 'turn'; to: Turn } | { t: 'hr' } | { t: 'table' } | { t: 'copy' } | { t: 'emoji' } | { t: 'pick'; of: PickOf }
+type Act = { t: 'turn'; to: Turn } | { t: 'continue' } | { t: 'hr' } | { t: 'table' } | { t: 'copy' } | { t: 'emoji' } | { t: 'pick'; of: PickOf }
 type Choice = { id: string; label: string; group: 'Text' | 'Media' | 'More' | 'AI'; icon: ReactNode; hint?: string; alias?: string; act: Act }
 const CHOICES: Choice[] = [
   { id: 'h1', label: 'Heading 1', group: 'Text', icon: <Ic icon={Heading} size={18} />, hint: '#', alias: 'h1 title', act: { t: 'turn', to: { kind: 'h', level: 1 } } },
@@ -896,6 +912,8 @@ const CHOICES: Choice[] = [
   { id: 'copy', label: 'Copy field', group: 'More', icon: <Ic icon={Copy} size={18} />, alias: 'clipboard', act: { t: 'copy' } },
   { id: 'emoji', label: 'Emoji', group: 'More', icon: <Ic icon={Smile} size={18} />, hint: ':', act: { t: 'emoji' } },
   { id: 'ai', label: 'Write with AI', group: 'AI', icon: <Ic icon={Sparkles} size={18} className="text-kind-doc" />, alias: 'ai', act: { t: 'pick', of: 'ai' } },
+  { id: 'continue', label: 'Continue writing', group: 'AI', icon: <Ic icon={PenLine} size={18} className="text-kind-doc" />, hint: '⌘J', alias: 'ai complete sentence next', act: { t: 'continue' } },
+  { id: 'genimg', label: 'Generate image', group: 'AI', icon: <Ic icon={ImagePlus} size={18} className="text-kind-doc" />, alias: 'ai picture illustration draw', act: { t: 'pick', of: 'genimg' } },
 ]
 function named(q: string) {
   if (q === '') return CHOICES
@@ -972,7 +990,51 @@ function PickBlock({ of, docId, onDone, onRemove }: { of: PickOf; docId: string;
   if (of === 'image') return <PickImage onDone={onDone} onRemove={onRemove} />
   if (of === 'ai') return <AiWriter docId={docId} onDone={onDone} onRemove={onRemove} />
   if (of === 'file') return <PickFile onDone={onDone} onRemove={onRemove} />
+  if (of === 'genimg') return <GenImage onDone={onDone} onRemove={onRemove} />
   return <PickVideo guide={of === 'guide'} onDone={onDone} onRemove={onRemove} />
+}
+
+/* Generate image (doc S2): a prompt and a style, two takes to pick from, Try again for two more */
+function GenImage({ onDone, onRemove }: { onDone: (b: DocBlock[]) => void; onRemove: () => void }) {
+  const [prompt, setPrompt] = useState('')
+  const [style, setStyle] = useState<ImageStyle>('Illustration')
+  const [state, setState] = useState<'idle' | 'making' | 'done'>('idle')
+  const [round, setRound] = useState(0)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const make = (r: number) => { if (!prompt.trim()) return; setRound(r); setState('making'); timer.current = window.setTimeout(() => setState('done'), WRITING_MS) }
+  const takes = state === 'done' ? [0, 1].map((v) => generateImage(prompt, style, round * 2 + v)) : []
+  return (
+    <div className={cx(PICK_BOX, 'bg-kind-doc-hover border-[#dce3ff]')} contentEditable={false}>
+      <PickHead icon={<Ic icon={ImagePlus} className="text-kind-doc" />} title="Generate image" onRemove={onRemove} />
+      <textarea autoFocus value={prompt} disabled={state === 'making'} onChange={(e) => { setPrompt(e.target.value); if (state === 'done') setState('idle') }} rows={2} placeholder="Describe the image, e.g. “A team inviting a new member”"
+        onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); make(0) } }}
+        className="mt-3 block w-full resize-none rounded-[8px] border border-line-strong bg-white px-3 py-2 text-[14px] outline-none focus-visible:outline-none focus:border-rec focus:shadow-[0_0_0_3px_var(--color-rec-subtle)] placeholder:text-n500" />
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {IMAGE_STYLES.map((st) => (
+          <button key={st} disabled={state === 'making'} onClick={() => { setStyle(st); if (state === 'done') make(round) }} aria-pressed={style === st}
+            className={cx('h-8 px-2.5 rounded-[8px] border text-[13px] font-medium transition-colors', style === st ? 'bg-white border-kind-doc text-kind-doc' : 'bg-white/60 border-line-strong text-ink hover:border-line-hover')}>{st}</button>
+        ))}
+      </div>
+      {state !== 'idle' && (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {state === 'making'
+            ? [0, 1].map((k) => <div key={k} className="aspect-[720/383] rounded-[8px] bg-white border border-line overflow-hidden"><div className="size-full animate-pulse bg-gradient-to-br from-accent-subtle to-white" /></div>)
+            : takes.map((src) => (
+              <button key={src} onClick={() => onDone([{ kind: 'img', src }])} aria-label="Use this image" data-tip="Use this image"
+                className="press aspect-[720/383] rounded-[8px] overflow-hidden border border-line bg-white hover:border-kind-doc hover:shadow-[0_2px_8px_rgba(25,24,24,0.08)]">
+                <img src={src} className="size-full object-cover" draggable={false} />
+              </button>
+            ))}
+        </div>
+      )}
+      <div className="mt-3 flex items-center gap-2">
+        <span className="flex-1 text-[13px] text-secondary">{state === 'done' ? 'Pick one to add it' : state === 'making' ? 'Making two takes…' : ''}</span>
+        {state === 'done' && <Btn size="sm" icon={RotateCcw} onClick={() => make(round + 1)}>Try again</Btn>}
+        {state !== 'done' && <Btn size="sm" kind="accent" icon={state === 'making' ? undefined : Sparkles} loading={state === 'making'} disabled={!prompt.trim()} onClick={() => make(0)} className="disabled:opacity-50">{state === 'making' ? 'Generating…' : 'Generate'}</Btn>}
+      </div>
+    </div>
+  )
 }
 
 /* File attachment: a few files from your drive, or upload one (prototype: a sample PDF) */

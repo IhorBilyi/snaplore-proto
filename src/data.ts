@@ -167,7 +167,7 @@ export type DocBlock =
   | { kind: 'hr' }
   | { kind: 'file'; name: string; size: string }
   | { kind: 'table'; cells: string[][] }
-  | { kind: 'pick'; of: 'image' | 'video' | 'guide' | 'ai' | 'file' }
+  | { kind: 'pick'; of: 'image' | 'video' | 'guide' | 'ai' | 'file' | 'genimg' }
 
 let cid = 0
 export const mkChapters = (list: [string, number, string?][], imgs = cycle): Chapter[] =>

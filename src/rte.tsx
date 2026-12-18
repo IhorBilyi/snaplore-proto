@@ -6,11 +6,12 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Baseline, Bold, Check, ChevronDown, Code, CornerDownLeft, Expand, Feather, Italic, Link, MessageSquare, RemoveFormatting, Shrink, Sparkles,
-  SpellCheck, Strikethrough, Type, Underline, Unlink, WandSparkles, ListCollapse, type LucideIcon,
+  SpellCheck, Strikethrough, Type, Underline, Unlink, WandSparkles, ListCollapse, MessageCircle, Smile, Languages, PenLine, ChevronRight, ChevronLeft, ArrowUp, type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { TextKind } from './data'
+import { AI_MS, LANGS, TONES, rewrite, type AiAct, type AiJob } from './aiText'
 import { Btn, Ic, Spinner, T, cx } from './ui'
 
 /* ---------- Blocks you can turn a line into (bubble › Turn into, and the "/" menu's Text group) ---------- */
@@ -41,33 +42,19 @@ export const HIGHLIGHTS = [
 ]
 const rgb = (hex: string) => { const n = parseInt(hex.slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})` }
 
-/* ---------- Ask AI on a selection: prepared rewrites (no backend), like the AI writer ---------- */
-type AiAct = 'improve' | 'fix' | 'shorter' | 'longer' | 'simplify' | 'summarize'
-const AI_ACTS: { act: AiAct; label: string; icon: LucideIcon }[] = [
+/* ---------- Ask AI on a selection (doc S2): prepared rewrites live in aiText.ts ---------- */
+const AI_ACTS: { act: AiAct; label: string; icon: LucideIcon; sub?: 'tone' | 'lang' }[] = [
   { act: 'improve', label: 'Improve writing', icon: WandSparkles },
   { act: 'fix', label: 'Fix spelling and grammar', icon: SpellCheck },
   { act: 'shorter', label: 'Make shorter', icon: Shrink },
   { act: 'longer', label: 'Make longer', icon: Expand },
   { act: 'simplify', label: 'Simplify language', icon: Feather },
+  { act: 'improve', label: 'Change tone', icon: MessageCircle, sub: 'tone' },
+  { act: 'emojify', label: 'Emojify', icon: Smile },
+  { act: 'improve', label: 'Translate', icon: Languages, sub: 'lang' },
   { act: 'summarize', label: 'Summarize', icon: ListCollapse },
+  { act: 'continue', label: 'Continue writing', icon: PenLine },
 ]
-const AI_MS = 900
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-const endOf = (s: string) => (/[.!?]$/.test(s) ? s.slice(-1) : '')
-const SIMPLE: [RegExp, string][] = [[/\bpurchase\b/gi, 'buying'], [/\brefunded\b/gi, 'paid back'], [/\butili[sz]e\b/gi, 'use'], [/\bin order to\b/gi, 'to'], [/\bapproximately\b/gi, 'about'], [/\bcommence\b/gi, 'start'], [/\bassistance\b/gi, 'help']]
-const TIDY: [RegExp, string][] = [[/\s+/g, ' '], [/\bteh\b/gi, 'the'], [/\bi\b/g, 'I'], [/\bvery\s+/gi, ''], [/\ba lot of\b/gi, 'many'], [/\s+([,.!?])/g, '$1']]
-export function rewrite(act: AiAct, src: string): string {
-  const s = src.trim(), lead = src.match(/^\s*/)?.[0] ?? '', tail = src.match(/\s*$/)?.[0] ?? ''
-  const words = s.split(/\s+/)
-  let out = s
-  if (act === 'improve' || act === 'fix') out = cap(TIDY.reduce((t, [a, b]) => t.replace(a, b), s))
-  if (act === 'simplify') out = SIMPLE.reduce((t, [a, b]) => t.replace(a, b), s)
-  if (act === 'shorter') out = words.length < 6 ? s : words.slice(0, Math.max(4, Math.ceil(words.length * 0.6))).join(' ').replace(/[,;:]$/, '') + (endOf(s) || '')
-  if (act === 'longer') out = `${s.replace(/[.!?]$/, '')}, so everyone knows what to expect and what to do next${endOf(s) || ''}`
-  if (act === 'summarize') out = words.length < 8 ? s : `In short: ${words.slice(0, 6).join(' ').replace(/[,;:.]$/, '')}.`
-  if (act === 'improve' && out === s) out = s.replace(/\bcan be\b/i, 'is').replace(/\bWe will\b/, 'We’ll')
-  return lead + out + tail
-}
 
 /* ---------- Commands on the current selection ---------- */
 const hostOf = (n: Node | null): HTMLElement | null => {
@@ -146,6 +133,8 @@ export function SelectionBubble({ root, kindOf, onTurnInto, onComment }: {
   const [at, setAt] = useState<{ host: HTMLElement; rect: DOMRect } | null>(null)
   const [mode, setMode] = useState<Mode>(null)
   const [busy, setBusy] = useState(false)
+  const [aiSub, setAiSub] = useState<null | 'tone' | 'lang'>(null)
+  const [prompt, setPrompt] = useState('')
   const [, tick] = useState(0)
   const range = useRef<Range | null>(null)
   const ref = useRef<HTMLDivElement>(null)
@@ -206,15 +195,15 @@ export function SelectionBubble({ root, kindOf, onTurnInto, onComment }: {
   const link = (() => { const r = range.current; return r ? (within(r.commonAncestorContainer, 'A', host) as HTMLAnchorElement | null) : null })()
   const fore = (() => { try { return document.queryCommandValue('foreColor') } catch { return '' } })()
   const back = (() => { try { return document.queryCommandValue('hiliteColor') || document.queryCommandValue('backColor') } catch { return '' } })()
-  const toggle = (m: Mode) => setMode(mode === m ? null : m)
+  const toggle = (m: Mode) => { setMode(mode === m ? null : m); setAiSub(null); setPrompt('') }
 
-  const ask = (act: AiAct) => {
+  const ask = (job: AiJob) => {
     if (!restore()) return
     const src = window.getSelection()?.toString() ?? ''
-    setMode(null); setBusy(true)
+    setMode(null); setAiSub(null); setBusy(true)
     window.setTimeout(() => {
       restore()
-      document.execCommand('insertText', false, rewrite(act, src))
+      document.execCommand('insertText', false, rewrite(job, src))
       changed(host)
       setBusy(false); close()
     }, AI_MS)
@@ -305,8 +294,29 @@ export function SelectionBubble({ root, kindOf, onTurnInto, onComment }: {
           </Pop>
         )}
         {mode === 'ai' && (
-          <Pop key="ai" anchor="ai" top={menuTop} width={248} alignRight>
-            {AI_ACTS.map((a) => <PopItem key={a.act} label={a.label} icon={<Ic icon={a.icon} size={18} className="text-accent" />} onClick={() => ask(a.act)} />)}
+          <Pop key="ai" anchor="ai" top={menuTop} width={272} alignRight>
+            {aiSub ? (<>
+              <PopItem label={aiSub === 'tone' ? 'Change tone' : 'Translate to'} icon={<Ic icon={ChevronLeft} size={18} className="text-secondary" />} onClick={() => setAiSub(null)} />
+              <div className="my-1 h-px bg-line" />
+              {aiSub === 'tone'
+                ? TONES.map((t) => <PopItem key={t} label={t} onClick={() => ask({ act: 'tone', tone: t })} />)
+                : LANGS.map((l) => <PopItem key={l} label={l} onClick={() => ask({ act: 'translate', lang: l })} />)}
+            </>) : (<>
+              {/* A free prompt first, like the old editor's "Ask AI…" */}
+              <form onSubmit={(e) => { e.preventDefault(); if (prompt.trim()) ask({ act: 'prompt', prompt: prompt.trim() }) }}
+                className="mb-1 h-9 pl-2.5 pr-1 rounded-[8px] border border-line-strong flex items-center gap-2 focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--color-accent-subtle)]">
+                <Ic icon={Sparkles} size={16} className="text-accent" />
+                <input value={prompt} onChange={(e) => setPrompt(e.target.value)} onMouseDown={(e) => e.stopPropagation()} placeholder="Tell AI what to change…" aria-label="Ask AI to change the selection"
+                  onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMode(null); restore() } }}
+                  className="flex-1 min-w-0 bg-transparent outline-none focus-visible:outline-none text-[14px] placeholder:text-n500" />
+                <button type="submit" aria-label="Send" disabled={!prompt.trim()} className={cx('size-7 rounded-[6px] flex items-center justify-center', prompt.trim() ? 'bg-accent text-white' : 'text-n400')}><Ic icon={ArrowUp} size={16} /></button>
+              </form>
+              {AI_ACTS.map((a) => (
+                <PopItem key={a.label} label={a.label} icon={<Ic icon={a.icon} size={18} className="text-accent" />}
+                  right={a.sub ? <Ic icon={ChevronRight} className="text-secondary" /> : undefined}
+                  onClick={() => (a.sub ? setAiSub(a.sub) : ask({ act: a.act } as AiJob))} />
+              ))}
+            </>)}
           </Pop>
         )}
       </AnimatePresence>

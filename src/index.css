@@ -318,3 +318,5 @@ input, textarea { font: inherit; color: inherit; }
 [data-slashq="true"]::after { content: 'Type to filter blocks'; color: var(--color-n400); margin-left: 4px; pointer-events: none; }
 /* List items sit 24px further in: keep their change bar in line with the other blocks' */
 li[data-changed]::after { left: -48px; }
+/* Continue writing (⌘J or "/" › Continue writing): a quiet "Writing…" after the caret while the sentence comes */
+[data-writing="true"]::after { content: '✦ Writing…'; color: var(--color-accent); margin-left: 6px; font-size: 14px; animation: pulse 1.2s ease-in-out infinite; pointer-events: none; }

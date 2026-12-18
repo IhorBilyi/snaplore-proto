@@ -109,6 +109,7 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] "/" menu grouped Text / Media / More / AI: Heading 1–3, Bulleted, Numbered, To-do, Quote, Code block, Divider, Image, Video, Guide, File attachment, Table, Callout, Copy field, Emoji, Write with AI. Markdown on an empty line does the same (`#`, `-`, `1.`, `[]`, `>`, ` ``` `, `---`); `:` opens emoji.
 - [ ] Every block has a hover handle: + opens the "/" menu below it, the grip drags it or opens Duplicate / Delete.
 - [ ] A comment from the bubble marks the text and shows it quoted above the comment.
+- [ ] AI on text (doc S2): bubble › Ask AI has a free prompt plus Improve writing, Fix spelling and grammar, Make shorter, Make longer, Simplify language, Change tone › (Professional, Friendly, Casual, Confident, Direct), Emojify, Translate › (6 languages), Summarize, Continue writing. "/" › AI: Write with AI, Continue writing (also ⌘J at the caret), Generate image (prompt + style: Illustration, Flat icons, Diagram, Sketch, 3D, Photo-like; two takes, Try again). Prototype rewrites are prepared, no model: `src/aiText.ts`.
 
 **Connected sources** (doc S11, Figma `1555:76076` C01–C10, code `src/sources.tsx` + `src/sourcesData.ts`)
 - [ ] Space settings › Sources tab, admins only. Also space ··· → Connect a source. GitHub, Bitbucket, Google Docs, Confluence.
