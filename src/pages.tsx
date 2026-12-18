@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'motion/react'
 import {
   Archive, ArchiveRestore, ArrowDown, ArrowUp, MoreHorizontal, Pin, Plus,
-  ArrowDownUp, Bell, Check, ChevronDown, Folder, FolderPlus, Globe, Link2, Plug, Search, Settings, SlidersHorizontal, Upload, UserPlus, Users, BarChart3, LayoutGrid, Hourglass, MonitorSmartphone, type LucideIcon,
+  ArrowDownUp, Bell, Check, Eye, EyeOff, KeyRound, Mail, ChevronDown, Folder, FolderPlus, Globe, Link2, Plug, Search, Settings, SlidersHorizontal, Upload, UserPlus, Users, BarChart3, LayoutGrid, Hourglass, MonitorSmartphone, type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { me, people } from './data'
@@ -333,22 +333,152 @@ function InviteBtn() {
   return <Btn kind="primary" icon={UserPlus} onClick={() => toast({ text: 'Invite link copied' })}>Invite members</Btn>
 }
 
+/* Settings › Profile (doc S13, parity with today's app): photo, first/last name, organisation, job title, birth date,
+   language; then Sign-in: change sign-in email (pending until the link is opened, old email keeps working, cancel link)
+   and change password. All of it lives in store.profile so it survives tab switches; Review resets it. */
+const inputCls = 'w-full h-10 rounded-[8px] border border-line-strong px-3 outline-none focus:border-rec-bright focus:ring-1 focus:ring-rec-bright text-[14px] bg-white'
+const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
+
 function Profile() {
-  const [name, setName] = useState(me.name)
+  const p = useStore((s) => s.profile)
+  const [f, setF] = useState({ first: p.first, last: p.last, org: p.org, title: p.title, birth: p.birth })
   const [lang, setLang] = useState('English')
+  const [emailOpen, setEmailOpen] = useState(false)
+  const [pwOpen, setPwOpen] = useState(false)
   const toast = useToast()
+  const dirty = (Object.keys(f) as (keyof typeof f)[]).some((k) => f[k] !== p[k])
+  const upd = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v })
+  const save = () => {
+    const first = f.first.trim(), last = f.last.trim()
+    if (!first) { toast({ text: 'Add your first name', kind: 'error' }); return }
+    me.name = [first, last].filter(Boolean).join(' '); me.initials = first[0].toUpperCase()
+    set((s) => ({ profile: { ...s.profile, ...f, first, last }, items: [...s.items] })) // avatar + name re-read everywhere
+    toast({ text: 'Profile saved' })
+  }
+  const cancelChange = () => { const to = p.pendingEmail; set((s) => ({ profile: { ...s.profile, pendingEmail: null } })); toast({ text: `Change to ${to} cancelled. Keep signing in with ${p.email}` }) }
+  const confirmChange = () => { const to = p.pendingEmail!; me.email = to; set((s) => ({ profile: { ...s.profile, email: to, pendingEmail: null } })); toast({ text: `You now sign in with ${to}`, icon: Check }) }
   return (
-    <div className="w-[480px] flex flex-col gap-4">
+    <div className="w-[560px]">
       <div className="flex items-center gap-4"><Avatar person={me} size={64} /><div><Btn size="sm" icon={Upload}>Change photo</Btn><div className="text-[12px] text-secondary mt-1.5">JPG or PNG, up to 2 MB</div></div></div>
-      <Field label="Full name" value={name} onChange={setName} />
-      <Field label="Email" value={me.email} onChange={() => {}} />
-      <label className="block"><span className="block text-[13px] font-medium mb-1.5">Language</span>
-        <select value={lang} onChange={(e) => setLang(e.target.value)} className="w-full h-10 rounded-[8px] border border-line-strong px-2.5 text-[14px] outline-none focus:border-rec-bright bg-white">
-          {['English', 'Українська', 'Deutsch', 'Español'].map((l) => <option key={l}>{l}</option>)}
-        </select>
-      </label>
-      <div><Btn kind="primary" onClick={() => toast({ text: 'Profile saved' })}>Save changes</Btn></div>
+      <div className="mt-6 grid grid-cols-2 gap-4">
+        <Field label="First name" value={f.first} onChange={upd('first')} />
+        <Field label="Last name" value={f.last} onChange={upd('last')} />
+        <Field label="Organisation" value={f.org} onChange={upd('org')} placeholder="Where you work" />
+        <Field label="Job title" value={f.title} onChange={upd('title')} placeholder="e.g. Support lead" />
+        <label className="block"><span className="block text-[13px] font-medium mb-1.5">Birth date</span>
+          <input type="date" value={f.birth} max={new Date().toISOString().slice(0, 10)} onChange={(e) => upd('birth')(e.target.value)} className={inputCls} />
+        </label>
+        <label className="block"><span className="block text-[13px] font-medium mb-1.5">Language</span>
+          <select value={lang} onChange={(e) => setLang(e.target.value)} className={cx(inputCls, 'px-2.5')}>
+            {['English', 'Українська', 'Deutsch', 'Español'].map((l) => <option key={l}>{l}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="mt-5"><Btn kind="primary" disabled={!dirty} className={cx(!dirty && 'opacity-50 pointer-events-none')} onClick={save}>Save changes</Btn></div>
+
+      <div className="mt-12 text-[16px] font-semibold">Sign-in</div>
+      <div className="mt-2 border-t border-divider">
+        <div className="flex items-center gap-4 py-3.5 border-b border-divider">
+          <span className="flex-1 min-w-0"><span className="block text-[14px]">Sign-in email</span><span className="block text-[13px] text-secondary mt-0.5 truncate">{p.email}</span></span>
+          {!p.pendingEmail && <Btn size="sm" icon={Mail} onClick={() => setEmailOpen(true)}>Change email</Btn>}
+        </div>
+        {p.pendingEmail && (
+          <div className="my-3 rounded-[12px] bg-subtle p-4 text-[14px]">
+            <div className="font-medium">Confirm {p.pendingEmail}</div>
+            <div className="text-secondary mt-1">We sent a link to {p.pendingEmail}. Until you open it, keep signing in with {p.email}.</div>
+            <div className="mt-3 flex items-center gap-4 text-[13px] font-medium">
+              <button className="text-accent hover:underline underline-offset-2" onClick={() => toast({ text: `Link sent again to ${p.pendingEmail}`, icon: Mail })}>Resend link</button>
+              <button className="text-accent hover:underline underline-offset-2" onClick={cancelChange}>Cancel change</button>
+              <span className="flex-1" />
+              <button title="Prototype only: what opening the emailed link does" className="text-secondary hover:text-ink hover:underline underline-offset-2" onClick={confirmChange}>Open the link (demo)</button>
+            </div>
+          </div>
+        )}
+        <div className="flex items-center gap-4 py-3.5 border-b border-divider">
+          <span className="flex-1 min-w-0"><span className="block text-[14px]">Password</span><span className="block text-[13px] text-secondary mt-0.5">Last changed {p.pwChanged}</span></span>
+          <Btn size="sm" icon={KeyRound} onClick={() => setPwOpen(true)}>Change password</Btn>
+        </div>
+      </div>
+      <ChangeEmailDialog open={emailOpen} onClose={() => setEmailOpen(false)} current={p.email} />
+      <ChangePasswordDialog open={pwOpen} onClose={() => setPwOpen(false)} email={p.email} />
     </div>
+  )
+}
+
+function PwField({ label, value, onChange, error, hint, autoFocus }: { label: string; value: string; onChange: (v: string) => void; error?: string; hint?: string; autoFocus?: boolean }) {
+  const [show, setShow] = useState(false)
+  return (
+    <label className="block">
+      <span className="block text-[13px] font-medium mb-1.5">{label}</span>
+      <span className="relative block">
+        <input autoFocus={autoFocus} type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} className={cx(inputCls, 'pr-10', error && 'border-danger focus:border-danger focus:ring-danger')} />
+        <button type="button" aria-label={show ? 'Hide password' : 'Show password'} onClick={(e) => { e.preventDefault(); setShow(!show) }} className="absolute right-1.5 top-1.5 size-7 rounded-[6px] flex items-center justify-center text-secondary hover:bg-subtle hover:text-ink"><Ic icon={show ? EyeOff : Eye} size={16} /></button>
+      </span>
+      {(error || hint) && <span className={cx('block text-[12px] mt-1.5', error ? 'text-danger' : 'text-secondary')}>{error || hint}</span>}
+    </label>
+  )
+}
+
+function ChangeEmailDialog({ open, onClose, current }: { open: boolean; onClose: () => void; current: string }) {
+  const [email, setEmail] = useState('')
+  const [pw, setPw] = useState('')
+  const [tried, setTried] = useState(false)
+  const toast = useToast()
+  useEffect(() => { if (open) { setEmail(''); setPw(''); setTried(false) } }, [open])
+  const emailErr = !isEmail(email) ? 'Enter an email address like name@company.com' : email.trim().toLowerCase() === current.toLowerCase() ? 'This is already your sign-in email' : ''
+  const pwErr = !pw ? 'Enter your current password' : ''
+  const send = () => {
+    setTried(true)
+    if (emailErr || pwErr) return
+    const to = email.trim()
+    set((s) => ({ profile: { ...s.profile, pendingEmail: to } }))
+    toast({ text: `Confirmation link sent to ${to}`, icon: Mail }); onClose()
+  }
+  return (
+    <Dialog open={open} onClose={onClose} width={420}>
+      <div className="text-[16px] font-semibold">Change sign-in email</div>
+      <div className="text-[14px] text-secondary mt-1">We’ll send a link to the new address. {current} keeps working until you open it.</div>
+      <div className="mt-5 flex flex-col gap-4" onKeyDown={(e) => e.key === 'Enter' && send()}>
+        <label className="block"><span className="block text-[13px] font-medium mb-1.5">New email</span>
+          <input autoFocus type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" className={cx(inputCls, tried && emailErr && 'border-danger focus:border-danger focus:ring-danger')} />
+          {tried && emailErr && <span className="block text-[12px] mt-1.5 text-danger">{emailErr}</span>}
+        </label>
+        <PwField label="Current password" value={pw} onChange={setPw} error={tried ? pwErr : ''} />
+      </div>
+      <div className="mt-6 flex justify-end gap-2"><Btn onClick={onClose}>Cancel</Btn><Btn kind="primary" onClick={send}>Send link</Btn></div>
+    </Dialog>
+  )
+}
+
+function ChangePasswordDialog({ open, onClose, email }: { open: boolean; onClose: () => void; email: string }) {
+  const [cur, setCur] = useState('')
+  const [next, setNext] = useState('')
+  const [again, setAgain] = useState('')
+  const [tried, setTried] = useState(false)
+  const toast = useToast()
+  useEffect(() => { if (open) { setCur(''); setNext(''); setAgain(''); setTried(false) } }, [open])
+  const curErr = !cur ? 'Enter your current password' : ''
+  const nextErr = next.length < 8 ? 'Use at least 8 characters' : next === cur ? 'Pick a password you haven’t used here' : ''
+  const againErr = again !== next || !again ? 'Passwords don’t match' : ''
+  const change = () => {
+    setTried(true)
+    if (curErr || nextErr || againErr) return
+    set((s) => ({ profile: { ...s.profile, pwChanged: 'just now' } }))
+    toast({ text: 'Password changed', icon: KeyRound }); onClose()
+  }
+  return (
+    <Dialog open={open} onClose={onClose} width={420}>
+      <div className="text-[16px] font-semibold">Change password</div>
+      <div className="mt-5 flex flex-col gap-4" onKeyDown={(e) => e.key === 'Enter' && change()}>
+        <div>
+          <PwField autoFocus label="Current password" value={cur} onChange={setCur} error={tried ? curErr : ''} />
+          <button className="mt-1.5 text-[12px] font-medium text-accent hover:underline underline-offset-2" onClick={() => toast({ text: `Reset link sent to ${email}`, icon: Mail })}>Forgot your password?</button>
+        </div>
+        <PwField label="New password" value={next} onChange={setNext} error={tried ? nextErr : ''} hint="At least 8 characters" />
+        <PwField label="Confirm new password" value={again} onChange={setAgain} error={tried ? againErr : ''} />
+      </div>
+      <div className="mt-6 flex justify-end gap-2"><Btn onClick={onClose}>Cancel</Btn><Btn kind="primary" onClick={change}>Change password</Btn></div>
+    </Dialog>
   )
 }
 

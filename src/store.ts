@@ -96,6 +96,9 @@ export type State = {
   upgrade: null | { reason: 'recordings' | 'guides' | 'length' | 'ask' | 'spaces' | 'qr' | 'languages' | 'branding' | 'mark'; then?: () => void }
   /* Signed-out visitor: the sign-up dialog (Figma VP/Sign-up dialog 1305:23917). 'comment' = opened from the comment field */
   signup: null | 'comment' | 'header'
+  /* Settings › Profile (doc S13): personal details, sign-in email (with a pending change until the link is
+     confirmed; the old email keeps working and the change can be cancelled) and when the password was last changed */
+  profile: { first: string; last: string; org: string; title: string; birth: string; email: string; pendingEmail: string | null; pwChanged: string }
 }
 
 /* ?start=library (Ihor Dec 11): open straight on the signed-in Library, skipping the extension start page.
@@ -116,6 +119,7 @@ const init = (first = false): State => ({
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
   navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, archivedSpaces: ARCHIVED, spaceConfirm: null, pinnedSpaces: ['me', 's0', 's1', 's2', 's3', 's4', 's5'], recentSpaces: ['s6', 's7'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
   recordSpace: null, moveFor: null, renameFor: null, newFolderIn: null, newSpace: false, readerPreview: false, sharePreview: null, shareOpenFor: null, retention: '1y', libExpiring: false, phoneFor: null, plan: 'team', upgrade: null,
+  profile: { first: 'Ihor', last: 'Bilyi', org: 'Acme', title: 'Product designer', birth: '1992-04-17', email: 'ihor@acme.com', pendingEmail: null, pwChanged: '3 months ago' },
 })
 
 let state = init(true)
