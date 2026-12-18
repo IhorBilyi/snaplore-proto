@@ -2,11 +2,12 @@ import { useSyncExternalStore } from 'react'
 import { initialItems, IMG, mkChapters, type Item } from './data'
 import { ARCHIVED, NOTIFS, PERSONAL, SPACES, type Notif, type Space } from './spacesData'
 import { SEED_CONNECTIONS, seedSourceDocs, type Connection } from './sourcesData'
+import { GROUPS, ITEM_GROUPS, USERS, seedSpaceGroups, type GroupAccess, type UserGroup, type WsUser } from './usersData'
 
 export type Phase = 'idle' | 'starting' | 'picker' | 'countdown' | 'recording' | 'paused' | 'saving'
 /* recent / favourites / later are the smart views in the Library panel (Figma P11) */
 export type LibView = 'trash' | 'shared' | 'recent' | 'favourites' | 'later'
-export type SettingsTab = 'profile' | 'preferences' | 'notifications' | 'sessions' | 'ai-clients' | 'general' | 'members' | 'spaces' | 'plan' | 'integrations' | 'retention'
+export type SettingsTab = 'profile' | 'preferences' | 'notifications' | 'sessions' | 'ai-clients' | 'general' | 'members' | 'spaces' | 'plan' | 'integrations' | 'retention' | 'groups'
 /* Review panel opens a nav popover or dialog directly */
 export type NavDemo = null | 'account' | 'notifs' | 'create' | 'space-menu' | 'space-settings' | 'flyout' | 'filter' | 'overlay' | 'ask'
 export type NavItemId = 'home' | 'library' | 'drafts' | 'shared' | 'ask' | 'trash'
@@ -102,6 +103,13 @@ export type State = {
   /* Connected sources (doc S11): GitHub / Bitbucket / Google Docs / Confluence connections per space, see sources.tsx */
   connections: Connection[]
   profile: { first: string; last: string; org: string; title: string; birth: string; email: string; pendingEmail: string | null; pwChanged: string }
+  /* Doc S17: everyone in the workspace, with role + status (Settings › Members) */
+  users: WsUser[]
+  /* Doc S18: user groups (Settings › Groups), the spaces each group is in (same data as a space's Members tab),
+     and the videos / guides / documents shared with a group */
+  groups: UserGroup[]
+  spaceGroups: Record<string, GroupAccess[]>
+  itemGroups: Record<string, string[]>
 }
 
 /* ?start=library (Ihor Dec 11): open straight on the signed-in Library, skipping the extension start page.
@@ -123,6 +131,7 @@ const init = (first = false): State => ({
   navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, archivedSpaces: ARCHIVED, spaceConfirm: null, pinnedSpaces: ['me', 's0', 's1', 's2', 's3', 's4', 's5'], recentSpaces: ['s6', 's7'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
   recordSpace: null, moveFor: null, renameFor: null, newFolderIn: null, newSpace: false, readerPreview: false, sharePreview: null, shareOpenFor: null, retention: '1y', libExpiring: false, phoneFor: null, plan: 'team', upgrade: null,
   profile: { first: 'Ihor', last: 'Bilyi', org: 'Acme', title: 'Product designer', birth: '1992-04-17', email: 'ihor@acme.com', pendingEmail: null, pwChanged: '3 months ago' },
+  users: USERS, groups: GROUPS, spaceGroups: seedSpaceGroups(SPACES), itemGroups: ITEM_GROUPS,
 })
 
 let state = init(true)

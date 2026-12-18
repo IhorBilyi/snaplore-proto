@@ -42,7 +42,7 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Toasts standing in for real features (need real design + build):
   - [ ] Upload a video
   - [ ] Download, Download PDF, Print
-  - [ ] Invite people / Invite members
+  - [ ] Invite people (space ··· menu)
   - [ ] Account menu: Keyboard shortcuts, Help, What's new, Create or join workspace, Log out
   - [ ] Show all viewers, Regenerate
   - [ ] Guide from existing videos (just opens the space)
@@ -145,7 +145,19 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 **Space roles and groups** (doc S12)
 - [ ] Space roles: Owner, Admin, Can edit, Can view. Set per person and per user group in space Settings › Members.
 - [ ] A group's role applies to everyone in it. Someone with their own role and a group role gets the higher one (row says "Gets Can edit from Design team").
-- [ ] Groups are seeded (`GROUPS` in `src/spacesData.ts`). Managing groups themselves (doc S18) is not built.
+- [ ] Groups live in the store (`groups`, `spaceGroups`, `itemGroups`; seeds in `src/usersData.ts`). A group's space roles are one piece of data: Settings › Groups › Access and the space's Members tab edit the same thing.
+
+**Workspace members** (doc S17, Settings › Members, `src/users.tsx`)
+- [ ] Add members: Invite by email (they pick a password) or Create a user (admin sets email + password, can generate one; "set a new password at first sign-in" and "email them their sign-in details" switches). Both can add the person to groups.
+- [ ] Filters: search, Status (Active / Invited / Deactivated), Role (Owner / Admin / Member / Viewer), Group. Workspace roles are separate from space roles.
+- [ ] Row ··· by status. Active: Send password reset, Recover account, Deactivate (can't sign in, work stays), Remove from Acme. Invited: Resend, Copy invite link, Cancel invite. Deactivated: Reactivate, Remove.
+- [ ] Remove from Acme: give their videos, guides and documents to another member (default: you), or move them to Trash. They also leave their groups.
+- [ ] Recover account (lost both email and two-factor): admin confirms identity (video call or in person), sets a new sign-in email; old email stops working, two-factor is turned off, devices signed out, a 24-hour set-up link goes to the new email.
+
+**User groups** (doc S18, Settings › Groups)
+- [ ] Create a group (name, description, people). Open a group: Members (add/remove), Access (spaces + role, items shared with it), General (rename, delete).
+- [ ] Share › Only invited people takes groups too; those items show in the group's Access tab.
+- [ ] Delete group (with Undo): people lose only the access they got through it.
 
 **AI clients / MCP** (doc S15, `src/integrations.tsx`)
 - [ ] Settings › Account › AI clients: server address (copy), Claude Code, Claude Desktop, GitHub Copilot rows with status, last use, companies and permissions. Connect opens per-client setup steps; Disconnect confirms and revokes the client's sign-in.

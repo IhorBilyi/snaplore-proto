@@ -19,16 +19,8 @@ export type Space = {
 export const visOf = (sp: Space): Visibility => sp.vis ?? (sp.access === 'private' ? 'private' : 'org')
 export const VIS_LABEL: Record<Visibility, string> = { private: 'Private', org: 'Everyone in Acme', public: 'Public' }
 export const ROLE_LABEL: Record<SpaceRole, string> = { owner: 'Owner', admin: 'Admin', edit: 'Can edit', view: 'Can view' }
-/* Doc S12: user groups get a role in a space, like a person. Everyone in the group gets that role;
-   someone who also has their own role gets the higher of the two. */
-export type UserGroup = { id: string; name: string; people: string[]; size: number }
-export const GROUPS: UserGroup[] = [
-  { id: 'g-design', name: 'Design team', people: ['priya', 'sofia', 'oleh'], size: 6 },
-  { id: 'g-eng', name: 'Engineering', people: ['daniel', 'tom', 'adam'], size: 14 },
-  { id: 'g-support', name: 'Customer support', people: ['dana', 'sofia'], size: 9 },
-  { id: 'g-lead', name: 'Leadership', people: ['marta', 'daniel'], size: 4 },
-  { id: 'g-sales', name: 'Sales EMEA', people: ['adam'], size: 7 },
-]
+/* Groups moved to usersData.ts (doc S18: managed in Settings › Groups, kept in the store) */
+export { GROUPS, type UserGroup } from './usersData'
 const RANK: Record<SpaceRole, number> = { view: 0, edit: 1, admin: 2, owner: 3 }
 export const higherRole = (a: SpaceRole, b: SpaceRole) => (RANK[a] >= RANK[b] ? a : b)
 /* Owners and admins manage the space: settings, members, archive, delete */

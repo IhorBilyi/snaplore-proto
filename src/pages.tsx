@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'motion/react'
 import {
   Archive, ArchiveRestore, ArrowDown, ArrowUp, MoreHorizontal, Pin, Plus,
-  ArrowDownUp, Bell, Check, Eye, EyeOff, KeyRound, Mail, ChevronDown, Folder, FolderPlus, Globe, Link2, Plug, Search, Settings, SlidersHorizontal, Upload, UserPlus, Users, BarChart3, LayoutGrid, Hourglass, MonitorSmartphone, Bot, type LucideIcon,
+  ArrowDownUp, Bell, Check, Eye, EyeOff, KeyRound, Mail, ChevronDown, Folder, FolderPlus, Globe, Link2, Plug, Search, Settings, SlidersHorizontal, Upload, Users, BarChart3, LayoutGrid, Hourglass, MonitorSmartphone, Bot, UsersRound, type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { me, people } from './data'
@@ -17,6 +17,7 @@ import { EmptyNote, EmptyState } from './empty'
 import { openNewFolder } from './menuActions'
 import { ActiveSessions } from './sessions'
 import { AiClients } from './integrations'
+import { AddMembersBtn, CreateGroupBtn, GroupsSettings, MembersSettings } from './users'
 
 /* ============ Space header bits, shared by the space page (Library) and the folders list ============ */
 export function SpaceActions({ sp }: { sp: Space }) {
@@ -106,7 +107,7 @@ export function SpaceFolders() {
   )
 }
 
-function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+export function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
     <label className="w-[360px] h-10 px-3 rounded-[8px] border border-line-strong flex items-center gap-2 focus-within:border-rec-bright focus-within:ring-1 focus-within:ring-rec-bright">
       <Ic icon={Search} className="text-secondary" />
@@ -244,7 +245,7 @@ function SpaceTableRow({ sp, onSettings }: { sp: Space; onSettings: () => void }
 }
 
 /* Filter chip with a checklist popover (M02 Visibility, M03 Created by with search, M04 Status) */
-function PickChip({ icon, label, options, value, onChange, multi, search }: {
+export function PickChip({ icon, label, options, value, onChange, multi, search }: {
   icon: LucideIcon; label: string; options: { value: string; label: string; glyph?: React.ReactNode }[]; value: string[]; onChange: (v: string[]) => void; multi?: boolean; search?: boolean
 }) {
   const [open, setOpen] = useState(false)
@@ -289,7 +290,7 @@ function Outside({ onClose, className, children }: { onClose: () => void; classN
 
 /* ============ G03–G05 · Settings: rail stays, a settings panel replaces the library panel ============ */
 const ACCOUNT: [SettingsTab, string, LucideIcon][] = [['profile', 'Profile', Users], ['preferences', 'Preferences', SlidersHorizontal], ['notifications', 'Notifications', Bell], ['sessions', 'Active sessions', MonitorSmartphone], ['ai-clients', 'AI clients', Bot]]
-const WORKSPACE: [SettingsTab, string, LucideIcon][] = [['general', 'General', Settings], ['members', 'Members', Users], ['spaces', 'Spaces', Globe], ['plan', 'Plan and billing', BarChart3], ['integrations', 'Integrations', Link2], ['retention', 'Retention', Hourglass]]
+const WORKSPACE: [SettingsTab, string, LucideIcon][] = [['general', 'General', Settings], ['members', 'Members', Users], ['groups', 'Groups', UsersRound], ['spaces', 'Spaces', Globe], ['plan', 'Plan and billing', BarChart3], ['integrations', 'Integrations', Link2], ['retention', 'Retention', Hourglass]]
 
 export function SettingsPage() {
   const team = useTeam()
@@ -306,11 +307,11 @@ export function SettingsPage() {
         <div className="h-6 px-2 flex items-center text-[12px] font-medium text-secondary">Account</div>
         {ACCOUNT.map(row)}
         <div className="h-6 px-2 mt-2.5 flex items-center text-[12px] font-medium text-secondary">Workspace · Acme</div>
-        {WORKSPACE.filter((w) => team || w[0] !== 'spaces').map(row)}
+        {WORKSPACE.filter((w) => team || (w[0] !== 'spaces' && w[0] !== 'groups')).map(row)}
       </aside>
       <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
         <div className="px-14 pt-12 pb-16 max-w-[900px]">
-          <div className="flex items-center gap-3"><h1 className="text-[28px] font-bold tracking-[-0.28px] flex-1">{title}</h1>{tab === 'members' && <InviteBtn />}</div>
+          <div className="flex items-center gap-3"><h1 className="text-[28px] font-bold tracking-[-0.28px] flex-1">{title}</h1>{team && tab === 'members' && <AddMembersBtn />}{team && tab === 'groups' && <CreateGroupBtn />}</div>
           <div className="mt-6">
             {tab === 'profile' && <Profile />}
             {tab === 'preferences' && <Toggles rows={[['Name chapters automatically after recording', true], ['Auto-continue to the next chapter', false], ['Open new recordings as a guide', true]]} />}
@@ -318,7 +319,8 @@ export function SettingsPage() {
             {tab === 'sessions' && <ActiveSessions />}
             {tab === 'ai-clients' && <AiClients />}
             {tab === 'general' && <General />}
-            {tab === 'members' && (team ? <Members /> : <WaitsForTeam />)}
+            {tab === 'members' && (team ? <MembersSettings /> : <WaitsForTeam />)}
+            {tab === 'groups' && (team ? <GroupsSettings /> : <WaitsForTeam />)}
             {tab === 'spaces' && (team ? <SpacesSettings /> : <WaitsForTeam />)}
             {tab === 'plan' && <PlanSettings />}
             {tab === 'integrations' && <Integrations />}
@@ -330,10 +332,6 @@ export function SettingsPage() {
   )
 }
 
-function InviteBtn() {
-  const toast = useToast()
-  return <Btn kind="primary" icon={UserPlus} onClick={() => toast({ text: 'Invite link copied' })}>Invite members</Btn>
-}
 
 /* Settings › Profile (doc S13, parity with today's app): photo, first/last name, organisation, job title, birth date,
    language; then Sign-in: change sign-in email (pending until the link is opened, old email keeps working, cancel link)
@@ -544,40 +542,6 @@ function General() {
       <Field label="Workspace name" value={name} onChange={setName} />
       <Field label="Workspace URL" value="snaplore.com/acme" onChange={() => {}} />
       <div><Btn kind="primary" onClick={() => toast({ text: 'Workspace saved' })}>Save changes</Btn></div>
-    </div>
-  )
-}
-
-function Members() {
-  const [q, setQ] = useState('')
-  const list = Object.values(people).filter((p) => p.name.toLowerCase().includes(q.toLowerCase()))
-  const spaces = ['All spaces', '3 spaces', '2 spaces', '4 spaces', '1 space', '5 spaces', '2 spaces', '1 space']
-  return (
-    <div>
-      <div className="text-[14px] text-secondary">{Object.keys(people).length} members · 3 of 5 creator seats used</div>
-      <div className="mt-4"><SearchBox value={q} onChange={setQ} placeholder="Search members" /></div>
-      <div className="mt-4">
-        {list.map((p, i) => (
-          <div key={p.id} className="flex items-center gap-3 px-2 py-2.5 border-t border-divider first:border-t-0">
-            <Avatar person={p} size={32} />
-            <span className="flex-1 min-w-0"><span className="block text-[14px] font-medium">{p.name}</span><span className="block text-[12px] text-secondary">{p.email}</span></span>
-            <span className="text-[13px] text-secondary">{spaces[i % spaces.length]}</span>
-            <RoleSelect owner={p.id === me.id} />
-          </div>
-        ))}
-        {list.length === 0 && <EmptyNote icon={Search} title={<>No members match “{q.trim()}”</>} text="Check the spelling, or invite them to Acme."><InviteBtn /></EmptyNote>}
-      </div>
-    </div>
-  )
-}
-
-function RoleSelect({ owner }: { owner: boolean }) {
-  const [role, setRole] = useState(owner ? 'Owner' : 'Member')
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="relative">
-      <Btn size="sm" onClick={() => setOpen(!open)}>{role}<Ic icon={ChevronDown} size={14} /></Btn>
-      <AnimatePresence>{open && <Menu className="right-0 top-10" width={200} onClose={() => setOpen(false)} items={['Owner', 'Admin', 'Member', 'Viewer'].map((r) => ({ label: r, checked: r === role, onClick: () => setRole(r) }))} />}</AnimatePresence>
     </div>
   )
 }

@@ -15,11 +15,12 @@ const FORMATS: { k: Fmt; label: string; icon: typeof Globe }[] = [
   { k: 'slides', label: 'Slides', icon: Presentation },
 ]
 type Fm = Required<ShareFormats>
+const NO_GROUPS: string[] = []
 type Access = 'Anyone with the link' | 'Only people at Acme' | 'Only invited people'
 const access: { a: Access; icon: typeof Globe; sub: string }[] = [
   { a: 'Anyone with the link', icon: Globe, sub: 'No sign-in needed' },
   { a: 'Only people at Acme', icon: Users, sub: 'Signed in with an @acme.com account' },
-  { a: 'Only invited people', icon: Lock, sub: 'Only people you add by email' },
+  { a: 'Only invited people', icon: Lock, sub: 'Only the people and groups you add' },
 ]
 
 export function SharePopover({ item, onClose, onPublish, className }: { item: Item; onClose: () => void; onPublish?: () => void; className?: string }) {
@@ -31,7 +32,10 @@ export function SharePopover({ item, onClose, onPublish, className }: { item: It
   /* Version B plans: QR codes come with Team */
   const qrOk = useStore((s) => planAllows(s.plan, 'qr'))
   const [link, setLink] = useState<'creating' | 'ready' | 'error' | 'copied'>('creating')
-  const [acc, setAcc] = useState<Access>('Anyone with the link')
+  /* Doc S18: groups this item is shared with (also listed in Settings › Groups › Access) */
+  const itemGroups = useStore((s) => s.itemGroups[item.id]) ?? NO_GROUPS
+  const allGroups = useStore((s) => s.groups)
+  const [acc, setAcc] = useState<Access>(() => (get().itemGroups[item.id]?.length ? 'Only invited people' : 'Anyone with the link'))
   const [accOpen, setAccOpen] = useState(false)
   /* Version B plans: the “Made with Snaplore” mark is Free's only */
   const pro = useStore((s) => !planAllows(s.plan, 'madeWithMark'))
@@ -107,16 +111,38 @@ export function SharePopover({ item, onClose, onPublish, className }: { item: It
                   <button onClick={() => { setLink('creating'); setTimeout(() => setLink('ready'), 800) }} className="font-medium text-ink hover:underline">Try again</button>
                 </div>
               )}
-              {acc === 'Only invited people' && (
+              {acc === 'Only invited people' && (() => {
+                const q = invite.trim().toLowerCase()
+                const gSugg = q ? allGroups.filter((g) => g.name.toLowerCase().includes(q) && !itemGroups.includes(g.id)).slice(0, 3) : []
+                const setGroups = (ids: string[]) => set((s) => ({ itemGroups: { ...s.itemGroups, [item.id]: ids } }))
+                const addGroup = (id: string) => { setGroups([...itemGroups, id]); setInvite('') }
+                const addTyped = () => { if (!invite.trim()) return; if (gSugg[0] && gSugg[0].name.toLowerCase().startsWith(q)) { addGroup(gSugg[0].id); return } setInvited([...invited, invite.trim()]); setInvite('') }
+                return (
                 <div className="mt-3">
-                  <div className="flex gap-2">
-                    <input value={invite} onChange={(e) => setInvite(e.target.value)} placeholder="Add people by email"
-                      onKeyDown={(e) => { if (e.key === 'Enter' && invite.trim()) { setInvited([...invited, invite.trim()]); setInvite('') } }}
+                  <div className="relative flex gap-2">
+                    <input value={invite} onChange={(e) => setInvite(e.target.value)} placeholder="Add people, groups or emails"
+                      onKeyDown={(e) => { if (e.key === 'Enter') addTyped() }}
                       className="flex-1 h-9 rounded-[8px] border border-line-strong bg-white px-3 text-[13px] outline-none focus:border-rec-bright min-w-0" />
-                    <Btn size="sm" className="h-9" kind={invite.trim() ? 'primary' : 'secondary'} disabled={!invite.trim()} onClick={() => { setInvited([...invited, invite.trim()]); setInvite('') }}>Invite</Btn>
+                    <Btn size="sm" className="h-9" kind={invite.trim() ? 'primary' : 'secondary'} disabled={!invite.trim()} onClick={addTyped}>Invite</Btn>
+                    {gSugg.length > 0 && (
+                      <div className="absolute left-0 right-0 top-10 z-20 rounded-[10px] border border-line bg-white p-1 shadow-[0_8px_24px_rgba(25,24,24,0.12)]">
+                        {gSugg.map((g) => (
+                          <button key={g.id} onClick={() => addGroup(g.id)} className="w-full flex items-center gap-2.5 h-10 px-2 rounded-[8px] text-left hover:bg-subtle">
+                            <Avatar person={{ initials: '', color: 'grey', icon: Users }} size={24} />
+                            <span className="flex-1 min-w-0"><span className="block text-[13px] font-medium truncate">{g.name}</span><span className="block text-[11px] text-secondary truncate">Group · {g.people.length} {g.people.length === 1 ? 'person' : 'people'}</span></span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  {invited.length > 0 && (
+                  {(invited.length > 0 || itemGroups.length > 0) && (
                     <div className="flex flex-wrap gap-1.5 mt-2">
+                      {itemGroups.map((gid) => { const g = allGroups.find((x) => x.id === gid); return g && (
+                        <span key={gid} className="h-6 pl-1 pr-1.5 rounded-full bg-white border border-line flex items-center gap-1.5 text-[12px] font-medium">
+                          <Avatar person={{ initials: '', color: 'grey', icon: Users }} size={16} />{g.name}
+                          <button aria-label={`Remove ${g.name}`} onClick={() => setGroups(itemGroups.filter((x) => x !== gid))}><Ic icon={X} size={12} /></button>
+                        </span>
+                      ) })}
                       {invited.map((e, i) => {
                         const p = Object.values(people).find((x) => x.email === e || x.name.toLowerCase().startsWith(e.toLowerCase()))
                         return <span key={i} className="h-6 pl-1 pr-1.5 rounded-full bg-white border border-line flex items-center gap-1.5 text-[12px] font-medium">
@@ -127,7 +153,7 @@ export function SharePopover({ item, onClose, onPublish, className }: { item: It
                     </div>
                   )}
                 </div>
-              )}
+              )})()}
             </div>
             </div>
             </div>
