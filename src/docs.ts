@@ -9,6 +9,7 @@
 import { people, transcriptFor, type DocBlock, type Item } from './data'
 import { get, set, updateItem } from './store'
 import { spaceOf } from './spaceContent'
+import { MAX_DEPTH, childrenIn, depthIn, descendantIds, heightIn, isDoc } from './tree'
 
 export const UNTITLED = 'Untitled document'
 
@@ -215,3 +216,95 @@ export const draftsFor = (items: Item[]) => items.filter((it) => {
   const st = draftStatus(it)
   return !!st && (it.owner === 'marta' || (st === 'waiting' && canApprove(it)))
 })
+
+/* ---------- Nested documents (doc S6, Ihor Dec 18: keep sub-documents as documents, not chapters) ----------
+   From the old app's sidebar menu: Create sub-article (2 levels), Create group (rename, ungroup), Reorder, Merge, Copy link.
+   Here: ··· on a document row in the sidebar tree and on the document page. Each sub-document keeps its own link, sharing,
+   publish state and history. Sibling order is the order of the items list, so the sidebar and the space page always agree. */
+const itemsNow = () => get().items
+const findDoc = (id: string) => itemsNow().find((i) => i.id === id)
+const snap = () => { const s = get(); return { items: s.items, docGroups: s.docGroups } }
+const undoTo = (b: ReturnType<typeof snap>) => () => set({ items: b.items, docGroups: b.docGroups })
+
+export const canAddSub = (it: Item) => isDoc(it) && depthIn(itemsNow(), it) < MAX_DEPTH
+
+/* A new, empty sub-document, last under its parent, opened with its title ready to type over */
+export function createSubDocument(parentId: string): string | undefined {
+  const p = findDoc(parentId)
+  if (!p || !canAddSub(p)) return undefined
+  const id = addDoc({ space: spaceOf(p), sfolder: p.sfolder, folder: p.folder, parent: p.id })
+  set((s) => { const it = s.items.find((i) => i.id === id)!; return { items: [...s.items.filter((i) => i.id !== id), it] } })
+  titleFor = id
+  return id
+}
+
+/* Drag in the sidebar tree: before or after another row (same level as it), or onto a document (inside it, last) */
+export type Place = 'before' | 'after' | 'inside'
+export function canPlace(id: string, targetId: string, where: Place): boolean {
+  const items = itemsNow(), it = findDoc(id), t = findDoc(targetId)
+  if (!it || !t || id === targetId || descendantIds(items, id).includes(targetId)) return false
+  if (where === 'inside') return isDoc(t) && isDoc(it) && depthIn(items, t) + 1 + heightIn(items, id) <= MAX_DEPTH
+  if (t.parent && !isDoc(it)) return false
+  return depthIn(items, t) + heightIn(items, id) <= MAX_DEPTH
+}
+export function placeDoc(id: string, targetId: string, where: Place): (() => void) | undefined {
+  if (!canPlace(id, targetId, where)) return undefined
+  const before = snap(), t = findDoc(targetId)!
+  const fam = [id, ...descendantIds(itemsNow(), id)]
+  const loc = { space: spaceOf(t), sfolder: t.sfolder, folder: t.folder }
+  const rel = where === 'inside' ? { parent: t.id, dgroup: undefined } : { parent: t.parent, dgroup: t.dgroup }
+  set((s) => {
+    const moved = s.items.map((i) => (i.id === id ? { ...i, ...loc, ...rel } : fam.includes(i.id) ? { ...i, ...loc } : i))
+    const me = moved.find((i) => i.id === id)!
+    const rest = moved.filter((i) => i.id !== id)
+    const ti = rest.findIndex((i) => i.id === targetId)
+    rest.splice(where === 'inside' ? rest.length : where === 'before' ? ti : ti + 1, 0, me)
+    return { items: rest }
+  })
+  return undoTo(before)
+}
+/* Move up / Move down among its siblings (keyboard-free version of dragging) */
+export function siblingsOf(it: Item, list?: Item[]): Item[] {
+  const items = itemsNow()
+  if (it.parent) return childrenIn(items, it.parent)
+  return (list ?? []).filter((x) => x.dgroup === it.dgroup)
+}
+export function nudgeDoc(id: string, dir: -1 | 1, list?: Item[]) {
+  const it = findDoc(id)
+  if (!it) return
+  const sib = siblingsOf(it, list), i = sib.findIndex((x) => x.id === id), t = sib[i + dir]
+  if (t) placeDoc(id, t.id, dir < 0 ? 'before' : 'after')
+}
+
+/* Groups: a named heading in a space's tree that holds top-level documents. Ungroup keeps the documents where they are. */
+export function groupDoc(id: string): string | undefined {
+  const it = findDoc(id)
+  if (!it || it.parent) return undefined
+  const g = { id: `g-${Date.now()}`, name: 'New group', space: spaceOf(it), sfolder: it.sfolder }
+  set((s) => ({ docGroups: [...s.docGroups, g], items: s.items.map((i) => (i.id === id ? { ...i, dgroup: g.id } : i)) }))
+  return g.id
+}
+export const renameGroup = (gid: string, name: string) => set((s) => ({ docGroups: s.docGroups.map((g) => (g.id === gid ? { ...g, name: name.trim() || g.name } : g)) }))
+export function ungroup(gid: string) {
+  const before = snap()
+  set((s) => ({ docGroups: s.docGroups.filter((g) => g.id !== gid), items: s.items.map((i) => (i.dgroup === gid ? { ...i, dgroup: undefined } : i)) }))
+  return undoTo(before)
+}
+export const setDocGroup = (id: string, gid: string | undefined) => updateItem(id, { dgroup: gid })
+
+/* Merge into…: its text goes to the end of the other document under its title; its sub-documents move there; it goes to Trash */
+export function mergeTargets(id: string): Item[] {
+  const items = itemsNow(), it = findDoc(id)
+  if (!it) return []
+  const fam = new Set([id, ...descendantIds(items, id)])
+  const h = heightIn(items, id)
+  return items.filter((t) => isDoc(t) && !t.trashed && !fam.has(t.id) && t.folder !== '_states' && !t.source && spaceOf(t) === spaceOf(it) && depthIn(items, t) + h <= MAX_DEPTH)
+}
+export function mergeInto(id: string, targetId: string): (() => void) | undefined {
+  const it = findDoc(id), t = findDoc(targetId)
+  if (!it || !t) return undefined
+  const before = snap()
+  saveDocBody(t.id, [...docBody(t), { kind: 'h', level: 1, text: it.title }, ...docBody(it)])
+  set((s) => ({ items: s.items.map((i) => (i.parent === id ? { ...i, parent: t.id } : i.id === id ? { ...i, trashed: true, trashedAgo: 0 } : i)) }))
+  return undoTo(before)
+}

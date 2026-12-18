@@ -3,7 +3,7 @@
    See docs.ts for the model and the flow. */
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Bell, BellOff, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Eye, FilePen, FileSpreadsheet, FileText, Globe, GripVertical, History, Lightbulb, Loader2, Lock, RotateCcw, Undo2, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, ImagePlus, PenLine, Link2, List, ListOrdered, ListTodo, MessageSquare, MoreHorizontal, Paperclip, Pencil, Search, SeparatorHorizontal, Smile, Sparkles, SquareCode, Table, TextQuote, Trash2, Upload, Video, X,
+  Bell, BellOff, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Eye, FilePen, FileSpreadsheet, FilePlus2, FileText, Globe, Merge, GripVertical, History, Lightbulb, Loader2, Lock, RotateCcw, Undo2, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, ImagePlus, PenLine, Link2, List, ListOrdered, ListTodo, MessageSquare, MoreHorizontal, Paperclip, Pencil, Search, SeparatorHorizontal, Smile, Sparkles, SquareCode, Table, TextQuote, Trash2, Upload, Video, X,
 } from 'lucide-react'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
@@ -15,7 +15,8 @@ import { AI_MS, IMAGE_STYLES, continuation, generateImage, type ImageStyle } fro
 import { duplicateItem } from './menuActions'
 import { SharePopover, startSharePreview } from './Share'
 import { Byline, Comments, HeaderCrumbs, ShareSplit } from './Watch'
-import { PRESETS, UNTITLED, WRITING_MS, approve, canApprove, changedBlocks, createLinkedDocument, discardChanges, docBody, followers, saveDraft, docState, embeddable, hasChanges, isOut, isShared, linkedTo, markShared, needsApproval, pubAt, pubBody, pubTitle, publish, renameDoc, requestChanges, when, saveDocBody, sendForApproval, titleFocused, wantsTitleFocus, writeDocFromVideo, writeFromVideo, type Preset } from './docs'
+import { SubDocList } from './subdocs'
+import { PRESETS, UNTITLED, WRITING_MS, approve, canAddSub, createSubDocument, canApprove, changedBlocks, createLinkedDocument, discardChanges, docBody, followers, saveDraft, docState, embeddable, hasChanges, isOut, isShared, linkedTo, markShared, needsApproval, pubAt, pubBody, pubTitle, publish, renameDoc, requestChanges, when, saveDocBody, sendForApproval, titleFocused, wantsTitleFocus, writeDocFromVideo, writeFromVideo, type Preset } from './docs'
 import { spaceOf } from './spaceContent'
 import { PresenceLayer, PresenceStack, jumpTo, usePresence } from './coedit'
 import { CURRENT, RestoreDialog, VersionPanel, VersionView, pickedVersion } from './VersionHistory'
@@ -113,6 +114,8 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
                 { label: 'Move to…', icon: FolderInput, onClick: () => set({ moveFor: [it.id] }) },
               ] : owner ? [
                 { label: 'Rename', icon: Pencil, onClick: () => document.getElementById('doc-title')?.focus() },
+                /* Nested documents (doc S6): two levels at most, so the last level has no Add sub-document */
+                ...(canAddSub(it) ? [{ label: 'Add sub-document', icon: FilePlus2, onClick: () => createSubDocument(it.id) }] : []),
                 { label: 'Copy link', icon: Link2, onClick: () => { markShared(it.id); toast({ text: 'Link copied' }) } },
                 ...(changes ? [
                   { label: 'Preview published version', icon: Eye, onClick: () => startSharePreview(it.id, 'link') },
@@ -122,8 +125,9 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
                 { label: 'Download PDF', icon: FileDown, onClick: () => toast({ text: 'PDF downloaded', icon: Download }) },
                 { label: 'Duplicate', icon: CopyPlus, onClick: () => { const nid = duplicateItem(it.id); if (nid) toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus, action: { label: 'Open', onClick: () => go({ name: 'watch', id: nid }) } }) } },
                 { label: 'Move to…', icon: FolderInput, onClick: () => set({ moveFor: [it.id] }) },
+                { label: 'Merge into…', icon: Merge, onClick: () => set({ mergeFor: it.id }) },
                 { divider: true, label: '' },
-                { label: 'Move to trash', icon: Trash2, danger: true, onClick: () => { updateItem(it.id, { trashed: true }); go({ name: 'library' }); toast({ text: 'Moved to trash', icon: Trash2, action: { label: 'Undo', onClick: () => updateItem(it.id, { trashed: false }) } }) } },
+                { label: 'Move to trash', icon: Trash2, danger: true, onClick: () => { updateItem(it.id, { trashed: true }); go(it.parent ? { name: 'watch', id: it.parent } : { name: 'library' }); toast({ text: 'Moved to trash', icon: Trash2, action: { label: 'Undo', onClick: () => updateItem(it.id, { trashed: false }) } }) } },
               ] : [
                 { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
                 { label: 'Download PDF', icon: FileDown, onClick: () => toast({ text: 'PDF downloaded', icon: Download }) },
@@ -173,6 +177,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
             {owner && <PresenceLayer here={here} root={bodyWrap} pulse={pulse} />}
             {edit ? <DocEditor key={`${it.id}:${discardKey(it)}`} ref={editorRef} docId={it.id} body={body} changed={changed} /> : <DocRead blocks={synced ? docBody(it) : pubBody(it)} />}
           </div>
+          {!signedOut && <SubDocList it={it} owner={edit} />}
           <div className="h-px bg-divider my-10" />
           <div id="doc-comments" className="scroll-mt-6"><Comments it={it} t={0} signedOut={signedOut} article /></div>
           </>}

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { initialItems, IMG, mkChapters, type Item } from './data'
 import { ARCHIVED, NOTIFS, PERSONAL, SPACES, type Notif, type Space } from './spacesData'
+import { SEED_GROUPS, descendantIds, type DocGroup } from './tree'
 import { SEED_CONNECTIONS, seedSourceDocs, type Connection } from './sourcesData'
 import { GROUPS, ITEM_GROUPS, USERS, seedSpaceGroups, type GroupAccess, type UserGroup, type WsUser } from './usersData'
 
@@ -75,6 +76,9 @@ export type State = {
   recordSpace: string | null
   /* Item whose "Move to space" dialog is open */
   moveFor: string[] | null
+  /* Nested documents (doc S6): groups in a space's sidebar tree, and the document whose Merge into… dialog is open */
+  docGroups: DocGroup[]
+  mergeFor: string | null
   /* Context menu dialogs (menuActions.tsx): Rename, New folder in a space ('me' = Private), Create a space */
   renameFor: string | null
   /* Mark as out of date dialog (doc G4, outdated.tsx) */
@@ -143,7 +147,7 @@ const init = (first = false): State => ({
   items: [...initialItems, ...seedSourceDocs()], connections: SEED_CONNECTIONS.map((c) => ({ ...c, pending: c.pending && [...c.pending] })), lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
   navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, archivedSpaces: ARCHIVED, spaceConfirm: null, pinnedSpaces: ['me', 's0', 's1', 's2', 's3', 's4', 's5'], recentSpaces: ['s6', 's7'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
-  recordSpace: null, moveFor: null, renameFor: null, staleFor: null, newFolderIn: null, newSpace: false, readerPreview: false, sharePreview: null, shareOpenFor: null, retention: '1y', trashDays: 30, libExpiring: false, phoneFor: null, plan: 'team', billing: { cycle: 'monthly', cancelled: false }, upgrade: null,
+  recordSpace: null, moveFor: null, docGroups: SEED_GROUPS, mergeFor: null, renameFor: null, staleFor: null, newFolderIn: null, newSpace: false, readerPreview: false, sharePreview: null, shareOpenFor: null, retention: '1y', trashDays: 30, libExpiring: false, phoneFor: null, plan: 'team', billing: { cycle: 'monthly', cancelled: false }, upgrade: null,
   profile: { first: 'Ihor', last: 'Bilyi', org: 'Acme', title: 'Product designer', birth: '1992-04-17', email: 'ihor@acme.com', pendingEmail: null, pwChanged: '3 months ago' },
   users: USERS, security: { require2FA: false, timeoutDays: 30 }, membersNo2FA: false, groups: GROUPS, spaceGroups: seedSpaceGroups(SPACES), itemGroups: ITEM_GROUPS,
 })
@@ -447,9 +451,13 @@ function stateAfterMove(it: Item | undefined, to: string): Partial<Item> {
   return {}
 }
 export function moveItems(ids: string[], d: MoveDest) {
-  const prev = ids.map((id) => { const it = find(id); return [id, { space: it?.space, sfolder: it?.sfolder, folder: it?.folder, state: it?.state }] as const })
+  /* Nested documents (doc S6): sub-documents go with their parent. A sub-document moved on its own leaves its parent
+     (and its group) and becomes a top-level document where it lands. */
+  const family = [...new Set(ids.flatMap((id) => [id, ...descendantIds(get().items, id)]))]
+  const prev = family.map((id) => { const it = find(id); return [id, { space: it?.space, sfolder: it?.sfolder, folder: it?.folder, state: it?.state, parent: it?.parent, dgroup: it?.dgroup }] as const })
   const libFolder = d.folder ? get().items.find((i) => i.kind === 'folder' && i.slug === d.folder) : undefined
-  ids.forEach((id) => updateItem(id, { space: d.space, sfolder: d.sfolder, folder: d.folder, ...stateAfterMove(find(id), d.space) }))
+  family.forEach((id) => updateItem(id, { space: d.space, sfolder: d.sfolder, folder: d.folder, ...stateAfterMove(find(id), d.space),
+    ...(ids.includes(id) && !ids.includes(find(id)?.parent ?? '') ? { parent: undefined, dgroup: undefined } : {}) }))
   if (libFolder) updateItem(libFolder.id, { count: (libFolder.count ?? 0) + ids.length })
   return () => {
     prev.forEach(([id, p]) => updateItem(id, p))

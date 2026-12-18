@@ -111,6 +111,15 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] A comment from the bubble marks the text and shows it quoted above the comment.
 - [ ] AI on text (doc S2): bubble › Ask AI has a free prompt plus Improve writing, Fix spelling and grammar, Make shorter, Make longer, Simplify language, Change tone › (Professional, Friendly, Casual, Confident, Direct), Emojify, Translate › (6 languages), Summarize, Continue writing. "/" › AI: Write with AI, Continue writing (also ⌘J at the caret), Generate image (prompt + style: Illustration, Flat icons, Diagram, Sketch, 3D, Photo-like; two takes, Try again). Prototype rewrites are prepared, no model: `src/aiText.ts`.
 
+**Nested documents** (doc S6, Ihor Dec 18: keep sub-documents as documents, not chapters; code `src/tree.ts`, `src/docs.ts` bottom, `src/subdocs.tsx`, nav `TreeItems`)
+- [ ] A document can have sub-documents, two levels deep (sub-document, then its own). Each keeps its own link, sharing, publish state, history and comments.
+- [ ] Sub-documents don't show on Library or space pages, only under their parent: the space tree in the sidebar, the "Sub-documents" list under the text, and the breadcrumbs. Library cards say "· N sub-docs".
+- [ ] Sidebar ··· on a document: Add sub-document, Create group / Move to <group> / Remove from group, Move up, Move down, Merge into…, Copy link. Group ···: Rename, Ungroup (documents stay where they are).
+- [ ] Drag a document in the tree: top or bottom half of a row = before or after it, middle of a document = inside it. The depth limit is enforced; a drop that would go deeper is refused.
+- [ ] Sibling order = order of the items list, so the sidebar and the space page always agree.
+- [ ] Merge into… (sidebar or document ···): pick a document in the same space. Its text goes to the end of that one under its title (Heading 1), its sub-documents move there, it goes to Trash. Undo in the toast.
+- [ ] Moving a document moves its sub-documents too. Moving a sub-document on its own makes it top-level where it lands. Trashing a parent hides its sub-documents with it.
+
 **Connected sources** (doc S11, Figma `1555:76076` C01–C10, code `src/sources.tsx` + `src/sourcesData.ts`)
 - [ ] Space settings › Sources tab, admins only. Also space ··· → Connect a source. GitHub, Bitbucket, Google Docs, Confluence.
 - [ ] Connect: sign in to the source, then pick what to import (Confluence spaces / Drive folders, or repo + branch + folder), where it lands and how often it syncs (default every hour).

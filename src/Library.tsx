@@ -10,6 +10,7 @@ import { Avatar, Badge, Btn, Checkbox, Dialog, Ic, KIND_BG, KIND_TINT, KindIc, M
 import { get, go, set, updateItem, useStore, type LibView } from './store'
 import { SharePopover } from './Share'
 import { SpaceActions } from './pages'
+import { descendantIds, isTopLevel } from './tree'
 import { folderContents, folderCount, folderItems, folderRoute, spaceContents, spaceOf } from './spaceContent'
 import { VIS_LABEL, canManage, fmtDate, folderById, visOf, type Space } from './spacesData'
 import { VIS_ICON, unarchiveSpace } from './spaces'
@@ -127,6 +128,9 @@ function LibraryView() {
     // Same source as the sidebar tree: a space lists its folders and its own videos/articles; a folder lists what's inside it
     list = route.sfolder ? folderItems(route.sfolder) : spaceContents(route.space)
   }
+  /* Nested documents (doc S6): a sub-document lives under its parent (sidebar tree, Sub-documents list), not in Library lists.
+     Trash still shows it when it was trashed on its own. */
+  if (!trash) list = list.filter((i) => isTopLevel(items, i))
   /* Nothing here at all (before any filter): the page drops its sort and filter rows and shows its own empty state */
   const bare = list.length === 0
   if (filter.Type) list = list.filter((i) => i.kind === 'folder' || (filter.Type === 'Videos' ? i.kind === 'recording' && i.entity !== 'guide' : filter.Type === 'Guides' ? i.entity === 'guide' : i.kind === 'article'))
@@ -411,7 +415,7 @@ export function ItemCard({ it, showSpace, by, selected, selecting, onToggle, onT
             Library/Home/Trash = the space, inside a space and Shared = the author, Private = nothing (it's all yours) */}
         <div className="flex items-center gap-2 text-[13px] text-secondary">
           <span className={cx('size-5 shrink-0 rounded-[5px] flex items-center justify-center', KIND_TINT[kindKey(it)])}><KindIc it={it} size={14} tip /></span>
-          <span className="flex-1 truncate">{subject ? <><span className="text-ink">{subject}</span> · {it.date}</> : it.date}</span>
+          <span className="flex-1 truncate">{subject ? <><span className="text-ink">{subject}</span> · {it.date}</> : it.date}{subDocs(it) > 0 && <> · {subDocs(it)} sub-doc{subDocs(it) === 1 ? '' : 's'}</>}</span>
           <span data-tip={`${it.views} ${it.views === 1 ? 'view' : 'views'}`} className="flex items-center gap-1 text-[12px]"><Ic icon={Eye} size={15} />{compact(it.views)}</span>
           <span data-tip={`${it.commentCount} ${it.commentCount === 1 ? 'comment' : 'comments'}`} className="flex items-center gap-1 ml-1.5 text-[12px]"><Ic icon={MessageSquare} size={15} />{it.commentCount}</span>
         </div>
@@ -422,6 +426,8 @@ export function ItemCard({ it, showSpace, by, selected, selecting, onToggle, onT
     </div>
   )
 }
+/* Nested documents (doc S6): how many sub-documents sit under it, all levels */
+const subDocs = (it: Item) => (it.kind === 'article' ? descendantIds(get().items, it.id).length : 0)
 const compact = (n: number) => (n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + 'k' : String(n))
 
 /* A1 "Mini page" (Ihor Dec 9, Figma Article card · preview): the thumbnail is a real miniature of the article —

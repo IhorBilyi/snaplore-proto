@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowUp, ChevronsUpDown, Inbox, House, LayoutGrid, Check, CheckCheck, ChevronDown, FileText, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
+  ArrowDown, FilePlus2, FileStack, Group, Merge, Pencil, Ungroup,
   FilePen, Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, X, EyeOff, Archive, FolderPlus, CreditCard, Blocks, Smartphone, Plug, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -8,7 +9,8 @@ import { createPortal } from 'react-dom'
 import { me, people, thumbFor, type Item, type Person } from './data'
 import { Avatar, avatarColors, Btn, Dialog, IconBtn, GuideIcon, Ic, KIND_HOVER, KindIc, Kbd, kindKey, Menu, Quote, T, Tabs, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, spaceTint, type MenuItem } from './ui'
 import { currentSpace, get, go, set, useStore, type NavItemId } from './store'
-import { createDocument } from './docs'
+import { canAddSub, canPlace, createDocument, createSubDocument, groupDoc, markShared, nudgeDoc, placeDoc, renameGroup, setDocGroup, siblingsOf, ungroup, type Place } from './docs'
+import { childrenIn, descendantIds, isDoc, type DocGroup } from './tree'
 import { RETENTION } from './retention'
 import { openNewFolder, openPhoneUpload } from './menuActions'
 import { PLAN_LABELS, PLAN_LIMITS, UsageLine, gateRecording, openUpgrade, record, usageOf, useTeam } from './plans'
@@ -19,7 +21,7 @@ import { SearchPalette } from './searchPalette'
 import { peekDelay, peekGrace } from './navTuner'
 import { folderContents, folderCount, folderRoute, spaceContents, spaceOf, spaceTotal } from './spaceContent'
 import { Art } from './empty'
-import { SourceFlowView, SourcesTab, type SourceFlow } from './sources'
+import { SourceFlowView, SourcesTab, isSynced, type SourceFlow } from './sources'
 import { CompanyList, CompanyTile, companyShortcut, openCreateCompany, useCurrentCompany } from './companies'
 
 /* Ask Snaplore icon (DS Icon/search-ai): ink lens, coral sparkle */
@@ -465,14 +467,15 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
       // A folder opens one level deeper with what's inside it, again as on its page.
       rows.push(
         <Fold key={sp.id + '-fold'}><Guide x={19.5}>
-          {spaceContents(sp.id).map((it) => {
-            if (it.kind !== 'folder') return <ItemRow key={it.id} it={it} depth={1} color={sp.color} onClick={() => pick({ name: 'watch', id: it.id })} />
+          {spaceContents(sp.id).filter((it) => it.kind === 'folder').map((it) => {
             const fo = openFolders.includes(it.id)
             return [
               <FolderRow key={it.id} color={sp.color} name={it.title} right={folderCount(it)} active={active.sfolder === (it.slug?.startsWith('sf:') ? it.id : it.slug)} open={fo} onToggle={() => toggleFolder(it.id)} onClick={() => pick(folderRoute(it))} />,
-              fo ? <Guide key={it.id + '-g'} x={37.5}>{folderContents(it).map((x) => <ItemRow key={it.id + x.id} it={x} depth={2} color={sp.color} onClick={() => pick({ name: 'watch', id: x.id })} />)}</Guide> : null,
+              fo ? <Guide key={it.id + '-g'} x={37.5}><TreeItems list={folderContents(it)} depth={2} color={sp.color} pick={pick} /></Guide> : null,
             ]
           })}
+          {/* Videos, guides and documents: documents open into their sub-documents, grouped where you grouped them (doc S6) */}
+          <TreeItems list={spaceContents(sp.id).filter((it) => it.kind !== 'folder')} depth={1} color={sp.color} pick={pick} />
         </Guide></Fold>,
       )
     }
@@ -671,15 +674,144 @@ function FolderRow({ name, right, active, flat, top, open, onToggle, onClick, co
 }
 
 /* ---------- Videos and articles directly in a space (sample: a stable slice of the library per space) ---------- */
-function ItemRow({ it, depth = 1, onClick, color }: { it: Item; depth?: 1 | 2; onClick: () => void; color?: string }) {
+/* Nested documents (doc S6, Ihor Dec 18): a document row opens into its sub-documents (two levels at most). Hover shows ···
+   (Add sub-document, Create group, Move up/down, Merge into…, Copy link) and documents can be dragged: onto the top or
+   bottom half of a row = before / after it, onto the middle of a document = inside it. Indent = 12 + 18 per level. */
+type Pick = (r: Parameters<typeof go>[0]) => void
+let dragging: string | null = null
+const padFor = (depth: number) => 12 + 18 * depth
+function TreeItems({ list, depth, color, pick }: { list: Item[]; depth: number; color?: string; pick: Pick }) {
+  const groups = useStore((s) => s.docGroups)
+  const { c } = useNav()
+  const out: React.ReactNode[] = []
+  const seen = new Set<string>()
+  for (const it of list) {
+    const g = !c && it.dgroup ? groups.find((x) => x.id === it.dgroup) : undefined
+    if (g) {
+      if (seen.has(g.id)) continue
+      seen.add(g.id)
+      out.push(<GroupBranch key={g.id} g={g} members={list.filter((x) => x.dgroup === g.id)} list={list} depth={depth} color={color} pick={pick} />)
+    } else out.push(<DocBranch key={it.id} it={it} depth={depth} color={color} pick={pick} list={list} />)
+  }
+  return <>{out}</>
+}
+function DocBranch({ it, depth, color, pick, list }: { it: Item; depth: number; color?: string; pick: Pick; list: Item[] }) {
+  const { c } = useNav()
+  const items = useStore((s) => s.items)
+  const routeId = useStore((s) => (s.route.name === 'watch' ? s.route.id : undefined))
+  const kids = isDoc(it) ? childrenIn(items, it.id) : []
+  const inside = !!routeId && descendantIds(items, it.id).includes(routeId)
+  const [open, setOpen] = useState(inside)
+  useEffect(() => { if (inside) setOpen(true) }, [inside])
+  return (
+    <>
+      <ItemRow it={it} depth={depth} color={color} onClick={() => pick({ name: 'watch', id: it.id })} kids={!c && kids.length > 0} open={open} onToggle={() => setOpen(!open)} onExpand={() => setOpen(true)} list={list} />
+      {!c && open && kids.length > 0 && <Guide x={19.5 + 18 * depth}>{kids.map((k) => <DocBranch key={k.id} it={k} depth={depth + 1} color={color} pick={pick} list={kids} />)}</Guide>}
+    </>
+  )
+}
+function GroupBranch({ g, members, list, depth, color, pick }: { g: DocGroup; members: Item[]; list: Item[]; depth: number; color?: string; pick: Pick }) {
+  const [open, setOpen] = useState(true)
+  const [renaming, setRenaming] = useState(() => g.name === 'New group' && Date.now() - Number(g.id.slice(2)) < 2000)
+  const [menu, setMenu] = useState<DOMRect | null>(null)
+  const [drop, setDrop] = useState(false)
+  const toast = useToast()
+  return (
+    <>
+      <div style={{ ...tintVars(color), paddingLeft: padFor(depth) - 2 }} onClick={() => !renaming && setOpen(!open)}
+        onDragOver={(e) => { const id = dragging; if (id && id !== members[0]?.id && !get().items.find((i) => i.id === id)?.parent) { e.preventDefault(); setDrop(true) } }}
+        onDragLeave={() => setDrop(false)}
+        onDrop={(e) => { e.preventDefault(); setDrop(false); const id = dragging; if (id && members[0]) { const undo = placeDoc(id, members[members.length - 1].id, 'after'); if (undo) setDocGroup(id, g.id) } }}
+        className={cx('nav-indent group h-7 mb-0.5 w-full pr-1 rounded-[8px] flex items-center gap-1.5 text-[12px] font-medium text-secondary shrink-0 cursor-pointer hover:bg-[var(--tint)]', drop && 'bg-[var(--tint-strong)]', menu && 'bg-[var(--tint)]')}>
+        <span className="size-4 shrink-0 flex items-center justify-center"><Ic icon={ChevronRight} size={14} className={cx('transition-transform duration-150', open && 'rotate-90')} /></span>
+        {renaming ? (
+          <input autoFocus defaultValue={g.name} onClick={(e) => e.stopPropagation()} aria-label="Group name"
+            onFocus={(e) => e.currentTarget.select()}
+            onBlur={(e) => { renameGroup(g.id, e.currentTarget.value); setRenaming(false) }}
+            onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setRenaming(false) }}
+            className="flex-1 min-w-0 h-6 -ml-1 px-1 rounded-[5px] bg-white border border-rec text-[12px] text-ink outline-none focus-visible:outline-none" />
+        ) : <Lbl className="flex-1 truncate">{g.name}</Lbl>}
+        {!renaming && (
+          <button onClick={(e) => { e.stopPropagation(); setMenu(e.currentTarget.getBoundingClientRect()) }} aria-label="Group menu" title="Group menu"
+            className={cx('size-6 rounded-[6px] items-center justify-center text-ink hover:bg-[var(--tint-strong)]', menu ? 'flex bg-[var(--tint-strong)]' : 'hidden group-hover:flex')}><Ic icon={MoreHorizontal} /></button>
+        )}
+      </div>
+      {menu && <TreeMenu at={menu} onClose={() => setMenu(null)} items={[
+        { label: 'Rename', icon: Pencil, onClick: () => setRenaming(true) },
+        { label: 'Ungroup', icon: Ungroup, onClick: () => { const undo = ungroup(g.id); toast({ text: `Ungrouped “${g.name}”`, icon: Ungroup, action: { label: 'Undo', onClick: undo } }) } },
+      ]} />}
+      {/* Members sit one level in, on the group's guide line, so what follows the group doesn't read as part of it */}
+      {open && <Guide x={19.5 + 18 * depth}>{members.map((it) => <DocBranch key={it.id} it={it} depth={depth + 1} color={color} pick={pick} list={list} />)}</Guide>}
+    </>
+  )
+}
+/* Tree menus open beside the row, above the sidebar's scroll area */
+function TreeMenu({ at, items, onClose }: { at: DOMRect; items: MenuItem[]; onClose: () => void }) {
+  return createPortal(
+    <div className="fixed inset-0 z-[60] pointer-events-none">
+      <AnimatePresence><Menu className="pointer-events-auto" style={{ top: Math.min(at.top, window.innerHeight - 330), left: at.right + 6 }} width={220} onClose={onClose} items={items} /></AnimatePresence>
+    </div>, document.getElementById('app-root') ?? document.body)
+}
+function ItemRow({ it, depth = 1, onClick, color, kids, open, onToggle, onExpand, list }: { it: Item; depth?: number; onClick: () => void; color?: string; kids?: boolean; open?: boolean; onToggle?: () => void; onExpand?: () => void; list?: Item[] }) {
   const { c } = useNav()
   const on = useStore((s) => s.route.name === 'watch' && s.route.id === it.id)
+  const groups = useStore((s) => s.docGroups)
+  const [menu, setMenu] = useState<DOMRect | null>(null)
+  const [drop, setDrop] = useState<Place | null>(null)
+  const toast = useToast()
+  const doc = isDoc(it) && !c && !!list
+  const mine = doc && !isSynced(it)
+  const sib = doc ? siblingsOf(it, list) : []
+  const at = sib.findIndex((x) => x.id === it.id)
+  const spaceGroups = groups.filter((g) => g.space === spaceOf(it) && g.sfolder === it.sfolder && g.id !== it.dgroup)
+  const menuItems: MenuItem[] = [
+    ...(canAddSub(it) && mine ? [{ label: 'Add sub-document', icon: FilePlus2, onClick: () => { onExpand?.(); createSubDocument(it.id) } }] : []),
+    ...(!it.parent && !it.dgroup ? [{ label: 'Create group', icon: Group, onClick: () => groupDoc(it.id) }] : []),
+    ...(!it.parent ? spaceGroups.slice(0, 3).map((g) => ({ label: `Move to ${g.name}`, icon: Group, onClick: () => { const last = (list ?? []).filter((x) => x.dgroup === g.id).pop(); if (last) placeDoc(it.id, last.id, 'after'); setDocGroup(it.id, g.id) } })) : []),
+    ...(it.dgroup ? [{ label: 'Remove from group', icon: Ungroup, onClick: () => setDocGroup(it.id, undefined) }] : []),
+    { divider: true, label: '' },
+    { label: 'Move up', icon: ArrowUp, disabled: at <= 0, onClick: () => nudgeDoc(it.id, -1, list) },
+    { label: 'Move down', icon: ArrowDown, disabled: at < 0 || at >= sib.length - 1, onClick: () => nudgeDoc(it.id, 1, list) },
+    ...(mine ? [{ label: 'Merge into…', icon: Merge, onClick: () => set({ mergeFor: it.id }) }] : []),
+    { divider: true, label: '' },
+    { label: 'Copy link', icon: Link2, onClick: () => { markShared(it.id); toast({ text: 'Link copied' }) } },
+  ]
+  const zone = (e: React.DragEvent): Place => {
+    const r = e.currentTarget.getBoundingClientRect(), y = (e.clientY - r.top) / r.height
+    return isDoc(it) && y > 0.3 && y < 0.7 ? 'inside' : y < 0.5 ? 'before' : 'after'
+  }
   return (
-    <button onClick={onClick} title={c ? it.title : undefined} style={tintVars(color)} className={cx('nav-indent h-7 mb-0.5 w-full pr-2 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0', c ? 'pl-[14px]' : depth === 2 ? 'pl-[48px]' : 'pl-[30px]', on ? 'bg-muted font-medium' : KIND_HOVER[kindKey(it)])}>
-      <KindIc it={it} size={c ? 12 : 16} className="shrink-0" />
+    <div role="button" tabIndex={0} onClick={onClick} onKeyDown={(e) => { if (e.key === 'Enter') onClick() }} title={c ? it.title : undefined} style={{ ...tintVars(color), ...(!c ? { paddingLeft: padFor(depth) } : {}) }}
+      draggable={doc && mine} onDragStart={(e) => { dragging = it.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.title) }} onDragEnd={() => { dragging = null }}
+      onDragOver={(e) => { if (!list || !dragging || c) return; const z = zone(e); if (canPlace(dragging, it.id, z)) { e.preventDefault(); setDrop(z) } else setDrop(null) }}
+      onDragLeave={() => setDrop(null)}
+      onDrop={(e) => {
+        e.preventDefault(); const z = zone(e), id = dragging; setDrop(null); dragging = null
+        if (!id) return
+        const moved = get().items.find((i) => i.id === id)
+        const undo = placeDoc(id, it.id, z)
+        if (undo && z === 'inside') onExpand?.()
+        if (undo && z === 'inside') toast({ text: <>Moved “{moved?.title}” into <b className="font-semibold">{it.title}</b></>, icon: FileStack, action: { label: 'Undo', onClick: undo } })
+      }}
+      className={cx('nav-indent group relative h-7 mb-0.5 w-full pr-1 rounded-[8px] flex items-center gap-2.5 text-[14px] text-left shrink-0 cursor-pointer', c && 'pl-[14px]', on ? 'bg-muted font-medium' : KIND_HOVER[kindKey(it)], drop === 'inside' && 'bg-[var(--tint-strong)]', menu && !on && 'bg-muted')}>
+      {drop && drop !== 'inside' && <span aria-hidden className={cx('absolute right-1 h-0.5 rounded-full bg-rec pointer-events-none', drop === 'before' ? '-top-px' : '-bottom-0.5')} style={{ left: padFor(depth) - 4 }} />}
+      <span className="relative flex shrink-0">
+        <KindIc it={it} size={c ? 12 : 16} className={cx('shrink-0', kids && 'group-hover:invisible')} />
+        {kids && (
+          <button onClick={(e) => { e.stopPropagation(); onToggle?.() }} aria-label={open ? 'Hide sub-documents' : 'Show sub-documents'} title={open ? 'Collapse' : 'Expand'}
+            className="absolute -inset-0.5 rounded-[5px] items-center justify-center text-secondary hover:text-ink hidden group-hover:flex hover:bg-[var(--tint-strong)]">
+            <Ic icon={ChevronRight} size={14} className={cx('transition-transform duration-150', open && 'rotate-90')} />
+          </button>
+        )}
+      </span>
       <Lbl className="flex-1 truncate">{it.title}</Lbl>
-      <Lbl className="text-[12px] text-secondary font-normal font-mono tnum">{it.kind === 'article' ? `${it.readTime}m` : fmt(it.duration)}</Lbl>
-    </button>
+      <Lbl className={cx('pr-1 text-[12px] text-secondary font-normal font-mono tnum', doc && (menu ? 'hidden' : 'group-hover:hidden'))}>{it.kind === 'article' ? `${it.readTime}m` : fmt(it.duration)}</Lbl>
+      {doc && (
+        <button onClick={(e) => { e.stopPropagation(); setMenu(e.currentTarget.getBoundingClientRect()) }} aria-label="Document menu" title="Document menu"
+          className={cx('size-6 rounded-[6px] items-center justify-center text-ink', on ? 'hover:bg-muted-hover' : 'hover:bg-[var(--tint-strong)]', menu ? 'flex bg-[var(--tint-strong)]' : 'hidden group-hover:flex')}><Ic icon={MoreHorizontal} /></button>
+      )}
+      {menu && <TreeMenu at={menu} onClose={() => setMenu(null)} items={menuItems} />}
+    </div>
   )
 }
 

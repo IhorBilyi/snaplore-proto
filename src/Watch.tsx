@@ -1,4 +1,5 @@
 import { SkillIcon, SkillPanel } from './skill'
+import { ancestorsIn } from './tree'
 import { FileCode2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
@@ -1312,11 +1313,14 @@ export function HeaderCrumbs({ it, owner }: { it: Item; owner: boolean }) {
   const moving = useStore((s) => !!s.moveFor?.includes(it.id))
   const sf = folderById(it.sfolder)
   const team = useTeam()
+  const items = useStore((s) => s.items)
+  const ups = it.parent ? ancestorsIn(items, it) : []
   // Free and Pro have no spaces: the path starts at Library (Move to… stays in the ··· menu)
   if (!team) return (
     <nav aria-label="Breadcrumbs" className="min-w-0 max-w-[calc(50%-120px)] flex items-center gap-2 text-[14px] text-secondary whitespace-nowrap">
       <button onClick={() => go({ name: 'library' })} className="hover:text-ink">Library</button>
       {folder && <><span>/</span><button onClick={() => go({ name: 'library', folder: folder.slug })} className="max-w-[160px] truncate hover:text-ink">{folder.title}</button></>}
+      {ups.map((u) => <span key={u.id} className="contents"><span>/</span><button onClick={() => go({ name: 'watch', id: u.id })} data-tip={u.title} className="max-w-[160px] truncate hover:text-ink">{u.title}</button></span>)}
     </nav>
   )
   return (
@@ -1329,6 +1333,8 @@ export function HeaderCrumbs({ it, owner }: { it: Item; owner: boolean }) {
       ) : <button onClick={() => go({ name: 'library', space: sp.id })} className="min-w-0 flex items-center gap-2 hover:text-ink"><Avatar person={spaceAvatar(sp)} size={20} className="nav-tile shrink-0" /><span data-tip={sp.name} className="max-w-[160px] truncate">{sp.name}</span></button>)}
       {folder && <><span>/</span><button onClick={() => go({ name: 'library', folder: folder.slug })} className="max-w-[160px] truncate hover:text-ink">{folder.title}</button></>}
       {sf && sp && <><span>/</span><button onClick={() => go({ name: 'library', space: sp.id, sfolder: sf.id })} className="max-w-[160px] truncate hover:text-ink">{sf.name}</button></>}
+      {/* Nested documents (doc S6): the documents it sits under */}
+      {ups.map((u) => <span key={u.id} className="contents"><span>/</span><button onClick={() => go({ name: 'watch', id: u.id })} data-tip={u.title} className="max-w-[160px] truncate hover:text-ink">{u.title}</button></span>)}
     </nav>
   )
 }

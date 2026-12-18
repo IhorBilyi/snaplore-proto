@@ -5,6 +5,7 @@ import { TooltipLayer } from './tooltip'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { AppNav, type NavActive } from './nav'
 import { MoveDialog } from './MoveDialog'
+import { MergeDialog } from './subdocs'
 import { MenuHosts } from './menuActions'
 import { PLAN_LABELS, PLAN_ORDER, PlanHosts, setPlan } from './plans'
 import { NavTuner, openNavTuner } from './navTuner'
@@ -132,6 +133,7 @@ function AppTab() {
         </AnimatePresence>
       </div>
       <MoveDialog />
+      <MergeDialog />
       <MenuHosts />
       <PlanHosts />
       <ConsentHost />

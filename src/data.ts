@@ -81,6 +81,12 @@ export type Item = {
   space?: string
   /* Folder inside that space (space folder id, Move dialog A1) */
   sfolder?: string
+  /* Nested documents (doc S6, Ihor Dec 18 picked "Keep nested documents" over chapters): the document this one sits under.
+     Two levels at most (a sub-document and its own sub-documents). Each keeps its own link, sharing and publish state.
+     Sub-documents don't show on Library and space pages, only under their parent (sidebar tree, Sub-documents list). */
+  parent?: string
+  /* Group in the sidebar tree of a space (doc S6 "Create group"): store.docGroups id */
+  dgroup?: string
   /* false = no article generated yet (the Article tab shows a Generate article placeholder) */
   article?: boolean
   /* AI is finding chapters (Generate chapters) */
@@ -281,13 +287,39 @@ const seedItems: Item[] = [
       { kind: 'h', text: 'Before you start' },
       { kind: 'p', text: 'You need admin rights in both Okta and Acme.' },
     ] },
-  { id: 'd-refund', kind: 'article', space: 's2', state: 'waiting', title: 'Refund a card payment', owner: 'priya', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: 'Yesterday', group: 'This week', readTime: 1, slug: 'refund-card-6p3n',
+  /* Nested documents (doc S6): Support's payments help is one parent document with sub-documents two levels deep,
+     grouped with a plans document under "Billing" in the sidebar tree (store.docGroups) */
+  { id: 'd-payhelp', kind: 'article', space: 's2', dgroup: 'g-billing', title: 'Payments help center', owner: 'priya', duration: 0, img: '', chapters: [], comments: [], commentCount: 0, views: 212, date: 'Dec 12', group: 'Earlier', readTime: 1, slug: 'payments-help-4k8w',
+    body: [
+      { kind: 'p', text: 'Everything Support needs to answer payment questions. Start with the page that matches the ticket.' },
+      { kind: 'h', text: 'Before you reply' },
+      { kind: 'p', text: 'Check the payment in the dashboard first, so you quote the right amount and date.' },
+    ] },
+  { id: 'd-plans', kind: 'article', space: 's2', dgroup: 'g-billing', title: 'Change a customer’s plan', owner: 'priya', duration: 0, img: '', chapters: [], comments: [], commentCount: 0, views: 88, date: 'Dec 10', group: 'Earlier', readTime: 1, slug: 'change-plan-2m9q',
+    body: [
+      { kind: 'p', text: 'Upgrades apply at once. Downgrades apply at the end of the billing period.' },
+      { kind: 'h', text: 'Upgrade' },
+      { kind: 'p', text: 'Open the customer, click Change plan and pick the new plan.' },
+    ] },
+  { id: 'd-refund', kind: 'article', space: 's2', parent: 'd-payhelp', state: 'waiting', title: 'Refund a card payment', owner: 'priya', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: 'Yesterday', group: 'This week', readTime: 1, slug: 'refund-card-6p3n',
     body: [
       { kind: 'p', text: 'How to refund a customer in full or in part.' },
       { kind: 'h', text: 'Full refund' },
       { kind: 'p', text: 'Open the payment, click Refund and keep the full amount.' },
       { kind: 'h', text: 'Partial refund' },
       { kind: 'p', text: 'Type the amount to give back, add a reason and confirm.' },
+    ] },
+  { id: 'd-disputes', kind: 'article', space: 's2', parent: 'd-payhelp', title: 'Disputes and chargebacks', owner: 'priya', duration: 0, img: '', chapters: [], comments: [], commentCount: 0, views: 64, date: 'Dec 11', group: 'Earlier', readTime: 1, slug: 'disputes-7r2c',
+    body: [
+      { kind: 'p', text: 'A dispute starts when a customer asks their bank to reverse a payment.' },
+      { kind: 'h', text: 'What happens to the money' },
+      { kind: 'p', text: 'The amount and a dispute fee are held until the bank decides.' },
+    ] },
+  { id: 'd-dispute-reply', kind: 'article', space: 's2', parent: 'd-disputes', title: 'Respond to a dispute', owner: 'priya', duration: 0, img: '', chapters: [], comments: [], commentCount: 0, views: 41, date: 'Dec 11', group: 'Earlier', readTime: 1, slug: 'dispute-reply-5t1v',
+    body: [
+      { kind: 'p', text: 'You have 7 days to send evidence.' },
+      { kind: 'li', text: 'The receipt and the customer’s email address.' },
+      { kind: 'li', text: 'Proof of delivery or of use.' },
     ] },
   { id: 'd-review', kind: 'article', space: 's4', shared: false, title: 'Design review checklist', owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: 'Dec 14', group: 'Earlier', readTime: 1, slug: 'design-review-9h4k',
     body: [

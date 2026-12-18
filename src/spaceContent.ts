@@ -3,8 +3,10 @@
 import type { Item } from './data'
 import { get } from './store'
 import { foldersOf, isSample, type SFolder } from './spacesData'
+import { isTopLevel } from './tree'
 
-const lib = () => get().items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
+/* Sub-documents (doc S6) only show under their parent, never on their own on a space or folder page */
+const lib = () => { const all = get().items; return all.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states' && isTopLevel(all, i)) }
 const byLibOrder = (list: Item[]) => { const all = get().items; return [...list].sort((a, b) => all.indexOf(a) - all.indexOf(b)) }
 
 /* Videos and articles directly in a space: the ones saved or moved there (item.space), newest first.
