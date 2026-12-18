@@ -3,7 +3,7 @@ import { Bell, Check, Copy, KeyRound, LifeBuoy, MonitorSmartphone, ShieldCheck, 
 import { me } from './data'
 import { Avatar, Badge, Btn, Dialog, Ic, Toggle, cx, useToast } from './ui'
 import { get, go, set, useStore } from './store'
-import { personOf, type WsUser } from './usersData'
+import { WS_ROLE_LABEL, personOf, type WsUser } from './usersData'
 
 /* Settings › Security (doc G10, parity with today's app): a company-wide switch to require two-factor sign-in,
    and the session timeout in days. Links out to Members (who still has no two-factor, account recovery) and to
@@ -103,7 +103,7 @@ export function SecuritySettings() {
         </div>
         <div className="mt-4 flex flex-col gap-2 max-h-[180px] overflow-y-auto thin-scroll">
           {without.map((u) => { const p = personOf(u.id); return (
-            <div key={u.id} className="flex items-center gap-2.5 text-[14px]"><Avatar person={p} size={24} /><span className="flex-1 truncate">{p.name}</span><span className="text-[12px] text-secondary">{u.role === 'viewer' ? 'Viewer' : u.role === 'admin' ? 'Admin' : 'Member'}</span></div>
+            <div key={u.id} className="flex items-center gap-2.5 text-[14px]"><Avatar person={p} size={24} /><span className="flex-1 truncate">{p.name}</span><span className="text-[12px] text-secondary">{WS_ROLE_LABEL[u.role]}</span></div>
           ) })}
         </div>
         <div className="flex justify-end gap-2 mt-5">

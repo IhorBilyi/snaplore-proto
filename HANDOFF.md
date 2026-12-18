@@ -179,7 +179,9 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 
 **Workspace members** (doc S17, Settings › Members, `src/users.tsx`)
 - [ ] Add members: Invite by email (they pick a password) or Create a user (admin sets email + password, can generate one; "set a new password at first sign-in" and "email them their sign-in details" switches). Both can add the person to groups.
-- [ ] Filters: search, Status (Active / Invited / Deactivated), Role (Owner / Admin / Member / Viewer), Group. Workspace roles are separate from space roles.
+- [ ] Filters: search, Status (Active / Invited / Deactivated), Role, Group. Workspace roles are separate from space roles.
+- [ ] Company roles (doc G12): Owner, Admin, User manager, Moderator, Member, Viewer. Permissions in `WS_PERMS` (`src/usersData.ts`), shown in Members › "What each role can do"; role picker shows a one-line description per role.
+- [ ] Old role mapping (no permission lost): Snaplore Owner → Owner; Snaplore Administrator + Guides Admin → Admin; Snaplore User Manager → User manager; Guides Moderator → Moderator; Snaplore Team Member + Guides User → Member; Guides space Editor → space role Can edit. Someone with a role in both old apps gets the higher one. Viewer is new.
 - [ ] Row ··· by status. Active: Send password reset, Recover account, Deactivate (can't sign in, work stays), Remove from Acme. Invited: Resend, Copy invite link, Cancel invite. Deactivated: Reactivate, Remove.
 - [ ] Remove from Acme: give their videos, guides and documents to another member (default: you), or move them to Trash. They also leave their groups.
 - [ ] Recover account (lost both email and two-factor): admin confirms identity (video call or in person), sets a new sign-in email; old email stops working, two-factor is turned off, devices signed out, a 24-hour set-up link goes to the new email.

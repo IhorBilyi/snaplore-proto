@@ -18,7 +18,7 @@ import { RoleSelect } from './spaces'
 import { spaceAvatar } from './nav'
 import { EmptyNote } from './empty'
 import { PickChip, SearchBox } from './pages'
-import { EXTRA_PEOPLE, WS_ROLE_LABEL, WS_STATUS_LABEL, groupSize, peopleCount, personOf, type UserGroup, type WsRole, type WsStatus, type WsUser } from './usersData'
+import { EXTRA_PEOPLE, WS_PERMS, WS_ROLES, WS_ROLE_INFO, WS_ROLE_LABEL, WS_STATUS_LABEL, roleWithArticle, groupSize, peopleCount, personOf, type UserGroup, type WsRole, type WsStatus, type WsUser } from './usersData'
 
 const inputCls = 'w-full h-10 rounded-[8px] border border-line-strong px-3 outline-none focus:border-rec-bright focus:ring-1 focus:ring-rec-bright text-[14px] bg-white'
 const errCls = 'border-danger focus:border-danger focus:ring-danger'
@@ -50,7 +50,7 @@ const countLine = (its: { kind: string; entity?: string }[]) => {
 }
 
 /* ---------- small parts ---------- */
-function Select<K extends string>({ value, options, onChange, disabled, width = 180, bordered }: { value: K; options: [K, string][]; onChange: (v: K) => void; disabled?: boolean; width?: number; bordered?: boolean }) {
+function Select<K extends string>({ value, options, onChange, disabled, width = 180, bordered, subs }: { value: K; options: [K, string][]; onChange: (v: K) => void; disabled?: boolean; width?: number; bordered?: boolean; subs?: Partial<Record<K, string>> }) {
   const [open, setOpen] = useState(false)
   const label = options.find((o) => o[0] === value)?.[1]
   if (disabled) return <span className="text-[13px] text-secondary px-2 shrink-0">{label}</span>
@@ -59,7 +59,7 @@ function Select<K extends string>({ value, options, onChange, disabled, width = 
       <button onClick={() => setOpen(!open)} className={cx('flex items-center gap-1.5 text-[13px] font-medium rounded-[8px]', bordered ? 'h-10 px-3 border border-line-strong hover:bg-subtle' : 'h-8 px-2 text-secondary hover:bg-muted hover:text-ink', open && 'bg-muted text-ink')}>
         {label}<Ic icon={ChevronDown} size={15} />
       </button>
-      <AnimatePresence>{open && <Menu className="right-0 top-10" width={width} onClose={() => setOpen(false)} items={options.map(([k, l]) => ({ label: l, checked: k === value, onClick: () => onChange(k) }))} />}</AnimatePresence>
+      <AnimatePresence>{open && <Menu className="right-0 top-10" width={width} onClose={() => setOpen(false)} items={options.map(([k, l]) => ({ label: l, sub: subs?.[k], checked: k === value, onClick: () => onChange(k) }))} />}</AnimatePresence>
     </div>
   )
 }
@@ -111,7 +111,41 @@ function GroupPicks({ value, onChange }: { value: string[]; onChange: (v: string
     </div>
   )
 }
-const ROLE_OPTS: [WsRole, string][] = [['admin', 'Admin'], ['member', 'Member'], ['viewer', 'Viewer']]
+/* Doc G12: the role picker lists every company role but Owner, each with what it can do */
+const ROLE_OPTS: [WsRole, string][] = WS_ROLES.filter((r) => r !== 'owner').map((r) => [r, WS_ROLE_LABEL[r]])
+const ROLE_SUBS = Object.fromEntries(WS_ROLES.map((r) => [r, WS_ROLE_INFO[r].sub])) as Record<WsRole, string>
+const RolePick = ({ value, onChange, bordered }: { value: WsRole; onChange: (r: WsRole) => void; bordered?: boolean }) =>
+  <Select bordered={bordered} value={value} options={ROLE_OPTS} subs={ROLE_SUBS} width={300} onChange={onChange} />
+
+/* What each role can do, and which old Snaplore / Guides role it replaces (doc G12) */
+export function RolesDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return createPortal(
+    <Dialog open={open} onClose={onClose} width={860}>
+      <div className="flex items-start gap-3">
+        <div className="flex-1">
+          <h2 className="text-[20px] font-semibold">What each role can do</h2>
+          <p className="text-[14px] text-secondary mt-1">Company roles. Inside a space, its own roles (Admin, Can edit, Can view) decide who edits what.</p>
+        </div>
+        <button onClick={onClose} aria-label="Close" className="press size-8 rounded-[8px] flex items-center justify-center hover:bg-muted"><Ic icon={X} /></button>
+      </div>
+      <div className="mt-5 text-[13px]">
+        <div className="flex items-end gap-2 pb-2 border-b border-divider font-medium">
+          <span className="flex-1" />
+          {WS_ROLES.map((r) => <span key={r} className="w-[84px] text-center">{WS_ROLE_LABEL[r]}</span>)}
+        </div>
+        {WS_PERMS.map((pm) => (
+          <div key={pm.label} className="flex items-center gap-2 py-2 border-b border-divider">
+            <span className="flex-1">{pm.label}</span>
+            {WS_ROLES.map((r) => <span key={r} className="w-[84px] flex justify-center">{pm.roles.includes(r) ? <Ic icon={Check} size={16} /> : <span className="text-disabled">—</span>}</span>)}
+          </div>
+        ))}
+        <div className="flex items-start gap-2 pt-3 text-[12px] text-secondary">
+          <span className="flex-1">Was in the old apps</span>
+          {WS_ROLES.map((r) => <span key={r} className="w-[84px] text-center">{WS_ROLE_INFO[r].was}</span>)}
+        </div>
+      </div>
+    </Dialog>, document.getElementById('app-root') ?? document.body)
+}
 
 /* ============ Settings › Members ============ */
 type MemberDialog = null | { kind: 'invite' | 'create' } | { kind: 'remove' | 'recover'; id: string }
@@ -153,6 +187,7 @@ export function MembersSettings() {
   useEffect(() => { if (get().membersNo2FA) set({ membersNo2FA: false }) }, [])
   const required2FA = useStore((s) => s.security.require2FA)
   const [dlg, setDlg] = useState<MemberDialog>(null)
+  const [rolesOpen, setRolesOpen] = useState(false)
   const toast = useToast()
   const query = q.trim().toLowerCase()
   const list = users.filter((u) => {
@@ -203,15 +238,17 @@ export function MembersSettings() {
         <PickChip icon={UserRoundCheck} label="Status" multi value={status} onChange={setStatus}
           options={(['active', 'invited', 'deactivated'] as WsStatus[]).map((k) => ({ value: k, label: WS_STATUS_LABEL[k] }))} />
         <PickChip icon={ShieldCheck} label="Role" multi value={role} onChange={setRole}
-          options={(['owner', 'admin', 'member', 'viewer'] as WsRole[]).map((k) => ({ value: k, label: WS_ROLE_LABEL[k] }))} />
+          options={WS_ROLES.map((k) => ({ value: k, label: WS_ROLE_LABEL[k] }))} />
         <PickChip icon={Smartphone} label="Two-factor" multi value={tfa} onChange={setTfa} options={[{ value: 'on', label: 'Two-factor on' }, { value: 'off', label: 'No two-factor' }]} />
         {groups.length > 0 && <PickChip icon={Users} label="Group" multi value={grp} onChange={setGrp} options={groups.map((g) => ({ value: g.id, label: g.name }))} />}
         {filtered && <button onClick={clear} className="h-8 px-2 text-[13px] font-medium text-secondary hover:text-ink">Clear</button>}
+        <button onClick={() => setRolesOpen(true)} className="ml-auto h-8 px-2 flex items-center gap-1.5 text-[13px] font-medium text-secondary rounded-[8px] hover:bg-muted hover:text-ink"><Ic icon={ShieldCheck} size={15} />What each role can do</button>
       </div>
+      <RolesDialog open={rolesOpen} onClose={() => setRolesOpen(false)} />
       <div className="mt-4">
         {list.length > 0 && (
           <div className="flex items-center gap-3 px-2 h-8 text-[12px] font-medium text-secondary">
-            <span className="flex-1">Name</span><span className="w-[240px]">Groups</span><span className="w-[110px]">Last active</span><span className="w-[120px]">Role</span><span className="w-8" />
+            <span className="flex-1">Name</span><span className="w-[240px]">Groups</span><span className="w-[110px]">Last active</span><span className="w-[130px]">Role</span><span className="w-8" />
           </div>
         )}
         {list.map((u) => {
@@ -234,9 +271,10 @@ export function MembersSettings() {
                 {!gs.length && <span className="text-[12px] text-secondary">—</span>}
               </span>
               <span className="w-[110px] text-[13px] text-secondary truncate">{u.active}</span>
-              <span className="w-[120px]">
-                <Select value={u.role} disabled={mine || u.role === 'owner' || u.status === 'deactivated'} options={u.role === 'owner' ? [['owner', 'Owner']] : ROLE_OPTS}
-                  onChange={(r) => { updUser(u.id, { role: r }); toast({ text: `${p.name} is now ${r === 'admin' ? 'an Admin' : `a ${WS_ROLE_LABEL[r]}`}` }) }} />
+              <span className="w-[130px]">
+                {mine || u.role === 'owner' || u.status === 'deactivated'
+                  ? <span className="text-[13px] text-secondary px-2 shrink-0">{WS_ROLE_LABEL[u.role]}</span>
+                  : <RolePick value={u.role} onChange={(r) => { updUser(u.id, { role: r }); toast({ text: `${p.name} is now ${roleWithArticle(r)}` }) }} />}
               </span>
               <span className="w-8">{!mine && u.role !== 'owner' && <RowMenu items={menuFor(u)} />}</span>
             </div>
@@ -279,7 +317,7 @@ function InviteDialog({ open, onClose }: { open: boolean; onClose: () => void })
             className={cx(inputCls, 'h-auto py-2 resize-none', tried && err && errCls)} />
           {tried && err && <span className="block text-[12px] mt-1.5 text-danger">{err}</span>}
         </label>
-        <div className="flex items-center gap-3"><span className="flex-1 text-[13px] font-medium">Role</span><Select bordered value={role} options={ROLE_OPTS} onChange={setRole} /></div>
+        <div className="flex items-center gap-3"><span className="flex-1 text-[13px] font-medium">Role</span><RolePick bordered value={role} onChange={setRole} /></div>
         <GroupPicks value={gids} onChange={setGids} />
       </div>
       <div className="mt-6 flex justify-end gap-2"><Btn onClick={onClose}>Cancel</Btn><Btn kind="primary" onClick={send}>Send {list.length > 1 ? `${list.length} invites` : 'invite'}</Btn></div>
@@ -335,7 +373,7 @@ function CreateUserDialog({ open, onClose }: { open: boolean; onClose: () => voi
           </span>
           {tried && e.pw && <span className="block text-[12px] mt-1.5 text-danger">{e.pw}</span>}
         </label>
-        <div className="flex items-center gap-3"><span className="flex-1 text-[13px] font-medium">Role</span><Select bordered value={role} options={ROLE_OPTS} onChange={setRole} /></div>
+        <div className="flex items-center gap-3"><span className="flex-1 text-[13px] font-medium">Role</span><RolePick bordered value={role} onChange={setRole} /></div>
         <GroupPicks value={gids} onChange={setGids} />
         <div className="flex flex-col gap-3 pt-1">
           <SwitchRow label="Ask them to set a new password" sub="When they first sign in" on={mustChange} onChange={setMustChange} />
