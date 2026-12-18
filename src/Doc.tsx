@@ -15,6 +15,7 @@ import { SharePopover, startSharePreview } from './Share'
 import { Byline, Comments, HeaderCrumbs, ShareSplit } from './Watch'
 import { PRESETS, UNTITLED, WRITING_MS, approve, canApprove, changedBlocks, createLinkedDocument, discardChanges, docBody, followers, saveDraft, docState, embeddable, hasChanges, isOut, isShared, linkedTo, markShared, needsApproval, pubAt, pubBody, pubTitle, publish, renameDoc, requestChanges, when, saveDocBody, sendForApproval, titleFocused, wantsTitleFocus, writeDocFromVideo, writeFromVideo, type Preset } from './docs'
 import { spaceOf } from './spaceContent'
+import { PresenceLayer, PresenceStack, jumpTo, usePresence } from './coedit'
 
 type PickOf = Extract<DocBlock, { kind: 'pick' }>['of']
 type TextBlock = Extract<DocBlock, { kind: 'h' | 'p' | 'li' }>
@@ -43,6 +44,10 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
   const [discard, setDiscard] = useState(false)
   const doPublish = (notify = true) => { setPublishing(true); window.setTimeout(() => { publish(it.id, notify); setPublishing(false) }, 700) }
   const space = useStore((s) => s.spaces.find((x) => x.id === spaceOf(it)))
+  /* Co-editing A (Ihor Dec 18): who else is in this document, and where their cursors are */
+  const here = usePresence(it, owner)
+  const bodyWrap = useRef<HTMLDivElement>(null)
+  const [pulse, setPulse] = useState<{ i: number; n: number } | null>(null)
 
   /* Not out yet: a shared link or a view-only teammate gets nothing to read (Version B: drafts are the author's alone) */
   if (!owner && !isOut(it)) return (
@@ -63,6 +68,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
       <div className="h-[52px] px-6 flex items-center gap-2 border-b border-divider shrink-0 relative">
         {signedOut ? <span title="Snaplore"><Logo height={21} /></span> : <HeaderCrumbs it={it} owner={owner} />}
         <span className="flex-1" />
+        {owner && <PresenceStack here={here} onJump={(i) => { jumpTo(bodyWrap.current, here[i].spot); setPulse((p) => ({ i, n: (p?.n ?? 0) + 1 })) }} />}
         {owner && <PublishStatus shared={shared} changes={changes} publishing={publishing} waiting={st === 'waiting'} at={pubAt(it)} quiet={!!it.pub?.quiet} told={followers(it)} draft={changes ? it.draftAt : undefined} />}
         {!signedOut && (
           <div className="relative">
@@ -121,7 +127,8 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
               <Btn size="sm" onClick={() => approve(it.id)}>Approve</Btn>
             </div>
           )}
-          <div className="mt-8">
+          <div ref={bodyWrap} className="mt-8 relative">
+            {owner && <PresenceLayer here={here} root={bodyWrap} pulse={pulse} />}
             {owner ? <DocEditor key={`${it.id}:${discardKey(it)}`} ref={editorRef} docId={it.id} body={body} changed={changed} /> : <DocRead blocks={pubBody(it)} />}
           </div>
           <div className="h-px bg-divider my-10" />

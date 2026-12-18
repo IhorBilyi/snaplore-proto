@@ -19,7 +19,7 @@ import { Watch } from './Watch'
 import { AskPage } from './ask'
 import { IMG } from './data'
 import { createDocument, demoUnpublished, saveDraft } from './docs'
-import { chaptersFromMarkers, finishRecording, get, go, navDemo, reset, set, setEmptyAccount, setSim, setSimple, useStore, type Gate, type LibView, type Route, type State } from './store'
+import { chaptersFromMarkers, finishRecording, get, go, navDemo, reset, set, setEmptyAccount, setSim, setSimple, useStore, type Gate, type LibView, type Route, type State, updateItem } from './store'
 import { Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
 
 export default function App() {
@@ -173,6 +173,14 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
       ['Shared · unpublished changes', () => { reset(); set({ navOpen: true }); demoUnpublished('a-invite'); go({ name: 'watch', id: 'a-invite' }) }],
       ['Shared · saved as draft', () => { reset(); set({ navOpen: true }); demoUnpublished('a-invite'); saveDraft('a-invite'); go({ name: 'watch', id: 'a-invite' }) }],
       ['Recipient · still sees the published version', () => { reset(); demoUnpublished('a-invite'); go({ name: 'watch', id: 'a-invite' }); watchAs('a-invite', { signedOut: true }) }],
+    ],
+  },
+  {
+    /* Co-editing A (Ihor Dec 18, Figma 1545:5644): avatar stack in the header, named cursors in the text. Teammates show up
+       in any document in a team space; Private documents are yours alone. */
+    group: 'Documents · co-editing', items: [
+      ['Others editing (team space)', () => { reset(); set({ navOpen: true }); updateItem('a-invite', { space: 's2', shared: true }); go({ name: 'watch', id: 'a-invite' }) }],
+      ['Only you (Private)', () => { reset(); set({ navOpen: true }); go({ name: 'watch', id: 'a-invite' }) }],
     ],
   },
   {
