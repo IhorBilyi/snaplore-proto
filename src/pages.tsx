@@ -365,6 +365,7 @@ function Toggles({ rows }: { rows: [string, boolean][] }) {
    Expiring ones (within two weeks) are in Library › Expiring, where the owner can keep them. Forever = nothing expires. */
 function RetentionSettings() {
   const keep = useStore((s) => s.retention)
+  const keepLong = useStore((s) => s.spaces).filter((x) => x.keepLong && !x.archived)
   const expiring = useStore((s) => s.items.filter((i) => isExpiring(i, s.retention)).length)
   const toast = useToast()
   const [open, setOpen] = useState(false)
@@ -384,6 +385,8 @@ function RetentionSettings() {
             items={RETENTION.map(([k, l]) => ({ label: l, checked: k === keep, onClick: () => { setRetention(k); toast({ text: `Recordings are kept ${k === 'forever' ? 'forever' : `for ${l}`}` }) } }))} />}</AnimatePresence>
         </div>
       </div>
+      {/* Doc S12: spaces that keep their videos for the long term (set in each space's settings) */}
+      {keepLong.length > 0 && keep !== 'forever' && <p className="mt-3 text-[13px] text-secondary">Not in {keepLong.map((x) => x.name).join(', ')}. {keepLong.length === 1 ? 'That space keeps' : 'Those spaces keep'} videos for the long term, from {keepLong.length === 1 ? 'its' : 'their'} settings.</p>}
       <div className="mt-6 text-[14px] font-semibold">Trash</div>
       <p className="mt-2 text-[14px] text-secondary">Items stay in <button className="text-accent hover:underline underline-offset-2" onClick={() => go({ name: 'library', view: 'trash' })}>Trash</button> for 30 days, then they are deleted forever.</p>
     </div>

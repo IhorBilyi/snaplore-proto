@@ -127,6 +127,12 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Workspace setting: Forever / 2 years / 1 year / 90 days. Trash keeps items 30 days.
 - [ ] Owner sees expiry in the last 14 days: page banner, card badge, Library "Expiring" filter, Home Inbox row, "Keep for the long term".
 - [ ] Prototype expiry dates are seeded and never change with the setting. Nothing actually expires. No expired state is designed.
+- [ ] Per space: "Keep videos for the long term" (space Settings › General) overrides the workspace setting for that space. Settings › Retention lists those spaces.
+
+**Space roles and groups** (doc S12)
+- [ ] Space roles: Owner, Admin, Can edit, Can view. Set per person and per user group in space Settings › Members.
+- [ ] A group's role applies to everyone in it. Someone with their own role and a group role gets the higher one (row says "Gets Can edit from Design team").
+- [ ] Groups are seeded (`GROUPS` in `src/spacesData.ts`). Managing groups themselves (doc S18) is not built.
 
 ## 6. Decided vs not decided
 **Decided (build as shown)**

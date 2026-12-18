@@ -12,10 +12,25 @@ export type Space = {
   archived?: { by: string; at: number }
   /* Approvals (Version B spec 15.3): documents need an admin's approval before the space can see them */
   approvals?: boolean
+  /* Doc S12 (old app's per-workspace default): videos in this space are kept for the long term, so the
+     workspace retention (Settings › Retention) never expires them */
+  keepLong?: boolean
 }
 export const visOf = (sp: Space): Visibility => sp.vis ?? (sp.access === 'private' ? 'private' : 'org')
 export const VIS_LABEL: Record<Visibility, string> = { private: 'Private', org: 'Everyone in Acme', public: 'Public' }
 export const ROLE_LABEL: Record<SpaceRole, string> = { owner: 'Owner', admin: 'Admin', edit: 'Can edit', view: 'Can view' }
+/* Doc S12: user groups get a role in a space, like a person. Everyone in the group gets that role;
+   someone who also has their own role gets the higher of the two. */
+export type UserGroup = { id: string; name: string; people: string[]; size: number }
+export const GROUPS: UserGroup[] = [
+  { id: 'g-design', name: 'Design team', people: ['priya', 'sofia', 'oleh'], size: 6 },
+  { id: 'g-eng', name: 'Engineering', people: ['daniel', 'tom', 'adam'], size: 14 },
+  { id: 'g-support', name: 'Customer support', people: ['dana', 'sofia'], size: 9 },
+  { id: 'g-lead', name: 'Leadership', people: ['marta', 'daniel'], size: 4 },
+  { id: 'g-sales', name: 'Sales EMEA', people: ['adam'], size: 7 },
+]
+const RANK: Record<SpaceRole, number> = { view: 0, edit: 1, admin: 2, owner: 3 }
+export const higherRole = (a: SpaceRole, b: SpaceRole) => (RANK[a] >= RANK[b] ? a : b)
 /* Owners and admins manage the space: settings, members, archive, delete */
 export const canManage = (sp: Space) => sp.id !== 'me' && (sp.role === 'owner' || sp.role === 'admin' || (!sp.role && sp.access === 'joined'))
 
@@ -90,6 +105,8 @@ function mk(i: number, name: string, color: string, desc: string): Space {
     folderCount: 300,
     // Support and Onboarding have approvals on, so Send for approval is part of the demo
     approvals: i === 2 || i === 3,
+    // Onboarding keeps its videos for the long term (doc S12 retention default)
+    keepLong: i === 3,
   }
 }
 

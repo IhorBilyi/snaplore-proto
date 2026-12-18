@@ -9,9 +9,10 @@ import { me, people, thumbFor, type Item, type Person } from './data'
 import { Avatar, avatarColors, Btn, Dialog, IconBtn, GuideIcon, Ic, KIND_HOVER, KindIc, Kbd, kindKey, Menu, Quote, T, Tabs, Toggle, cx, fmt, useKey, useOutside, useToast, tintVars, spaceTint, type MenuItem } from './ui'
 import { currentSpace, get, go, set, useStore, type NavItemId } from './store'
 import { createDocument } from './docs'
+import { RETENTION } from './retention'
 import { openNewFolder, openPhoneUpload } from './menuActions'
 import { PLAN_LABELS, PLAN_LIMITS, UsageLine, gateRecording, openUpgrade, record, usageOf, useTeam } from './plans'
-import { NOW, ROLE_LABEL, canManage, fmtDate, searchNav, spaceById, visOf, type Notif, type Space, type SpaceRole, type Visibility } from './spacesData'
+import { GROUPS, NOW, ROLE_LABEL, canManage, higherRole, type UserGroup, fmtDate, searchNav, spaceById, visOf, type Notif, type Space, type SpaceRole, type Visibility } from './spacesData'
 import { RoleSelect, SpaceConfirmHost, VisibilityOptions, confirmSpace } from './spaces'
 import { SearchPalette } from './searchPalette'
 import { peekDelay, peekGrace } from './navTuner'
@@ -959,7 +960,14 @@ export function CreateSpaceDialog({ open, onClose, onCreated }: { open: boolean;
 }
 
 /* ---------- Space settings (G08 → M08 General, M09 Members, M16 Notifications) ---------- */
-type MemberRow = { key: string; person?: Person; email: string; role: SpaceRole; invited?: boolean }
+type MemberRow = { key: string; person?: Person; group?: UserGroup; email: string; role: SpaceRole; invited?: boolean }
+/* Doc S12: which groups a space starts with (a fixed sample, so the demo is stable) */
+const seedGroups = (sp: Space): [UserGroup, SpaceRole][] => {
+  if (sp.id === 'me' || sp.members < 5) return []
+  const n = Number(sp.id.slice(1)) || 0
+  const a = GROUPS[n % GROUPS.length], b = GROUPS[(n + 2) % GROUPS.length]
+  return sp.members >= 9 ? [[a, 'edit'], [b, 'view']] : [[a, 'edit']]
+}
 const NOTIF_ROWS = [
   ['uploads', 'New videos', 'When someone adds a video, guide or document'],
   ['comments', 'Comments', 'On videos and guides in this space'],
@@ -973,6 +981,8 @@ export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClos
   const [desc, setDesc] = useState('')
   const [vis, setVis] = useState<Visibility>('org')
   const [appr, setAppr] = useState(false)
+  const [keepLong, setKeepLong] = useState(false)
+  const wsRetention = useStore((s) => s.retention)
   const [nt, setNt] = useState({ uploads: true, comments: true, requests: true, digest: false })
   const [rows, setRows] = useState<MemberRow[]>([])
   const [invite, setInvite] = useState('')
@@ -980,28 +990,46 @@ export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClos
   const toast = useToast()
   useLayoutEffect(() => {
     if (!sp) return
-    setTab('general'); setName(sp.name); setDesc(sp.desc); setVis(visOf(sp)); setAppr(!!sp.approvals); setInvite('')
+    setTab('general'); setName(sp.name); setDesc(sp.desc); setVis(visOf(sp)); setAppr(!!sp.approvals); setKeepLong(!!sp.keepLong); setInvite('')
     const owner = people[sp.createdBy ?? 'marta'] ?? me
     const others = Object.values(people).filter((p) => p.id !== owner.id).slice(0, Math.max(0, Math.min(7, sp.members - 1)))
     const roles: SpaceRole[] = ['admin', 'edit', 'edit', 'view', 'edit', 'view', 'edit']
-    setRows([{ key: owner.id, person: owner, email: owner.email, role: 'owner' }, ...others.map((p, i) => ({ key: p.id, person: p, email: p.email, role: p.id === 'marta' && sp.role ? sp.role : roles[i] }))])
+    setRows([
+      ...seedGroups(sp).map(([g, role]) => ({ key: g.id, group: g, email: '', role })),
+      { key: owner.id, person: owner, email: owner.email, role: 'owner' as SpaceRole }, ...others.map((p, i) => ({ key: p.id, person: p, email: p.email, role: p.id === 'marta' && sp.role ? sp.role : roles[i] })),
+    ])
   }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
   const save = () => {
     if (!sp) return
-    set((s) => ({ spaces: s.spaces.map((x) => (x.id === sp.id ? { ...x, name: name.trim() || x.name, letter: (name.trim() || x.name)[0].toUpperCase(), desc, vis, approvals: appr } : x)) }))
+    set((s) => ({ spaces: s.spaces.map((x) => (x.id === sp.id ? { ...x, name: name.trim() || x.name, letter: (name.trim() || x.name)[0].toUpperCase(), desc, vis, approvals: appr, keepLong } : x)) }))
     toast({ text: 'Space settings saved' }); onClose()
   }
-  const setCount = (n: number) => sp && set((s) => ({ spaces: s.spaces.map((x) => (x.id === sp.id ? { ...x, members: n } : x)) }))
-  const add = () => {
-    const v = invite.trim()
+  const bump = (d: number) => sp && set((s) => ({ spaces: s.spaces.map((x) => (x.id === sp.id ? { ...x, members: Math.max(1, x.members + d) } : x)) }))
+  const add = (val?: string) => {
+    const v = (val ?? invite).trim()
     if (!v) return
+    const g = GROUPS.find((x) => x.name.toLowerCase().startsWith(v.toLowerCase()))
+    if (g) { addGroup(g); return }
     const p = Object.values(people).find((x) => x.name.toLowerCase().startsWith(v.toLowerCase()) || x.email === v)
     if (p && rows.some((r) => r.key === p.id)) { toast({ text: `${p.name} is already in this space` }); return }
     const email = p?.email ?? (v.includes('@') ? v : `${v.toLowerCase().replace(/\s+/g, '.')}@acme.com`)
-    setRows([...rows, { key: p?.id ?? email, person: p, email, role: inviteRole, invited: true }]); setCount(rows.length + 1)
+    setRows([...rows, { key: p?.id ?? email, person: p, email, role: inviteRole, invited: true }]); bump(1)
     setInvite(''); toast({ text: `Invite sent to ${p?.name ?? email}` })
   }
-  const remove = (k: string) => { const r = rows.find((x) => x.key === k); setRows(rows.filter((x) => x.key !== k)); setCount(rows.length - 1); toast({ text: `${r?.person?.name ?? r?.email} removed from ${sp?.name}` }) }
+  const addGroup = (g: UserGroup) => {
+    if (rows.some((r) => r.key === g.id)) { toast({ text: `${g.name} is already in this space` }); return }
+    const gi = rows.findIndex((r) => !r.group)
+    setRows([...rows.slice(0, gi < 0 ? rows.length : gi), { key: g.id, group: g, email: '', role: inviteRole }, ...rows.slice(gi < 0 ? rows.length : gi)])
+    setInvite(''); toast({ text: `${g.name} added. Its ${g.size} people can ${inviteRole === 'view' ? 'view' : inviteRole === 'edit' ? 'edit' : 'manage'} ${sp?.name}` })
+  }
+  /* Suggestions while typing: groups first, then people not in the space yet */
+  const q = invite.trim().toLowerCase()
+  const sugg = q ? [
+    ...GROUPS.filter((g) => g.name.toLowerCase().includes(q) && !rows.some((r) => r.key === g.id)).map((g) => ({ key: g.id, g })),
+    ...Object.values(people).filter((p) => (p.name.toLowerCase().includes(q) || p.email.includes(q)) && !rows.some((r) => r.key === p.id)).map((p) => ({ key: p.id, p })),
+  ].slice(0, 6) as { key: string; g?: UserGroup; p?: Person }[] : []
+  const viaGroup = (pid: string) => rows.filter((r) => r.group?.people.includes(pid))
+  const remove = (k: string) => { const r = rows.find((x) => x.key === k); setRows(rows.filter((x) => x.key !== k)); if (!r?.group) bump(-1); toast({ text: `${r?.group?.name ?? r?.person?.name ?? r?.email} removed from ${sp?.name}` }) }
   const manage = !!sp && canManage(sp)
   const creator = sp && (people[sp.createdBy ?? 'marta'] ?? me)
   return createPortal(
@@ -1021,30 +1049,60 @@ export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClos
                 <Toggle on={appr} onChange={manage ? setAppr : undefined} disabled={!manage} />
               </label>
             )}
+            {/* Doc S12: per-space retention default. Overrides Settings › Retention for this space's videos */}
+            {sp.id !== 'me' && (
+              <label className="flex items-center gap-3">
+                <span className="flex-1"><span className="block text-[14px] font-medium">Keep videos for the long term</span><span className="block text-[13px] text-secondary mt-0.5">{wsRetention === 'forever' ? 'Acme keeps recordings forever, so nothing here expires' : `Videos in this space never expire. Elsewhere Acme keeps them for ${RETENTION.find((r) => r[0] === wsRetention)![1].toLowerCase()}`}</span></span>
+                <Toggle on={keepLong || wsRetention === 'forever'} onChange={manage && wsRetention !== 'forever' ? setKeepLong : undefined} disabled={!manage || wsRetention === 'forever'} />
+              </label>
+            )}
             {creator && sp.created && <div className="text-[12px] text-secondary">Created by {creator.id === 'marta' ? 'you' : creator.name} on {fmtDate(sp.created)}</div>}
           </div>}
           {tab === 'members' && <div>
             {manage && <div className="flex gap-2">
+              <div className="relative flex-1 min-w-0 flex">
               <label className="flex-1 h-10 rounded-[8px] border border-line-strong px-3 flex items-center gap-2 focus-within:border-rec-bright focus-within:ring-1 focus-within:ring-rec-bright">
                 <Ic icon={UserPlus} className="text-secondary" />
-                <input value={invite} onChange={(e) => setInvite(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder="Add people by name or email" className="flex-1 min-w-0 outline-none text-[14px] placeholder:text-secondary" />
+                <input value={invite} onChange={(e) => setInvite(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder="Add people, groups or emails" className="flex-1 min-w-0 outline-none text-[14px] placeholder:text-secondary" />
               </label>
+              {sugg.length > 0 && (
+                <div className="absolute left-0 right-0 top-11 z-20 rounded-[10px] border border-line bg-white p-1 shadow-[0_8px_24px_rgba(25,24,24,0.12)]">
+                  {sugg.map((x) => (
+                    <button key={x.key} onClick={() => (x.g ? addGroup(x.g) : add(x.p!.email))}
+                      className="w-full flex items-center gap-2.5 h-11 px-2 rounded-[8px] text-left hover:bg-subtle">
+                      {x.g ? <Avatar person={{ initials: '', color: 'grey', icon: Users }} size={28} /> : <Avatar person={x.p!} size={28} />}
+                      <span className="flex-1 min-w-0"><span className="block text-[14px] font-medium truncate">{x.g ? x.g.name : x.p!.name}</span><span className="block text-[12px] text-secondary truncate">{x.g ? `Group · ${x.g.size} people` : x.p!.email}</span></span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              </div>
               <RoleSelect bordered value={inviteRole} onChange={setInviteRole} />
-              <Btn kind="primary" onClick={add}>Invite</Btn>
+              <Btn kind="primary" onClick={() => add()}>Invite</Btn>
             </div>}
             <div className="mt-3">
-              {rows.map((r) => (
-                <div key={r.key} className="flex items-center gap-2.5 py-2 border-t border-divider first:border-t-0">
-                  <Avatar person={r.person ?? { initials: r.email[0].toUpperCase(), color: 'grey' }} size={32} />
+              {rows.map((r, i) => {
+                const via = r.person ? viaGroup(r.person.id) : []
+                const fromGroup = via.reduce<SpaceRole | undefined>((m, g) => (m ? higherRole(m, g.role) : g.role), undefined)
+                const label = rows.some((x) => x.group) && (i === 0 || !!rows[i - 1].group !== !!r.group) ? (r.group ? 'Groups' : 'People') : null
+                return (
+                <div key={r.key}>
+                {label && <div className={cx('text-[12px] font-medium text-secondary pb-1', i > 0 && 'pt-4')}>{label}</div>}
+                <div className={cx('flex items-center gap-2.5 py-2', !label && 'border-t border-divider')}>
+                  {r.group ? <Avatar person={{ initials: '', color: 'grey', icon: Users }} size={32} /> : <Avatar person={r.person ?? { initials: r.email[0].toUpperCase(), color: 'grey' }} size={32} />}
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[14px] font-medium truncate">{r.person ? r.person.name : r.email}{r.person?.id === 'marta' && <span className="font-normal text-secondary"> (you)</span>}</span>
-                    <span className="block text-[12px] text-secondary truncate">{r.invited ? 'Invite sent · not joined yet' : r.email}</span>
+                    <span className="block text-[14px] font-medium truncate">{r.group ? r.group.name : r.person ? r.person.name : r.email}{r.person?.id === 'marta' && <span className="font-normal text-secondary"> (you)</span>}</span>
+                    <span className="block text-[12px] text-secondary truncate">{r.group
+                      ? `Group · ${r.group.size} people`
+                      : r.invited ? 'Invite sent · not joined yet'
+                      : fromGroup && r.role !== 'owner' ? (higherRole(r.role, fromGroup) !== r.role ? `Gets ${ROLE_LABEL[fromGroup]} from ${via.map((g) => g.group!.name).join(', ')}` : `Also in ${via.map((g) => g.group!.name).join(', ')}`) : r.email}</span>
                   </span>
                   {r.role === 'owner' || !manage || r.person?.id === 'marta'
                     ? <span className="text-[13px] text-secondary px-2">{ROLE_LABEL[r.role]}</span>
                     : <RoleSelect value={r.role} onChange={(role) => setRows(rows.map((x) => (x.key === r.key ? { ...x, role } : x)))} onRemove={() => remove(r.key)} />}
                 </div>
-              ))}
+                </div>
+              )})}
             </div>
           </div>}
           {tab === 'notifications' && <div className="flex flex-col">
