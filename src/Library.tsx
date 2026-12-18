@@ -17,6 +17,7 @@ import { VIS_LABEL, canManage, fmtDate, folderById, visOf, type Space } from './
 import { VIS_ICON, unarchiveSpace } from './spaces'
 import { SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
 import { duplicateItem, openRename, trashFolder } from './menuActions'
+import { archivedIn, archivedLine, openArchive, unarchiveItem, ShowArchivedSwitch } from './archive'
 import { daysLeft, daysToDelete, deleteText, expiryText, isExpiring, keepItem } from './retention'
 import { EmptyState } from './empty'
 import { gateRecording, planAtLeast, record, useTeam } from './plans'
@@ -103,6 +104,7 @@ function LibraryView() {
   const [dropOn, setDropOn] = useState<string | null>(null)
   const [filter, setFilter] = useState<Record<string, string | undefined>>({})
   const retention = useStore((s) => s.retention)
+  const showArchived = useStore((s) => s.showArchived)
   const [newFolder, setNewFolder] = useState(false)
   const toast = useToast()
   useEffect(() => { const t = setTimeout(() => setBooting(false), 650); return () => clearTimeout(t) }, [])
@@ -114,17 +116,17 @@ function LibraryView() {
   const trash = route.view === 'trash'
   const shared = route.view === 'shared'
 
-  let list = items.filter((i) => (trash ? i.trashed : !i.trashed))
+  let list = items.filter((i) => (trash ? i.trashed : !i.trashed && !i.archived))
   if (!trash) list = list.filter((i) => (route.folder ? i.folder === route.folder : !i.folder))
   // Library (Ihor Dec 9): just every video and article from all of your spaces, no folders, no spaces list
   const allVideos = !route.folder && !route.view && !route.space
   // F1b byline: space in Library, smart views and Trash; author inside a space and in Shared; nothing in Private
   const cardBy: 'space' | 'author' | 'none' = shared ? 'author' : route.space === 'me' ? 'none' : route.space ? 'author' : 'space'
-  if (allVideos) list = items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
-  if (shared) list = items.filter((i) => !i.trashed && i.owner !== 'marta' && i.kind !== 'folder')
+  if (allVideos) list = items.filter((i) => !i.trashed && !i.archived && i.kind !== 'folder' && i.folder !== '_states')
+  if (shared) list = items.filter((i) => !i.trashed && !i.archived && i.owner !== 'marta' && i.kind !== 'folder')
   // Smart views from the Library panel look across folders
   const smart = route.view === 'recent' || route.view === 'favourites' || route.view === 'later' ? route.view : undefined
-  if (smart) list = items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states' && (smart === 'recent' || (smart === 'favourites' ? favourites : watchLater).includes(i.id)))
+  if (smart) list = items.filter((i) => !i.trashed && !i.archived && i.kind !== 'folder' && i.folder !== '_states' && (smart === 'recent' || (smart === 'favourites' ? favourites : watchLater).includes(i.id)))
   if (route.space) {
     // Same source as the sidebar tree: a space lists its folders and its own videos/articles; a folder lists what's inside it
     list = route.sfolder ? folderItems(route.sfolder) : spaceContents(route.space)
@@ -132,8 +134,11 @@ function LibraryView() {
   /* Nested documents (doc S6): a sub-document lives under its parent (sidebar tree, Sub-documents list), not in Library lists.
      Trash still shows it when it was trashed on its own. */
   if (!trash) list = list.filter((i) => isTopLevel(items, i))
+  /* Archive (doc S7, Figma AR09/AR10): space pages have a Show archived switch; archived items join the list, dimmed, with Unarchive */
+  const archived = route.space && !route.folder ? archivedIn(route.space, route.sfolder) : []
+  if (showArchived && archived.length) list = [...list, ...archived]
   /* Nothing here at all (before any filter): the page drops its sort and filter rows and shows its own empty state */
-  const bare = list.length === 0
+  const bare = list.length === 0 && archived.length === 0
   if (filter.Type) list = list.filter((i) => i.kind === 'folder' || (filter.Type === 'Videos' ? i.kind === 'recording' && i.entity !== 'guide' : filter.Type === 'Guides' ? i.entity === 'guide' : i.kind === 'article'))
   /* Version B retention: Expiring = recordings that expire within two weeks, soonest first */
   if (filter.Expiring) list = list.filter((i) => isExpiring(i, retention)).sort((a, b) => (a.expiresIn ?? 0) - (b.expiresIn ?? 0))
@@ -143,6 +148,7 @@ function LibraryView() {
   if (!filter.Expiring) list = [...list].sort((a, b) => {
     if (a.kind === 'folder' && b.kind !== 'folder') return -1
     if (b.kind === 'folder' && a.kind !== 'folder') return 1
+    if (!!a.archived !== !!b.archived) return a.archived ? 1 : -1
     if (sort === 'Name A–Z') return a.title.localeCompare(b.title)
     if (sort === 'Most viewed') return b.views - a.views
     if (sort === 'Oldest first') return items.indexOf(b) - items.indexOf(a)
@@ -242,6 +248,7 @@ function LibraryView() {
                     </button>
                   )}
                   {Object.values(filter).some(Boolean) && <button className="text-[13px] text-secondary hover:text-ink ml-1" onClick={() => setFilter({})}>Clear</button>}
+                  {route.space && !route.folder && (archived.length > 0 || showArchived) && <><span className="flex-1" /><ShowArchivedSwitch count={archived.length} /></>}
                 </>
               )}
             </div>
@@ -351,10 +358,17 @@ function useItemMenu(it: Item, onTrash: () => void, onMove: () => void, openShar
     { label: 'Open', icon: Folder, onClick: () => go(folderRoute(it)) }, { label: 'Rename', icon: Pencil, onClick: () => openRename(it.id) }, { label: 'Share…', icon: Share, onClick: openShare },
     { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
   ]
+  /* Archive (doc S7, Figma AR/Item menu Context=Archived): an archived item only opens, copies its link, comes back or goes to Trash */
+  if (it.archived) return [
+    { label: 'Open', icon: it.kind === 'article' ? FileText : Play, onClick: open }, { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
+    { divider: true, label: '' },
+    ...(it.archived.with ? [] : [{ label: 'Unarchive', icon: ArchiveRestore, onClick: () => unarchiveItem(it.id, toast) }]),
+    { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
+  ]
   if (it.kind === 'article') return [
     { label: 'Open', icon: FileText, onClick: open }, { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) }, { label: 'Share…', icon: Share, onClick: openShare },
     { divider: true, label: '' }, { label: 'Rename', icon: Pencil, onClick: () => openRename(it.id) }, { label: 'Move to…', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => duplicateItem(it.id) },
-    { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
+    { divider: true, label: '' }, { label: 'Archive', icon: Archive, onClick: () => openArchive(it.id) }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
   ]
   return [
     { label: 'Open', icon: Play, onClick: open }, { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) }, { label: 'Share…', icon: Share, onClick: openShare },
@@ -364,7 +378,7 @@ function useItemMenu(it: Item, onTrash: () => void, onMove: () => void, openShar
     { divider: true, label: '' }, { label: 'Rename', icon: Pencil, onClick: () => openRename(it.id) }, { label: 'Move to…', icon: FolderInput, onClick: onMove }, { label: 'Duplicate', icon: CopyPlus, onClick: () => duplicateItem(it.id) },
     { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started', icon: Download }) },
     ...(it.owner === 'marta' && daysLeft(it) !== undefined ? [{ label: 'Keep for the long term', icon: Clock, sub: expiryText(daysLeft(it)!), onClick: () => keepItem(it.id, toast) }] : []),
-    { divider: true, label: '' }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
+    { divider: true, label: '' }, { label: 'Archive', icon: Archive, onClick: () => openArchive(it.id) }, { label: 'Move to trash', icon: Trash2, danger: true, onClick: onTrash },
   ]
 }
 
@@ -389,15 +403,17 @@ export function ItemCard({ it, showSpace, by, selected, selecting, onToggle, onT
       {/* F1b (Ihor Dec 16, Figma 1515:8515): preview first, then title, then the footer led by the kind icon on a tinted tile.
           Ihor Dec 18: the preview runs edge to edge (no inset), rounded only at the top with the card; square bottom corners */}
       <div className="relative h-[146px] rounded-t-[16px] overflow-hidden bg-muted">
-        {it.kind === 'article' ? <ArticleThumb it={it} hover={hover} /> : <img src={it.img} className="absolute inset-0 size-full object-cover object-top" draggable={false} />}
+        <div className={cx('absolute inset-0', it.archived && 'grayscale')}>{it.kind === 'article' ? <ArticleThumb it={it} hover={hover} /> : <img src={it.img} className="absolute inset-0 size-full object-cover object-top" draggable={false} />}</div>
         {selected && <div className="absolute inset-0 bg-[#2e5bff1a]" />}
         {it.kind !== 'article' && (
           <div className="absolute right-2 bottom-2 flex gap-1">
             <Chip>{fmt(it.duration)}</Chip>
           </div>
         )}
-        {(it.fresh || expiring || it.stale || agentPending(it) || (it.kind === 'article' && it.state && it.state !== 'published' && it.state !== 'approved')) && (
+        {(it.fresh || expiring || it.stale || agentPending(it) || it.archived || (it.kind === 'article' && it.state && it.state !== 'published' && it.state !== 'approved')) && (
           <span className="absolute left-2 bottom-2 flex gap-1">
+            {/* Archive (doc S7, DS Document card State=Archived 1586:5965) */}
+            {it.archived && <Badge tone="neutral">Archived</Badge>}
             {it.fresh && <Badge tone="success">New</Badge>}
             {/* Mark as out of date (doc G4, O1) */}
             {it.stale && <Badge tone="warning">Out of date</Badge>}
@@ -413,12 +429,12 @@ export function ItemCard({ it, showSpace, by, selected, selecting, onToggle, onT
         {hover && !selecting && <MoreBtn items={menu} bordered className="absolute right-2 top-2" />}
       </div>
       <div className="px-3 pt-2.5 pb-3 flex flex-col gap-1">
-        <div data-tip={it.title} className="text-[14px] font-semibold truncate">{it.title}</div>
+        <div data-tip={it.title} className={cx('text-[14px] font-semibold truncate', it.archived && 'text-secondary')}>{it.title}</div>
         {/* the kind tile takes the old space/owner tile's place; the words say who or where this grid needs:
             Library/Home/Trash = the space, inside a space and Shared = the author, Private = nothing (it's all yours) */}
         <div className="flex items-center gap-2 text-[13px] text-secondary">
           <span className={cx('size-5 shrink-0 rounded-[5px] flex items-center justify-center', KIND_TINT[kindKey(it)])}><KindIc it={it} size={14} tip /></span>
-          <span className="flex-1 truncate">{subject ? <><span className="text-ink">{subject}</span> · {it.date}</> : it.date}{subDocs(it) > 0 && <> · {subDocs(it)} sub-doc{subDocs(it) === 1 ? '' : 's'}</>}</span>
+          <span className="flex-1 truncate">{it.archived ? archivedLine(it) : subject ? <><span className="text-ink">{subject}</span> · {it.date}</> : it.date}{subDocs(it) > 0 && <> · {subDocs(it)} sub-doc{subDocs(it) === 1 ? '' : 's'}</>}</span>
           <span data-tip={`${it.views} ${it.views === 1 ? 'view' : 'views'}`} className="flex items-center gap-1 text-[12px]"><Ic icon={Eye} size={15} />{compact(it.views)}</span>
           <span data-tip={`${it.commentCount} ${it.commentCount === 1 ? 'comment' : 'comments'}`} className="flex items-center gap-1 ml-1.5 text-[12px]"><Ic icon={MessageSquare} size={15} />{it.commentCount}</span>
         </div>
@@ -542,6 +558,7 @@ function ListView({ list, selected, toggle, setSelected, onTrash, onMove }: { li
 function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: boolean; toggle: () => void; onTrash: () => void; onMove: () => void }) {
   const [hover, setHover] = useState(false)
   const [share, setShare] = useState(false)
+  const toast = useToast()
   const menu = useItemMenu(it, onTrash, onMove, () => setShare(true))
   const owner = people[it.owner]
   const folder = it.kind === 'folder'
@@ -553,9 +570,10 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
       <span className="w-8" onClick={(e) => { e.stopPropagation(); toggle() }}><Checkbox state={selected ? 'on' : 'off'} /></span>
       <span className="w-[440px] flex items-center gap-3 min-w-0 pr-4">
         <span className="size-5 shrink-0 flex items-center justify-center">
-          {folder ? <Ic icon={Folder} size={16} className="text-secondary" /> : <KindIc it={it} tip />}
+          {folder ? <Ic icon={Folder} size={16} className="text-secondary" /> : it.archived ? <Ic icon={Archive} size={16} className="text-secondary" /> : <KindIc it={it} tip />}
         </span>
-        <span data-tip={it.title} className="truncate">{it.title}</span>
+        <span data-tip={it.title} className={cx('truncate', it.archived && 'text-secondary')}>{it.title}</span>
+        {it.archived && <span className="shrink-0"><Badge tone="neutral">Archived</Badge></span>}
         {rowExpiring && <Badge tone="warning">{expiryText(daysLeft(it)!)}</Badge>}
         {it.stale && <span className="shrink-0"><Badge tone="warning">Out of date</Badge></span>}
         {agentPending(it) && <span className="shrink-0"><Badge tone="warning">Needs approval</Badge></span>}
@@ -566,7 +584,9 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
       <span className="w-[84px] text-[13px] text-secondary flex items-center gap-1">{!folder && <><Ic icon={Eye} size={15} />{compact(it.views)}</>}</span>
       <span className="w-[100px] text-[13px] text-secondary flex items-center gap-1">{!folder && <><Ic icon={MessageSquare} size={15} />{it.commentCount}</>}</span>
       <span className="w-[180px] flex items-center gap-2 text-[13px] text-secondary"><Avatar person={owner} size={20} />{owner.name}</span>
-      <span className="flex-1 text-[13px] text-secondary">{it.date}</span>
+      <span className="flex-1 text-[13px] text-secondary truncate">{it.archived ? archivedLine(it) : it.date}</span>
+      {/* Archive (doc S7, Figma AR09): an archived row offers Unarchive on hover */}
+      {hover && it.archived && !it.archived.with && <Btn size="sm" icon={ArchiveRestore} className="mr-2 shrink-0" onClick={(e) => { e.stopPropagation(); unarchiveItem(it.id, toast) }}>Unarchive</Btn>}
       {(hover || selected) && <MoreBtn items={menu} />}
       <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} className="right-0 top-12" />}</AnimatePresence>
     </div>

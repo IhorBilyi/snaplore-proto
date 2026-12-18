@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowUp, Check, ChevronDown, Copy, FileText, Folder, MessageSquare, RotateCw, Video, X } from 'lucide-react'
+import { Archive, ArrowUp, Check, ChevronDown, Copy, FileText, Folder, MessageSquare, RotateCw, Video, X } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { IMG, people, thumbFor, type Item } from './data'
 import { Btn, ChaptersIcon, Checkbox, Ic, PlayIcon, Spinner, cx, fmt, useToast } from './ui'
@@ -7,6 +7,7 @@ import { get, go, set, useStore } from './store'
 import { has, openUpgrade } from './plans'
 import { SearchAiIcon } from './nav'
 import { folderCount } from './spaceContent'
+import { tokens } from './search'
 
 /* ============ Ask Snaplore (Figma "Ask Snaplore · final" 1009:88231, DS section 1009:85884, Ihor Dec 4) ============
    Top bar: typing shows suggested questions + instant results (AS01); Enter answers in the dropdown (AS02), as a clip for
@@ -30,7 +31,7 @@ export type Answer = {
 const STOP = new Set(['the', 'and', 'for', 'how', 'what', 'who', 'can', 'does', 'did', 'do', 'our', 'your', 'with', 'this', 'that', 'into', 'from', 'about', 'are', 'was', 'were', 'tell', 'need', 'where', 'when', 'which', 'why', 'there', 'have', 'has', 'video', 'videos', 'find', 'get', 'its', 'it’s', 'i’m'])
 const words = (q: string) => (q.toLowerCase().match(/[a-z0-9’']+/g) ?? []).filter((w) => w.length >= 3 && !STOP.has(w))
 const stem = (w: string) => w.slice(0, Math.max(3, Math.min(5, w.length - 1)))
-const library = () => get().items.filter((i) => i.kind !== 'folder' && !i.trashed && i.folder !== '_states')
+const library = () => get().items.filter((i) => i.kind !== 'folder' && !i.trashed && !i.archived && i.folder !== '_states')
 const byId = (id: string) => get().items.find((i) => i.id === id)
 const chapterIndex = (it: Item, t: number) => { let k = -1; it.chapters.forEach((c, i) => { if (c.start <= t) k = i }); return k }
 
@@ -536,6 +537,7 @@ function TurnView({ t, last, onAsk }: { t: Turn; last: boolean; onAsk: (q: strin
         {t.res.sources.length > 0 && <div className="flex flex-wrap gap-1.5">{t.res.sources.map((s, i) => <SourceChip key={i} n={i + 1} s={s} onOpen={openAt} />)}</div>}
         {t.res.moments.length > 0 && <div className="flex flex-col gap-2.5">{t.res.moments.map((m, i) => <MomentCard key={i} m={m} onOpen={(m) => openAt(m.id, m.t)} />)}</div>}
         {t.res.none && t.res.closest && <div className="flex flex-col gap-2.5">{t.res.closest.map((i) => <MomentCard key={i.id} m={{ ...momentFor(i.id, 0), sub: `${people[i.owner].name} · ${i.date}` }} onOpen={(m) => openAt(m.id, 0)} />)}</div>}
+        <LeftOut q={t.q} />
         <div className="flex items-center gap-1 -ml-1.5">
           <button onClick={() => { navigator.clipboard?.writeText(t.res!.text.replace(/[[\]{}]/g, '')).catch(() => {}); toast({ text: 'Answer copied' }) }} className="size-7 rounded-[6px] hover:bg-muted flex items-center justify-center text-secondary" title="Copy"><Ic icon={Copy} /></button>
           <button onClick={() => onAsk(t.q)} className="size-7 rounded-[6px] hover:bg-muted flex items-center justify-center text-secondary" title="Ask again"><Ic icon={RotateCw} /></button>
@@ -592,4 +594,17 @@ export function AnswerPins({ pins, duration, onSeek }: { pins: { t: number; labe
       </div>
     ))}
   </>)
+}
+
+/* Archive (doc S7, Figma AR19): Ask never answers from archived items; it says which matching ones it left out */
+function LeftOut({ q }: { q: string }) {
+  const words = tokens(q).filter((w) => w.length >= 4)
+  const hits = get().items.filter((i) => i.archived && !i.archived.with && !i.trashed && i.kind !== 'folder' && words.some((w) => tokens(i.title).some((x) => x.startsWith(w.slice(0, 5)))))
+  if (!hits.length) return null
+  return (
+    <div className="flex items-center gap-1.5 text-[13px] text-secondary flex-wrap">
+      <Ic icon={Archive} size={14} />Left out {hits.length} archived {hits.length === 1 ? 'item' : 'items'}:
+      {hits.slice(0, 2).map((h, i) => <span key={h.id}>{i > 0 && ', '}<button onClick={() => go({ name: 'watch', id: h.id })} className="text-ink font-medium hover:underline">{h.title}</button></span>)}
+    </div>
+  )
 }

@@ -1,6 +1,8 @@
 import { SkillIcon, SkillPanel } from './skill'
 import { AgentApprovalBar } from './agentrec'
 import { ancestorsIn } from './tree'
+import { ArchivedBanner, openArchive, unarchiveItem } from './archive'
+import { Archive, ArchiveRestore } from 'lucide-react'
 import { FileCode2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
@@ -269,7 +271,14 @@ export function Watch() {
               {/* Ihor Dec 9: ··· and Trim use the regular secondary CTA border on the Video/Guide pages */}
               <button onClick={() => setMore(!more)} className={cx('press h-8 w-9 rounded-[8px] flex items-center justify-center', vp ? 'bg-canvas border border-line-strong hover:bg-subtle hover:border-line-hover' : 'hover:bg-muted', more && 'bg-muted')} aria-label="More"><Ic icon={MoreHorizontal} /></button>
               <AnimatePresence>{more && (
-                <Menu className="right-0 top-11" width={230} onClose={() => setMore(false)} items={[
+                <Menu className="right-0 top-11" width={230} onClose={() => setMore(false)} items={it.archived ? [
+                  /* Archive (doc S7, Figma AR/Item menu Context=Archived): read-only until it's unarchived */
+                  { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
+                  { label: 'Download', icon: Download, onClick: () => toast({ text: 'Download started', icon: Download }) },
+                  { divider: true, label: '' },
+                  { label: 'Unarchive', icon: ArchiveRestore, onClick: () => unarchiveItem(it.id, toast) },
+                  { label: 'Move to trash', icon: Trash2, danger: true, onClick: () => { updateItem(it.id, { trashed: true }); go({ name: 'library' }); toast({ text: 'Moved to trash', icon: Trash2, action: { label: 'Undo', onClick: () => updateItem(it.id, { trashed: false }) } }) } },
+                ] : [
                   { label: 'Rename', icon: Pencil, onClick: () => setRenaming(true) },
                   { label: 'Edit chapters and trim', icon: Scissors, onClick: () => setEdit(true) },
                   /* Ihor Dec 10: Find chapters (none yet) or Find chapters again (replaces them, with Undo). Same verb as the panel. */
@@ -306,6 +315,7 @@ export function Watch() {
                   /* Version B retention: only while it is set to expire */
                   ...(daysLeft(it, retention) !== undefined ? [{ label: 'Keep for the long term', icon: Clock, sub: expiryText(daysLeft(it, retention)!), onClick: () => keepItem(it.id, toast) }] : []),
                   { divider: true, label: '' },
+                  { label: 'Archive', icon: Archive, onClick: () => openArchive(it.id) },
                   { label: 'Move to trash', icon: Trash2, danger: true, onClick: () => { updateItem(it.id, { trashed: true }); go({ name: 'library' }); toast({ text: 'Moved to trash', icon: Trash2, action: { label: 'Undo', onClick: () => updateItem(it.id, { trashed: false }) } }) } },
                 ]} />
               )}</AnimatePresence>
@@ -313,9 +323,9 @@ export function Watch() {
             {langBtn}
             {/* Video/Guide page (Ihor Dec 9): Edit becomes a scissors-only button that opens trim */}
             {/* Video/Guide page: no Edit button in the header for now (Ihor Dec 9); editing lives on hover and in the chapter editor */}
-            {!vp && <Btn icon={Pencil} size="sm" onClick={() => setEdit(true)}>Edit</Btn>}
+            {!vp && !it.archived && <Btn icon={Pencil} size="sm" onClick={() => setEdit(true)}>Edit</Btn>}
             {/* Ihor Dec 9 (back): Trim = scissors-only outlined icon button right before Share */}
-            {vp && <IconBtn icon={Scissors} label="Trim" outline width={36} onClick={() => setEdit(true)} />}
+            {vp && !it.archived && <IconBtn icon={Scissors} label="Trim" outline width={36} onClick={() => setEdit(true)} />}
             <div className="relative">
               {vp ? <ShareSplit onShare={() => setShare(!share)} slug={it.slug} /> : <Btn kind="primary" size="sm" icon={Share} onClick={() => setShare(!share)}>Share</Btn>}
               <AnimatePresence>{share && <SharePopover item={it} guide={vpG} onClose={() => setShare(false)} className="right-0 top-10" />}</AnimatePresence>
@@ -349,7 +359,9 @@ export function Watch() {
                 {/* 02 VB-b final (Ihor Dec 15, Figma 1476:4212): video on top, strip, then title and the two-line byline; no description */}
                 {/* Mark as out of date (doc G4, Figma O1 1569:4934): amber banner with the note above the title, Mark up to date for the owner */}
                 {vpG && <OutdatedBanner it={it} owner={!recipient} className="mb-4" />}
-                {!recipient ? (
+                {/* Archive (doc S7, Figma AR12/AR14/AR15/AR22): read-only with a banner; a guide's skill is off while archived */}
+                {it.archived && <ArchivedBanner it={it} owner={!recipient} className="mb-4" />}
+                {!recipient && !it.archived ? (
                   <InlineEdit value={it.title} editing={renaming} setEditing={setRenaming} single onSave={(v) => updateItem(it.id, { title: v || it.title })}
                     className="text-[24px] tracking-[-0.3px] leading-tight font-bold" view={(v, pen) => <h1 title={v} className="line-clamp-2">{translated ? titleIn(v, lang) : v}{pen}</h1>} label="Edit title" />
                 ) : <h1 title={it.title} className="text-[24px] tracking-[-0.3px] leading-tight font-bold line-clamp-2">{translated ? titleIn(it.title, lang) : it.title}</h1>}

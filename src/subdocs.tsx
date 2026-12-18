@@ -14,7 +14,7 @@ import { ancestorsIn, childrenIn, descendantIds } from './tree'
 export function SubDocList({ it, owner }: { it: Item; owner: boolean }) {
   const items = useStore((s) => s.items)
   const kids = childrenIn(items, it.id).filter((k) => owner || isOut(k))
-  const canAdd = owner && canAddSub(it)
+  const canAdd = owner && canAddSub(it) && !it.archived
   if (!kids.length) return null
   return (
     <section aria-label="Sub-documents" className="mt-12 pt-6 border-t border-divider">

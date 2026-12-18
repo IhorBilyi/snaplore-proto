@@ -23,7 +23,7 @@ import { useCurrentCompany } from './companies'
 const CurrentCompanyName = () => <>{useCurrentCompany().name.replace(/ Inc\.$/, '')}</>
 import { Art } from './empty'
 
-const lib = (items: Item[]) => items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states')
+const lib = (items: Item[]) => items.filter((i) => !i.trashed && !i.archived && i.kind !== 'folder' && i.folder !== '_states')
 const first = (id?: string) => (id ? people[id]?.name.split(' ')[0] ?? 'Someone' : 'Someone')
 
 function greeting() {

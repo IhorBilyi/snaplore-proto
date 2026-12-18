@@ -11,6 +11,7 @@ import type { Item } from './data'
 import { CreateSpaceDialog } from './nav'
 import { MarkOutdatedHost } from './outdated'
 import { AgentApproveHost } from './agentrec'
+import { ArchiveHosts } from './archive'
 import { folderRoute } from './spaceContent'
 import { addFolder, folderById } from './spacesData'
 import { get, go, set, updateItem, useStore } from './store'
@@ -164,6 +165,7 @@ export function MenuHosts() {
     <RenameHost />
     <MarkOutdatedHost />
     <AgentApproveHost />
+    <ArchiveHosts />
     <NewFolderHost />
     <PhoneUploadHost />
     <CreateSpaceDialog open={newSpace} onClose={() => set({ newSpace: false })} />

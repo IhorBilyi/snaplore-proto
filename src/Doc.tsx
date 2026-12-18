@@ -3,7 +3,7 @@
    See docs.ts for the model and the flow. */
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Bell, BellOff, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Eye, FilePen, FileSpreadsheet, FilePlus2, FileText, Globe, Merge, GripVertical, History, Lightbulb, Loader2, Lock, RotateCcw, Undo2, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, ImagePlus, PenLine, Link2, List, ListOrdered, ListTodo, MessageSquare, MoreHorizontal, Paperclip, Pencil, Search, SeparatorHorizontal, Smile, Sparkles, SquareCode, Table, TextQuote, Trash2, Upload, Video, X,
+  Archive, ArchiveRestore, Bell, BellOff, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Eye, FilePen, FileSpreadsheet, FilePlus2, FileText, Globe, Merge, GripVertical, History, Lightbulb, Loader2, Lock, RotateCcw, Undo2, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, ImagePlus, PenLine, Link2, List, ListOrdered, ListTodo, MessageSquare, MoreHorizontal, Paperclip, Pencil, Search, SeparatorHorizontal, Smile, Sparkles, SquareCode, Table, TextQuote, Trash2, Upload, Video, X,
 } from 'lucide-react'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
@@ -23,6 +23,7 @@ import { CURRENT, RestoreDialog, VersionPanel, VersionView, pickedVersion } from
 import { ensureHistory, historyOf, previousOf, restoreVersion, undoRestore } from './versions'
 import { DocSourceBar, isSynced, openInSource, sourceLabel, useConnection } from './sources'
 import { canManage } from './spacesData'
+import { ArchivedBanner, openArchive, unarchiveItem } from './archive'
 
 type PickOf = Extract<DocBlock, { kind: 'pick' }>['of']
 type TextBlock = Extract<DocBlock, { text: string }>
@@ -33,7 +34,9 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
   const owner = !signedOut && !viewer
   /* Connected sources (doc S11): a synced document is read-only here; it's edited in its source. A snapshot is editable. */
   const synced = isSynced(it)
-  const edit = owner && !synced
+  /* Archive (doc S7): an archived document is read-only for everyone, with a banner; Unarchive to edit it again */
+  const archived = !!it.archived
+  const edit = owner && !synced && !archived
   const conn = useConnection(it.source?.conn)
   const [more, setMore] = useState(false)
   const [share, setShare] = useState(false)
@@ -46,7 +49,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
   const body = docBody(it)
   const st = docState(it)
   const approvals = needsApproval(it)
-  const reviewer = owner && st === 'waiting' && canApprove(it)
+  const reviewer = owner && st === 'waiting' && canApprove(it) && !archived
   /* Publish changes (Ihor Dec 16, Figma D01–D08): Publish only once it's shared and there are edits the link doesn't show */
   const shared = isShared(it)
   const changes = hasChanges(it)
@@ -56,7 +59,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
   const doPublish = (notify = true) => { setPublishing(true); window.setTimeout(() => { publish(it.id, notify); setPublishing(false) }, 700) }
   const space = useStore((s) => s.spaces.find((x) => x.id === spaceOf(it)))
   /* Co-editing A (Ihor Dec 18): who else is in this document, and where their cursors are */
-  const here = usePresence(it, owner)
+  const here = usePresence(it, owner && !archived)
   const bodyWrap = useRef<HTMLDivElement>(null)
   const [pulse, setPulse] = useState<{ i: number; n: number } | null>(null)
   /* Version history (Ihor Dec 18, Figma A1/A2): side panel from ···, a picked version shows read-only with its changes */
@@ -107,11 +110,20 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
           <div className="relative">
             <button onClick={() => setMore(!more)} aria-label="More" className={cx('press h-8 w-9 rounded-[8px] flex items-center justify-center bg-canvas border border-line-strong hover:bg-subtle hover:border-line-hover', more && 'bg-muted')}><Ic icon={MoreHorizontal} /></button>
             <AnimatePresence>{more && (
-              <Menu className="right-0 top-11" width={changes && owner ? 260 : 220} onClose={() => setMore(false)} items={owner && synced ? [
+              <Menu className="right-0 top-11" width={changes && owner ? 260 : 220} onClose={() => setMore(false)} items={owner && archived ? [
+                /* Figma AR13 (AR/Item menu Context=Archived) */
+                { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
+                ...(synced ? [] : [{ label: 'Version history', icon: History, onClick: openHistory }]),
+                { divider: true, label: '' },
+                ...(it.archived?.with ? [] : [{ label: 'Unarchive', icon: ArchiveRestore, onClick: () => unarchiveItem(it.id, toast) }]),
+                { label: 'Move to trash', icon: Trash2, danger: true, onClick: () => { updateItem(it.id, { trashed: true }); go({ name: 'library', space: spaceOf(it) }); toast({ text: 'Moved to trash', icon: Trash2, action: { label: 'Undo', onClick: () => updateItem(it.id, { trashed: false }) } }) } },
+              ] : owner && synced ? [
                 { label: `Open in ${sourceLabel(it)}`, icon: Link2, onClick: () => openInSource(it.source!.kind, toast) },
                 { label: 'Copy link', icon: Link2, onClick: () => { markShared(it.id); toast({ text: 'Link copied' }) } },
                 { label: 'Download PDF', icon: FileDown, onClick: () => toast({ text: 'PDF downloaded', icon: Download }) },
                 { label: 'Move to…', icon: FolderInput, onClick: () => set({ moveFor: [it.id] }) },
+                { divider: true, label: '' },
+                { label: 'Archive', icon: Archive, onClick: () => openArchive(it.id) },
               ] : owner ? [
                 { label: 'Rename', icon: Pencil, onClick: () => document.getElementById('doc-title')?.focus() },
                 /* Nested documents (doc S6): two levels at most, so the last level has no Add sub-document */
@@ -127,6 +139,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
                 { label: 'Move to…', icon: FolderInput, onClick: () => set({ moveFor: [it.id] }) },
                 { label: 'Merge into…', icon: Merge, onClick: () => set({ mergeFor: it.id }) },
                 { divider: true, label: '' },
+                { label: 'Archive', icon: Archive, onClick: () => openArchive(it.id) },
                 { label: 'Move to trash', icon: Trash2, danger: true, onClick: () => { updateItem(it.id, { trashed: true }); go(it.parent ? { name: 'watch', id: it.parent } : { name: 'library' }); toast({ text: 'Moved to trash', icon: Trash2, action: { label: 'Undo', onClick: () => updateItem(it.id, { trashed: false }) } }) } },
               ] : [
                 { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
@@ -138,7 +151,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
         {owner && (
           <div className="relative flex items-center gap-2">
             {/* One filled button: Publish (or Send for approval) while edits wait, with Share beside it as secondary; Share otherwise */}
-            {(changes && st !== 'waiting') || publishing ? (<>
+            {!archived && ((changes && st !== 'waiting') || publishing) ? (<>
               <Btn size="sm" icon={Share} onClick={() => setShare(!share)}>Share</Btn>
               <PublishSplit approvals={approvals} publishing={publishing}
                 onPublish={(notify) => (approvals ? sendForApproval(it.id) : doPublish(notify))} onDraft={() => saveDraft(it.id)} />
@@ -152,6 +165,8 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
       <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
         <article className="max-w-[720px] mx-auto px-6 pt-10 pb-24">
           {picked ? <VersionView it={it} x={picked} prev={previousOf(historyOf(it), picked.id)} highlight={highlight} /> : <>
+          {/* Archive (doc S7, Figma AR12/AR14/AR15/AR16): author, reader (newer / no newer) or sub-document banner */}
+          {archived && <ArchivedBanner it={it} owner={owner} className="mb-8" />}
           {edit ? <TitleField it={it} changed={changes && !!it.pub && it.pub.title !== it.title} onEnter={() => editorRef.current?.focusStart()} />
             : <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{synced ? it.title : pubTitle(it)}</h1>}
           <Byline it={it} meta={<>
@@ -177,7 +192,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
             {owner && <PresenceLayer here={here} root={bodyWrap} pulse={pulse} />}
             {edit ? <DocEditor key={`${it.id}:${discardKey(it)}`} ref={editorRef} docId={it.id} body={body} changed={changed} /> : <DocRead blocks={synced ? docBody(it) : pubBody(it)} />}
           </div>
-          {!signedOut && <SubDocList it={it} owner={edit} />}
+          {!signedOut && <SubDocList it={it} owner={owner && !synced} />}
           <div className="h-px bg-divider my-10" />
           <div id="doc-comments" className="scroll-mt-6"><Comments it={it} t={0} signedOut={signedOut} article /></div>
           </>}

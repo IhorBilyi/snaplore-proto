@@ -133,6 +133,16 @@ export function SkillPanel({ it, toChapters }: { it: Item; toChapters: () => voi
   }
   const outOfDate = s.state === 'approved' && s.changed
 
+  /* Archive (doc S7, Ihor Dec 18): an archived guide's skill is off; agents can't find or use it until the guide is unarchived */
+  if (it.archived) return (
+    <div className="flex-1 min-h-0 overflow-y-auto thin-scroll px-6 pt-1 pb-6">
+      <div className="rounded-[12px] px-3.5 py-3 bg-subtle">
+        <div className="flex items-center gap-2"><Badge tone="neutral">Off</Badge><span className="flex-1 min-w-0 truncate text-[12px] text-secondary">Guide archived {it.archived.at}</span></div>
+        <p className="mt-2 text-[13px] leading-[19px]">Agents can’t find or use this skill while the guide is archived. Unarchiving turns it back on{s.state === 'approved' ? ' as approved' : ''}.</p>
+      </div>
+    </div>
+  )
+
   return (<>
     <div className="flex-1 min-h-0 overflow-y-auto thin-scroll px-6 pt-1 pb-6">
       {/* Status card (Figma S1 + states) */}

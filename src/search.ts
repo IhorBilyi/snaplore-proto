@@ -86,7 +86,8 @@ function fieldScore(q: Q, text: string | undefined, weight: number) {
 }
 
 /* ---------- Data ---------- */
-const library = () => get().items.filter((i) => i.kind !== 'folder' && !i.trashed && i.folder !== '_states')
+/* Archived items (doc S7) are left out; the palette lists the ones that match under its own "Archived" group */
+const library = () => get().items.filter((i) => i.kind !== 'folder' && !i.trashed && !i.archived && i.folder !== '_states')
 const kindOf = (i: Item): Kind => (i.kind === 'article' ? 'document' : i.entity === 'guide' ? 'guide' : 'video')
 const spaceName = (i: Item) => { const id = spaceOf(i); return id === 'me' ? 'Personal' : get().spaces.find((s) => s.id === id)?.name ?? '' }
 export const itemMeta = (i: Item) => {

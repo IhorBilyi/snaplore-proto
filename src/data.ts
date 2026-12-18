@@ -157,6 +157,10 @@ export type Item = {
   /* Recorded by an AI agent over MCP (rest of doc G5, see agentrec.tsx): waits in Private until the owner approves it.
      by = the AI client, at = when, space = where it suggests publishing, blurred = personal data Snaplore blurred. */
   agentRec?: { by: string; at: string; space?: string; blurred?: number; approved?: boolean }
+  /* Archive (doc S7, Ihor Dec 18, Figma "Document · Archive · full flow" 1587:3678, see archive.tsx): kept but hidden.
+     Out of its space, search and Ask; the link keeps working read-only with a banner; a guide's agent skill is off.
+     by = person id, at = date, newer = item readers are sent to, with = archived together with this parent (sub-documents). */
+  archived?: { by: string; at: string; newer?: string; with?: string }
 }
 /* name = file slug; mode: screen = the agent acts in the browser, walk = it guides a person. changed = chapters edited after approval (out of date). */
 export type SkillFile = { state: 'making' | 'draft' | 'approved'; name: string; desc: string; mode: 'screen' | 'walk'; before: string[]; checks: string[]; never: string[]; at: string; approvedAt?: string; changed?: boolean; uses?: number }
@@ -270,6 +274,18 @@ const seedItems: Item[] = [
       { kind: 'embed', itemId: 'r-welcome' },
     ] },
   /* Drafts page (Ihor Dec 18, doc S4): documents that aren't published yet, across spaces and people */
+  /* Archive (doc S7): last month's notes, archived with a pointer to December's, and an old video. Space Product (s0), Show archived */
+  { id: 'd-relnotes-nov', kind: 'article', space: 's0', shared: true, title: 'Release notes: November', owner: 'marta', duration: 0, img: '', chapters: [], views: 64, comments: [], commentCount: 0, date: 'Nov 28', group: 'Earlier', readTime: 2, slug: 'release-notes-nov-8c2d',
+    archived: { by: 'marta', at: 'Dec 18', newer: 'd-relnotes' },
+    body: [
+      { kind: 'p', text: 'What shipped in November, and what changes for your team.' },
+      { kind: 'h', text: 'New' },
+      { kind: 'li', text: 'Comments on documents: reply to a line, not the whole page.' },
+      { kind: 'h', text: 'Fixed' },
+      { kind: 'li', text: 'Long videos no longer stop processing at 90%.' },
+    ] },
+  { id: 'r-old-tour', kind: 'recording', space: 's0', title: 'Product tour (2025 layout)', owner: 'daniel', duration: 254, img: IMG.linear, chapters: [], views: 212, comments: [], commentCount: 4, date: 'Mar 4', group: 'Earlier', slug: 'tour-2025-1q7w',
+    archived: { by: 'daniel', at: 'Nov 20' } },
   { id: 'd-relnotes', kind: 'article', space: 's0', shared: false, title: 'Release notes: December', owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: 'Today', group: 'This week', readTime: 2, slug: 'release-notes-dec-5t1q',
     body: [
       { kind: 'p', text: 'What shipped in December, and what changes for your team.' },

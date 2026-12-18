@@ -541,7 +541,7 @@ function AllRow({ label, count, active, onClick }: { label: string; count: numbe
 function PrivateSection({ active, onNew }: { active: NavActive; onNew: (el: HTMLElement) => void }) {
   useStore((s) => s.items)
   const route = useStore((s) => s.route)
-  const mine = get().items.filter((i) => !i.trashed && i.kind !== 'folder' && i.folder !== '_states' && spaceOf(i) === 'me' && !i.folder)
+  const mine = get().items.filter((i) => !i.trashed && !i.archived && i.kind !== 'folder' && i.folder !== '_states' && spaceOf(i) === 'me' && !i.folder)
   // Version B: your private folders come first (they unfold like a space), then your latest private files
   const folders = spaceContents('me').filter((i) => i.kind === 'folder')
   const [openF, setOpenF] = useState<string[]>([])

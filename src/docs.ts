@@ -119,7 +119,7 @@ export function writeDocFromVideo(videoId: string, preset: Preset, prompt: strin
 }
 
 /* Videos and guides a document can embed or write from, newest first */
-export const embeddable = (items: Item[]) => items.filter((i) => i.kind === 'recording' && !i.trashed && i.folder !== '_states')
+export const embeddable = (items: Item[]) => items.filter((i) => i.kind === 'recording' && !i.trashed && !i.archived && i.folder !== '_states')
 
 /* ---------- Publish changes (Ihor Dec 16, Figma 1527:3630) + approvals (Version B spec 15.3) ----------
    Before a document is shared there is nothing to publish: you just Share. Creating its link (opening Share, or the copy half
@@ -206,7 +206,7 @@ export function demoUnpublished(id: string) {
    approval. You see your own drafts, plus others' that wait for you to approve. */
 export type DraftStatus = 'new' | 'changes' | 'waiting'
 export function draftStatus(it: Item): DraftStatus | null {
-  if (it.kind !== 'article' || it.trashed || it.folder === '_states') return null
+  if (it.kind !== 'article' || it.trashed || it.archived || it.folder === '_states') return null
   if (docState(it) === 'waiting' && needsApproval(it)) return 'waiting'
   if (!isShared(it)) return 'new'
   if (hasChanges(it)) return 'changes'
@@ -298,7 +298,7 @@ export function mergeTargets(id: string): Item[] {
   if (!it) return []
   const fam = new Set([id, ...descendantIds(items, id)])
   const h = heightIn(items, id)
-  return items.filter((t) => isDoc(t) && !t.trashed && !fam.has(t.id) && t.folder !== '_states' && !t.source && spaceOf(t) === spaceOf(it) && depthIn(items, t) + h <= MAX_DEPTH)
+  return items.filter((t) => isDoc(t) && !t.trashed && !t.archived && !fam.has(t.id) && t.folder !== '_states' && !t.source && spaceOf(t) === spaceOf(it) && depthIn(items, t) + h <= MAX_DEPTH)
 }
 export function mergeInto(id: string, targetId: string): (() => void) | undefined {
   const it = findDoc(id), t = findDoc(targetId)

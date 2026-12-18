@@ -13,7 +13,8 @@ export function depthIn(items: Item[], it: Item): number {
   while (p && !seen.has(p)) { seen.add(p); const up = items.find((i) => i.id === p); if (!up) break; d++; p = up.parent }
   return d
 }
-export const childrenIn = (items: Item[], id: string) => items.filter((i) => i.parent === id && !i.trashed)
+/* A sub-document archived on its own (doc S7) leaves the tree; one archived together with its parent stays under it */
+export const childrenIn = (items: Item[], id: string) => items.filter((i) => i.parent === id && !i.trashed && !(i.archived && !i.archived.with))
 export function descendantIds(items: Item[], id: string): string[] {
   const out: string[] = []
   const walk = (pid: string) => { for (const k of childrenIn(items, pid)) if (!out.includes(k.id)) { out.push(k.id); walk(k.id) } }

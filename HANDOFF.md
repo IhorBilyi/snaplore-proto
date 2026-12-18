@@ -127,6 +127,18 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Merge into… (sidebar or document ···): pick a document in the same space. Its text goes to the end of that one under its title (Heading 1), its sub-documents move there, it goes to Trash. Undo in the toast.
 - [ ] Moving a document moves its sub-documents too. Moving a sub-document on its own makes it top-level where it lands. Trashing a parent hides its sub-documents with it.
 
+**Archive** (doc S7, Dec 18, Figma page "Document · Archive · full flow" `1587:3678` AR01–AR23, code `src/archive.tsx`, awaiting Ihor's review)
+- [ ] Archive = keep but hide. Delete = Trash (the link dies). Every kind can be archived: videos, guides, documents. Folders can't.
+- [ ] Where: ··· on a Library card or list row, on the video/guide page and on the document page, above Move to trash. Opens a dialog: what happens, an optional "Send readers to a newer <kind>" picker (same kind, not archived or trashed), Cancel / Archive. Toast "Archived "X". Turn on Show archived to find it." + Undo.
+- [ ] Archived items leave their space page, the sidebar tree, Library, Home, Drafts, search and Ask Snaplore. Nothing is deleted: link, comments and history stay.
+- [ ] Space pages (and space folders) get a "Show archived N" switch at the end of the filter row. On: archived items join the grid/list at the end, greyed, with an Archived badge and "Archived <date> by <name>"; list rows show Unarchive on hover. ··· on an archived item = Open, Copy link, Unarchive, Move to trash.
+- [ ] Opening an archived item: read-only for everyone (no edit, trim, publish or approve), with a banner above the title. Author: "Archived <date> by you" + Unarchive (+ Open the newer one). Reader with a newer one: "This document is archived" + Open the newer one. Reader without: "may be out of date, ask <owner>".
+- [ ] A document with sub-documents: "Archive "X" and N sub-documents?" lists them, button "Archive all N+1". They come back with it. An archived sub-document's banner says "Archived with "parent"" + Open the parent; it can't be unarchived on its own.
+- [ ] Guides (Ihor): archiving turns the agent skill off (Skill tab shows "Off · agents can't find or use it"); unarchiving turns it back on in its previous state.
+- [ ] Unarchive (Ihor: same as any unarchive): back in its space and folder; if that folder is gone, at the top of the space. No extra step. Toast ""X" is back in <space>." + Undo.
+- [ ] Search (⌘K): archived items are left out; a footer "N archived items also match · Show" lists them under an "Archived" group (Hide). Ask Snaplore never answers from them and says "Left out N archived items: …".
+- [ ] Seeds: Product space has "Release notes: November" (archived, newer = December) and "Product tour (2025 layout)" (archived by Daniel).
+
 **Connected sources** (doc S11, Figma `1555:76076` C01–C10, code `src/sources.tsx` + `src/sourcesData.ts`)
 - [ ] Space settings › Sources tab, admins only. Also space ··· → Connect a source. GitHub, Bitbucket, Google Docs, Confluence.
 - [ ] Connect: sign in to the source, then pick what to import (Confluence spaces / Drive folders, or repo + branch + folder), where it lands and how often it syncs (default every hour).

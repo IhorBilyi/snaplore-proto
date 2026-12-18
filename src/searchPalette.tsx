@@ -1,4 +1,4 @@
-import { ArrowLeft, Clock, CornerDownLeft, Folder, MessageSquare, Play, Plus, Settings, UserPlus, Video, X } from 'lucide-react'
+import { Archive, ArrowLeft, Clock, CornerDownLeft, Folder, MessageSquare, Play, Plus, Settings, UserPlus, Video, X } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { people, type Item, type Person } from './data'
@@ -17,6 +17,7 @@ function companiesFor(v: string): { c: Company; i: number; current: boolean }[] 
   return list.map((c, i) => ({ c, i, current: c.id === cur })).filter(({ c }) => all || (w.length > 0 && w.every((q) => c.name.toLowerCase().split(/\s+/).some((n) => n.startsWith(q)))))
 }
 import { answer, parse, search, stem, tokens, type Hit, type Result } from './search'
+import { archivedLine, spaceLabel } from './archive'
 
 /* ============ AI search · S01 grouped palette (Figma 1391:60845, Ihor Dec 11) ============
    ⌘K or the sidebar "Search or ask" field. One field searches everything the prototype holds (videos, guides, documents,
@@ -127,6 +128,12 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
   /* ---------- Rows ---------- */
   const result: Result = useMemo(() => search(q, scope), [q, scope])
   const words = useMemo(() => parse(q).words.map((w) => w.w), [q])
+  /* Archive (doc S7, Figma AR17/AR18): archived items stay out of results; a footer says how many also match, Show lists them */
+  const [showArch, setShowArch] = useState(false)
+  const archHits = useMemo(() => {
+    const t = tokens(q); if (!t.length || scope) return []
+    return get().items.filter((i) => i.archived && !i.archived.with && !i.trashed && i.kind !== 'folder' && i.folder !== '_states' && t.every((w) => tokens(i.title).some((x) => x.startsWith(w))))
+  }, [q, scope])
   const sections: Section[] = useMemo(() => {
     const out: Section[] = []
     const v = q.trim()
@@ -173,11 +180,12 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
       const tail: Row[] = [askRow(v, `Ask Snaplore about “${v}”`)]
       out.push({ label: 'Ask', rows: [...suggested.map((s) => askRow(s)), ...tail].slice(0, 2) })
     }
+    if (showArch && archHits.length) out.push({ label: 'Archived', rows: archHits.map((i): Row => ({ key: 'ar:' + i.id, kind: i.kind === 'article' ? 'document' : i.entity === 'guide' ? 'guide' : 'video', title: <Hl text={i.title} words={words} />, meta: `${archivedLine(i)} · ${spaceLabel(i)}`, tag: 'Archived', act: () => open(i.id) })) })
     return out
-  }, [q, result, scope, history, words])
+  }, [q, result, scope, history, words, showArch, archHits])
 
   const rows = mode === 'search' ? sections.flatMap((s) => s.rows) : []
-  const empty = mode === 'search' && q.trim() !== '' && result.total === 0 && result.intent !== 'question' && result.intent !== 'action' && !sections.some((x) => x.label === 'Companies')
+  const empty = mode === 'search' && q.trim() !== '' && !(showArch && archHits.length) && result.total === 0 && result.intent !== 'question' && result.intent !== 'action' && !sections.some((x) => x.label === 'Companies')
   useEffect(() => setSel(0), [q, mode])
   useEffect(() => { list.current?.querySelectorAll('[data-row]')[sel]?.scrollIntoView({ block: 'nearest' }) }, [sel])
 
@@ -207,7 +215,7 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
   }
 
   const asking = mode === 'answer' || result.intent === 'question'
-  const lib = get().items.filter((i) => i.kind !== 'folder' && !i.trashed && i.folder !== '_states')
+  const lib = get().items.filter((i) => i.kind !== 'folder' && !i.trashed && !i.archived && i.folder !== '_states')
   const nVid = lib.filter((i) => i.kind === 'recording').length, nDoc = lib.filter((i) => i.kind === 'article').length
   const owner = result.named[0] ?? result.owners[0] ?? people.daniel
   let idx = -1
@@ -258,12 +266,18 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
             </div>
           ) : sections.map((s) => (
             <div key={s.label}>
-              <Label>{s.label}</Label>
+              <Label right={s.label === 'Archived' ? <button onClick={() => setShowArch(false)} className="text-[11px] font-normal hover:text-ink">Hide</button> : undefined}>{s.label}</Label>
               {s.rows.map((r) => { idx++; const i = idx; return <RowView key={s.label + r.key} r={r} sel={sel === i} onHover={() => setSel(i)} /> })}
             </div>
           ))}
         </div>
 
+        {mode === 'search' && archHits.length > 0 && !showArch && (
+          <div className="h-9 px-4 border-t border-line flex items-center gap-1.5 text-[12px] text-secondary shrink-0">
+            <Ic icon={Archive} size={14} />{archHits.length} archived {archHits.length === 1 ? 'item also matches' : 'items also match'} ·
+            <button onMouseDown={(e) => e.preventDefault()} onClick={() => setShowArch(true)} className="text-link font-medium hover:underline">Show</button>
+          </div>
+        )}
         <div className="h-9 px-4 border-t border-line bg-subtle flex items-center gap-4 text-[12px] text-secondary shrink-0">
           {mode === 'answer' ? <span className="flex items-center gap-1.5"><K>esc</K>Back to results</span> : (<>
             <span className="flex items-center gap-1.5"><K>↵</K>{asking && sel === 0 ? 'Ask' : 'Open'}</span>
