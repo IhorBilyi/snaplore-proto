@@ -3,7 +3,7 @@
    See docs.ts for the model and the flow. */
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Bell, BellOff, Check, ChevronDown, ChevronRight, FilePen, Loader2, CopyPlus, Eye, FileText, Globe, Lock, Undo2, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, Link2, List, MoreHorizontal, Pencil, Search, Sparkles, Trash2, Upload, Video, X,
+  Bell, BellOff, Check, ChevronDown, ChevronRight, FilePen, Loader2, CopyPlus, Eye, FileText, Globe, Lock, Undo2, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, Link2, List, MoreHorizontal, Pencil, Search, Sparkles, Trash2, Upload, Video, X, History, RotateCcw,
 } from 'lucide-react'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
@@ -16,6 +16,8 @@ import { Byline, Comments, HeaderCrumbs, ShareSplit } from './Watch'
 import { PRESETS, UNTITLED, WRITING_MS, approve, canApprove, changedBlocks, createLinkedDocument, discardChanges, docBody, followers, saveDraft, docState, embeddable, hasChanges, isOut, isShared, linkedTo, markShared, needsApproval, pubAt, pubBody, pubTitle, publish, renameDoc, requestChanges, when, saveDocBody, sendForApproval, titleFocused, wantsTitleFocus, writeDocFromVideo, writeFromVideo, type Preset } from './docs'
 import { spaceOf } from './spaceContent'
 import { PresenceLayer, PresenceStack, jumpTo, usePresence } from './coedit'
+import { CURRENT, RestoreDialog, VersionPanel, VersionView, pickedVersion } from './VersionHistory'
+import { ensureHistory, historyOf, previousOf, restoreVersion, undoRestore } from './versions'
 
 type PickOf = Extract<DocBlock, { kind: 'pick' }>['of']
 type TextBlock = Extract<DocBlock, { kind: 'h' | 'p' | 'li' }>
@@ -48,6 +50,27 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
   const here = usePresence(it, owner)
   const bodyWrap = useRef<HTMLDivElement>(null)
   const [pulse, setPulse] = useState<{ i: number; n: number } | null>(null)
+  /* Version history (Ihor Dec 18, Figma A1/A2): side panel from ···, a picked version shows read-only with its changes */
+  const [hist, setHist] = useState(false)
+  const [sel, setSel] = useState(CURRENT)
+  const [highlight, setHighlight] = useState(true)
+  const [restoring, setRestoring] = useState(false)
+  const openHistory = () => { ensureHistory(it.id); setSel(CURRENT); setHist(true) }
+  const picked = hist && owner ? pickedVersion(it, sel) : undefined
+  const doRestore = () => {
+    if (!picked) return
+    const label = picked.at
+    const before = restoreVersion(it.id, picked.id)
+    bumpDiscard(it.id); setRestoring(false); setSel(CURRENT)
+    if (before) toast({ text: `Restored the ${label.split(',')[0]} version`, icon: RotateCcw, action: { label: 'Undo', onClick: () => { undoRestore(it.id, before); bumpDiscard(it.id); set((st) => ({ items: [...st.items] })) } } })
+  }
+  const makeCopy = () => {
+    if (!picked) return
+    const nid = duplicateItem(it.id)
+    if (!nid) return
+    updateItem(nid, { title: `${picked.title} (copy)`, body: picked.body, owner: 'marta', shared: false, pub: undefined, state: undefined, versions: undefined, restoredFrom: undefined })
+    toast({ text: `Copied the ${picked.at.split(',')[0]} version`, icon: CopyPlus, action: { label: 'Open', onClick: () => go({ name: 'watch', id: nid }) } })
+  }
 
   /* Not out yet: a shared link or a view-only teammate gets nothing to read (Version B: drafts are the author's alone) */
   if (!owner && !isOut(it)) return (
@@ -81,6 +104,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
                   { label: 'Preview published version', icon: Eye, onClick: () => startSharePreview(it.id, 'link') },
                   { label: 'Discard unpublished changes', icon: Undo2, danger: true, onClick: () => setDiscard(true) },
                 ] : []),
+                { label: 'Version history', icon: History, onClick: openHistory },
                 { label: 'Download PDF', icon: FileDown, onClick: () => toast({ text: 'PDF downloaded', icon: Download }) },
                 { label: 'Duplicate', icon: CopyPlus, onClick: () => { const nid = duplicateItem(it.id); if (nid) toast({ text: `Duplicated “${it.title}”`, icon: CopyPlus, action: { label: 'Open', onClick: () => go({ name: 'watch', id: nid }) } }) } },
                 { label: 'Move to…', icon: FolderInput, onClick: () => set({ moveFor: [it.id] }) },
@@ -106,8 +130,10 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
         )}
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
+      <div className="flex-1 min-h-0 flex">
+      <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
         <article className="max-w-[720px] mx-auto px-6 pt-10 pb-24">
+          {picked ? <VersionView it={it} x={picked} prev={previousOf(historyOf(it), picked.id)} highlight={highlight} /> : <>
           {owner ? <TitleField it={it} changed={changes && !!it.pub && it.pub.title !== it.title} onEnter={() => editorRef.current?.focusStart()} />
             : <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{pubTitle(it)}</h1>}
           <Byline it={it} meta={<>
@@ -133,8 +159,15 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
           </div>
           <div className="h-px bg-divider my-10" />
           <Comments it={it} t={0} signedOut={signedOut} article />
+          </>}
         </article>
       </div>
+      <AnimatePresence>{hist && owner && (
+        <VersionPanel it={it} sel={sel} onSel={setSel} highlight={highlight} onHighlight={setHighlight}
+          onClose={() => { setHist(false); setSel(CURRENT) }} onRestore={() => setRestoring(true)} onCopy={makeCopy} />
+      )}</AnimatePresence>
+      </div>
+      <RestoreDialog it={it} x={picked} open={restoring} onClose={() => setRestoring(false)} onConfirm={doRestore} />
       <Dialog open={discard} onClose={() => setDiscard(false)} width={400}>
         <div className="p-6">
           <div className="text-[18px] font-semibold">Discard unpublished changes?</div>

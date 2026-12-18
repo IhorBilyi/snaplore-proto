@@ -1,3 +1,4 @@
+import type { DocVersion } from './versions'
 export type Person = { id: string; name: string; initials: string; color: string; photo?: string; email: string }
 
 export const people: Record<string, Person> = {
@@ -107,6 +108,9 @@ export type Item = {
   pub?: { title: string; body: DocBlock[]; at: string; quiet?: boolean }
   /* Save as draft (S3, Dec 18): when the owner last chose to keep the edits as a draft instead of publishing */
   draftAt?: string
+  /* Version history (Ihor Dec 18, see versions.ts): saved versions, newest first, not counting the current one */
+  versions?: DocVersion[]
+  restoredFrom?: string
 }
 export type DocState = 'waiting' | 'published' | 'approved'
 
