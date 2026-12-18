@@ -99,6 +99,7 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Create → Document opens "Untitled document" with the title focused. No starter buttons, only the "/" hint.
 - [ ] States: Draft → Published. In spaces with approvals on: Draft → Waiting for review → Approved.
 - [ ] No toasts on publish or approve.
+- [ ] Publish is a split button (Figma A2, Dec 18): the main half publishes and notifies; the chevron opens Publish and notify, Publish without notifying, Save as draft. Plain items, no description lines. With approvals on: Send for approval, Save as draft.
 
 **Counts and data**
 - [ ] Spaces and folders always show the real number of items inside.

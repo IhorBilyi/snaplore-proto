@@ -122,7 +122,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
             {/* One filled button: Publish (or Send for approval) while edits wait, with Share beside it as secondary; Share otherwise */}
             {(changes && st !== 'waiting') || publishing ? (<>
               <Btn size="sm" icon={Share} onClick={() => setShare(!share)}>Share</Btn>
-              <PublishSplit approvals={approvals} publishing={publishing} space={space?.id === 'me' ? undefined : space?.name}
+              <PublishSplit approvals={approvals} publishing={publishing}
                 onPublish={(notify) => (approvals ? sendForApproval(it.id) : doPublish(notify))} onDraft={() => saveDraft(it.id)} />
             </>) : <ShareSplit onShare={() => setShare(!share)} onCopy={() => markShared(it.id)} slug={it.slug} />}
             <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} onPublish={approvals ? undefined : () => doPublish()} className="right-0 top-10" />}</AnimatePresence>
@@ -187,14 +187,14 @@ const discards = new Map<string, number>()
 const discardKey = (it: Item) => discards.get(it.id) ?? 0
 const bumpDiscard = (id: string) => discards.set(id, (discards.get(id) ?? 0) + 1)
 
-/* S3 (Ihor Dec 18, old app parity): Publish is a split button. The main half publishes and notifies; the chevron offers
-   Publish and notify, Publish without notifying, and Save as draft. In a space with approvals: Send for approval + Save as draft.
+/* S3 (Ihor Dec 18, Figma A2 1549:5089): Publish is a split button. The main half publishes and notifies; the chevron offers
+   Publish and notify, Publish without notifying, and Save as draft, as plain items with no explanation lines.
+   In a space with approvals: Send for approval + Save as draft.
    Same shape as ShareSplit: two coral pills, 2px gap, outer corners 8, inner corners 3. */
-function PublishSplit({ approvals, publishing, space, onPublish, onDraft }: { approvals: boolean; publishing: boolean; space?: string; onPublish: (notify: boolean) => void; onDraft: () => void }) {
+function PublishSplit({ approvals, publishing, onPublish, onDraft }: { approvals: boolean; publishing: boolean; onPublish: (notify: boolean) => void; onDraft: () => void }) {
   const [open, setOpen] = useState(false)
   const pill = 'press h-full bg-rec inline-flex items-center justify-center text-[13px] font-medium hover:bg-rec-hover active:bg-rec-pressed disabled:bg-[#e9a497]'
-  const who = space ? `Everyone in ${space} gets it in their Inbox` : 'Everyone with access gets it in their Inbox'
-  const draft = { label: 'Save as draft', icon: FilePen, sub: 'Only you see the edits for now', onClick: onDraft }
+  const draft = { label: 'Save as draft', icon: FilePen, onClick: onDraft }
   return (
     <div className="relative">
       <div className="h-8 inline-flex gap-0.5 text-white">
@@ -206,13 +206,12 @@ function PublishSplit({ approvals, publishing, space, onPublish, onDraft }: { ap
         </button>
       </div>
       <AnimatePresence>{open && (
-        <Menu className="right-0 top-10" width={300} onClose={() => setOpen(false)} items={approvals ? [
-          { label: 'Send for approval', icon: Check, sub: 'An admin reviews it before the link updates', onClick: () => onPublish(true) },
+        <Menu className="right-0 top-10" width={240} onClose={() => setOpen(false)} items={approvals ? [
+          { label: 'Send for approval', icon: Check, onClick: () => onPublish(true) },
           draft,
         ] : [
-          { label: 'Publish and notify', icon: Bell, sub: who, onClick: () => onPublish(true) },
-          { label: 'Publish without notifying', icon: BellOff, sub: 'The link updates quietly', onClick: () => onPublish(false) },
-          { divider: true, label: '' },
+          { label: 'Publish and notify', icon: Bell, onClick: () => onPublish(true) },
+          { label: 'Publish without notifying', icon: BellOff, onClick: () => onPublish(false) },
           draft,
         ]} />
       )}</AnimatePresence>
