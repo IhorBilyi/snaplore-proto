@@ -19,7 +19,6 @@ export const AGENT_MODES: Record<AgentMode, { label: string; short: string; sub:
 const ORDER: AgentMode[] = ['auto', 'alone', 'ask', 'never']
 
 const ACT_WORD: Record<ChapterAct, string> = { delete: 'deletes something', pay: 'makes a payment', send: 'sends something', submit: 'submits something' }
-const ACT_VERB: Record<ChapterAct, string> = { delete: 'delete something', pay: 'make a payment', send: 'send something', submit: 'submit something' }
 /* What the chapter does that can't be taken back. Set by Snaplore from the recording (acts); for chapters people add or
    rename, the title and description are read for the same four verbs. */
 const ACT_RE: [ChapterAct, RegExp][] = [
@@ -52,7 +51,7 @@ export function AgentSelect({ value, act, onChange, align = 'right', up }: { val
         {open && <Menu className={cx(align === 'right' ? 'right-0' : 'left-0', up ? 'bottom-10' : 'top-10')} width={280} onClose={() => setOpen(false)}
           items={ORDER.map((k) => {
             const locked = !!act && (k === 'auto' || k === 'alone')
-            return { label: AGENT_MODES[k].label, icon: AGENT_MODES[k].icon, sub: locked ? `Not for chapters that ${ACT_VERB[act!]}` : AGENT_MODES[k].sub, checked: shown === k, disabled: locked, onClick: () => onChange(k) }
+            return { label: AGENT_MODES[k].label, icon: AGENT_MODES[k].icon, checked: shown === k, disabled: locked, onClick: () => onChange(k) }
           })} />}
       </AnimatePresence>
     </div>
@@ -66,8 +65,7 @@ export function AgentField({ c, value, onChange }: { c: Chapter; value: AgentMod
     <div className="mt-1 mb-2 border-t border-divider pt-3 px-0.5">
       <div className="flex items-center gap-3">
         <div className="flex-1 min-w-0">
-          <div className="text-[13px] font-medium">AI agents</div>
-          <div className="text-[12px] leading-4 text-secondary mt-0.5">When an agent follows this guide</div>
+          <div className="text-[13px] font-medium">Agent permissions</div>
         </div>
         <AgentSelect value={value} act={act} onChange={onChange} up />
       </div>
@@ -108,13 +106,8 @@ function AgentPermissionsBody({ it, onClose }: { it: Item; onClose: () => void }
   }
   return (
     <div className="flex flex-col max-h-[80vh]" onKeyDown={(e) => { if (e.key === 'Escape') onClose(); e.stopPropagation() }}>
-      <div className="px-6 pt-6 pb-4">
-        <h2 className="text-[18px] font-semibold tracking-[-0.2px]">Agent permissions</h2>
-        <p className="text-[14px] leading-[21px] text-secondary mt-1">What an AI agent may do on its own when it follows this guide for someone.</p>
-      </div>
-      <div className="px-6 pb-2 flex items-center gap-3">
-        <span className="flex-1 text-[13px] text-secondary">{it.chapters.length} chapters</span>
-        <SetAll onPick={setAll} />
+      <div className="px-6 pt-6 pb-3">
+        <div className="flex items-center gap-3"><h2 className="flex-1 text-[18px] font-semibold tracking-[-0.2px]">Agent permissions</h2><SetAll onPick={setAll} /></div>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto thin-scroll px-3 pb-2">
         {it.chapters.map((c, i) => {
@@ -124,7 +117,6 @@ function AgentPermissionsBody({ it, onClose }: { it: Item; onClose: () => void }
               <span className="w-5 shrink-0 font-mono text-[12px] text-secondary tnum">{String(i + 1).padStart(2, '0')}</span>
               <div className="flex-1 min-w-0">
                 <div className="text-[14px] font-medium truncate">{c.title}</div>
-                {act && <div className="mt-0.5 flex items-center gap-1 text-[12px] leading-4 text-secondary"><Ic icon={Lock} size={12} />{lockNote(act).replace('This chapter', 'It')}</div>}
               </div>
               <AgentSelect value={modes[c.id]} act={act} onChange={(m) => setModes((s) => ({ ...s, [c.id]: m }))} up={i > 2 && i >= it.chapters.length - 2} />
             </div>
