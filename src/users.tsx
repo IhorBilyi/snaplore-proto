@@ -3,6 +3,7 @@
    deactivate, remove with transfer of their videos, guides and documents, and recover an account when someone
    lost both their email and two-factor. Settings › Groups: create and manage groups, then give a group a role in
    spaces and share items with it. Group space access is the same data each space's Members tab edits. */
+import { trashDays } from './retention'
 import { AnimatePresence } from 'motion/react'
 import {
   Check, ChevronDown, Copy, Eye, EyeOff, KeyRound, LifeBuoy, Mail, MoreHorizontal, Pencil, Plus, RefreshCw, Search, ShieldCheck, Smartphone,
@@ -419,7 +420,7 @@ function RemoveUserDialog({ id, onClose }: { id: string | null; onClose: () => v
       groups: s.groups.map((g) => ({ ...g, people: g.people.filter((x) => x !== id) })),
       items: s.items.map((i) => (i.owner !== id ? i : mode === 'transfer' || !ids.has(i.id) ? { ...i, owner: to } : { ...i, trashed: true })),
     }))
-    toast({ text: !owned.length ? `${p.name} removed from Acme` : mode === 'transfer' ? `${p.name} removed. ${countLine(owned)} now ${owned.length === 1 ? 'belongs' : 'belong'} to ${to === me.id ? 'you' : target.name}` : `${p.name} removed. Their work is in Trash for 30 days` })
+    toast({ text: !owned.length ? `${p.name} removed from Acme` : mode === 'transfer' ? `${p.name} removed. ${countLine(owned)} now ${owned.length === 1 ? 'belongs' : 'belong'} to ${to === me.id ? 'you' : target.name}` : `${p.name} removed. Their work is in Trash for ${trashDays()} days` })
     onClose()
   }
   const radio = (k: 'transfer' | 'delete', title: string, sub: string, extra?: ReactNode) => (
@@ -441,7 +442,7 @@ function RemoveUserDialog({ id, onClose }: { id: string | null; onClose: () => v
         </div>
         {owned.length > 0 && <div className="mt-4 flex flex-col gap-2">
           {radio('transfer', 'Give their work to someone else', 'Links, comments and views stay. The new owner can edit and share them.', <PersonSelect value={to} onChange={setTo} exclude={id!} />)}
-          {radio('delete', 'Move their work to Trash', 'Shared links stop working. Anyone with access can restore them for 30 days.')}
+          {radio('delete', 'Move their work to Trash', `Shared links stop working. Anyone with access can restore them for ${trashDays()} days.`)}
         </div>}
         <div className="mt-6 flex justify-end gap-2"><Btn onClick={onClose}>Cancel</Btn><Btn kind="danger" onClick={remove}>Remove {first(p)}</Btn></div>
       </>}

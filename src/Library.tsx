@@ -15,9 +15,9 @@ import { VIS_LABEL, canManage, fmtDate, folderById, visOf, type Space } from './
 import { VIS_ICON, unarchiveSpace } from './spaces'
 import { SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
 import { duplicateItem, openRename, trashFolder } from './menuActions'
-import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
+import { daysLeft, daysToDelete, deleteText, expiryText, isExpiring, keepItem } from './retention'
 import { EmptyState } from './empty'
-import { gateRecording, record, useTeam } from './plans'
+import { gateRecording, planAtLeast, record, useTeam } from './plans'
 import { FolderSourceBadge } from './sources'
 
 /* ============ App shell: Nav rail + folders panel (S21) ============ */
@@ -635,19 +635,22 @@ function NoResults({ q, clear }: { q: string; clear: () => void }) {
 function TrashList({ list }: { list: Item[] }) {
   const [confirm, setConfirm] = useState<Item | null>(null)
   const toast = useToast()
+  /* Doc G11: Trash days come from Settings › Retention (Team+, admins change it there); Free/Pro = 30 */
+  const days = useStore((s) => (planAtLeast(s.plan, 'team') ? s.trashDays : 30))
+  const admin = useStore((s) => planAtLeast(s.plan, 'team') && !s.sim.viewer)
   if (!list.length) return (
-    <EmptyState art="trash" title="Trash is empty" text="Things you delete wait here for 30 days, so you can bring them back. After that they are gone for good.">
+    <EmptyState art="trash" title="Trash is empty" text={`Things you delete wait here for ${days} days, so you can bring them back. After that they are gone for good.`}>
       <Btn onClick={() => go({ name: 'library' })}>Back to Library</Btn>
     </EmptyState>
   )
   return (
     <div>
-      <div className="text-[13px] text-secondary mb-3">Items are deleted forever after 30 days.</div>
-      {list.map((it, i) => (
+      <div className="text-[13px] text-secondary mb-3">Items are deleted forever after {days} days.{admin && <> <button className="text-accent hover:underline underline-offset-2" onClick={() => go({ name: 'settings', tab: 'retention' })}>Change</button></>}</div>
+      {list.map((it) => (
         <div key={it.id} className="h-14 flex items-center gap-3 border-b border-line text-[14px]">
           <span className="w-14 h-8 rounded-[4px] bg-cover bg-top bg-muted border border-line" style={{ backgroundImage: it.img ? `url(${it.img})` : undefined }} />
           <span data-tip={it.title} className="flex-1 truncate">{it.title}</span>
-          <span className="text-[13px] text-secondary w-40">Deleted forever in {30 - i * 3} days</span>
+          <span className="text-[13px] text-secondary w-44">{deleteText(daysToDelete(it, days))}</span>
           <Btn size="sm" icon={RotateCcw} onClick={() => { updateItem(it.id, { trashed: false }); toast({ text: `Restored “${it.title}”`, icon: RotateCcw, action: { label: 'Undo', onClick: () => updateItem(it.id, { trashed: true }) } }) }}>Restore</Btn>
           <Btn size="sm" kind="ghost" className="text-danger" onClick={() => setConfirm(it)}>Delete forever</Btn>
         </div>

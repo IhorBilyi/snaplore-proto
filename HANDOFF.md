@@ -167,7 +167,9 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] The prototype hides spaces by moving items into Private when the plan drops. That is a demo trick, not the real downgrade behaviour (undefined).
 
 **Retention**
-- [ ] Workspace setting: Forever / 2 years / 1 year / 90 days. Trash keeps items 30 days.
+- [ ] Workspace setting: Forever / 2 years / 1 year / 90 days (soft delete: the recording goes to Trash).
+- [ ] Trash: "Delete forever after" 7 / 14 / 30 / 60 / 90 days, default 30 (hard delete, doc G11, Figma R1 1574:4040). Choosing fewer days than some items have already spent in Trash asks first, then deletes those forever. Trash page, its empty state and Remove-member copy use the set days.
+- [ ] Free and Pro: no retention controls (Team badge). Recordings never expire, Trash is fixed at 30 days.
 - [ ] Owner sees expiry in the last 14 days: page banner, card badge, Library "Expiring" filter, Home Inbox row, "Keep for the long term".
 - [ ] Prototype expiry dates are seeded and never change with the setting. Nothing actually expires. No expired state is designed.
 - [ ] Per space: "Keep videos for the long term" (space Settings › General) overrides the workspace setting for that space. Settings › Retention lists those spaces.

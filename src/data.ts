@@ -73,6 +73,8 @@ export type Item = {
   writing?: boolean
   naming?: boolean
   trashed?: boolean
+  /* Days since it went to Trash (doc G11). Deleted forever once it reaches the workspace's Trash days */
+  trashedAgo?: number
   /* Retention (Version B): days until this recording expires; undefined = kept for the long term */
   expiresIn?: number
   /* The space it lives in. New recordings go to the personal space ('me') unless recorded from inside a space. */
@@ -298,6 +300,10 @@ const seedItems: Item[] = [
   { id: 'r-tools', kind: 'recording', title: 'Set up your tools on day one', owner: 'tom', duration: 214, img: IMG.okta, chapters: [], views: 233, comments: [], commentCount: 4, date: 'Nov 6', group: 'Earlier', folder: 'onboarding', slug: 'tools-9c0d' },
   { id: 'r-desk1', kind: 'recording', title: 'Desktop – November 21', owner: 'marta', duration: 37, img: IMG.desktop, chapters: [], views: 2, comments: [], commentCount: 0, date: 'Nov 21', group: 'Earlier', folder: 'desktop-test', slug: 'desk-21aa' },
   { id: 'r-archive', kind: 'recording', title: 'Archive old projects', owner: 'marta', duration: 58, img: IMG.linear, chapters: [], views: 81, comments: [], commentCount: 6, date: 'Nov 10', group: 'Earlier', slug: 'archive-0c3f' },
+  /* Already in Trash (doc G11): shortening Trash days below how long they've been there deletes them forever */
+  { id: 'r-t-q3', kind: 'recording', title: 'Q3 roadmap walkthrough (old)', owner: 'marta', duration: 412, img: IMG.linear, chapters: [], views: 54, comments: [], commentCount: 2, date: 'Oct 2', group: 'Earlier', slug: 'q3-old-5a1e', trashed: true, trashedAgo: 3 },
+  { id: 'r-t-okta', kind: 'recording', title: 'Okta setup, first try', owner: 'marta', duration: 188, img: IMG.okta, chapters: [], views: 7, comments: [], commentCount: 0, date: 'Nov 3', group: 'Earlier', slug: 'okta-try-7b2c', trashed: true, trashedAgo: 12 },
+  { id: 'r-t-desk', kind: 'recording', title: 'Desktop – November 14', owner: 'marta', duration: 22, img: IMG.desktop, chapters: [], views: 1, comments: [], commentCount: 0, date: 'Nov 14', group: 'Earlier', slug: 'desk-14c9', trashed: true, trashedAgo: 21 },
 ]
 
 /* Recordings without chapters have only the video: no article until the owner generates one (Ihor Dec 8).

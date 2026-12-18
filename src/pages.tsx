@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'motion/react'
 import {
   Archive, ArchiveRestore, ArrowDown, ArrowUp, MoreHorizontal, Pin, Plus,
-  ArrowDownUp, Bell, Check, Eye, EyeOff, KeyRound, Mail, ChevronDown, Folder, FolderPlus, Globe, Link2, Plug, Search, Settings, SlidersHorizontal, Upload, Users, BarChart3, LayoutGrid, Hourglass, MonitorSmartphone, Bot, Shield, UsersRound, type LucideIcon,
+  ArrowDownUp, Bell, Check, Eye, EyeOff, KeyRound, Mail, ChevronDown, Folder, FolderPlus, Globe, Link2, Plug, Search, Settings, SlidersHorizontal, Upload, Users, BarChart3, LayoutGrid, Hourglass, MonitorSmartphone, Bot, Shield, UsersRound, Trash2, type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { me, people } from './data'
@@ -10,8 +10,8 @@ import { go, set, useStore, type SettingsTab } from './store'
 import { VIS_LABEL, addFolder, canManage, fmtAgo, fmtDate, foldersOf, visOf, type Space, type Visibility } from './spacesData'
 import { VIS_ICON, unarchiveSpace } from './spaces'
 import { folderItems } from './spaceContent'
-import { RETENTION, EXPIRY_NOTICE_DAYS, isExpiring, setRetention } from './retention'
-import { PlanSettings, PlanTag, openUpgrade, useTeam } from './plans'
+import { RETENTION, EXPIRY_NOTICE_DAYS, TRASH_DAYS, isExpiring, overdueIn, setRetention, setTrashDays, type TrashDays } from './retention'
+import { PlanSettings, PlanTag, openUpgrade, planAtLeast, useTeam } from './plans'
 import { CreateSpaceDialog, Field, SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
 import { EmptyNote, EmptyState } from './empty'
 import { openNewFolder } from './menuActions'
@@ -496,34 +496,74 @@ function Toggles({ rows }: { rows: [string, boolean][] }) {
   )
 }
 
-/* Settings › Retention (Version B): how long the workspace keeps recordings, and how long Trash keeps things.
-   Expiring ones (within two weeks) are in Library › Expiring, where the owner can keep them. Forever = nothing expires. */
+/* Settings › Retention (Version B + doc G11, Figma R1 1574:4040): how long the workspace keeps recordings (soft delete)
+   and how long Trash keeps things (hard delete). Expiring ones (within two weeks) are in Library › Expiring, where the
+   owner can keep them. Forever = nothing expires. Free and Pro: fixed (recordings never expire, Trash 30 days). */
+const RET_DAYS: Record<string, number> = { '2y': 730, '1y': 365, '90d': 90 }
+const fmtDay = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 function RetentionSettings() {
   const keep = useStore((s) => s.retention)
+  const tDays = useStore((s) => s.trashDays)
+  const on = useStore((s) => planAtLeast(s.plan, 'team'))
   const keepLong = useStore((s) => s.spaces).filter((x) => x.keepLong && !x.archived)
   const expiring = useStore((s) => s.items.filter((i) => isExpiring(i, s.retention)).length)
   const toast = useToast()
-  const [open, setOpen] = useState(false)
-  const label = RETENTION.find((r) => r[0] === keep)![1]
+  const [open, setOpen] = useState<'keep' | 'trash' | null>(null)
+  const [shorten, setShorten] = useState<{ days: TrashDays; count: number } | null>(null)
+  const keepLabel = on ? RETENTION.find((r) => r[0] === keep)![1] : 'Forever'
+  const trash = on ? tDays : 30
+  const pickTrash = (d: TrashDays) => {
+    const count = overdueIn(d).length
+    if (count) { setShorten({ days: d, count }); return }
+    setTrashDays(d); toast({ text: `Trash keeps things for ${d} days` })
+  }
+  const today = new Date()
+  const toTrash = on && keep !== 'forever' ? new Date(today.getTime() + RET_DAYS[keep] * 864e5) : null
+  const gone = toTrash ? new Date(toTrash.getTime() + trash * 864e5) : null
+  const row = (title: string, helper: string, control: React.ReactNode, last = false) => (
+    <div className={cx('flex items-center gap-6 py-3.5', !last && 'border-b border-divider')}>
+      <span className="flex-1 min-w-0">
+        <span className="flex items-center gap-2 text-[14px] font-medium">{title}{!on && <PlanTag plan="Team" />}</span>
+        <span className="block text-[13px] text-secondary mt-0.5">{helper}</span>
+      </span>
+      {control}
+    </div>
+  )
+  const pick = (k: 'keep' | 'trash', label: string, items: { label: string; checked: boolean; onClick: () => void }[]) => (
+    <div className="relative shrink-0">
+      <button disabled={!on} onClick={() => setOpen(open === k ? null : k)}
+        className={cx('w-[168px] h-9 px-3 rounded-[8px] border flex items-center justify-between gap-2 text-[14px] font-medium',
+          !on ? 'border-line text-disabled bg-subtle cursor-not-allowed' : open === k ? 'border-rec bg-white' : 'border-line-strong hover:bg-subtle')}>
+        {label}<Ic icon={ChevronDown} size={15} />
+      </button>
+      <AnimatePresence>{open === k && <Menu className="right-0 top-10" width={168} onClose={() => setOpen(null)} items={items} />}</AnimatePresence>
+    </div>
+  )
   return (
-    <div className="w-[560px]">
-      <p className="text-[14px] text-secondary">How long Acme keeps recordings. The ones about to go are in <button className="text-accent hover:underline underline-offset-2" onClick={() => { set({ libExpiring: true }); go({ name: 'library' }) }}>Library, Expiring</button>{expiring ? ` (${expiring})` : ''}.</p>
+    <div className="w-[600px]">
+      <p className="text-[14px] text-secondary">How long Acme keeps things before they are deleted. Admins and the owner can change this.{on && expiring > 0 && <> The recordings about to go are in <button className="text-accent hover:underline underline-offset-2" onClick={() => { set({ libExpiring: true }); go({ name: 'library' }) }}>Library, Expiring</button> ({expiring}).</>}</p>
       <div className="mt-6 text-[14px] font-semibold">Recordings</div>
-      <div className="flex items-center gap-4 py-3 border-b border-divider">
-        <span className="flex-1 min-w-0">
-          <span className="block text-[14px]">Keep recordings for</span>
-          <span className="block text-[12px] text-secondary mt-0.5">From the day they were made. The owner hears about it {EXPIRY_NOTICE_DAYS} days before, and can keep one for the long term from its ··· menu.</span>
-        </span>
-        <div className="relative shrink-0">
-          <button onClick={() => setOpen(!open)} className={cx('h-9 px-3 rounded-[8px] border border-line-strong flex items-center gap-2 text-[14px] font-medium hover:bg-subtle', open && 'bg-muted')}>{label}<Ic icon={ChevronDown} size={15} /></button>
-          <AnimatePresence>{open && <Menu className="right-0 top-10" width={180} onClose={() => setOpen(false)}
-            items={RETENTION.map(([k, l]) => ({ label: l, checked: k === keep, onClick: () => { setRetention(k); toast({ text: `Recordings are kept ${k === 'forever' ? 'forever' : `for ${l}`}` }) } }))} />}</AnimatePresence>
-        </div>
-      </div>
+      {row('Keep recordings for', on ? `From the day they were made. The owner hears ${EXPIRY_NOTICE_DAYS} days before and can keep one for the long term.` : 'On Free and Pro, recordings never expire.',
+        pick('keep', keepLabel, RETENTION.map(([k, l]) => ({ label: l, checked: k === keep, onClick: () => { setRetention(k); toast({ text: `Recordings are kept ${k === 'forever' ? 'forever' : `for ${l.toLowerCase()}`}` }) } }))))}
       {/* Doc S12: spaces that keep their videos for the long term (set in each space's settings) */}
-      {keepLong.length > 0 && keep !== 'forever' && <p className="mt-3 text-[13px] text-secondary">Not in {keepLong.map((x) => x.name).join(', ')}. {keepLong.length === 1 ? 'That space keeps' : 'Those spaces keep'} videos for the long term, from {keepLong.length === 1 ? 'its' : 'their'} settings.</p>}
-      <div className="mt-6 text-[14px] font-semibold">Trash</div>
-      <p className="mt-2 text-[14px] text-secondary">Items stay in <button className="text-accent hover:underline underline-offset-2" onClick={() => go({ name: 'library', view: 'trash' })}>Trash</button> for 30 days, then they are deleted forever.</p>
+      {on && keepLong.length > 0 && keep !== 'forever' && row('Spaces that keep videos for good', 'Set in each space’s settings',
+        <span className="text-[14px] font-medium text-secondary truncate max-w-[220px]">{keepLong.map((x) => x.name).join(', ')}</span>)}
+      <div className="mt-8 text-[14px] font-semibold">Trash</div>
+      {row('Delete forever after', on ? 'Videos, guides and documents in Trash can be restored until then. Counts from the day they were deleted.' : 'On Free and Pro, Trash keeps things for 30 days. Team lets admins choose.',
+        pick('trash', `${trash} days`, TRASH_DAYS.map((d) => ({ label: `${d} days`, checked: d === trash, onClick: () => pickTrash(d) }))))}
+      <div className="mt-6 rounded-[12px] bg-subtle px-4 py-3.5">
+        <div className="text-[13px] font-medium text-secondary">A video made today</div>
+        <div className="text-[14px] font-medium mt-1">{toTrash && gone ? `Goes to Trash on ${fmtDay(toTrash)} · deleted forever on ${fmtDay(gone)}` : `Never goes to Trash on its own · if deleted, gone after ${trash} days`}</div>
+      </div>
+      {/* Figma R1b: a shorter Trash time deletes what has been there longer, so confirm first */}
+      <Dialog open={!!shorten} onClose={() => setShorten(null)}>
+        <div className="text-[16px] font-semibold">Delete {shorten?.count} {shorten?.count === 1 ? 'item' : 'items'} forever now?</div>
+        <div className="text-[13px] text-secondary mt-2">Trash will keep things for {shorten?.days} days. {shorten?.count} {shorten?.count === 1 ? 'item has' : 'items have'} been there longer, so {shorten?.count === 1 ? 'it is' : 'they are'} deleted forever as soon as you save. Their owners get an email.</div>
+        <div className="flex justify-end gap-2 mt-5">
+          <Btn onClick={() => setShorten(null)}>Cancel</Btn>
+          <Btn kind="danger" onClick={() => { const { days } = shorten!; const n = setTrashDays(days); setShorten(null); toast({ text: `Trash keeps things for ${days} days. ${n} deleted forever`, icon: Trash2 }) }}>Delete {shorten?.count} {shorten?.count === 1 ? 'item' : 'items'}</Btn>
+        </div>
+      </Dialog>
     </div>
   )
 }
