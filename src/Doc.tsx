@@ -19,6 +19,8 @@ import { spaceOf } from './spaceContent'
 import { PresenceLayer, PresenceStack, jumpTo, usePresence } from './coedit'
 import { CURRENT, RestoreDialog, VersionPanel, VersionView, pickedVersion } from './VersionHistory'
 import { ensureHistory, historyOf, previousOf, restoreVersion, undoRestore } from './versions'
+import { DocSourceBar, isSynced, openInSource, sourceLabel, useConnection } from './sources'
+import { canManage } from './spacesData'
 
 type PickOf = Extract<DocBlock, { kind: 'pick' }>['of']
 type TextBlock = Extract<DocBlock, { text: string }>
@@ -27,6 +29,10 @@ const isText = (b: DocBlock): b is TextBlock => 'text' in b
 /* ============ The page ============ */
 export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolean; viewer: boolean }) {
   const owner = !signedOut && !viewer
+  /* Connected sources (doc S11): a synced document is read-only here; it's edited in its source. A snapshot is editable. */
+  const synced = isSynced(it)
+  const edit = owner && !synced
+  const conn = useConnection(it.source?.conn)
   const [more, setMore] = useState(false)
   const [share, setShare] = useState(false)
   /* Exit preview (Share › Preview) comes back here with Share open again */
@@ -93,12 +99,18 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
         {signedOut ? <span title="Snaplore"><Logo height={21} /></span> : <HeaderCrumbs it={it} owner={owner} />}
         <span className="flex-1" />
         {owner && <PresenceStack here={here} onJump={(i) => { jumpTo(bodyWrap.current, here[i].spot); setPulse((p) => ({ i, n: (p?.n ?? 0) + 1 })) }} />}
-        {owner && <PublishStatus shared={shared} changes={changes} publishing={publishing} waiting={st === 'waiting'} at={pubAt(it)} quiet={!!it.pub?.quiet} told={followers(it)} draft={changes ? it.draftAt : undefined} />}
+        {owner && synced && <span className="text-[13px] text-secondary whitespace-nowrap">{conn?.status === 'error' ? 'Not syncing' : conn?.status === 'paused' ? 'Sync paused' : `Synced ${conn?.synced.toLowerCase() ?? ''}`}</span>}
+        {edit && <PublishStatus shared={shared} changes={changes} publishing={publishing} waiting={st === 'waiting'} at={pubAt(it)} quiet={!!it.pub?.quiet} told={followers(it)} draft={changes ? it.draftAt : undefined} />}
         {!signedOut && (
           <div className="relative">
             <button onClick={() => setMore(!more)} aria-label="More" className={cx('press h-8 w-9 rounded-[8px] flex items-center justify-center bg-canvas border border-line-strong hover:bg-subtle hover:border-line-hover', more && 'bg-muted')}><Ic icon={MoreHorizontal} /></button>
             <AnimatePresence>{more && (
-              <Menu className="right-0 top-11" width={changes && owner ? 260 : 220} onClose={() => setMore(false)} items={owner ? [
+              <Menu className="right-0 top-11" width={changes && owner ? 260 : 220} onClose={() => setMore(false)} items={owner && synced ? [
+                { label: `Open in ${sourceLabel(it)}`, icon: Link2, onClick: () => openInSource(it.source!.kind, toast) },
+                { label: 'Copy link', icon: Link2, onClick: () => { markShared(it.id); toast({ text: 'Link copied' }) } },
+                { label: 'Download PDF', icon: FileDown, onClick: () => toast({ text: 'PDF downloaded', icon: Download }) },
+                { label: 'Move to…', icon: FolderInput, onClick: () => set({ moveFor: [it.id] }) },
+              ] : owner ? [
                 { label: 'Rename', icon: Pencil, onClick: () => document.getElementById('doc-title')?.focus() },
                 { label: 'Copy link', icon: Link2, onClick: () => { markShared(it.id); toast({ text: 'Link copied' }) } },
                 ...(changes ? [
@@ -135,15 +147,17 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
       <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
         <article className="max-w-[720px] mx-auto px-6 pt-10 pb-24">
           {picked ? <VersionView it={it} x={picked} prev={previousOf(historyOf(it), picked.id)} highlight={highlight} /> : <>
-          {owner ? <TitleField it={it} changed={changes && !!it.pub && it.pub.title !== it.title} onEnter={() => editorRef.current?.focusStart()} />
-            : <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{pubTitle(it)}</h1>}
+          {edit ? <TitleField it={it} changed={changes && !!it.pub && it.pub.title !== it.title} onEnter={() => editorRef.current?.focusStart()} />
+            : <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{synced ? it.title : pubTitle(it)}</h1>}
           <Byline it={it} meta={<>
             {owner && st === 'waiting' && <><Badge tone="warning">Waiting for review</Badge>{' '}</>}
             {/* Recipients see the published version's date; you see when you last edited and when it went out */}
-            {owner && changes ? <>Edited {when(it.date)} · published {when(pubAt(it))}</> : <>Updated {when(owner ? it.date : pubAt(it))} · {it.readTime ?? 1} min read</>}
+            {it.source ? <>From {sourceLabel(it)} · {it.source.snapshot ? 'snapshot' : 'updated'} {when(it.date)} · {it.readTime ?? 1} min read</>
+              : owner && changes ? <>Edited {when(it.date)} · published {when(pubAt(it))}</> : <>Updated {when(owner ? it.date : pubAt(it))} · {it.readTime ?? 1} min read</>}
             {/* B: a document linked to a video or guide says so in its meta line */}
             {from && !signedOut && <> · Linked to <button onClick={() => go({ name: 'watch', id: from.id })} className="inline-flex items-center gap-1 align-bottom font-medium text-ink hover:underline"><KindIc it={from} size={14} />{from.title}</button></>}
           </>} />
+          {it.source && !signedOut && <DocSourceBar it={it} admin={owner && !!space && canManage(space)} />}
           {reviewer && (
             <div className="mt-6 rounded-[12px] border border-line bg-subtle px-4 py-3 flex items-center gap-4">
               <div className="flex-1 min-w-0">
@@ -156,7 +170,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
           )}
           <div ref={bodyWrap} className="mt-8 relative">
             {owner && <PresenceLayer here={here} root={bodyWrap} pulse={pulse} />}
-            {owner ? <DocEditor key={`${it.id}:${discardKey(it)}`} ref={editorRef} docId={it.id} body={body} changed={changed} /> : <DocRead blocks={pubBody(it)} />}
+            {edit ? <DocEditor key={`${it.id}:${discardKey(it)}`} ref={editorRef} docId={it.id} body={body} changed={changed} /> : <DocRead blocks={synced ? docBody(it) : pubBody(it)} />}
           </div>
           <div className="h-px bg-divider my-10" />
           <div id="doc-comments" className="scroll-mt-6"><Comments it={it} t={0} signedOut={signedOut} article /></div>

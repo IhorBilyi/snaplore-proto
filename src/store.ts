@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { initialItems, IMG, mkChapters, type Item } from './data'
 import { ARCHIVED, NOTIFS, PERSONAL, SPACES, type Notif, type Space } from './spacesData'
+import { SEED_CONNECTIONS, seedSourceDocs, type Connection } from './sourcesData'
 
 export type Phase = 'idle' | 'starting' | 'picker' | 'countdown' | 'recording' | 'paused' | 'saving'
 /* recent / favourites / later are the smart views in the Library panel (Figma P11) */
@@ -98,6 +99,8 @@ export type State = {
   signup: null | 'comment' | 'header'
   /* Settings › Profile (doc S13): personal details, sign-in email (with a pending change until the link is
      confirmed; the old email keeps working and the change can be cancelled) and when the password was last changed */
+  /* Connected sources (doc S11): GitHub / Bitbucket / Google Docs / Confluence connections per space, see sources.tsx */
+  connections: Connection[]
   profile: { first: string; last: string; org: string; title: string; birth: string; email: string; pendingEmail: string | null; pwChanged: string }
 }
 
@@ -115,7 +118,7 @@ const init = (first = false): State => ({
   sim: { cameraBlocked: false, noMic: false, offline: false, viewer: false, signedOut: false, empty: false, loading: false, fast: false },
   gate: null,
   signup: null,
-  items: initialItems, lastId: null, titles: [], review: false,
+  items: [...initialItems, ...seedSourceDocs()], connections: SEED_CONNECTIONS.map((c) => ({ ...c, pending: c.pending && [...c.pending] })), lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
   navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, archivedSpaces: ARCHIVED, spaceConfirm: null, pinnedSpaces: ['me', 's0', 's1', 's2', 's3', 's4', 's5'], recentSpaces: ['s6', 's7'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
   recordSpace: null, moveFor: null, renameFor: null, newFolderIn: null, newSpace: false, readerPreview: false, sharePreview: null, shareOpenFor: null, retention: '1y', libExpiring: false, phoneFor: null, plan: 'team', upgrade: null,

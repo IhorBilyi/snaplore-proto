@@ -17,6 +17,7 @@ import { duplicateItem, openRename, trashFolder } from './menuActions'
 import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
 import { EmptyState } from './empty'
 import { gateRecording, record, useTeam } from './plans'
+import { FolderSourceBadge } from './sources'
 
 /* ============ App shell: Nav rail + folders panel (S21) ============ */
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -457,8 +458,12 @@ function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, select
       {/* 2px bottom stroke drawn as an overlay so hover never changes the box size */}
       {hover && !drop && !selected && <div className="absolute -inset-px rounded-[16px] border-b-2 border-[#19181828] pointer-events-none" />}
       {(hover || selected || selecting) && <div className="absolute left-4 top-4 z-10" onClick={(e) => { e.stopPropagation(); onToggle() }}><Checkbox state={selected ? 'on' : 'off'} /></div>}
+      <FolderSourceBadge folderId={it.id} hidden={hover || selected || selecting} />
       <div className="flex-1 min-h-[146px] rounded-[10px] overflow-hidden">
-        {n === 0 || !p.length ? (
+        {n > 0 && !p.length ? (
+          /* Only documents inside (e.g. a synced source folder): tiny pages instead of screenshots */
+          <div className={cx('grid gap-1 h-full', n > 1 && 'grid-cols-2', n > 2 && 'grid-rows-2')}>{inside.slice(0, 4).map((d) => <DocTile key={d.id} it={d} />)}</div>
+        ) : n === 0 || !p.length ? (
           <div className="h-full rounded-[8px] border-[1.5px] border-dashed border-line-strong flex items-center justify-center text-[12px] text-secondary">Drop recordings here</div>
         ) : p.length >= 5 ? (
           <div className="grid grid-cols-3 grid-rows-2 gap-1 h-full">
@@ -488,6 +493,14 @@ function FolderCard({ it, drop, onDragOver, onDragLeave, onDrop, onTrash, select
   )
 }
 
+const DocTile = ({ it }: { it: Item }) => (
+  <div className="relative size-full rounded-[4px] bg-muted overflow-hidden border border-line">
+    <div className="absolute left-2.5 right-2.5 top-2 -bottom-1 bg-white rounded-t-[3px] px-2 pt-1.5">
+      <div className="text-[7.5px] leading-[9px] font-semibold line-clamp-2">{it.title}</div>
+      <div className="mt-1 flex flex-col gap-[3px]">{['', 'w-4/5', 'w-3/5', '', 'w-2/3'].map((w, i) => <span key={i} className={cx('h-[2px] rounded-full bg-muted', w)} />)}</div>
+    </div>
+  </div>
+)
 const Tile = ({ src }: { src: string }) => <div className="size-full rounded-[4px] bg-cover bg-top border border-line" style={{ backgroundImage: `url(${src})` }} />
 
 function ListView({ list, selected, toggle, setSelected, onTrash, onMove }: { list: Item[]; selected: string[]; toggle: (id: string) => void; setSelected: (s: string[]) => void; onTrash: (id: string) => void; onMove: (id: string) => void }) {

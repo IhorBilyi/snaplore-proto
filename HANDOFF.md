@@ -105,6 +105,14 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Every block has a hover handle: + opens the "/" menu below it, the grip drags it or opens Duplicate / Delete.
 - [ ] A comment from the bubble marks the text and shows it quoted above the comment.
 
+**Connected sources** (doc S11, Figma `1555:76076` C01–C10, code `src/sources.tsx` + `src/sourcesData.ts`)
+- [ ] Space settings › Sources tab, admins only. Also space ··· → Connect a source. GitHub, Bitbucket, Google Docs, Confluence.
+- [ ] Connect: sign in to the source, then pick what to import (Confluence spaces / Drive folders, or repo + branch + folder), where it lands and how often it syncs (default every hour).
+- [ ] Each connection lands as one folder; its items are Documents. The folder card shows the source logo.
+- [ ] Synced documents are read-only here, edited in the source; a bar under the byline says so, with Open in <source>.
+- [ ] Row states: importing (n of N), synced, syncing, error (Reconnect, red), paused. ··· = Sync now, Change what's imported, interval, Pause, Open in source, Disconnect.
+- [ ] Disconnect: keep as snapshots (default: stop syncing, become editable, keep a link to the original) or remove (to Trash).
+
 **Counts and data**
 - [ ] Spaces and folders always show the real number of items inside.
 
@@ -155,6 +163,7 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Share popover: 3 format chips, link card, Embed, QR
 - [ ] View-only teammate and signed-out link pages (`1305:23011`)
 - [ ] Space management M01–M16 (`1344:38427`)
+- [ ] Connected sources C01–C10 (`1555:76076`)
 - [ ] Tabs: underline style
 - [ ] Toast with coral timer bar
 - [ ] Library card: preview first, title below, kind icon tile in the footer

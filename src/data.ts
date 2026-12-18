@@ -1,4 +1,5 @@
 import type { DocVersion } from './versions'
+import type { ItemSource } from './sourcesData'
 export type Person = { id: string; name: string; initials: string; color: string; photo?: string; email: string }
 
 export const people: Record<string, Person> = {
@@ -112,6 +113,8 @@ export type Item = {
   /* Version history (Ihor Dec 18, see versions.ts): saved versions, newest first, not counting the current one */
   versions?: DocVersion[]
   restoredFrom?: string
+  /* Connected sources (doc S11): a document that came from GitHub, Bitbucket, Google Docs or Confluence */
+  source?: ItemSource
 }
 export type DocState = 'waiting' | 'published' | 'approved'
 

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowUp, Inbox, House, LayoutGrid, Check, CheckCheck, ChevronDown, FileText, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
-  FilePen, Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, X, EyeOff, Archive, FolderPlus, CreditCard, Blocks, Smartphone, type LucideIcon,
+  FilePen, Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, X, EyeOff, Archive, FolderPlus, CreditCard, Blocks, Smartphone, Plug, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -18,6 +18,7 @@ import { SearchPalette } from './searchPalette'
 import { peekDelay, peekGrace } from './navTuner'
 import { folderContents, folderCount, folderRoute, spaceContents, spaceOf, spaceTotal } from './spaceContent'
 import { Art } from './empty'
+import { SourceFlowView, SourcesTab, type SourceFlow } from './sources'
 
 /* Ask Snaplore icon (DS Icon/search-ai): ink lens, coral sparkle */
 export function SearchAiIcon({ size = 16 }: { size?: number }) {
@@ -891,6 +892,7 @@ export function useSpaceMenu(id: string, openSettings: () => void): MenuItem[] {
     { label: 'Space settings', icon: Settings, onClick: openSettings },
     ...(!personal ? [{ label: 'Invite people', icon: UserPlus, onClick: () => toast({ text: `Invite link to ${sp.name} copied` }) }] : []),
     { label: 'New folder', icon: FolderPlus, onClick: () => openNewFolder(id) },
+    ...(!personal && manage ? [{ label: 'Connect a source', icon: Plug, onClick: () => { openSettingsOn('sources'); openSettings() } }] : []),
     { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
     pinned
       ? { label: 'Unpin', icon: PinOff, onClick: () => set((s) => ({ pinnedSpaces: s.pinnedSpaces.filter((x) => x !== id), recentSpaces: [id, ...s.recentSpaces.filter((x) => x !== id)] })) }
@@ -974,9 +976,13 @@ const NOTIF_ROWS = [
   ['requests', 'Access requests', 'When someone asks to join'],
   ['digest', 'Weekly digest', 'A summary of what changed, every Monday'],
 ] as const
+/* Space ··· › Connect a source opens the settings on the Sources tab (doc S11) */
+let nextSettingsTab: 'sources' | null = null
+export const openSettingsOn = (tab: 'sources') => { nextSettingsTab = tab }
 export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
   const sp = useStore((s) => s.spaces.find((x) => x.id === id))
-  const [tab, setTab] = useState<'general' | 'members' | 'notifications'>('general')
+  const [tab, setTab] = useState<'general' | 'members' | 'notifications' | 'sources'>('general')
+  const [flow, setFlow] = useState<SourceFlow | null>(null)
   const [name, setName] = useState('')
   const [desc, setDesc] = useState('')
   const [vis, setVis] = useState<Visibility>('org')
@@ -990,7 +996,7 @@ export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClos
   const toast = useToast()
   useLayoutEffect(() => {
     if (!sp) return
-    setTab('general'); setName(sp.name); setDesc(sp.desc); setVis(visOf(sp)); setAppr(!!sp.approvals); setKeepLong(!!sp.keepLong); setInvite('')
+    setTab(nextSettingsTab ?? 'general'); nextSettingsTab = null; setFlow(null); setName(sp.name); setDesc(sp.desc); setVis(visOf(sp)); setAppr(!!sp.approvals); setKeepLong(!!sp.keepLong); setInvite('')
     const owner = people[sp.createdBy ?? 'marta'] ?? me
     const others = Object.values(people).filter((p) => p.id !== owner.id).slice(0, Math.max(0, Math.min(7, sp.members - 1)))
     const roles: SpaceRole[] = ['admin', 'edit', 'edit', 'view', 'edit', 'view', 'edit']
@@ -1034,9 +1040,10 @@ export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClos
   const creator = sp && (people[sp.createdBy ?? 'marta'] ?? me)
   return createPortal(
     <Dialog open={!!sp} onClose={onClose} width={560}>
-      {sp && <>
+      {sp && flow && <SourceFlowView space={sp.id} flow={flow} onFlow={setFlow} onBack={() => setFlow(null)} />}
+      {sp && !flow && <>
         <div className="flex items-center gap-2.5"><Avatar person={spaceAvatar(sp)} size={32} /><span data-tip={sp.name} className="flex-1 text-[18px] font-semibold truncate">{sp.name}</span><button onClick={onClose} aria-label="Close" className="size-8 rounded-[8px] flex items-center justify-center hover:bg-muted"><Ic icon={X} /></button></div>
-        <Tabs className="mt-4" items={[['general', 'General'], ['members', 'Members'], ['notifications', 'Notifications']] as const} value={tab} onChange={setTab} />
+        <Tabs className="mt-4" items={[['general', 'General'], ['members', 'Members'], ['notifications', 'Notifications'], ...(manage && sp.id !== 'me' ? [['sources', 'Sources'] as const] : [])] as const} value={tab} onChange={setTab} />
         <div className="mt-4 min-h-[300px]">
           {tab === 'general' && <div className="flex flex-col gap-4">
             <Field label="Name" value={name} onChange={setName} />
@@ -1105,6 +1112,7 @@ export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClos
               )})}
             </div>
           </div>}
+          {tab === 'sources' && <SourcesTab space={sp.id} spaceName={sp.name} onFlow={setFlow} />}
           {tab === 'notifications' && <div className="flex flex-col">
             <div className="text-[13px] text-secondary mb-2">Only for you. Everyone picks their own.</div>
             {NOTIF_ROWS.filter(([k]) => k !== 'requests' || manage).map(([k, l, d]) => (
