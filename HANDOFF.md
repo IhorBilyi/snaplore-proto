@@ -35,7 +35,7 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] `src/browser.tsx`, `src/ext.tsx`: fake Chrome window, fake extension popup, fake share picker. The real extension has real Chrome constraints.
 - [ ] "Video" = screenshots plus a 100 ms timer. No media element, no buffering, no real captions.
 - [ ] AI is canned: chapter finding, chapter names, article, slides, Ask answers, AI document writer, transcript. Timings are invented.
-- [ ] Translation and the language menu change a label only.
+- [ ] Translation and the language menu change a label only (a Guide also swaps its title for a canned translation). Translating, voices, Listen and Regenerate are timers.
 - [ ] Upgrade dialog button "Switch to X · Prototype" stands in for checkout. No billing exists.
 - [ ] Image upload in documents always inserts the same image.
 - [ ] Permissions: nothing checks who you are. "Viewer" is a simulate switch that only affects the video page.
@@ -118,6 +118,15 @@ Updated Dec 16, 2026 · main `9ff62dc`
 **Counts and data**
 - [ ] Spaces and folders always show the real number of items inside.
 
+**Guide languages** (doc G2, Dec 18, `src/languages.tsx`, code only, awaiting Ihor's review)
+- [ ] Author: Guide ··· › Languages…, or Manage languages… at the bottom of the header language menu. Opens the Languages dialog.
+- [ ] Source row: recorded language, voice = Original narration or an AI voice. Translations always use an AI voice (Ava · warm, Leo · calm, Mia · bright), each with a preview.
+- [ ] Add language (searchable list) → Translating n of N chapters → Ready. ··· = Preview in X, Translate again, Remove (confirm + Undo).
+- [ ] Editing chapters puts translations Out of date with the changed chapters listed; banner "Update all", per-row Update redoes only the changed chapters. Readers see the older translation meanwhile.
+- [ ] Expand a language = sound for each chapter: Listen, make again, mute.
+- [ ] Limit: Free/Pro original only (→ Team), Team 3 per guide not counting the original (→ Enterprise), Enterprise all.
+- [ ] Switch "Open shared links in the reader's language" (default on, browser language, else the original). Readers only see languages that are not still translating; the page says "Opened in German, your browser's language · Show original".
+
 ## 5. Plans and gating
 Table copied from the parallel prototype ("Version B"). Numbers are not confirmed pricing, see section 11.
 
@@ -135,7 +144,7 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] **No spaces at all on Free and Pro** (Ihor, Dec 15). No teaser rows, no Space in the Create menu, no space bylines. Everything lives in Private; Home is Inbox only.
 - [ ] Upgrade moment = dialog showing your plan vs the needed plan, then carries on with what was interrupted.
 - [ ] Source: `src/plans.tsx` (`PLAN_TABLE`, `PLAN_LIMITS`, `UPGRADE` copy per reason).
-- [ ] Not enforced in the prototype: 5 min length limit, 3 languages on Team, analytics / branding gates, downgrade and over-limit states.
+- [ ] Not enforced in the prototype: 5 min length limit, analytics / branding gates, downgrade and over-limit states.
 - [ ] The prototype hides spaces by moving items into Private when the plan drops. That is a demo trick, not the real downgrade behaviour (undefined).
 
 **Retention**

@@ -115,7 +115,17 @@ export type Item = {
   restoredFrom?: string
   /* Connected sources (doc S11): a document that came from GitHub, Bitbucket, Google Docs or Confluence */
   source?: ItemSource
+  /* Languages (doc G2, Dec 18): a guide's translations, managed by the author in the Languages dialog (languages.tsx).
+     The source language is langSource (default English), read by langVoice ('Original' = the recorded narration, or an AI voice).
+     Each translation always has an AI voice. state: translating (done = chapters translated so far), ready, or outdated once
+     the author changes chapters after it was translated (changed = those chapter ids). muted = chapters with no sound in that language.
+     langAuto = a shared link opens in the reader's own language when the guide has it (default on). */
+  langs?: GuideLang[]
+  langSource?: string
+  langVoice?: string
+  langAuto?: boolean
 }
+export type GuideLang = { name: string; voice: string; state: 'translating' | 'ready' | 'outdated'; done?: number; changed?: string[]; muted?: string[]; at?: string }
 export type DocState = 'waiting' | 'published' | 'approved'
 
 /* A document's blocks (Version B note editor): text you type in place, screenshots, embedded videos or guides that open at a
@@ -180,7 +190,7 @@ const seedItems: Item[] = [
   { id: 'r-billing', kind: 'recording', title: 'Billing settings walkthrough', owner: 'marta', duration: 167, img: IMG.desktop, chapters: [], views: 24, comments: [], commentCount: 3, date: '2 days ago', group: 'This week', slug: 'billing-8f2k' },
   { id: 'r-onboard', kind: 'recording', title: 'Onboard a new teammate', owner: 'tom', duration: 252, img: IMG.slack, chapters: [], views: 118, comments: [], commentCount: 12, date: 'Yesterday', group: 'This week', slug: 'onboard-a91c' },
   { id: 'r-export', kind: 'recording', title: 'Export the monthly report', owner: 'oleh', duration: 167, img: IMG.stripeReporting, chapters: exportChapters, views: 128, comments, commentCount: 3, date: '2 days ago', group: 'This week', folder: undefined, slug: 'export-3d7e', readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
-  { id: 'g-export', kind: 'recording', entity: 'guide', space: 'me', title: 'Monthly report export guide', owner: 'marta', duration: 167, img: IMG.stripeReporting, chapters: exportChapters, views: 12, comments, commentCount: 3, date: 'Today', group: 'This week', slug: 'export-guide-4k2p', readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
+  { id: 'g-export', kind: 'recording', entity: 'guide', space: 'me', title: 'Monthly report export guide', owner: 'marta', duration: 167, img: IMG.stripeReporting, chapters: exportChapters, views: 12, comments, commentCount: 3, date: 'Today', group: 'This week', slug: 'export-guide-4k2p', langs: [{ name: 'Ukrainian', voice: 'Ava · warm', state: 'ready', at: 'Dec 16' }, { name: 'German', voice: 'Leo · calm', state: 'outdated', changed: [exportChapters[2].id], at: 'Dec 12' }], langAuto: true, readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
   { id: 'r-export-long', kind: 'recording', title: 'Export the monthly report', owner: 'marta', duration: 167, img: IMG.stripeReporting, chapters: longChapters, views: 128, comments, commentCount: 3, date: '2 days ago', group: 'This week', folder: '_states', slug: 'export-long', readTime: 4, intro: 'Get last month’s financial report out of Stripe as a CSV.', clipNote: 'Each chapter has its own clip if you’d rather watch it.', articleNote: 'adds notes for Starter plans', before: 'CSV export needs the Admin or Finance role. On the Starter plan, exports cover the last 12 months only.', transcript: exportTranscript },
   /* Review state "Video · nothing yet": no chapters, no comments, no views, and nothing was said (silent) */
   { id: 'r-blank', kind: 'recording', space: 'me', title: 'Quick screen capture', owner: 'marta', duration: 48, img: IMG.desktop, chapters: [], views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week', folder: '_states', slug: 'blank', silent: true, article: false },

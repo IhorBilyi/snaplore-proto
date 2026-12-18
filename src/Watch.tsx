@@ -20,6 +20,7 @@ import { duplicateItem } from './menuActions'
 import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
 import { EmptyNote } from './empty'
 import { gateGuide, openUpgrade, planAllows, useTeam } from './plans'
+import { LanguagesDialog, langOf, readerLangs, sourceOf, titleIn } from './languages'
 
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
    Video = no side panel, centred player (VA). Article = A01. Slides = one screenshot per chapter (SA deck + SD present).
@@ -78,6 +79,14 @@ export function Watch() {
   const [trFull, setTrFull] = useState(false)
   const [lang, setLang] = useState(LANGS[0])
   const [langOpen, setLangOpen] = useState(false)
+  /* Languages (doc G2): the author's Languages dialog, and whether the link opened in the reader's browser language */
+  const [langsDlg, setLangsDlg] = useState(false)
+  const [autoLang, setAutoLang] = useState(false)
+  useEffect(() => {
+    const i = get().items.find((x) => x.id === route.id), rl = get().readerLang
+    if (i && linkView && i.entity === 'guide' && i.langAuto !== false && rl && readerLangs(i).includes(rl)) { setLang(rl); setAutoLang(true) }
+    else { setLang(LANGS[0]); setAutoLang(false) }
+  }, [route.id, linkView]) // eslint-disable-line
   const toast = useToast()
   /* Signing in from a shared link: you become a signed-in teammate with view access (no app nav changes for the owner flows) */
   const signIn = () => { if (sharePreview) { toast({ text: 'Preview only: visitors log in here' }); return } set((s) => ({ signup: null, sim: { ...s.sim, signedOut: false, viewer: true } })); toast({ text: 'Signed in', icon: Check }) }
@@ -162,14 +171,23 @@ export function Watch() {
 
 
   /* Version B plans: other languages come with Team */
+  /* Languages (doc G2): a Guide offers its own languages (original + every translation that isn't still translating);
+     the owner also gets Manage languages… at the bottom. A plain Video keeps translated captions and transcript. */
+  const langList = vpG ? readerLangs(it) : LANGS
+  const pickLang = (l: string) => { setLang(l); setAutoLang(false) }
   const langBtn = vp && (
     <div className="relative">
       <IconBtn icon={Languages} label={`Language: ${lang}`} outline width={36} active={langOpen} onClick={() => setLangOpen(!langOpen)} />
       <AnimatePresence>{langOpen && (
-        <Menu className="right-0 top-11" width={220} onClose={() => setLangOpen(false)} items={LANGS.map((l, k) => ({ label: l, checked: l === lang, sub: k > 0 && !langsOk ? 'Team' : undefined, onClick: () => (k === 0 || langsOk ? setLang(l) : openUpgrade('languages', () => setLang(l))) }))} />
+        <Menu className="right-0 top-11" width={230} onClose={() => setLangOpen(false)} items={[
+          ...langList.map((l, k) => ({ label: l, checked: l === lang, sub: !vpG && k > 0 && !langsOk ? 'Team' : vpG && langOf(it, l)?.state === 'outdated' && !recipient ? 'Out of date' : undefined, onClick: () => (vpG || k === 0 || langsOk ? pickLang(l) : openUpgrade('languages', () => pickLang(l))) })),
+          ...(vpG && !recipient ? [{ divider: true, label: '' }, { label: 'Manage languages…', icon: Languages, onClick: () => setLangsDlg(true) }] : []),
+        ]} />
       )}</AnimatePresence>
     </div>
   )
+  const translated = vpG && lang !== langList[0]
+  const curLang = translated ? langOf(it, lang) : undefined
   return (
     <div className="absolute inset-0 flex bg-white">
       <div className="flex-1 min-w-0 flex flex-col">
@@ -255,6 +273,7 @@ export function Watch() {
                   ...(vpG ? [
                     { label: 'Regenerate screenshots', icon: ImageUp, disabled: !!it.guideGen || !it.chapters.length, onClick: () => { remakeSlides(it.id); setFormat('slides') } },
                     { label: 'View as reader', icon: Eye, onClick: () => set((s) => ({ readerPreview: true, sim: { ...s.sim, viewer: true } })) },
+                    { label: 'Languages…', icon: Languages, sub: it.langs?.length ? `${it.langs.length + 1} languages` : undefined, onClick: () => setLangsDlg(true) },
                   ] : []),
                   { divider: true, label: '' },
                   { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
@@ -290,7 +309,7 @@ export function Watch() {
         <div className="flex-1 flex min-h-0 relative">
           <AnimatePresence>
             {trFull && <TranscriptFull it={it} pl={pl} setPl={setPl} seek={seek} onClose={() => setTrFull(false)} lang={lang}
-              setLang={(l) => { setLang(l); if (l !== LANGS[0]) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} />}
+              langs={langList} setLang={(l) => { pickLang(l); if (l !== langList[0] && !vpG) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} />}
           </AnimatePresence>
           <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
             {/* L1 (Ihor Dec 8, ?vpanel): framed 12px player pinned to the top, 32px padding on all sides; the video scales with the window. */}
@@ -299,7 +318,7 @@ export function Watch() {
             {/* Video (VA): no side panel, player centred at 1120 with title and comments on the same column */}
             <div className={cx(view === 'video' && !full && 'max-w-[1120px] mx-auto mt-8 rounded-[12px] overflow-hidden', vp && !full && 'rounded-[12px] overflow-hidden')}>
             <VideoPlayer it={it} pl={pl} setPl={setPl} seek={seek} full={full} setFull={setFull} wait={wait} onNext={next} onReplay={replay} auto={auto} setAuto={(v) => { setAuto(v); if (v && wait != null) next(wait) }}
-              cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={(l) => { setLang(l); if (l !== LANGS[0]) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} pins={pins} />
+              cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} langs={langList} guide={vpG} setLang={(l) => { pickLang(l); if (l !== langList[0] && !vpG) toast({ text: `Captions and transcript in ${l}`, icon: Languages }) }} pins={pins} />
             </div>
             {trOn && !full && <div className={cx(view === 'video' && 'max-w-[1120px] mx-auto')}><ReadAlong it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} onExpand={() => setTrFull(true)} /></div>}
             {vp && !full && <ReactStrip t={pl.t} signedOut={signedOut} />}
@@ -309,8 +328,17 @@ export function Watch() {
                 {/* 02 VB-b final (Ihor Dec 15, Figma 1476:4212): video on top, strip, then title and the two-line byline; no description */}
                 {!recipient ? (
                   <InlineEdit value={it.title} editing={renaming} setEditing={setRenaming} single onSave={(v) => updateItem(it.id, { title: v || it.title })}
-                    className="text-[24px] tracking-[-0.3px] leading-tight font-bold" view={(v, pen) => <h1 title={v} className="line-clamp-2">{v}{pen}</h1>} label="Edit title" />
-                ) : <h1 title={it.title} className="text-[24px] tracking-[-0.3px] leading-tight font-bold line-clamp-2">{it.title}</h1>}
+                    className="text-[24px] tracking-[-0.3px] leading-tight font-bold" view={(v, pen) => <h1 title={v} className="line-clamp-2">{translated ? titleIn(v, lang) : v}{pen}</h1>} label="Edit title" />
+                ) : <h1 title={it.title} className="text-[24px] tracking-[-0.3px] leading-tight font-bold line-clamp-2">{translated ? titleIn(it.title, lang) : it.title}</h1>}
+                {/* Languages (doc G2): reading a translation says so, with a way back to the original */}
+                {translated && (
+                  <div className="mt-2 text-[13px] text-secondary flex items-center gap-1.5 flex-wrap">
+                    <Ic icon={Languages} size={14} />
+                    <span>{autoLang ? `Opened in ${lang}, your browser’s language` : `${lang}, translated from ${sourceOf(it)} by Snaplore`}{curLang ? ` · read by ${curLang.voice}` : ''}</span>
+                    <span>·</span><button className="text-link hover:underline" onClick={() => pickLang(langList[0])}>Show original</button>
+                    {!recipient && curLang?.state === 'outdated' && <><span>·</span><button className="text-warning font-medium hover:underline" onClick={() => setLangsDlg(true)}>Out of date, update</button></>}
+                  </div>
+                )}
                 <Byline it={it} className="mt-4" meta={<>Updated {it.date} · <ViewsLink it={it} owner={!recipient} /></>} />
                 {/* Version B retention: within two weeks of expiring, the owner gets one quiet banner with Keep */}
                 {!recipient && isExpiring(it, retention) && (
@@ -391,6 +419,7 @@ export function Watch() {
       </AnimatePresence>
       </div>
       {!recipient && <WriteDocDialog video={it} open={writeDoc} onClose={() => setWriteDoc(false)} />}
+      {!recipient && vpG && <LanguagesDialog it={it} open={langsDlg} onClose={() => setLangsDlg(false)} onPreview={(l) => { pickLang(l); toast({ text: `Previewing in ${l}`, icon: Languages }) }} />}
       {signedOut && <SignUpDialog onDone={(how) => { if (sharePreview) { set({ signup: null }); toast({ text: 'Preview only: visitors sign up here' }); return } set((s) => ({ signup: null, sim: { ...s.sim, signedOut: false, viewer: true } })); toast({ text: how === 'login' ? 'Signed in' : 'Welcome to Snaplore', icon: Check }) }} />}
     </div>
   )
@@ -502,11 +531,11 @@ function GeneratePlaceholder({ icon, title, busyTitle, text, cta, busyCta = 'Gen
 }
 
 /* ============ Player ============ */
-function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onReplay, auto, setAuto, cc, setCc, trOn, setTrOn, lang, setLang, pins }: {
+function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onReplay, auto, setAuto, cc, setCc, trOn, setTrOn, lang, setLang, pins, langs, guide }: {
   it: Item; pl: Player; setPl: React.Dispatch<React.SetStateAction<Player>>; seek: (t: number, play?: boolean) => void
   full: boolean; setFull: (v: boolean) => void; wait: number | null; onNext: (i: number) => void; onReplay: (i: number) => void
   auto: boolean; setAuto: (v: boolean) => void
-  cc: boolean; setCc: (v: boolean) => void; trOn: boolean; setTrOn: (v: boolean) => void; lang: string; setLang: (l: string) => void
+  cc: boolean; setCc: (v: boolean) => void; trOn: boolean; setTrOn: (v: boolean) => void; lang: string; setLang: (l: string) => void; langs?: string[]; guide?: boolean
   pins?: { t: number; label: string }[]
 }) {
   const n = it.chapters.length
@@ -607,7 +636,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
         <PTip label={full ? 'Exit full screen' : 'Full screen'} k="F" align="end"><button onClick={() => setFull(!full)} aria-label={full ? 'Exit full screen' : 'Full screen'} className={CTL}><Ic icon={full ? Minimize : Maximize} size={16} /></button></PTip>
       </div>
       <AnimatePresence>
-        {menu && <SettingsMenu page={menu} setPage={setMenu} cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={setLang} quality={quality} setQuality={setQuality} />}
+        {menu && <SettingsMenu page={menu} setPage={setMenu} cc={cc} setCc={setCc} trOn={trOn} setTrOn={setTrOn} lang={lang} setLang={setLang} langs={langs} guide={guide} quality={quality} setQuality={setQuality} />}
       </AnimatePresence>
     </div>
   )
@@ -683,9 +712,9 @@ function SpeedMenu({ speed, setSpeed, onClose }: { speed: number; setSpeed: (v: 
 /* ============ Player settings menu (Figma DS "Player settings menu" 969:2624; Video player "Settings open") ============ */
 const LANGS = ['English (original)', 'Ukrainian', 'German', 'Spanish', 'French', 'Polish']
 const QUALITIES: [string, string][] = [['2160p', '4K'], ['1440p', ''], ['1080p', 'HD'], ['720p', ''], ['480p', ''], ['360p', ''], ['Auto', '(1080p)']]
-function SettingsMenu({ page, setPage, cc, setCc, trOn, setTrOn, lang, setLang, quality, setQuality }: {
+function SettingsMenu({ page, setPage, cc, setCc, trOn, setTrOn, lang, setLang, quality, setQuality, langs = LANGS, guide }: {
   page: 'main' | 'quality' | 'language'; setPage: (p: null | 'main' | 'quality' | 'language') => void
-  cc: boolean; setCc: (v: boolean) => void; trOn: boolean; setTrOn: (v: boolean) => void; lang: string; setLang: (l: string) => void
+  cc: boolean; setCc: (v: boolean) => void; trOn: boolean; setTrOn: (v: boolean) => void; lang: string; setLang: (l: string) => void; langs?: string[]; guide?: boolean
   quality: string; setQuality: (q: string) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -720,7 +749,7 @@ function SettingsMenu({ page, setPage, cc, setCc, trOn, setTrOn, lang, setLang, 
         <button onClick={() => setPage('language')} className={row}><Ic icon={Languages} size={15} /><span className="flex-1">Language</span><span className="text-white/50 truncate max-w-[130px]">{lang}</span><Ic icon={ChevronRight} size={16} className="text-white/50" /></button>
         <button onClick={() => setPage('quality')} className={row}><Ic icon={Monitor} size={15} /><span className="flex-1">Quality</span><span className="text-white/50">{quality === 'Auto' ? 'Auto (1080p)' : quality}</span><Ic icon={ChevronRight} size={16} className="text-white/50" /></button>
       </>) : page === 'quality' ? sub('Quality', QUALITIES.map((q) => q[0]), quality, setQuality, undefined, (v) => QUALITIES.find((q) => q[0] === v)![1])
-        : sub('Language', LANGS, lang, setLang, 'Captions and the transcript are translated by Snaplore. The voice stays original.')}
+        : sub('Language', langs, lang, setLang, guide ? 'The chapters, article, slides and captions are translated by Snaplore and read by an AI voice.' : 'Captions and the transcript are translated by Snaplore. The voice stays original.')}
     </motion.div>
   )
 }
@@ -762,7 +791,7 @@ function ReadAlong({ it, t, seek, onExpand }: { it: Item; t: number; seek: (t: n
    a coral playhead sliding down through both, and a mini player on the right. */
 const TL_SC = 4.6 // px per second
 const TL_GAP = 32 // min distance between two lines
-function TranscriptFull({ it, pl, setPl, seek, onClose, lang, setLang }: { it: Item; pl: Player; setPl: React.Dispatch<React.SetStateAction<Player>>; seek: (t: number, play?: boolean) => void; onClose: () => void; lang: string; setLang: (l: string) => void }) {
+function TranscriptFull({ it, pl, setPl, seek, onClose, lang, setLang, langs = LANGS }: { it: Item; pl: Player; setPl: React.Dispatch<React.SetStateAction<Player>>; seek: (t: number, play?: boolean) => void; onClose: () => void; lang: string; setLang: (l: string) => void; langs?: string[] }) {
   const lines = transcriptFor(it)
   const n = it.chapters.length
   const ci = n ? chapterAt(it, pl.t) : -1
@@ -805,7 +834,7 @@ function TranscriptFull({ it, pl, setPl, seek, onClose, lang, setLang }: { it: I
         <div className="relative">
           <button onClick={() => setLangOpen(!langOpen)} className={cx(iconBtn, langOpen && 'bg-muted text-ink')} title={`Language · ${lang}`}><Ic icon={Languages} /></button>
           <AnimatePresence>{langOpen && (
-            <Menu className="right-0 top-10" width={220} onClose={() => setLangOpen(false)} items={LANGS.map((l) => ({ label: l, icon: l === lang ? Check : undefined, onClick: () => setLang(l) }))} />
+            <Menu className="right-0 top-10" width={220} onClose={() => setLangOpen(false)} items={langs.map((l) => ({ label: l, icon: l === lang ? Check : undefined, onClick: () => setLang(l) }))} />
           )}</AnimatePresence>
         </div>
         <button onClick={onClose} className={iconBtn} title="Close transcript (Esc)"><Ic icon={X} /></button>

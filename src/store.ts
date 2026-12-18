@@ -95,9 +95,11 @@ export type State = {
   /* Plan (Version B): Free / Pro / Team / Enterprise, switched in the Review panel. Team = the full demo. */
   plan: 'free' | 'pro' | 'team' | 'enterprise'
   /* Upgrade moment open (plans.tsx); then = what it interrupted, carried on after Switch */
-  upgrade: null | { reason: 'recordings' | 'guides' | 'length' | 'ask' | 'spaces' | 'qr' | 'languages' | 'branding' | 'mark'; then?: () => void }
+  upgrade: null | { reason: 'recordings' | 'guides' | 'length' | 'ask' | 'spaces' | 'qr' | 'languages' | 'languagesAll' | 'branding' | 'mark'; then?: () => void }
   /* Signed-out visitor: the sign-up dialog (Figma VP/Sign-up dialog 1305:23917). 'comment' = opened from the comment field */
   signup: null | 'comment' | 'header'
+  /* Languages (doc G2): the visitor's browser language, simulated by the Review panel (a shared guide opens in it) */
+  readerLang: string | null
   /* Settings › Profile (doc S13): personal details, sign-in email (with a pending change until the link is
      confirmed; the old email keeps working and the change can be cancelled) and when the password was last changed */
   /* Connected sources (doc S11): GitHub / Bitbucket / Google Docs / Confluence connections per space, see sources.tsx */
@@ -125,7 +127,7 @@ const init = (first = false): State => ({
   source: 'Full screen', camera: true, mic: true, cameraName: 'FaceTime HD Camera', micName: 'MacBook Air Microphone',
   sim: { cameraBlocked: false, noMic: false, offline: false, viewer: false, signedOut: false, empty: false, loading: false, fast: false },
   gate: null,
-  signup: null,
+  signup: null, readerLang: null,
   items: [...initialItems, ...seedSourceDocs()], connections: SEED_CONNECTIONS.map((c) => ({ ...c, pending: c.pending && [...c.pending] })), lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
   navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, archivedSpaces: ARCHIVED, spaceConfirm: null, pinnedSpaces: ['me', 's0', 's1', 's2', 's3', 's4', 's5'], recentSpaces: ['s6', 's7'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
@@ -193,7 +195,15 @@ export const setEmptyAccount = (v: boolean) => {
 export const setSim = (k: keyof State['sim'], v: boolean) => (k === 'empty' ? setEmptyAccount(v) : set((s) => ({ sim: { ...s.sim, [k]: v } })))
 
 export const updateItem = (id: string, p: Partial<Item>) =>
-  set((s) => ({ items: s.items.map((i) => (i.id === id ? { ...i, ...p } : i)) }))
+  set((s) => ({ items: s.items.map((i) => (i.id === id ? staleLangs(i, { ...i, ...p }) : i)) }))
+/* Languages (doc G2): changing a guide's chapters puts its finished translations out of date, listing what changed */
+function staleLangs(was: Item, now: Item): Item {
+  if (!now.langs?.length || !('chapters' in now) || was.chapters === now.chapters) return now
+  const changed = now.chapters.filter((c) => { const o = was.chapters.find((x) => x.id === c.id); return !o || o.title !== c.title || o.desc !== c.desc || o.start !== c.start }).map((c) => c.id)
+  const gone = was.chapters.some((c) => !now.chapters.find((x) => x.id === c.id))
+  if (!changed.length && !gone) return now
+  return { ...now, langs: now.langs.map((l) => (l.state === 'translating' ? l : { ...l, state: 'outdated' as const, changed: [...new Set([...(l.changed ?? []), ...changed])] })) }
+}
 
 /* Chapters from markers made while recording. No markers = no chapters. */
 export const chaptersFromMarkers = (markers: number[]) => {

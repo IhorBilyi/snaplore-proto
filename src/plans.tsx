@@ -38,6 +38,8 @@ const TEAM: Feature[] = [...PRO, 'spaces', 'approvals', 'qr', 'analytics', 'lang
 const FEATURES: Record<Plan, Feature[]> = { free: ['madeWithMark'], pro: PRO, team: TEAM, enterprise: [...TEAM, 'languagesAll', 'branding'] }
 export const planAllows = (plan: Plan, f: Feature) => FEATURES[plan].includes(f)
 export const planAtLeast = (plan: Plan, target: Plan) => PLAN_ORDER.indexOf(plan) >= PLAN_ORDER.indexOf(target)
+/* Languages per guide, not counting the original (doc G2): Team 3, Enterprise all */
+export const langLimit = (plan: Plan) => (planAllows(plan, 'languagesAll') ? Infinity : planAllows(plan, 'languages3') ? 3 : 0)
 export const has = (f: Feature) => planAllows(get().plan, f)
 /* Team or above: spaces show everywhere */
 export const useTeam = () => useStore((s) => planAllows(s.plan, 'spaces'))
@@ -51,7 +53,7 @@ export const isNearLimit = (used: number, limit: number) => Number.isFinite(limi
 const usedText = (noun: string, used: number, limit: number) => (used > limit ? `${used} ${noun} (Free includes ${limit})` : `${used} of ${limit} ${noun}`)
 
 /* ---------- Upgrade moments ---------- */
-export type UpgradeReason = 'recordings' | 'guides' | 'length' | 'ask' | 'spaces' | 'qr' | 'languages' | 'branding' | 'mark'
+export type UpgradeReason = 'recordings' | 'guides' | 'length' | 'ask' | 'spaces' | 'qr' | 'languages' | 'languagesAll' | 'branding' | 'mark'
 type Copy = { to: Exclude<Plan, 'free'>; title: string; line: () => string; reassure?: () => string | undefined; gained: string; rows: PlanRowId[] }
 const stays = (noun: string, used: number, limit: number) => (used >= limit ? `Your ${used} ${noun} stay as they are. Only a new one needs Pro.` : undefined)
 export const UPGRADE: Record<UpgradeReason, Copy> = {
@@ -71,6 +73,7 @@ export const UPGRADE: Record<UpgradeReason, Copy> = {
   spaces: { to: 'team', title: 'Share spaces with your team on Team', line: () => 'Spaces, members and approvals are part of Team.', gained: 'Your team’s spaces are in the sidebar.', rows: ['spaces', 'ask', 'qr', 'languages'] },
   qr: { to: 'team', title: 'Print QR codes with Team', line: () => 'QR codes are part of Team.', gained: 'QR codes are in Share, ready to print.', rows: ['qr', 'spaces', 'ask', 'languages'] },
   languages: { to: 'team', title: 'Translate guides with Team', line: () => 'Translations are part of Team.', gained: 'Each guide can now have up to 3 languages.', rows: ['languages', 'spaces', 'ask', 'qr'] },
+  languagesAll: { to: 'enterprise', title: 'Add every language with Enterprise', line: () => 'Team includes 3 languages per guide.', gained: 'Add as many languages to a guide as you like.', rows: ['languages', 'branding'] },
   branding: { to: 'enterprise', title: 'Make it yours with Enterprise', line: () => 'Branding, a custom domain and SSO are part of Enterprise.', gained: 'Set up your brand, domain and sign-in in Settings.', rows: ['branding', 'languages', 'spaces', 'qr'] },
 }
 

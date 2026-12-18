@@ -165,6 +165,8 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
       ['Teammate · view only (Video)', () => watchAs('r-export', { viewer: true, share: { video: true, article: true } })],
       ['Teammate · view only (Guide)', () => watchAs('g-export', { viewer: true })],
       ['Signed out visitor', () => watchAs('r-export', { signedOut: true, share: { video: true, article: true } })],
+      /* Languages (doc G2): the guide's link opens in the visitor's browser language when the guide has it */
+      ['Signed out · guide in their language (German)', () => watchAs('g-export', { signedOut: true, readerLang: 'German' })],
       ['Sign in to view (Acme only)', () => watchAs('r-export', { gate: 'signin' })],
       ['No access (invited only)', () => watchAs('r-export', { gate: 'noaccess' })],
       ['Link no longer works', () => watchAs('r-export', { gate: 'off' })],
@@ -223,9 +225,9 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
 function emptyAt(route: Route) { reset(); setEmptyAccount(true); set({ navOpen: true }); go(route) }
 
 /* Open a watch page as owner, recipient or signed-out visitor */
-function watchAs(id: string, o: { t?: number; format?: 'video' | 'article' | 'guide' | 'slides'; viewer?: boolean; signedOut?: boolean; gate?: Gate; share?: { video: boolean; article: boolean } } = {}) {
+function watchAs(id: string, o: { t?: number; format?: 'video' | 'article' | 'guide' | 'slides'; viewer?: boolean; signedOut?: boolean; gate?: Gate; share?: { video: boolean; article: boolean }; readerLang?: string } = {}) {
   set((s) => ({
-    gate: o.gate ?? null,
+    gate: o.gate ?? null, readerLang: o.readerLang ?? null,
     sim: { ...s.sim, viewer: !!o.viewer || !!o.gate, signedOut: !!o.signedOut },
     items: o.share ? s.items.map((i) => (i.id === id ? { ...i, share: o.share } : i)) : s.items,
   }))
