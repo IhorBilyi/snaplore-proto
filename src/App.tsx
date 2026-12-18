@@ -190,6 +190,15 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
     ],
   },
   {
+    /* Plan and billing (doc S19): plan details, usage, invoices, cancel at period end + resume */
+    group: 'Settings · Plan and billing', items: [
+      ['Team · plan and billing', () => { reset(); setPlan('team'); set({ navOpen: true }); go({ name: 'settings', tab: 'plan' }) }],
+      ['Pro · plan and billing', () => { reset(); setPlan('pro'); set({ navOpen: true }); go({ name: 'settings', tab: 'plan' }) }],
+      ['Free · usage', () => { reset(); setPlan('free'); set({ navOpen: true }); go({ name: 'settings', tab: 'plan' }) }],
+      ['Subscription cancelled', () => { reset(); setPlan('team'); set((s) => ({ navOpen: true, billing: { ...s.billing, cancelled: true } })); go({ name: 'settings', tab: 'plan' }) }],
+    ],
+  },
+  {
     /* Security (doc G10): company-wide two-factor rule + session timeout; your own two-factor in Profile */
     group: 'Settings · Security', items: [
       ['Security page', () => { reset(); setPlan('team'); set({ navOpen: true }); go({ name: 'settings', tab: 'security' }) }],

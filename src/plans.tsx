@@ -8,6 +8,7 @@ import { motion } from 'motion/react'
 import { Check, Plus, Sparkles, Users } from 'lucide-react'
 import { get, go, set, setPlan, startRecord, useStore } from './store'
 import { Badge, Btn, Dialog, Ic, cx, useToast } from './ui'
+import { BillingHistory, CancelSubscription, CancelledBanner, PaymentMethod, PlanDetails, PlanUsage } from './billing'
 
 export type Plan = 'free' | 'pro' | 'team' | 'enterprise'
 export const PLAN_ORDER: Plan[] = ['free', 'pro', 'team', 'enterprise']
@@ -193,43 +194,46 @@ export function TeamPreview() {
   )
 }
 
-/* Settings › Plan and billing: the whole table, your plan marked, and the next step */
+/* Settings › Plan and billing: plan details, usage, the whole table with your plan marked, payment, invoices, cancel (billing.tsx) */
 const NEXT: Partial<Record<Plan, UpgradeReason>> = { free: 'recordings', pro: 'spaces', team: 'branding' }
 export function PlanSettings() {
   const plan = useStore((s) => s.plan)
   useStore((s) => s.items)
-  const u = usageOf()
-  const L = PLAN_LIMITS[plan]
-  const bar = (v: number) => <div className="h-1.5 rounded-full bg-muted overflow-hidden mt-2"><div className={cx('h-full rounded-full', v >= 0.8 ? 'bg-warning' : 'bg-rec-bright')} style={{ width: `${Math.min(100, v * 100)}%` }} /></div>
   const next = NEXT[plan]
+  const paid = plan === 'free' ? null : plan
   return (
     <div className="w-[720px] flex flex-col gap-8">
       <div className="rounded-[16px] border border-line-strong p-6">
+        {paid && <CancelledBanner plan={paid} />}
         <div className="flex items-center gap-3">
           <span className="flex-1 text-[18px] font-semibold">You are on {PLAN_LABELS[plan]}.</span>
           {next && <Btn kind="primary" icon={Sparkles} onClick={() => openUpgrade(next)}>Upgrade to {PLAN_LABELS[UPGRADE[next].to]}</Btn>}
         </div>
-        {plan === 'free' && <>
-          <div className="mt-4"><div className="flex text-[14px]"><span className="flex-1 font-medium">Recordings</span><span className="text-secondary">{usedText('recordings', u.recordings, L.recordings)}</span></div>{bar(u.recordings / L.recordings)}</div>
-          <div className="mt-3"><div className="flex text-[14px]"><span className="flex-1 font-medium">Guides</span><span className="text-secondary">{usedText('guides', u.guides, L.guides)}</span></div>{bar(u.guides / L.guides)}</div>
-        </>}
+        {paid ? <PlanDetails plan={paid} /> : <p className="text-[14px] text-secondary mt-1">Free forever, for one person. No card needed.</p>}
       </div>
-      <table className="w-full border-separate border-spacing-0 text-[13px] leading-[18px]">
-        <thead><tr>
-          <th className="text-left py-2 pr-3 font-normal text-secondary">Feature</th>
-          {PLAN_ORDER.map((p) => (
-            <th key={p} className={cx('px-3 py-2 text-left font-semibold', p === plan && 'bg-rec-subtle/40 rounded-t-[10px]')}>
-              {PLAN_LABELS[p]}{p === plan && <span className="block text-[11px] font-semibold text-rec">Your plan</span>}
-            </th>
-          ))}
-        </tr></thead>
-        <tbody>{(Object.keys(PLAN_TABLE) as PlanRowId[]).map((id) => (
-          <tr key={id}>
-            <th className="text-left border-t border-line py-2 pr-3 font-normal text-secondary align-top">{PLAN_TABLE[id].label}</th>
-            {PLAN_ORDER.map((p) => <td key={p} className={cx('border-t border-line px-3 py-2 align-top', p === plan && 'bg-rec-subtle/40 font-medium')}>{PLAN_TABLE[id].plans[p]}</td>)}
-          </tr>
-        ))}</tbody>
-      </table>
+      <PlanUsage plan={plan} />
+      <section>
+        <h2 className="text-[16px] font-semibold">Features included</h2>
+        <table className="w-full mt-3 border-separate border-spacing-0 text-[13px] leading-[18px]">
+          <thead><tr>
+            <th className="text-left py-2 pr-3 font-normal text-secondary">Feature</th>
+            {PLAN_ORDER.map((p) => (
+              <th key={p} className={cx('px-3 py-2 text-left font-semibold', p === plan && 'bg-rec-subtle/40 rounded-t-[10px]')}>
+                {PLAN_LABELS[p]}{p === plan && <span className="block text-[11px] font-semibold text-rec">Your plan</span>}
+              </th>
+            ))}
+          </tr></thead>
+          <tbody>{(Object.keys(PLAN_TABLE) as PlanRowId[]).map((id) => (
+            <tr key={id}>
+              <th className="text-left border-t border-line py-2 pr-3 font-normal text-secondary align-top">{PLAN_TABLE[id].label}</th>
+              {PLAN_ORDER.map((p) => <td key={p} className={cx('border-t border-line px-3 py-2 align-top', p === plan && 'bg-rec-subtle/40 font-medium')}>{PLAN_TABLE[id].plans[p]}</td>)}
+            </tr>
+          ))}</tbody>
+        </table>
+      </section>
+      {paid && <PaymentMethod plan={paid} />}
+      {paid && <BillingHistory plan={paid} />}
+      {paid && <CancelSubscription plan={paid} />}
     </div>
   )
 }

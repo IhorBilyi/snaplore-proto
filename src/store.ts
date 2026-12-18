@@ -98,6 +98,8 @@ export type State = {
   phoneFor: string | null
   /* Plan (Version B): Free / Pro / Team / Enterprise, switched in the Review panel. Team = the full demo. */
   plan: 'free' | 'pro' | 'team' | 'enterprise'
+  /* Subscription (doc S19, billing.tsx): billing cycle and a cancel that takes effect at the end of the period */
+  billing: { cycle: 'monthly' | 'yearly'; cancelled: boolean }
   /* Upgrade moment open (plans.tsx); then = what it interrupted, carried on after Switch */
   upgrade: null | { reason: 'recordings' | 'guides' | 'length' | 'ask' | 'spaces' | 'qr' | 'languages' | 'languagesAll' | 'branding' | 'mark'; then?: () => void }
   /* Signed-out visitor: the sign-up dialog (Figma VP/Sign-up dialog 1305:23917). 'comment' = opened from the comment field */
@@ -141,7 +143,7 @@ const init = (first = false): State => ({
   items: [...initialItems, ...seedSourceDocs()], connections: SEED_CONNECTIONS.map((c) => ({ ...c, pending: c.pending && [...c.pending] })), lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
   navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, archivedSpaces: ARCHIVED, spaceConfirm: null, pinnedSpaces: ['me', 's0', 's1', 's2', 's3', 's4', 's5'], recentSpaces: ['s6', 's7'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
-  recordSpace: null, moveFor: null, renameFor: null, staleFor: null, newFolderIn: null, newSpace: false, readerPreview: false, sharePreview: null, shareOpenFor: null, retention: '1y', trashDays: 30, libExpiring: false, phoneFor: null, plan: 'team', upgrade: null,
+  recordSpace: null, moveFor: null, renameFor: null, staleFor: null, newFolderIn: null, newSpace: false, readerPreview: false, sharePreview: null, shareOpenFor: null, retention: '1y', trashDays: 30, libExpiring: false, phoneFor: null, plan: 'team', billing: { cycle: 'monthly', cancelled: false }, upgrade: null,
   profile: { first: 'Ihor', last: 'Bilyi', org: 'Acme', title: 'Product designer', birth: '1992-04-17', email: 'ihor@acme.com', pendingEmail: null, pwChanged: '3 months ago' },
   users: USERS, security: { require2FA: false, timeoutDays: 30 }, membersNo2FA: false, groups: GROUPS, spaceGroups: seedSpaceGroups(SPACES), itemGroups: ITEM_GROUPS,
 })
@@ -182,7 +184,7 @@ export const setPlan = (plan: State['plan']) => {
     state = { ...state, spaces: t.spaces, archivedSpaces: t.archivedSpaces, pinnedSpaces: t.pinnedSpaces, recentSpaces: t.recentSpaces,
       items: state.items.map((i) => { const w = t.where.get(i.id); return w && i.space === 'me' && w.space !== 'me' ? { ...i, ...w } : i }) }
   }
-  state = { ...state, plan }
+  state = { ...state, plan, billing: { ...state.billing, cancelled: false } }
   subs.forEach((f) => f())
 }
 export function useStore<T>(sel: (s: State) => T): T {
