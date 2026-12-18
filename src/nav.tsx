@@ -1,3 +1,4 @@
+import { AgentTile, agentPending, openAgentApprove } from './agentrec'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowUp, ChevronsUpDown, Inbox, House, LayoutGrid, Check, CheckCheck, ChevronDown, FileText, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
@@ -899,7 +900,7 @@ function NotificationsSheet({ close }: { close: () => void }) {
   const [replyTo, setReplyTo] = useState<string | null>(null)
   useKey((e) => { if (e.key === 'Escape') { if (replyTo) setReplyTo(null); else close() } })
   const readAll = () => set((s) => ({ notifs: s.notifs.map((n) => ({ ...n, unread: false })) }))
-  let list = notifs.filter((n) => tab === 'all' || n.kind === tab)
+  let list = notifs.filter((n) => tab === 'all' || n.kind === tab || (tab === 'request' && n.kind === 'agent'))
   if (unreadOnly) list = list.filter((n) => n.unread)
   const groups: [string, Notif[]][] = tab === 'request'
     ? [['Waiting for you', list.filter((n) => n.state === 'pending')], ['Answered', list.filter((n) => n.state !== 'pending')]]
@@ -964,24 +965,32 @@ function NotifRow({ n, onOpen, replying, onReply, onReplied }: { n: Notif; onOpe
     notifs: s.notifs.map((x) => (x.id === n.id ? { ...x, state, unread: false } : x)),
     spaces: state === 'approved' ? s.spaces.map((x) => (x.id === n.space ? { ...x, members: x.members + 1 } : x)) : s.spaces,
   }))
-  const status = n.kind === 'request' && n.state !== 'pending' ? (n.state === 'approved' ? 'Approved as Can view · ' : 'Declined · ') : ''
+  const status = n.kind === 'request' && n.state !== 'pending' ? (n.state === 'approved' ? 'Approved as Can view · ' : 'Declined · ')
+    : n.kind === 'agent' && n.state !== 'pending' ? (n.state === 'approved' ? 'Approved · ' : 'Discarded · ') : ''
   return (
     <>
       <div onClick={onOpen} className={cx('group relative flex items-start gap-3 px-5 py-3.5 transition-colors duration-150', (n.to || n.kind === 'request') && 'cursor-pointer hover:bg-subtle')}>
         {n.unread && <span className="absolute left-[7px] top-[27px] size-1.5 rounded-full bg-rec-bright" />}
-        {p ? <Avatar person={p} size={32} /> : <span className="size-8 rounded-full bg-muted flex items-center justify-center shrink-0 text-ink"><Ic icon={Check} /></span>}
+        {n.kind === 'agent' ? <AgentTile size={32} /> : p ? <Avatar person={p} size={32} /> : <span className="size-8 rounded-full bg-muted flex items-center justify-center shrink-0 text-ink"><Ic icon={Check} /></span>}
         <div className="flex-1 min-w-0">
           <div className="text-[13px] leading-[19px] text-secondary">
             {p && <><span className="font-medium text-ink">{p.name}</span> {n.verb} </>}
+            {n.kind === 'agent' && <><span className="font-medium text-ink">{item?.agentRec?.by ?? 'An AI agent'}</span> {n.verb} </>}
             <span className="font-medium text-ink">{n.obj}</span>{n.tail}
           </div>
-          {n.sub && <div className="text-[13px] leading-[19px] text-secondary">{n.sub}</div>}
+          {n.sub && !(n.kind === 'agent' && n.state !== 'pending') && <div className="text-[13px] leading-[19px] text-secondary">{n.sub}</div>}
           <div className="mt-0.5 flex items-center gap-2 text-[12px] leading-4 text-secondary">
             <span className="truncate">{status}{n.where} · {n.when}</span>
             {canReply && <button onClick={stop(onReply)} className={cx('font-medium text-rec hover:text-rec-hover transition-opacity duration-150', replying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100')}>Reply</button>}
           </div>
           {n.quote && <div className="mt-2 pl-2.5 border-l-2 border-line-strong text-[13px] leading-[19px] text-ink line-clamp-2">{n.quote}</div>}
           {n.replied && <div className="mt-2 text-[12px] leading-4 text-secondary">You replied: <span className="text-ink">{n.replied}</span></div>}
+          {n.kind === 'agent' && n.state === 'pending' && agentPending(item) && (
+            <div className="flex gap-2 mt-3">
+              <Btn size="sm" kind="primary" onClick={stop(() => { onOpen(); openAgentApprove(n.to!) })}>Approve</Btn>
+              <Btn size="sm" onClick={stop(onOpen)}>Review</Btn>
+            </div>
+          )}
           {n.kind === 'request' && n.state === 'pending' && (
             <div className="flex gap-2 mt-3" title={sp ? `Adds ${p?.name.split(' ')[0]} to ${sp.name} with Can view` : undefined}>
               <Btn size="sm" kind="primary" onClick={stop(() => decide('approved'))}>Approve</Btn>

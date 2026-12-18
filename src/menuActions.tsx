@@ -10,6 +10,7 @@ import { Badge } from './ui'
 import type { Item } from './data'
 import { CreateSpaceDialog } from './nav'
 import { MarkOutdatedHost } from './outdated'
+import { AgentApproveHost } from './agentrec'
 import { folderRoute } from './spaceContent'
 import { addFolder, folderById } from './spacesData'
 import { get, go, set, updateItem, useStore } from './store'
@@ -162,6 +163,7 @@ export function MenuHosts() {
   return (<>
     <RenameHost />
     <MarkOutdatedHost />
+    <AgentApproveHost />
     <NewFolderHost />
     <PhoneUploadHost />
     <CreateSpaceDialog open={newSpace} onClose={() => set({ newSpace: false })} />

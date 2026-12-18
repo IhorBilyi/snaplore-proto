@@ -2,9 +2,10 @@
    filters by workspace, creator and type (Notes / Video). Here: every document that isn't published yet (never shared,
    unpublished changes, or waiting for review), filtered by Space, Creator and Type (written from scratch / from a video). */
 import { FileText, LayoutGrid, Lock, Search, Users, Video, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { AgentDraftRow, agentPendingList } from './agentrec'
 import { people, type Item } from './data'
-import { Avatar, Badge, Ic, KindIc } from './ui'
+import { Avatar, Badge, Ic, KindIc, Tabs } from './ui'
 import { go, useStore } from './store'
 import { draftStatus, draftsFor, when, type DraftStatus } from './docs'
 import { spaceOf } from './spaceContent'
@@ -30,6 +31,11 @@ export function DraftsPage() {
   const items = useStore((s) => s.items)
   const spaces = useStore((s) => s.spaces)
   useStore((s) => s.plan)
+  const routeTab = useStore((s) => (s.route.name === 'drafts' ? s.route.tab : undefined))
+  const [tab, setTab] = useState<'all' | 'agents'>(routeTab ?? 'all')
+  useEffect(() => { if (routeTab) setTab(routeTab) }, [routeTab])
+  /* Guides AI agents recorded over MCP wait here until you approve them (doc G5, Figma G5-B) */
+  const agentsAll = agentPendingList(items)
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<{ Space?: string; Creator?: string; Type?: string }>({})
   const all = draftsFor(items)
@@ -44,6 +50,7 @@ export function DraftsPage() {
   const t = q.trim().toLowerCase()
   if (t) list = list.filter((i) => i.title.toLowerCase().includes(t) || (i.intro ?? '').toLowerCase().includes(t))
   const filtered = !!t || Object.values(filter).some(Boolean)
+  const agents = agentsAll.filter((i) => (!t || i.title.toLowerCase().includes(t)) && !filter.Type && !filter.Space && (!filter.Creator || who(i.owner) === filter.Creator))
   const clear = () => { setQ(''); setFilter({}) }
 
   return (
@@ -60,9 +67,22 @@ export function DraftsPage() {
             </label>
           )}
         </div>
-        <p className="text-[14px] text-secondary mt-1">Documents that aren’t published yet. Nobody else sees a draft until you share or publish it.</p>
+        <p className="text-[14px] text-secondary mt-1">Things that aren’t published yet. Nobody else sees a draft until you share or publish it. Guides recorded by AI agents wait here until you approve them.</p>
+        <Tabs className="mt-5" items={[['all', 'All drafts'], ['agents', <span key="a" className="flex items-center gap-1.5">From agents{agentsAll.length > 0 && <span className="h-5 min-w-5 px-1.5 rounded-full bg-warning-subtle text-warning text-[12px] font-medium flex items-center justify-center">{agentsAll.length}</span>}</span>]] as const} value={tab} onChange={setTab} />
 
-        {all.length === 0 ? (
+        {tab === 'agents' ? (
+          agentsAll.length === 0 ? (
+            <EmptyState art="library" title="Nothing waiting" text="When an AI agent records a guide for you through MCP, it waits here until you approve it. Connect agents in Settings › AI clients." />
+          ) : (
+            <div className="mt-5">
+              <div className="h-10 flex items-center text-[13px] text-secondary border-b border-line">
+                <span className="w-[480px]">Name</span><span className="w-[200px]">Suggested space</span><span className="w-[200px]">Recorded for</span><span>Recorded</span>
+              </div>
+              {agentsAll.map((it) => <AgentDraftRow key={it.id} it={it} />)}
+              <p className="mt-4 text-[12px] text-secondary">Approve publishes the guide to the space you pick and turns its agent skill on. Discard moves it to Trash.</p>
+            </div>
+          )
+        ) : all.length === 0 && agentsAll.length === 0 ? (
           <EmptyState art="library" title="No drafts" text="Documents you haven’t shared yet, and shared ones with changes you haven’t published, show up here." />
         ) : <>
           <div className="h-10 mt-6 flex items-center gap-2">
@@ -72,7 +92,7 @@ export function DraftsPage() {
             {filtered && <button className="text-[13px] text-secondary hover:text-ink ml-1" onClick={clear}>Clear</button>}
           </div>
           <div className="mt-5">
-            {list.length === 0 ? (
+            {list.length === 0 && agents.length === 0 ? (
               <EmptyState art="search" title={t ? <>No drafts match “{q.trim()}”</> : 'No drafts match these filters'} text="Try another word, or clear the filters.">
                 <button onClick={clear} className="h-9 px-3.5 rounded-[10px] bg-muted hover:bg-muted-hover text-[14px] font-semibold">Clear search and filters</button>
               </EmptyState>
@@ -80,6 +100,7 @@ export function DraftsPage() {
               <div className="h-10 flex items-center text-[13px] text-secondary border-b border-line">
                 <span className="w-[480px]">Name</span><span className="w-[200px]">Space</span><span className="w-[200px]">Creator</span><span>Edited</span>
               </div>
+              {agents.map((it) => <AgentDraftRow key={it.id} it={it} />)}
               {list.map((it) => <DraftRow key={it.id} it={it} st={draftStatus(it)!} space={spaceName(it)} />)}
             </>}
           </div>

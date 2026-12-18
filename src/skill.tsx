@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { AlertTriangle, Bot, Check, ChevronRight, Copy, Download, FileCode2, Monitor, MoreHorizontal, Plus, RotateCcw, Sparkles, Trash2, Undo2, X, type LucideIcon } from 'lucide-react'
 import type { Item, SkillFile } from './data'
-import { updateItem } from './store'
+import { set, updateItem } from './store'
 import { AGENT_MODES, actOf, agentOf } from './agents'
 import { connectedClientNames } from './integrations'
 import { Badge, Btn, Dialog, GuideIcon, Ic, IconBtn, Menu, Ring, cx, useToast } from './ui'
@@ -121,7 +121,9 @@ export function SkillPanel({ it, toChapters }: { it: Item; toChapters: () => voi
     updateItem(it.id, { skill: { ...s, ...p, state: 'draft', changed: false, at: 'just now' } })
     if (wasApproved) toast({ text: 'Back to draft. Agents keep the approved skill until you approve again.', icon: Undo2 })
   }
-  const approve = () => { updateItem(it.id, { skill: { ...s, state: 'approved', changed: false, approvedAt: 'today', uses: s.uses ?? 0 } }); toast({ text: 'Skill approved. Agents can follow it now.', icon: Check }) }
+  const approve = () => { if (it.agentRec && !it.agentRec.approved) { set({ agentApproveFor: it.id }); return }
+    approve0() }
+  const approve0 = () => { updateItem(it.id, { skill: { ...s, state: 'approved', changed: false, approvedAt: 'today', uses: s.uses ?? 0 } }); toast({ text: 'Skill approved. Agents can follow it now.', icon: Check }) }
   const md = skillMd(it, s)
   const copy = () => { navigator.clipboard?.writeText(md).catch(() => {}); toast({ text: 'SKILL.md copied', icon: Copy }) }
   const download = () => {

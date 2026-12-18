@@ -159,6 +159,8 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
       ['Video page', () => { location.href = `${location.pathname}?vpanel` }],
       ['Guide page', () => { location.href = `${location.pathname}?vpanel=guide` }],
       ['Just recorded · no chapters', () => { const r = get().review; reset(); setSimple(); set({ review: r, time: 94, markers: [] }); finishRecording() }],
+      ['Guide recorded by an AI agent · needs approval', () => { reset(); set({ navOpen: true }); go({ name: 'watch', id: 'g-agent-stripe' }) }],
+      ['Drafts · From agents', () => { reset(); set({ navOpen: true }); go({ name: 'drafts', tab: 'agents' }) }],
       ['Just recorded · naming chapters', () => { reset(); set({ time: 167, markers: [41, 78, 125], titles: ['Open billing settings'] }); finishRecording() }],
     ],
   },

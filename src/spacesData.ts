@@ -167,7 +167,7 @@ export const ARCHIVED: Space[] = [
 }))
 
 /* Notifications (N6, Ihor Dec 11). Title reads: <who> <verb> <obj><tail>; names + object in ink, verb in grey. */
-export type NotifKind = 'comment' | 'mention' | 'share' | 'request' | 'ready'
+export type NotifKind = 'comment' | 'mention' | 'share' | 'request' | 'ready' | 'agent'
 export type NotifDay = 'Today' | 'Yesterday' | 'Earlier'
 export type Notif = {
   id: string; kind: NotifKind; who?: string; verb: string; obj: string; tail?: string; sub?: string; quote?: string
@@ -175,6 +175,8 @@ export type Notif = {
   space?: string; state?: 'pending' | 'approved' | 'declined'; replied?: string
 }
 export const NOTIFS: Notif[] = [
+  /* doc G5: a guide an AI agent recorded, waiting for approval (agentrec.tsx) */
+  { id: 'n9', kind: 'agent', verb: 'recorded a guide for you:', obj: 'Export the monthly report from Stripe', sub: 'Waiting for your approval', where: 'Private', when: '4m ago', day: 'Today', unread: true, to: 'g-agent-stripe', state: 'pending' },
   { id: 'n1', kind: 'comment', who: 'daniel', verb: 'commented on', obj: 'Set up SSO with Okta', quote: 'Can we add the SCIM step after 2:14? IT asked for it.', where: 'Product', when: '2m ago', day: 'Today', unread: true, to: 'r-sso', at: '2:14' },
   { id: 'n0', kind: 'request', who: 'dana', verb: 'asked to join', obj: 'Design', quote: 'I’m picking up the onboarding redesign next week.', where: 'Design', when: '10m ago', day: 'Today', unread: true, space: 's4', state: 'pending' },
   { id: 'n3', kind: 'request', who: 'oleh', verb: 'asked to join', obj: 'Sales', quote: 'I need the demo videos for a call on Friday.', where: 'Sales', when: '40m ago', day: 'Today', unread: true, space: 's1', state: 'pending' },

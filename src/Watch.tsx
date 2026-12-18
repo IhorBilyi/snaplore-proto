@@ -1,4 +1,5 @@
 import { SkillIcon, SkillPanel } from './skill'
+import { AgentApprovalBar } from './agentrec'
 import { ancestorsIn } from './tree'
 import { FileCode2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -332,6 +333,8 @@ export function Watch() {
           <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
             {/* L1 (Ihor Dec 8, ?vpanel): framed 12px player pinned to the top, 32px padding on all sides; the video scales with the window. */}
             <div className={cx(vp && !full && 'p-8')}>
+              {/* Guide an AI agent recorded (doc G5, Figma S5): approval bar above the player, owner only */}
+              {vpG && !recipient && !full && <AgentApprovalBar it={it} className="mb-4" />}
             <div className={cx(vp && !full && 'w-full')}>
             {/* Video (VA): no side panel, player centred at 1120 with title and comments on the same column */}
             <div className={cx(view === 'video' && !full && 'max-w-[1120px] mx-auto mt-8 rounded-[12px] overflow-hidden', vp && !full && 'rounded-[12px] overflow-hidden')}>

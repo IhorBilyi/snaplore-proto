@@ -1,3 +1,4 @@
+import { agentPending } from './agentrec'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Archive, ArchiveRestore, ArrowDownUp, ChevronDown, Clock, CopyPlus, Download, Eye, FileText, Folder, FolderInput, FolderPlus,
@@ -395,11 +396,13 @@ export function ItemCard({ it, showSpace, by, selected, selecting, onToggle, onT
             <Chip>{fmt(it.duration)}</Chip>
           </div>
         )}
-        {(it.fresh || expiring || it.stale || (it.kind === 'article' && it.state && it.state !== 'published' && it.state !== 'approved')) && (
+        {(it.fresh || expiring || it.stale || agentPending(it) || (it.kind === 'article' && it.state && it.state !== 'published' && it.state !== 'approved')) && (
           <span className="absolute left-2 bottom-2 flex gap-1">
             {it.fresh && <Badge tone="success">New</Badge>}
             {/* Mark as out of date (doc G4, O1) */}
             {it.stale && <Badge tone="warning">Out of date</Badge>}
+            {/* Recorded by an AI agent, waiting for approval (doc G5) */}
+            {agentPending(it) && <Badge tone="warning">Needs approval</Badge>}
             {/* Version B: Waiting for review on documents not out yet */}
             {it.state === 'waiting' && <Badge tone="warning">Waiting for review</Badge>}
             {/* Version B retention: the owner sees it within two weeks of expiring */}
@@ -555,6 +558,7 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
         <span data-tip={it.title} className="truncate">{it.title}</span>
         {rowExpiring && <Badge tone="warning">{expiryText(daysLeft(it)!)}</Badge>}
         {it.stale && <span className="shrink-0"><Badge tone="warning">Out of date</Badge></span>}
+        {agentPending(it) && <span className="shrink-0"><Badge tone="warning">Needs approval</Badge></span>}
         {it.state === 'waiting' && <span className="shrink-0"><Badge tone="warning">Waiting for review</Badge></span>}
         {folder && <span className="text-[13px] text-secondary shrink-0">{folderCount(it)} {folderCount(it) === 1 ? 'item' : 'items'}</span>}
       </span>
