@@ -8,11 +8,13 @@ export type LibView = 'trash' | 'shared' | 'recent' | 'favourites' | 'later'
 export type SettingsTab = 'profile' | 'preferences' | 'notifications' | 'general' | 'members' | 'spaces' | 'plan' | 'integrations' | 'retention'
 /* Review panel opens a nav popover or dialog directly */
 export type NavDemo = null | 'account' | 'notifs' | 'create' | 'space-menu' | 'space-settings' | 'flyout' | 'filter' | 'overlay' | 'ask'
-export type NavItemId = 'home' | 'library' | 'shared' | 'ask' | 'trash'
+export type NavItemId = 'home' | 'library' | 'drafts' | 'shared' | 'ask' | 'trash'
 export type Route =
   | { name: 'library'; folder?: string; view?: LibView; space?: string; sfolder?: string }
   | { name: 'settings'; tab?: SettingsTab }
   | { name: 'home' }
+  /* Drafts (Ihor Dec 18, doc S4): every document that isn't published yet, with search + Space / Creator / Type filters */
+  | { name: 'drafts' }
   | { name: 'spaces' }
   | { name: 'space-folders'; space: string }
   | { name: 'watch'; id: string; format?: 'video' | 'article' | 'guide' | 'slides'; t?: number }

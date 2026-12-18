@@ -1,5 +1,6 @@
 import { SharePreviewBar } from './Share'
 import { HomePage } from './home'
+import { DraftsPage } from './drafts'
 import { TooltipLayer } from './tooltip'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { AppNav, type NavActive } from './nav'
@@ -106,7 +107,7 @@ function AppTab() {
   /* Dec 10: view-only teammates keep the app nav; only a signed-out visitor loses it (Figma U1) */
   const showNav = route.name !== 'watch' || !signedOutV
   const active: NavActive =
-    route.name === 'home' ? { item: 'home' } : route.name === 'ask' ? { item: 'ask' } : route.name === 'watch' ? { item: 'library' } : route.name === 'settings' ? { item: 'settings' }
+    route.name === 'home' ? { item: 'home' } : route.name === 'drafts' ? { item: 'drafts' } : route.name === 'ask' ? { item: 'ask' } : route.name === 'watch' ? { item: 'library' } : route.name === 'settings' ? { item: 'settings' }
       : route.name === 'spaces' ? { item: 'spaces' } : route.name === 'space-folders' ? { item: null, space: route.space, sfolder: '*' }
         : lib.space ? { item: lib.space === 'me' ? 'private' : null, space: lib.space, sfolder: lib.sfolder }
           : lib.folder ? { item: 'private', space: 'me', sfolder: lib.folder }
@@ -123,7 +124,7 @@ function AppTab() {
           <motion.div key={key}
             className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}>
             {route.name === 'watch' ? <Watch /> : route.name === 'ask' ? <AskPage /> : route.name === 'settings' ? <SettingsPage />
-              : route.name === 'home' ? <HomePage /> : route.name === 'spaces' ? <AllSpaces /> : route.name === 'space-folders' ? <SpaceFolders /> : <Library />}
+              : route.name === 'home' ? <HomePage /> : route.name === 'drafts' ? <DraftsPage /> : route.name === 'spaces' ? <AllSpaces /> : route.name === 'space-folders' ? <SpaceFolders /> : <Library />}
           </motion.div>
         </AnimatePresence>
       </div>

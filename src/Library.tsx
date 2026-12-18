@@ -268,7 +268,7 @@ function LibraryView() {
   )
 }
 
-function FilterChip({ icon, label, options, value, onChange }: { icon: typeof Video; label: string; options: string[]; value?: string; onChange: (v?: string) => void }) {
+export function FilterChip({ icon, label, options, value, onChange }: { icon: typeof Video; label: string; options: string[]; value?: string; onChange: (v?: string) => void }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="relative">

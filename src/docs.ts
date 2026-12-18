@@ -199,3 +199,19 @@ export function demoUnpublished(id: string) {
   body.splice(Math.min(4, body.length), 0, { kind: 'h', text: 'Before you invite' }, { kind: 'p', text: 'Check your plan has free seats. Each person you invite takes one, and the invite stays open for 7 days.' })
   updateItem(id, { shared: true, pub: { title: it.title, body: was, at: it.date }, body, ...derived(body), date: 'Just now', state: undefined })
 }
+
+/* ---------- Drafts (Ihor Dec 18, doc S4 "Drafts page") ----------
+   A draft is a document that isn't out as it stands: never shared yet, shared with edits waiting to publish, or sent for
+   approval. You see your own drafts, plus others' that wait for you to approve. */
+export type DraftStatus = 'new' | 'changes' | 'waiting'
+export function draftStatus(it: Item): DraftStatus | null {
+  if (it.kind !== 'article' || it.trashed || it.folder === '_states') return null
+  if (docState(it) === 'waiting' && needsApproval(it)) return 'waiting'
+  if (!isShared(it)) return 'new'
+  if (hasChanges(it)) return 'changes'
+  return null
+}
+export const draftsFor = (items: Item[]) => items.filter((it) => {
+  const st = draftStatus(it)
+  return !!st && (it.owner === 'marta' || (st === 'waiting' && canApprove(it)))
+})
