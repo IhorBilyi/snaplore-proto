@@ -17,7 +17,7 @@ import { Library } from './Library'
 import { Watch } from './Watch'
 import { AskPage } from './ask'
 import { IMG } from './data'
-import { createDocument, demoUnpublished } from './docs'
+import { createDocument, demoUnpublished, saveDraft } from './docs'
 import { chaptersFromMarkers, finishRecording, get, go, navDemo, reset, set, setEmptyAccount, setSim, setSimple, useStore, type Gate, type LibView, type Route, type State } from './store'
 import { Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
 
@@ -170,6 +170,7 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
     group: 'Documents · publish', items: [
       ['Not shared yet · just Share', () => { reset(); set({ navOpen: true }); go({ name: 'library' }); createDocument('me') }],
       ['Shared · unpublished changes', () => { reset(); set({ navOpen: true }); demoUnpublished('a-invite'); go({ name: 'watch', id: 'a-invite' }) }],
+      ['Shared · saved as draft', () => { reset(); set({ navOpen: true }); demoUnpublished('a-invite'); saveDraft('a-invite'); go({ name: 'watch', id: 'a-invite' }) }],
       ['Recipient · still sees the published version', () => { reset(); demoUnpublished('a-invite'); go({ name: 'watch', id: 'a-invite' }); watchAs('a-invite', { signedOut: true }) }],
     ],
   },

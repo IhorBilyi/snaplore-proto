@@ -3,7 +3,7 @@
    See docs.ts for the model and the flow. */
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Check, ChevronRight, CopyPlus, Eye, FileText, Globe, Lock, Undo2, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, Link2, List, MoreHorizontal, Pencil, Search, Sparkles, Trash2, Upload, Video, X,
+  Bell, BellOff, Check, ChevronDown, ChevronRight, FilePen, Loader2, CopyPlus, Eye, FileText, Globe, Lock, Undo2, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, Link2, List, MoreHorizontal, Pencil, Search, Sparkles, Trash2, Upload, Video, X,
 } from 'lucide-react'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
@@ -13,7 +13,7 @@ import { go, set, updateItem, useStore } from './store'
 import { duplicateItem } from './menuActions'
 import { SharePopover, startSharePreview } from './Share'
 import { Byline, Comments, HeaderCrumbs, ShareSplit } from './Watch'
-import { PRESETS, UNTITLED, WRITING_MS, approve, canApprove, changedBlocks, createLinkedDocument, discardChanges, docBody, docState, embeddable, hasChanges, isOut, isShared, linkedTo, markShared, needsApproval, pubAt, pubBody, pubTitle, publish, renameDoc, requestChanges, when, saveDocBody, sendForApproval, titleFocused, wantsTitleFocus, writeDocFromVideo, writeFromVideo, type Preset } from './docs'
+import { PRESETS, UNTITLED, WRITING_MS, approve, canApprove, changedBlocks, createLinkedDocument, discardChanges, docBody, followers, saveDraft, docState, embeddable, hasChanges, isOut, isShared, linkedTo, markShared, needsApproval, pubAt, pubBody, pubTitle, publish, renameDoc, requestChanges, when, saveDocBody, sendForApproval, titleFocused, wantsTitleFocus, writeDocFromVideo, writeFromVideo, type Preset } from './docs'
 import { spaceOf } from './spaceContent'
 
 type PickOf = Extract<DocBlock, { kind: 'pick' }>['of']
@@ -41,7 +41,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
   const changed = owner ? changedBlocks(it) : new Set<number>()
   const [publishing, setPublishing] = useState(false)
   const [discard, setDiscard] = useState(false)
-  const doPublish = () => { setPublishing(true); window.setTimeout(() => { publish(it.id); setPublishing(false) }, 700) }
+  const doPublish = (notify = true) => { setPublishing(true); window.setTimeout(() => { publish(it.id, notify); setPublishing(false) }, 700) }
   const space = useStore((s) => s.spaces.find((x) => x.id === spaceOf(it)))
 
   /* Not out yet: a shared link or a view-only teammate gets nothing to read (Version B: drafts are the author's alone) */
@@ -63,7 +63,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
       <div className="h-[52px] px-6 flex items-center gap-2 border-b border-divider shrink-0 relative">
         {signedOut ? <span title="Snaplore"><Logo height={21} /></span> : <HeaderCrumbs it={it} owner={owner} />}
         <span className="flex-1" />
-        {owner && <PublishStatus shared={shared} changes={changes} publishing={publishing} waiting={st === 'waiting'} at={pubAt(it)} />}
+        {owner && <PublishStatus shared={shared} changes={changes} publishing={publishing} waiting={st === 'waiting'} at={pubAt(it)} quiet={!!it.pub?.quiet} told={followers(it)} draft={changes ? it.draftAt : undefined} />}
         {!signedOut && (
           <div className="relative">
             <button onClick={() => setMore(!more)} aria-label="More" className={cx('press h-8 w-9 rounded-[8px] flex items-center justify-center bg-canvas border border-line-strong hover:bg-subtle hover:border-line-hover', more && 'bg-muted')}><Ic icon={MoreHorizontal} /></button>
@@ -92,9 +92,10 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
             {/* One filled button: Publish (or Send for approval) while edits wait, with Share beside it as secondary; Share otherwise */}
             {(changes && st !== 'waiting') || publishing ? (<>
               <Btn size="sm" icon={Share} onClick={() => setShare(!share)}>Share</Btn>
-              <Btn size="sm" kind="primary" loading={publishing} disabled={publishing} onClick={() => (approvals ? sendForApproval(it.id) : doPublish())}>{approvals ? 'Send for approval' : 'Publish'}</Btn>
+              <PublishSplit approvals={approvals} publishing={publishing} space={space?.id === 'me' ? undefined : space?.name}
+                onPublish={(notify) => (approvals ? sendForApproval(it.id) : doPublish(notify))} onDraft={() => saveDraft(it.id)} />
             </>) : <ShareSplit onShare={() => setShare(!share)} onCopy={() => markShared(it.id)} slug={it.slug} />}
-            <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} onPublish={approvals ? undefined : doPublish} className="right-0 top-10" />}</AnimatePresence>
+            <AnimatePresence>{share && <SharePopover item={it} onClose={() => setShare(false)} onPublish={approvals ? undefined : () => doPublish()} className="right-0 top-10" />}</AnimatePresence>
           </div>
         )}
       </div>
@@ -146,16 +147,50 @@ const discards = new Map<string, number>()
 const discardKey = (it: Item) => discards.get(it.id) ?? 0
 const bumpDiscard = (id: string) => discards.set(id, (discards.get(id) ?? 0) + 1)
 
+/* S3 (Ihor Dec 18, old app parity): Publish is a split button. The main half publishes and notifies; the chevron offers
+   Publish and notify, Publish without notifying, and Save as draft. In a space with approvals: Send for approval + Save as draft.
+   Same shape as ShareSplit: two coral pills, 2px gap, outer corners 8, inner corners 3. */
+function PublishSplit({ approvals, publishing, space, onPublish, onDraft }: { approvals: boolean; publishing: boolean; space?: string; onPublish: (notify: boolean) => void; onDraft: () => void }) {
+  const [open, setOpen] = useState(false)
+  const pill = 'press h-full bg-rec inline-flex items-center justify-center text-[13px] font-medium hover:bg-rec-hover active:bg-rec-pressed disabled:bg-[#e9a497]'
+  const who = space ? `Everyone in ${space} gets it in their Inbox` : 'Everyone with access gets it in their Inbox'
+  const draft = { label: 'Save as draft', icon: FilePen, sub: 'Only you see the edits for now', onClick: onDraft }
+  return (
+    <div className="relative">
+      <div className="h-8 inline-flex gap-0.5 text-white">
+        <button disabled={publishing} onClick={() => onPublish(true)} className={cx(pill, 'pl-3 pr-2.5 rounded-l-[8px] rounded-r-[3px] gap-1.5')}>
+          {publishing && <Loader2 size={16} strokeWidth={1.75} absoluteStrokeWidth className="spin" />}{approvals ? 'Send for approval' : 'Publish'}
+        </button>
+        <button disabled={publishing} onClick={() => setOpen(!open)} aria-label="Publish options" title="Publish options" className={cx(pill, 'w-8 rounded-r-[8px] rounded-l-[3px]', open && 'bg-rec-pressed')}>
+          <Ic icon={ChevronDown} size={16} />
+        </button>
+      </div>
+      <AnimatePresence>{open && (
+        <Menu className="right-0 top-10" width={300} onClose={() => setOpen(false)} items={approvals ? [
+          { label: 'Send for approval', icon: Check, sub: 'An admin reviews it before the link updates', onClick: () => onPublish(true) },
+          draft,
+        ] : [
+          { label: 'Publish and notify', icon: Bell, sub: who, onClick: () => onPublish(true) },
+          { label: 'Publish without notifying', icon: BellOff, sub: 'The link updates quietly', onClick: () => onPublish(false) },
+          { divider: true, label: '' },
+          draft,
+        ]} />
+      )}</AnimatePresence>
+    </div>
+  )
+}
+
 /* Header status left of ··· (Figma Doc/Publish status 1527:3655): private, published, unpublished changes, publishing */
-function PublishStatus({ shared, changes, publishing, waiting, at }: { shared: boolean; changes: boolean; publishing: boolean; waiting: boolean; at: string }) {
-  const k = publishing ? 'publishing' : !shared ? 'private' : waiting && changes ? 'waiting' : changes ? 'changes' : 'published'
+function PublishStatus({ shared, changes, publishing, waiting, at, quiet, told, draft }: { shared: boolean; changes: boolean; publishing: boolean; waiting: boolean; at: string; quiet: boolean; told: number; draft?: string }) {
+  const k = publishing ? 'publishing' : !shared ? 'private' : waiting && changes ? 'waiting' : changes && draft ? 'draft' : changes ? 'changes' : 'published'
   return (
     <div className="mr-2 h-8 flex items-center gap-1.5 text-[13px] text-secondary whitespace-nowrap">
       {k === 'private' && <><Ic icon={Lock} size={16} />Only you · Saved</>}
       {k === 'published' && (at === 'Just now'
-        ? <><Ic icon={Check} size={16} className="text-success" />Published just now</>
+        ? <><Ic icon={Check} size={16} className="text-success" />Published just now · {quiet || !told ? 'no one notified' : `${told} ${told === 1 ? 'person' : 'people'} notified`}</>
         : <><Ic icon={Globe} size={16} />Published {when(at)}</>)}
       {k === 'changes' && <><span className="size-4 flex items-center justify-center"><span className="size-2 rounded-full bg-rec-bright" /></span><span className="font-medium text-ink">Unpublished changes</span>· Saved</>}
+      {k === 'draft' && <><Ic icon={FilePen} size={16} /><span className="font-medium text-ink">Draft</span>· Saved {when(draft!)}</>}
       {k === 'waiting' && <><span className="size-4 flex items-center justify-center"><span className="size-2 rounded-full bg-warning" /></span><span className="font-medium text-ink">Waiting for review</span></>}
       {k === 'publishing' && <>Publishing…</>}
     </div>

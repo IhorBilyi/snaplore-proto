@@ -103,7 +103,10 @@ export type Item = {
      From then on edits autosave to the owner's copy (body/title) and the link keeps showing pub, until Publish copies them over.
      undefined = an older document that is already out, with nothing waiting to publish. */
   shared?: boolean
-  pub?: { title: string; body: DocBlock[]; at: string }
+  /* quiet = published without notifying anyone (S3, Dec 18) */
+  pub?: { title: string; body: DocBlock[]; at: string; quiet?: boolean }
+  /* Save as draft (S3, Dec 18): when the owner last chose to keep the edits as a draft instead of publishing */
+  draftAt?: string
 }
 export type DocState = 'waiting' | 'published' | 'approved'
 

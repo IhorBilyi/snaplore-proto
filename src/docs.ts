@@ -151,15 +151,20 @@ export function markShared(id: string) {
   if (!it || it.kind !== 'article' || isShared(it)) return
   updateItem(id, { shared: true, pub: snapshot(it, 'Just now') })
 }
-export function publish(id: string) {
+/* S3 (Ihor Dec 18, old app parity): Publish has three options: publish and notify (default), publish without notifying, save as draft */
+export function publish(id: string, notify = true) {
   const it = get().items.find((i) => i.id === id)
   if (!it) return
-  updateItem(id, { pub: snapshot(it), state: undefined, shared: true })
+  updateItem(id, { pub: { ...snapshot(it)!, quiet: !notify }, state: undefined, shared: true, draftAt: undefined })
 }
+/* Save as draft: nothing goes out; the edits stay yours and the link keeps showing what's published */
+export const saveDraft = (id: string) => updateItem(id, { draftAt: 'Just now' })
+/* Who gets told when you publish and notify: everyone else in the document's space */
+export const followers = (it: Item) => Math.max(0, (get().spaces.find((s) => s.id === spaceOf(it))?.members ?? 1) - 1)
 export function discardChanges(id: string) {
   const it = get().items.find((i) => i.id === id)
   if (!it?.pub) return
-  updateItem(id, { title: it.pub.title, body: it.pub.body, ...derived(it.pub.body), date: it.pub.at, state: undefined })
+  updateItem(id, { title: it.pub.title, body: it.pub.body, ...derived(it.pub.body), date: it.pub.at, state: undefined, draftAt: undefined })
 }
 export const sendForApproval = (id: string) => updateItem(id, { state: 'waiting' })
 export const approve = (id: string) => publish(id)
