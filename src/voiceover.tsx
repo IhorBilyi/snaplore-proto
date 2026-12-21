@@ -3,17 +3,19 @@
    Original narration or an AI voice (item.langVoice, picked in the Languages dialog or in the Narration bar here);
    translations are always read by their own AI voice.
    - V1: the source row of the Languages dialog picks the voice (setSourceVoice), same as the Narration bar below.
-   - V3: Chapters panel › Narration bar › Edit scripts: each chapter shows the script it is read from, Listen and Re-voice.
-     Editing a script puts only that chapter out of date; translations of it go out of date too.
+   - Dec 21 (Ihor, Figma 1628:4558): the Narration bar left the Chapters panel. The header Languages menu (langmenu.tsx) picks
+     the narration source (original / redub / script / none); Edit scripts opens ScriptsPanel in the side panel. Edits are
+     re-voiced and re-translated on their own.
    - V4: player ⚙ › Narration: AI voice or Original narration (the original only exists in the recorded language).
    - V5: Article: Listen on every chapter heading + a slim audio bar that moves on to the next chapter. */
 import { AnimatePresence, motion } from 'motion/react'
-import { AudioLines, Check, ChevronLeft, Pause, Play, RotateCw, X } from 'lucide-react'
+import { Check, ChevronLeft, Pause, Play, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Chapter, Item } from './data'
+import { transcriptFor } from './data'
 import { autoTranslate, get, updateItem } from './store'
-import { Btn, Ic, Spinner, T, cx, fmt, useToast } from './ui'
-import { ORIGINAL_VOICE, VoicePicker, sourceOf } from './languages'
+import { Btn, Ic, Spinner, T, cx, fmt } from './ui'
+import { ORIGINAL_VOICE, VOICES, sourceOf } from './languages'
 
 export const isAI = (v?: string) => !!v && v !== ORIGINAL_VOICE
 export const scriptOf = (it: Item, c: Chapter) => it.voScripts?.[c.id] ?? c.desc ?? c.title
@@ -62,81 +64,77 @@ function useFakePlay(len: number, onEnd?: () => void) {
 }
 const chLen = (it: Item, i: number) => Math.max(1, Math.round((i < it.chapters.length - 1 ? it.chapters[i + 1].start : it.duration) - it.chapters[i].start))
 
-/* ============ V3: Narration bar on top of the Chapters panel (owner of a guide) ============ */
-export function NarrationBar({ it, editing, setEditing }: { it: Item; editing: boolean; setEditing: (v: boolean) => void }) {
-  const ai = isAI(it.langVoice)
-  const busy = it.voBusy?.length ?? 0
-  const stale = it.voStale?.length ?? 0
-  return (
-    <div className="mx-4 mt-1 mb-2 rounded-[10px] bg-subtle pl-3 pr-1.5 py-1.5 flex items-center gap-2">
-      <Ic icon={AudioLines} size={16} className="text-secondary" />
-      <div className="flex-1 min-w-0 text-[13px] leading-[17px]">
-        <div className="font-medium text-ink">Narration</div>
-        <div className="text-secondary truncate">
-          {busy ? <span className="inline-flex items-center gap-1.5"><Spinner size={11} />Voicing · {busy} left</span> : sourceOf(it)}
-        </div>
-      </div>
-      <VoicePicker value={it.langVoice ?? ORIGINAL_VOICE} original onChange={(v) => setSourceVoice(it, v)} />
-      {ai && (
-        <button onClick={() => setEditing(!editing)} aria-pressed={editing}
-          title={stale && !editing ? `${stale} ${stale === 1 ? 'script' : 'scripts'} changed since voicing` : undefined}
-          className={cx('press relative h-8 px-2.5 rounded-[8px] text-[13px] font-medium border', editing ? 'bg-inverse text-white border-inverse' : 'bg-canvas border-line-strong hover:border-line-hover')}>
-          {editing ? 'Done' : 'Scripts'}
-          {!editing && stale > 0 && <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-rec-bright ring-2 ring-subtle" />}
-        </button>
-      )}
-    </div>
-  )
+/* ============ Narration source (Ihor Dec 21, Figma 1628:4558) ============
+   The header Languages menu picks where the guide's voice comes from: the recording itself, a redub (an AI voice says the
+   words from the transcript), an AI voice reading one script per chapter, or no narration at all. */
+export type NarrSource = 'original' | 'redub' | 'scripts' | 'none'
+export const NARR_SOURCES: { v: NarrSource; label: string }[] = [
+  { v: 'original', label: 'Original recording' },
+  { v: 'redub', label: 'Redub with an AI voice' },
+  { v: 'scripts', label: 'Provide a script' },
+  { v: 'none', label: 'No narration' },
+]
+export const narrSource = (it: Item): NarrSource => it.voSource ?? (isAI(it.langVoice) ? 'scripts' : 'original')
+const aiVoiceOf = (it: Item) => (isAI(it.langVoice) ? it.langVoice! : it.voVoice ?? VOICES[0][0])
+export function setNarrSource(it: Item, src: NarrSource) {
+  if (src === narrSource(it)) return
+  if (src === 'redub' || src === 'scripts') {
+    const v = aiVoiceOf(it)
+    updateItem(it.id, { voSource: src, langVoice: v, voVoice: v })
+    voice(it.id, it.chapters.map((c) => c.id))
+  } else updateItem(it.id, { voSource: src, langVoice: ORIGINAL_VOICE, voVoice: aiVoiceOf(it), voBusy: [], voStale: [] })
+}
+/* What is said in a chapter: the transcript lines inside it (edited words win) */
+export const saidOf = (it: Item, c: Chapter, i: number) => {
+  if (it.voSaid?.[c.id]) return it.voSaid[c.id]
+  const end = i < it.chapters.length - 1 ? it.chapters[i + 1].start : it.duration + 1
+  const lines = transcriptFor(it).filter((l) => l.t >= c.start && l.t < end).map((l) => l.text)
+  return lines.join(' ') || c.desc || c.title
+}
+function editSaid(it: Item, c: Chapter, i: number, text: string) {
+  if (text === saidOf(it, c, i)) return
+  updateItem(it.id, { voSaid: { ...(it.voSaid ?? {}), [c.id]: text }, langs: autoTranslate(it, [c.id]) })
+  voice(it.id, [c.id])
 }
 
-/* Each chapter's script, Listen and Re-voice (Figma V3 1563:3993) */
-export function NarrationList({ it, onManage }: { it: Item; onManage?: () => void }) {
-  const stale = it.voStale ?? []
-  const toast = useToast()
-  return (
-    <div className="px-4 pb-6 flex flex-col gap-3">
-      {stale.length > 1 && (
-        <div className="rounded-[10px] bg-rec-subtle px-3 py-2.5 flex items-center gap-2">
-          <span className="flex-1 text-[13px] text-ink">{stale.length} scripts changed since they were voiced</span>
-          <Btn size="sm" kind="primary" icon={RotateCw} onClick={() => { revoice(it, stale); toast({ text: `Re-voicing ${stale.length} chapters`, icon: AudioLines }) }}>Re-voice all</Btn>
-        </div>
-      )}
-      {it.chapters.map((c, i) => <NarrationCard key={c.id} it={it} c={c} i={i} />)}
-      {!!it.langs?.length && onManage && (
-        <div className="text-[12px] leading-[17px] text-secondary px-1">
-          Translations are read by their own voices. <button onClick={onManage} className="text-link hover:underline">Manage languages</button>
-        </div>
-      )}
+/* Scripts (or, for a redub, what is said) open in the side panel from the Languages menu; Done goes back to Chapters */
+export function ScriptsPanel({ it, onDone }: { it: Item; onDone: () => void }) {
+  const redub = narrSource(it) === 'redub'
+  return (<>
+    <div className="shrink-0 h-14 pl-6 pr-4 flex items-center justify-between">
+      <h2 className="text-[17px] font-semibold tracking-[-0.2px]">{redub ? 'What is said' : 'Scripts'}</h2>
+      <Btn size="sm" kind="primary" onClick={onDone}>Done</Btn>
     </div>
-  )
+    <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
+      <div className="px-4 pb-6 flex flex-col gap-3">
+        {it.chapters.map((c, i) => <NarrationCard key={c.id} it={it} c={c} i={i} redub={redub} />)}
+      </div>
+    </div>
+  </>)
 }
-function NarrationCard({ it, c, i }: { it: Item; c: Chapter; i: number }) {
-  const text = scriptOf(it, c)
+function NarrationCard({ it, c, i, redub }: { it: Item; c: Chapter; i: number; redub: boolean }) {
+  const text = redub ? saidOf(it, c, i) : scriptOf(it, c)
   const [draft, setDraft] = useState(text)
   useEffect(() => setDraft(text), [text])
-  const stale = it.voStale?.includes(c.id)
   const busy = it.voBusy?.includes(c.id)
   const len = chLen(it, i)
   const p = useFakePlay(len)
-  const toast = useToast()
-  useEffect(() => { if (busy || stale) p.stop() }, [busy, stale]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (busy) p.stop() }, [busy]) // eslint-disable-line react-hooks/exhaustive-deps
+  const save = () => { const now = fresh(it.id)!; const v = draft.trim() || text; if (redub) editSaid(now, c, i, v); else editScript(now, c, v) }
   return (
-    <div className={cx('rounded-[12px] border bg-white p-3 flex flex-col gap-2.5', stale ? 'border-[#FADBD5]' : 'border-line')}>
+    <div className="rounded-[12px] border border-line bg-white p-3 flex flex-col gap-2.5">
       <div className="flex items-center gap-2">
         <span className="flex-1 min-w-0 truncate text-[14px] font-semibold">{i + 1}. {c.title}</span>
         <span className="font-mono text-[11px] text-secondary bg-muted rounded-[6px] px-1.5 py-0.5">{fmt(c.start)}</span>
       </div>
-      <textarea value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => editScript(get().items.find((x) => x.id === it.id)!, c, draft.trim() || text)}
-        rows={2} aria-label={`Script for chapter ${i + 1}`}
+      <textarea value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={save}
+        rows={2} aria-label={`${redub ? 'Words' : 'Script'} for chapter ${i + 1}`}
         className={cx('w-full resize-none [field-sizing:content] rounded-[8px] px-3 py-2 text-[13px] leading-[20px] outline-none transition-colors',
           busy ? 'bg-subtle text-disabled' : 'bg-subtle text-secondary hover:bg-muted focus:bg-white focus:text-ink focus:shadow-[0_0_0_1.5px_var(--color-rec-bright)]')} disabled={busy} />
       <div className="h-7 flex items-center gap-2.5">
         {busy ? (
-          <span className="text-[12px] font-medium text-secondary inline-flex items-center gap-1.5"><Spinner size={13} />Voicing with {it.langVoice}…</span>
-        ) : stale ? (<>
-          <span className="flex-1 text-[12px] font-medium text-rec">Script changed · sound is out of date</span>
-          <Btn size="sm" kind="primary" icon={RotateCw} onClick={() => { revoice(it, [c.id]); toast({ text: `Re-voicing chapter ${i + 1}`, icon: AudioLines }) }}>Re-voice</Btn>
-        </>) : (<>
+          <span className="text-[12px] font-medium text-secondary inline-flex items-center gap-1.5"><Spinner size={13} />{redub ? 'Redubbing' : 'Voicing'} with {it.langVoice}…</span>
+        ) : (<>
           <button onClick={p.toggle} aria-label={p.playing ? 'Pause' : `Listen to chapter ${i + 1}`}
             className={cx('press size-7 rounded-full flex items-center justify-center shrink-0', p.playing ? 'bg-rec-bright text-white' : 'bg-muted text-ink hover:bg-muted-hover')}>
             <Ic icon={p.playing ? Pause : Play} size={13} />
@@ -145,8 +143,6 @@ function NarrationCard({ it, c, i }: { it: Item; c: Chapter; i: number }) {
             <span className="flex-1 h-[3px] rounded-full bg-muted overflow-hidden"><span className="block h-full bg-rec-bright transition-[width] duration-300" style={{ width: `${((p.t ?? 0) / len) * 100}%` }} /></span>
             <span className="font-mono text-[11px] text-secondary">{fmt(p.t ?? 0)} / {fmt(len)}</span>
           </>) : <span className="flex-1 text-[12px] font-medium text-secondary">Listen · {fmt(len)}</span>}
-          <button title="Voice this chapter again" aria-label="Voice this chapter again" onClick={() => { revoice(it, [c.id]); toast({ text: `Re-voicing chapter ${i + 1}`, icon: AudioLines }) }}
-            className="press size-7 rounded-[6px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink"><Ic icon={RotateCw} size={14} /></button>
         </>)}
       </div>
     </div>
@@ -156,12 +152,13 @@ function NarrationCard({ it, c, i }: { it: Item; c: Chapter; i: number }) {
 /* ============ V4: player ⚙ › Narration ============ */
 /* Who reads the guide for this reader: the AI voice of the language they're in, or the original recording (only in the recorded language) */
 export const narrationVoice = (it: Item, lang: string, narr: 'ai' | 'original') => {
+  if (narrSource(it) === 'none') return ''
   const tr = it.langs?.find((l) => l.name === lang)
   if (tr) return tr.voice
   return isAI(it.langVoice) && narr === 'ai' ? it.langVoice! : ORIGINAL_VOICE
 }
 /* The row only shows when there's an AI voice to choose (or to explain) */
-export const hasNarrationChoice = (it: Item, lang: string) => isAI(it.langVoice) || !!it.langs?.find((l) => l.name === lang)
+export const hasNarrationChoice = (it: Item, lang: string) => narrSource(it) !== 'none' && (isAI(it.langVoice) || !!it.langs?.find((l) => l.name === lang))
 export function NarrationPage({ it, lang, narr, setNarr, onBack, row }: { it: Item; lang: string; narr: 'ai' | 'original'; setNarr: (v: 'ai' | 'original') => void; onBack: () => void; row: string }) {
   const tr = it.langs?.find((l) => l.name === lang)
   const ai = tr ? tr.voice : isAI(it.langVoice) ? it.langVoice! : null
@@ -223,7 +220,7 @@ export function ListenBar({ it, l, voice }: { it: Item; l: ReturnType<typeof use
         <button onClick={l.pause} aria-label={l.paused ? 'Play' : 'Pause'} className="press size-9 rounded-full bg-rec-bright flex items-center justify-center shrink-0"><Ic icon={l.paused ? Play : Pause} size={15} /></button>
         <div className="min-w-0 w-[200px]">
           <div className="text-[13px] font-medium truncate">{(l.ci ?? 0) + 1}. {c.title}</div>
-          <div className="text-[11px] text-white/55 truncate">{voice === ORIGINAL_VOICE ? 'Original narration' : `AI voice · ${voice}`}{next ? ` · next: ${(l.ci ?? 0) + 2}. ${next.title}` : ''}</div>
+          <div className="text-[11px] text-white/55 truncate">{voice === ORIGINAL_VOICE ? 'Original recording' : `AI voice · ${voice}`}{next ? ` · next: ${(l.ci ?? 0) + 2}. ${next.title}` : ''}</div>
         </div>
         <span className="flex-1 h-[3px] rounded-full bg-white/20 overflow-hidden"><span className="block h-full bg-rec-bright transition-[width] duration-300" style={{ width: `${(l.t / l.len) * 100}%` }} /></span>
         <span className="font-mono text-[11px] text-white/60 shrink-0">{fmt(l.t)} / {fmt(l.len)}</span>

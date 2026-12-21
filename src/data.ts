@@ -147,6 +147,12 @@ export type Item = {
      is read from its script (voScripts[chapter id], default = the chapter's description). Editing a script puts that chapter's
      sound out of date (voStale) until it is re-voiced; voBusy = chapters being voiced right now. */
   voScripts?: Record<string, string>
+  /* Narration source (Ihor Dec 21, Figma 1628:4558): original recording, redub (an AI voice says the words from the
+     transcript, voSaid[chapter id] = edited words), scripts (an AI voice reads voScripts), or none (silent). Unset = scripts
+     when langVoice is an AI voice, else original. voVoice = the AI voice kept while the source is original or none. */
+  voSource?: 'original' | 'redub' | 'scripts' | 'none'
+  voSaid?: Record<string, string>
+  voVoice?: string
   voStale?: string[]
   voBusy?: string[]
   /* Mark as out of date (doc G4, Ihor picked O1 Dec 18, see outdated.tsx): a guide its owner flagged, with an optional note.

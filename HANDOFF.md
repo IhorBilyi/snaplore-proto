@@ -99,7 +99,7 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Share tab: invite field (people, groups or emails) → "Who has access": owner, groups, people (each with a role menu + Remove access), then "Anyone with the link" / "Only people at Acme" / "Only invited people" as the last row with its own role.
 - [ ] Roles: Can view / Can review (default) / Can edit. Can edit is off for "Anyone with the link" (falls back to Can review). Can view recipients see comments but can't post or reply.
 - [ ] "The link opens": three checkbox chips Video, Article, Slides. No Guide chip. Documents have no chips.
-- [ ] Guides: "Open in the reader's language" row = the same langAuto switch as the Languages dialog. Off when the guide has no translations ("Add a language" opens Languages).
+- [ ] Guides: "Open in the reader's language" row = the same langAuto switch as the Languages menu. Off when the guide has no translations ("Add a language" opens the Languages menu).
 - [ ] Footer: Preview (shows the link as a recipient) + ··· (Turn link off / on, Reset link…) on the left; the primary follows the tab: Copy link · Copy code · Download PDF.
 - [ ] Link off: the access row says "Link is off · Nobody can open it. People above still can." with Turn on; Copy link disabled; visitors get "This link no longer works".
 - [ ] Reset link asks first in a dialog (old link, embeds and printed QR posters stop working), then gives a new address.
@@ -151,19 +151,16 @@ Updated Dec 16, 2026 · main `9ff62dc`
 **Counts and data**
 - [ ] Spaces and folders always show the real number of items inside.
 
-**Guide languages** (doc G2, Dec 18, `src/languages.tsx`, code only, awaiting Ihor's review)
-- [ ] Author: Guide ··· › Languages…, or Manage languages… at the bottom of the header language menu. Opens the Languages dialog.
-- [ ] Source row: recorded language, voice = Original narration or an AI voice. Translations always use an AI voice (Ava · warm, Leo · calm, Mia · bright), each with a preview.
-- [ ] Add language (searchable list) → Translating n of N chapters → Ready. ··· = Preview in X, Translate again, Remove (confirm + Undo).
-- [ ] Editing chapters puts translations Out of date with the changed chapters listed; banner "Update all", per-row Update redoes only the changed chapters. Readers see the older translation meanwhile.
-- [ ] Expand a language = sound for each chapter: Listen, make again, mute.
+**Guide languages + narration** (doc G2 + G3, Ihor Dec 21, Figma "A · assembled in context" 1628:4558, `src/langmenu.tsx`, `src/languages.tsx`, `src/voiceover.tsx`)
+- [ ] One place: the header Languages button (translate icon) opens the Languages menu. Guide ··· › Languages… and Share › link language open the same menu. No Narration bar on the Chapters panel, no separate Languages dialog.
+- [ ] Owner menu: Languages › Watch in (original + translations, Translating n of N or Ready, check on the one on screen) · Add language (searchable, plan limit shown "2 of 3 on Team") · row ··· = voice (Ava · warm, Leo · calm, Mia · bright) + Remove (Undo toast).
+- [ ] Narration in <language>: source = Original recording · Redub with an AI voice · Provide a script · No narration. Redub/Script show a voice picker + preview; a translation shows its own voice.
+- [ ] Redub = an AI voice says the words from the transcript ("Edit what is said"). Provide a script = one script per chapter ("Edit scripts"). Both open in the side panel with Done; an edit is re-voiced and re-translated on its own.
+- [ ] No narration = silent in every language; captions, article and slides stay; readers get no Narration choice; Article has no Listen.
+- [ ] Switch "Open in reader's language · Based on their browser" (default on).
+- [ ] Everything updates on its own: statuses are only Translating and Ready.
+- [ ] Reader menu: Language list (not still translating) + Narration = <voice> · AI voice or Original recording (greyed "English only" in a translation). Player ⚙ › Narration stays as a shortcut.
 - [ ] Limit: Free/Pro original only (→ Team), Team 3 per guide not counting the original (→ Enterprise), Enterprise all.
-- [ ] Switch "Open shared links in the reader's language" (default on, browser language, else the original). Readers only see languages that are not still translating; the page says "Opened in German, your browser's language · Show original".
-
-**AI voice-over** (doc G3, Dec 18, `src/voiceover.tsx`, Figma page 1563:3926 V1 + V3 + V4 + V5, awaiting Ihor's review)
-- [ ] One voice per language, shared with Languages: the recorded language is read by Original narration or an AI voice (Languages dialog source row, or the Narration bar on top of a guide's Chapters panel, owner only). Picking an AI voice voices every chapter.
-- [ ] Scripts (Narration bar): each chapter shows the script it is read from (default = the chapter description), Listen, Re-voice. Editing a script puts only that chapter out of date (Re-voice / Re-voice all) and puts translations of it Out of date too.
-- [ ] Readers: player ⚙ › Narration = the AI voice or Original narration. Shown when the guide has an AI voice in the current language. In a translation the original is greyed ("English only").
 - [ ] Article: Listen on every chapter heading; a slim bar plays the chapter with the current voice and moves on to the next.
 
 **"Was this helpful?" rating** (doc G9, Dec 18, `src/helpful.tsx`, code only, awaiting Ihor's review)

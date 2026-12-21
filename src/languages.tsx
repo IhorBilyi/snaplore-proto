@@ -10,7 +10,7 @@
    - Plans: Free/Pro = original only (Add language → Team); Team = 3 per guide (then → Enterprise); Enterprise = all.
    - Readers (header menu, player Settings › Language) see the original plus every language that isn't still translating. */
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, ChevronDown, ChevronRight, Eye, Languages, MoreHorizontal, Pause, Play, Plus, RotateCw, Search, Trash2, Volume2, VolumeX, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Eye, Languages, MoreHorizontal, Pause, Play, Plus, RotateCw, Search, Sparkles, Trash2, Volume2, VolumeX, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { GuideLang, Item } from './data'
 import { get, setLangRunner, updateItem, useStore } from './store'
@@ -19,7 +19,7 @@ import { PLAN_LABELS, langLimit, openUpgrade } from './plans'
 import { setSourceVoice } from './voiceover'
 
 export const VOICES: [string, string][] = [['Ava · warm', 'Friendly, unhurried'], ['Leo · calm', 'Low and steady'], ['Mia · bright', 'Quick and upbeat']]
-export const ORIGINAL_VOICE = 'Original narration'
+export const ORIGINAL_VOICE = 'Original recording'
 const ALL_LANGS = ['Arabic', 'Chinese (Simplified)', 'Czech', 'Danish', 'Dutch', 'Finnish', 'French', 'German', 'Hindi', 'Italian', 'Japanese', 'Korean', 'Norwegian', 'Polish', 'Portuguese (Brazil)', 'Romanian', 'Spanish', 'Swedish', 'Turkish', 'Ukrainian']
 
 export const sourceOf = (it: Item) => it.langSource ?? 'English'
@@ -34,7 +34,7 @@ const TITLES: Record<string, Record<string, string>> = {
 export const titleIn = (title: string, lang: string) => TITLES[title]?.[lang] ?? title
 
 const pace = (ms: number) => (get().sim.fast ? ms / 4 : ms)
-const patch = (id: string, name: string, p: Partial<GuideLang> | null) => {
+export const patch = (id: string, name: string, p: Partial<GuideLang> | null) => {
   const it = get().items.find((i) => i.id === id); if (!it) return
   const langs = p === null ? (it.langs ?? []).filter((l) => l.name !== name) : (it.langs ?? []).map((l) => (l.name === name ? { ...l, ...p } : l))
   updateItem(id, { langs })
@@ -169,7 +169,7 @@ const CODES: Record<string, string> = { Arabic: 'ar', 'Chinese (Simplified)': 'z
 const listNames = (n: string[]) => (n.length <= 1 ? n[0] : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`)
 
 /* Two-letter mark instead of flags (a language isn't a country) */
-function LangMark({ name }: { name: string }) {
+export function LangMark({ name }: { name: string }) {
   return <span className="size-8 rounded-[8px] bg-muted text-[12px] font-semibold text-secondary flex items-center justify-center shrink-0 uppercase">{CODES[name] ?? name.slice(0, 2)}</span>
 }
 
@@ -248,12 +248,12 @@ function ChapterSound({ it, l, i }: { it: Item; l: GuideLang; i: number }) {
 }
 
 /* Voice model picker with a short preview per voice. The source language can also keep the original narration. */
-export function VoicePicker({ value, onChange, original }: { value: string; onChange: (v: string) => void; original?: boolean }) {
+export function VoicePicker({ value, onChange, original, wide }: { value: string; onChange: (v: string) => void; original?: boolean; wide?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="relative">
-      <button onClick={() => setOpen(!open)} className={cx('press h-8 w-[168px] pl-2.5 pr-2 rounded-[8px] border border-line-strong bg-canvas hover:border-line-hover text-[13px] flex items-center gap-1.5', open && 'border-line-hover')}>
-        <Ic icon={Volume2} size={14} className="text-secondary" /><span className="flex-1 min-w-0 truncate text-left">{value}</span><Ic icon={ChevronDown} size={14} className="text-secondary" />
+    <div className={cx('relative', wide && 'flex-1 min-w-0')}>
+      <button onClick={() => setOpen(!open)} className={cx('press h-8', wide ? 'w-full' : 'w-[168px]', ' pl-2.5 pr-2 rounded-[8px] border border-line-strong bg-canvas hover:border-line-hover text-[13px] flex items-center gap-1.5', open && 'border-line-hover')}>
+        <Ic icon={value === ORIGINAL_VOICE ? Volume2 : Sparkles} size={14} className="text-secondary" /><span className="flex-1 min-w-0 truncate text-left">{value}</span><Ic icon={ChevronDown} size={14} className="text-secondary" />
       </button>
       <AnimatePresence>{open && <VoiceMenu value={value} original={original} onClose={() => setOpen(false)} onPick={(v) => { onChange(v); setOpen(false) }} />}</AnimatePresence>
     </div>
@@ -284,14 +284,14 @@ function VoiceMenu({ value, original, onPick, onClose }: { value: string; origin
   )
 }
 
-function AddLangMenu({ taken, onPick, onClose }: { taken: string[]; onPick: (n: string) => void; onClose: () => void }) {
+export function AddLangMenu({ taken, onPick, onClose, className }: { taken: string[]; onPick: (n: string) => void; onClose: () => void; className?: string }) {
   const [q, setQ] = useState('')
   const ref = useRef<HTMLDivElement>(null)
   useOutside(ref, onClose)
   const list = useMemo(() => ALL_LANGS.filter((l) => !taken.includes(l) && l.toLowerCase().includes(q.trim().toLowerCase())), [q, taken])
   return (
     <motion.div ref={ref} initial={{ opacity: 0, y: -4, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, transition: T.exit }} transition={T.pop}
-      className="absolute left-0 bottom-10 z-50 w-[260px] bg-white rounded-[12px] shadow-menu border border-line p-1">
+      className={cx('absolute z-50 w-[260px] bg-white rounded-[12px] shadow-menu border border-line p-1', className ?? 'left-0 bottom-10')}>
       <div className="h-9 px-2 flex items-center gap-2 border-b border-divider mb-1">
         <Ic icon={Search} size={15} className="text-secondary" />
         <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a language" className="flex-1 min-w-0 text-[13px] outline-none bg-transparent"

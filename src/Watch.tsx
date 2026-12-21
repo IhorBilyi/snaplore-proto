@@ -27,11 +27,12 @@ import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
 import { EmptyNote } from './empty'
 import { gateGuide, openUpgrade, planAllows, useTeam } from './plans'
 import { OutdatedBanner, outdatedMenu } from './outdated'
-import { LanguagesDialog, ORIGINAL_VOICE, langOf, readerLangs, sourceOf, titleIn } from './languages'
+import { ORIGINAL_VOICE, langOf, readerLangs, sourceOf, titleIn } from './languages'
+import { OwnerLanguagesMenu, ReaderLanguagesMenu } from './langmenu'
 import { AgentMark, AgentPermissionsDialog } from './agents'
 import { HelpfulCard, useIsReader } from './helpful'
 import { DetectTextIcon, TextLayer } from './detectText'
-import { ListenBar, ListenPill, NarrationBar, NarrationList, NarrationPage, hasNarrationChoice, narrationVoice, useArticleListen } from './voiceover'
+import { ListenBar, ListenPill, NarrationPage, ScriptsPanel, hasNarrationChoice, narrationVoice, useArticleListen } from './voiceover'
 
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
    Video = no side panel, centred player (VA). Article = A01. Slides = one screenshot per chapter (SA deck + SD present).
@@ -92,8 +93,9 @@ export function Watch() {
   /* AI voice-over (doc G3): the reader's Narration choice in player ⚙ (AI voice or the original recording) */
   const [narr, setNarr] = useState<'ai' | 'original'>('ai')
   const [langOpen, setLangOpen] = useState(false)
-  /* Languages (doc G2): the author's Languages dialog, and whether the link opened in the reader's browser language */
-  const [langsDlg, setLangsDlg] = useState(false)
+  /* Languages (Ihor Dec 21): the header Languages menu is the one place for languages and narration; ··· › Languages… and
+     Share › link language open it too (the old Languages dialog is gone) */
+  const setLangsDlg = (v: boolean) => setLangOpen(v)
   /* Share › link language row (doc G7) opens the same Languages dialog */
   useEffect(() => { const h = () => setLangsDlg(true); window.addEventListener('snaplore:languages', h); return () => window.removeEventListener('snaplore:languages', h) }, [])
   const [agentsDlg, setAgentsDlg] = useState(false)
@@ -201,12 +203,14 @@ export function Watch() {
   const langBtn = vp && (
     <div className="relative">
       <IconBtn icon={Languages} label={`Language: ${lang}`} outline width={36} active={langOpen} onClick={() => setLangOpen(!langOpen)} />
-      <AnimatePresence>{langOpen && (
+      <AnimatePresence>{langOpen && (vpG ? (recipient
+        ? <ReaderLanguagesMenu it={it} lang={lang} onPick={pickLang} onClose={() => setLangOpen(false)} narr={narr}
+            setNarr={(v) => { setNarr(v); toast({ text: v === 'original' ? 'Playing the original recording' : `Narration by ${narrationVoice(it, lang, 'ai')}`, icon: AudioLines }) }} />
+        : <OwnerLanguagesMenu it={it} lang={lang} langList={langList} onPick={pickLang} onClose={() => setLangOpen(false)} onScripts={() => window.dispatchEvent(new Event('snaplore:scripts'))} />) : (
         <Menu className="right-0 top-11" width={230} onClose={() => setLangOpen(false)} items={[
           ...langList.map((l, k) => ({ label: l, checked: l === lang, sub: !vpG && k > 0 && !langsOk ? 'Team' : vpG && langOf(it, l)?.state === 'outdated' && !recipient ? 'Out of date' : undefined, onClick: () => (vpG || k === 0 || langsOk ? pickLang(l) : openUpgrade('languages', () => pickLang(l))) })),
-          ...(vpG && !recipient ? [{ divider: true, label: '' }, { label: 'Manage languages…', icon: Languages, onClick: () => setLangsDlg(true) }] : []),
         ]} />
-      )}</AnimatePresence>
+      ))}</AnimatePresence>
     </div>
   )
   const translated = vpG && lang !== langList[0]
@@ -375,7 +379,7 @@ export function Watch() {
                 {translated && (
                   <div className="mt-2 text-[13px] text-secondary flex items-center gap-1.5 flex-wrap">
                     <Ic icon={Languages} size={14} />
-                    <span>{autoLang ? `Opened in ${lang}, your browser’s language` : `${lang}, translated from ${sourceOf(it)} by Snaplore`}{curLang ? ` · read by ${curLang.voice}` : ''}</span>
+                    <span>{autoLang ? `Opened in ${lang}, your browser’s language` : `${lang}, translated from ${sourceOf(it)} by Snaplore`}{curLang && narrationVoice(it, lang, narr) ? ` · read by ${curLang.voice}` : ''}</span>
                     <span>·</span><button className="text-link hover:underline" onClick={() => pickLang(langList[0])}>Show original</button>
                     {!recipient && curLang?.state === 'outdated' && <><span>·</span><button className="text-warning font-medium hover:underline" onClick={() => setLangsDlg(true)}>Out of date, update</button></>}
                   </div>
@@ -419,7 +423,7 @@ export function Watch() {
           </div>
           {vp ? (
             <aside className="w-[400px] border-l border-divider shrink-0 flex flex-col min-h-0">
-              <VideoSidePanel guide={vpG} it={it} pl={pl} ci={ci} done={done} seek={seek} signedOut={signedOut} owner={!recipient} onAdd={recipient ? undefined : () => setEdit(true)} onManageLangs={() => setLangsDlg(true)} />
+              <VideoSidePanel guide={vpG} it={it} pl={pl} ci={ci} done={done} seek={seek} signedOut={signedOut} owner={!recipient} onAdd={recipient ? undefined : () => setEdit(true)} />
             </aside>
           ) : view === 'video' ? null : W03 ? (
             <aside className="w-[400px] border-l border-divider shrink-0 relative overflow-hidden flex flex-col">
@@ -469,7 +473,6 @@ export function Watch() {
       </div>
       {!recipient && <WriteDocDialog video={it} open={writeDoc} onClose={() => setWriteDoc(false)} />}
       {!recipient && vpG && <AgentPermissionsDialog it={it} open={agentsDlg} onClose={() => setAgentsDlg(false)} />}
-      {!recipient && vpG && <LanguagesDialog it={it} open={langsDlg} onClose={() => setLangsDlg(false)} onPreview={(l) => { pickLang(l); toast({ text: `Previewing in ${l}`, icon: Languages }) }} />}
       {signedOut && <SignUpDialog onDone={(how) => { if (sharePreview) { set({ signup: null }); toast({ text: 'Preview only: visitors sign up here' }); return } set((s) => ({ signup: null, sim: { ...s.sim, signedOut: false, viewer: true } })); toast({ text: how === 'login' ? 'Signed in' : 'Welcome to Snaplore', icon: Check }) }} />}
     </div>
   )
@@ -1456,12 +1459,13 @@ function IconSwitch({ value, onChange, skill }: { value: VTab; onChange: (v: VTa
     </div>
   )
 }
-function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd, onManageLangs }: {
-  guide: boolean; it: Item; pl: Player; ci: number; done: number[]; seek: (t: number, play?: boolean) => void; signedOut: boolean; owner: boolean; onAdd?: () => void; onManageLangs?: () => void
+function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd }: {
+  guide: boolean; it: Item; pl: Player; ci: number; done: number[]; seek: (t: number, play?: boolean) => void; signedOut: boolean; owner: boolean; onAdd?: () => void
 }) {
-  /* AI voice-over (doc G3, Figma V3): the owner of a guide gets a Narration bar on top of the chapters; Scripts opens each chapter's script */
+  /* Ihor Dec 21: no Narration bar on the Chapters panel. Languages menu › Edit scripts / Edit what is said opens them here, Done goes back */
   const [scripts, setScripts] = useState(false)
   const narration = guide && owner && !signedOut && it.chapters.length > 0
+  useEffect(() => { const h = () => setScripts(true); window.addEventListener('snaplore:scripts', h); return () => window.removeEventListener('snaplore:scripts', h) }, [])
   const [tab, setTab] = useState<VTab>(it.chapters.length ? 'chapters' : 'transcript') // Ihor Dec 8: no chapters → Transcript first
   const skillTab = false // Ihor Dec 21: Skill moved to the top format switch
   useEffect(() => { if (!skillTab && tab === 'skill') setTab('chapters') }, [skillTab, tab])
@@ -1476,6 +1480,7 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
   const [stats, setStats] = useState(false)
   useEffect(() => { const h = () => setStats(true); window.addEventListener('snaplore:stats', h); return () => window.removeEventListener('snaplore:stats', h) }, [])
   useEffect(() => { const h = () => setStats(false); window.addEventListener('snaplore:comment', h); window.addEventListener('snaplore:show-chapters', h); return () => { window.removeEventListener('snaplore:comment', h); window.removeEventListener('snaplore:show-chapters', h) } }, [])
+  if (scripts && narration) return <ScriptsPanel it={it} onDone={() => setScripts(false)} />
   if (stats) return (<>
     <div className="shrink-0 h-14 pl-6 pr-4 flex items-center justify-between">
       <h2 className="text-[17px] font-semibold tracking-[-0.2px]">Watching stats</h2>
@@ -1501,10 +1506,7 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
       </div>
     ) : tab === 'chapters' ? (
       <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
-        {narration && <NarrationBar it={it} editing={scripts && !!it.langVoice && it.langVoice !== ORIGINAL_VOICE} setEditing={setScripts} />}
-        {narration && scripts && it.langVoice && it.langVoice !== ORIGINAL_VOICE
-          ? <NarrationList it={it} onManage={onManageLangs} />
-          : <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare details guide={guide} />}
+        <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare details guide={guide} />
       </div>
     ) : tab === 'skill' && skillTab ? (
       <SkillPanel it={it} toChapters={() => setTab('chapters')} />
