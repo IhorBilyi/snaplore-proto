@@ -230,12 +230,33 @@ export const TOUR: Entry[] = [
 ]
 
 /* ---------- tour state (own store, survives reset()) ---------- */
-type TourState = { i: number; s: number; idea: { i: number; k: number } | null; expanded: number | null }
-let ts: TourState = { i: 0, s: 0, idea: null, expanded: 0 }
+/* Approve (Ihor Dec 21): an approved item leaves the review list and the stepper, and is remembered in this browser
+   (localStorage) under "Approved" with Undo */
+type TourState = { i: number; s: number; idea: { i: number; k: number } | null; expanded: number | null; approved: Record<string, number>; showApproved: boolean }
+const KEY = 'snaplore-tour-approved'
+const loadApproved = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') } catch { return {} } }
+let ts: TourState = { i: 0, s: 0, idea: null, expanded: 0, approved: loadApproved(), showApproved: false }
 const tsubs = new Set<() => void>()
 const tset = (p: Partial<TourState>) => { ts = { ...ts, ...p }; tsubs.forEach((f) => f()) }
 const useTour = () => useSyncExternalStore((f) => { tsubs.add(f); return () => tsubs.delete(f) }, () => ts)
 
+const isOpen = (i: number) => !ts.approved[TOUR[i].id]
+const firstOpen = () => TOUR.findIndex((_, i) => isOpen(i))
+/* next item still to review, in direction d; -1 if none */
+function nextOpen(i: number, d: 1 | -1) { for (let j = i + d; j >= 0 && j < TOUR.length; j += d) if (isOpen(j)) return j; return -1 }
+function saveApproved(a: Record<string, number>) { try { localStorage.setItem(KEY, JSON.stringify(a)) } catch { /* private mode */ } }
+export function approve(i: number) {
+  const id = TOUR[i].id
+  const next = nextOpen(i, 1) >= 0 ? nextOpen(i, 1) : nextOpen(i, -1)
+  const approved = { ...ts.approved, [id]: Date.now() }
+  saveApproved(approved); tset({ approved })
+  if (next >= 0) openScreen(next)
+  else tset({ idea: null, expanded: null })
+}
+export function unapprove(id: string) {
+  const approved = { ...ts.approved }; delete approved[id]
+  saveApproved(approved); tset({ approved })
+}
 export function openScreen(i: number, s = 0) {
   tset({ i, s, idea: null, expanded: i })
   TOUR[i].screens[s]?.run()
@@ -246,13 +267,15 @@ function step(d: 1 | -1) {
   if (ts.idea) {
     const n = ts.idea.k + d
     if (e.ideas && n >= 0 && n < e.ideas.length) return openIdea(ts.i, n)
-    return d > 0 ? openScreen(Math.min(TOUR.length - 1, ts.i + 1)) : openScreen(ts.i, Math.max(0, e.screens.length - 1))
+    if (d < 0) return openScreen(ts.i, Math.max(0, e.screens.length - 1))
+    const j = nextOpen(ts.i, 1)
+    return j >= 0 ? openScreen(j) : undefined
   }
   const n = ts.s + d
   if (n >= 0 && n < e.screens.length) return openScreen(ts.i, n)
   if (d > 0 && e.ideas?.length) return openIdea(ts.i, 0)
-  const j = ts.i + d
-  if (j < 0 || j >= TOUR.length) return
+  const j = nextOpen(ts.i, d)
+  if (j < 0) return
   if (d < 0 && TOUR[j].ideas?.length) return openIdea(j, TOUR[j].ideas!.length - 1)
   openScreen(j, d > 0 ? 0 : TOUR[j].screens.length - 1)
 }
@@ -267,10 +290,14 @@ const MARK: Record<NonNullable<Idea['mark']>, { label: string; cls: string }> = 
 /* ---------- Review panel content in tour mode ---------- */
 export function TourList() {
   const t = useTour()
+  const left = TOUR.filter((e) => !t.approved[e.id]).length
+  const done = TOUR.filter((e) => t.approved[e.id]).sort((a, b) => t.approved[b.id] - t.approved[a.id])
   return (
     <div className="mt-1.5">
-      <div className="px-1 text-[11px] uppercase tracking-[0.6px] text-white/45 mb-1">Dec 18 review · {TOUR.length} items</div>
+      <div className="px-1 text-[11px] uppercase tracking-[0.6px] text-white/45 mb-1">Dec 18 review · {left} left to review</div>
+      {left === 0 && <div className="px-2 py-2 text-white/70">Everything is approved.</div>}
       {TOUR.map((e, i) => {
+        if (t.approved[e.id]) return null
         const open = t.expanded === i
         const cur = t.i === i
         return (
@@ -283,7 +310,10 @@ export function TourList() {
             </button>
             {open && (
               <div className="pl-11 pr-1">
-                <div className="text-[11px] text-white/50 pb-1 leading-[15px]">{e.status}{e.open && <span className="block text-[#ffcf70]">Open: {e.open}</span>}</div>
+                <div className="flex items-start gap-2 pb-1">
+                  <div className="flex-1 text-[11px] text-white/50 leading-[15px] pt-0.5">{e.status}{e.open && <span className="block text-[#ffcf70]">Open: {e.open}</span>}</div>
+                  <button onClick={() => approve(i)} className="h-6 pl-1.5 pr-2 rounded-[6px] bg-white/10 hover:bg-white/20 text-white text-[12px] font-medium flex items-center gap-1 shrink-0"><Ic icon={Check} size={12} />Approve</button>
+                </div>
                 {e.screens.map((s, k) => (
                   <button key={s.label} onClick={() => openScreen(i, k)} className={cx('w-full text-left min-h-7 py-1 px-2 rounded-[6px] flex items-center gap-2 hover:bg-white/10', cur && !t.idea && t.s === k ? 'bg-white/12 text-white' : 'text-white/85')}>
                     <Ic icon={Monitor} size={12} className="text-white/45 shrink-0" /><span className="truncate">{s.label}</span>
@@ -305,6 +335,21 @@ export function TourList() {
           </div>
         )
       })}
+      {done.length > 0 && (
+        <div className="mt-1.5">
+          <button onClick={() => tset({ showApproved: !t.showApproved })} className="w-full text-left h-7 px-1 flex items-center gap-1 text-[11px] uppercase tracking-[0.6px] text-white/45 hover:text-white/70">
+            <Ic icon={ChevronDown} size={12} className={cx('transition-transform', t.showApproved && 'rotate-180')} />Approved · {done.length}
+          </button>
+          {t.showApproved && done.map((e) => (
+            <div key={e.id} className="min-h-7 px-2 flex items-center gap-2 text-white/55">
+              <Ic icon={Check} size={12} className="text-[#ff8a75] shrink-0" />
+              <span className="font-mono text-[11px] w-9 shrink-0">{e.id}</span>
+              <span className="flex-1 min-w-0 truncate">{e.title}</span>
+              <button onClick={() => unapprove(e.id)} className="h-6 px-1.5 rounded-[6px] hover:bg-white/10 text-[12px] text-white/70 shrink-0">Undo</button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -316,7 +361,7 @@ export function TourHost() {
   const idea = t.idea ? e.ideas?.[t.idea.k] : undefined
   const screen = idea ? undefined : e.screens[t.s]
   // first load: open the first screen
-  useEffect(() => { openScreen(0); set({ review: true }) }, [])
+  useEffect(() => { const f = firstOpen(); if (f >= 0) openScreen(f); set({ review: true }) }, [])
   useKey((ev) => {
     const el = ev.target
     if ((el instanceof Element && el.closest('input, textarea, [contenteditable="true"]')) || ev.metaKey || ev.ctrlKey || ev.altKey) return
@@ -324,7 +369,9 @@ export function TourHost() {
     if (ev.key === '[') step(-1)
     if (ev.key === 'Escape' && t.idea) tset({ idea: null })
   })
-  const pos = `${t.i + 1} of ${TOUR.length}`
+  const openList = TOUR.filter((x) => !t.approved[x.id])
+  const allDone = openList.length === 0
+  const pos = allDone || t.approved[e.id] ? '' : `${openList.indexOf(e) + 1} of ${openList.length}`
   return (
     <>
       <AnimatePresence>
@@ -372,6 +419,7 @@ export function TourHost() {
               {idea ? `${idea.mark ? `${MARK[idea.mark].label} · ` : ''}Figma frame. Esc goes back to the prototype.` : screen?.tip ?? e.status}
             </div>
           </div>
+          {!allDone && !t.approved[e.id] && <button onClick={() => approve(t.i)} title="Approve this item: it leaves the review list" className="h-8 pl-2 pr-2.5 rounded-[8px] bg-white/10 hover:bg-white/20 text-white text-[13px] font-medium flex items-center gap-1.5 shrink-0"><Ic icon={Check} size={14} />Approve</button>}
           <button onClick={() => step(1)} aria-label="Next ( ] )" title="Next ( ] )" className="h-8 pl-3 pr-2.5 rounded-[8px] bg-white text-ink text-[13px] font-medium hover:bg-white/90 flex items-center gap-1.5 shrink-0">Next<Ic icon={ArrowRight} size={14} /></button>
         </div>
       </div>
