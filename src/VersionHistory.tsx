@@ -54,7 +54,7 @@ export function VersionPanel({ it, sel, onSel, highlight, onHighlight, onClose, 
         <DayHead>Today</DayHead>
         <Row selected={cur} onClick={() => onSel(CURRENT)} person={it.restoredFrom ? me.id : it.owner}
           title="Current version"
-          badge={docState(it) === 'waiting' ? <Badge tone="warning">Waiting for review</Badge> : shared ? (changes ? <UnpubBadge /> : <PubBadge />) : undefined}
+          badge={docState(it) === 'waiting' ? <Badge tone="warning">Waiting for review</Badge> : shared && changes ? <UnpubBadge /> : undefined}
           sub={<>{fullName(it.restoredFrom ? me.id : it.owner)} · {it.restoredFrom ? `Restored from ${it.restoredFrom}` : currentTime()}</>} />
         {todayRows.map((x) => <VersionRow key={x.id} x={x} list={list} sel={sel} onSel={onSel} owner={it.owner} />)}
         {groups.map((g) => (
@@ -104,7 +104,7 @@ export function VersionPanel({ it, sel, onSel, highlight, onHighlight, onClose, 
 function DayHead({ children }: { children: ReactNode }) {
   return <div className="pt-3 pb-1.5 px-3 text-[11px] font-medium uppercase tracking-[0.2px] text-secondary">{children}</div>
 }
-const PubBadge = () => <span className="inline-flex items-center gap-1 h-[21px] px-1.5 rounded-[4px] bg-success-subtle text-success text-[12px] font-medium"><Ic icon={Globe} size={11} />Published</span>
+/* Ihor Dec 21: no Published chip in the history list */
 const UnpubBadge = () => <span className="inline-flex items-center h-[21px] px-1.5 rounded-[4px] bg-rec-subtle text-rec text-[12px] font-medium">Unpublished</span>
 
 function VersionRow({ x, list, sel, onSel, owner }: { x: DocVersion; list: DocVersion[]; sel: string; onSel: (id: string) => void; owner: string }) {
@@ -113,7 +113,6 @@ function VersionRow({ x, list, sel, onSel, owner }: { x: DocVersion; list: DocVe
   const sub = x.created ? 'Created' : x.restored ?? (x.by !== owner && n ? `${n} change${n === 1 ? '' : 's'}` : '')
   return (
     <Row selected={sel === x.id} onClick={() => onSel(x.id)} person={x.by} title={x.at}
-      badge={x.published ? <PubBadge /> : undefined}
       sub={<>{fullName(x.by)}{sub && ` · ${sub}`}</>} />
   )
 }
