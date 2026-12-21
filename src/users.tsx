@@ -75,7 +75,7 @@ function RowMenu({ items }: { items: MenuItem[] }) {
 }
 /* status chip colours A (Ihor Dec 21): Invited amber, Deactivated grey */
 function Badge({ children, tone = 'grey' }: { children: ReactNode; tone?: 'grey' | 'amber' }) {
-  return <span className={cx('h-5 px-1.5 rounded-[5px] inline-flex items-center text-[11px] font-medium shrink-0', tone === 'amber' ? 'bg-[#fcf1df] text-[#87500a]' : 'bg-[#f1f0f0] text-[#4d4a4a]')}>{children}</span>
+  return <span className={cx('h-5 px-1.5 rounded-[5px] inline-flex items-center text-[11px] font-medium shrink-0', tone === 'amber' ? 'bg-[#ffeace] text-[#804000]' : 'bg-[#f1f0f0] text-[#4d4a4a]')}>{children}</span>
 }
 function TextField({ label, value, onChange, error, placeholder, type = 'text', autoFocus, hint }: { label: string; value: string; onChange: (v: string) => void; error?: string; placeholder?: string; type?: string; autoFocus?: boolean; hint?: string }) {
   return (

@@ -105,7 +105,7 @@ function DayHead({ children }: { children: ReactNode }) {
   return <div className="pt-3 pb-1.5 px-3 text-[11px] font-medium uppercase tracking-[0.2px] text-secondary">{children}</div>
 }
 /* Ihor Dec 21: no Published chip in the history list */
-const UnpubBadge = () => <Badge tone="olive">Unpublished</Badge>
+const UnpubBadge = () => <Badge tone="fuchsia">Unpublished</Badge>
 
 function VersionRow({ x, list, sel, onSel, owner }: { x: DocVersion; list: DocVersion[]; sel: string; onSel: (id: string) => void; owner: string }) {
   const prev = previousOf(list, x.id)

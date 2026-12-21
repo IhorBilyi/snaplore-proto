@@ -180,7 +180,7 @@ function LangRow({ it, l, open, onToggle, onPreview, onRemove }: { it: Item; l: 
   const status = l.state === 'translating'
     ? <span className="inline-flex items-center gap-1.5"><Spinner size={12} />Translating · {(l.done ?? 0)} of {n}</span>
     : l.state === 'outdated'
-      ? <span className="inline-flex items-center gap-1.5 text-[#a3301e]"><span className="size-1.5 rounded-full bg-[#f0675c]" />Out of date · {l.changed?.length ?? 0} changed</span>
+      ? <span className="inline-flex items-center gap-1.5 text-[#9b1e25]"><span className="size-1.5 rounded-full bg-[#ff6362]" />Out of date · {l.changed?.length ?? 0} changed</span>
       : <span className="inline-flex items-center gap-1.5"><Ic icon={Check} size={13} className="text-success" />Ready{l.at ? ` · ${l.at}` : ''}</span>
   return (
     <div>
@@ -232,7 +232,7 @@ function ChapterSound({ it, l, i }: { it: Item; l: GuideLang; i: number }) {
     <div className="h-10 flex items-center gap-2 group">
       <span className="text-[13px] text-secondary w-5 tabular-nums">{i + 1}</span>
       <span className={cx('flex-1 min-w-0 truncate text-[13px]', muted && 'text-secondary line-through decoration-line-hover')}>{c.title}</span>
-      {changed && !busy && <Badge tone="olive">Changed</Badge>}
+      {changed && !busy && <Badge tone="fuchsia">Changed</Badge>}
       {busy || regen ? <span className="text-[12px] text-secondary inline-flex items-center gap-1.5 pr-1"><Spinner size={12} />{regen ? 'Making sound' : 'Translating'}</span> : (<>
         <button disabled={muted} onClick={() => setPlaying(!playing)} className={cx('press h-7 px-2 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 hover:bg-muted disabled:text-disabled disabled:hover:bg-transparent', playing && 'bg-muted')}>
           <Ic icon={playing ? Pause : Play} size={13} />{playing ? 'Playing' : 'Listen'}

@@ -276,9 +276,9 @@ function PublishStatus({ shared, changes, publishing, waiting, at, quiet, told, 
       {k === 'published' && (at === 'Just now'
         ? <><Ic icon={Check} size={16} className="text-success" />Published just now · {quiet || !told ? 'no one notified' : `${told} ${told === 1 ? 'person' : 'people'} notified`}</>
         : <><Ic icon={Globe} size={16} />Published {when(at)}</>)}
-      {k === 'changes' && <><span className="size-4 flex items-center justify-center"><span className="size-2 rounded-full bg-[#b5c24a]" /></span><span className="font-medium text-ink">Unpublished changes</span>· Saved</>}
+      {k === 'changes' && <><span className="size-4 flex items-center justify-center"><span className="size-2 rounded-full bg-[#e385e8]" /></span><span className="font-medium text-ink">Unpublished changes</span>· Saved</>}
       {k === 'draft' && <><Ic icon={FilePen} size={16} /><span className="font-medium text-ink">Draft</span>· Saved {when(draft!)}</>}
-      {k === 'waiting' && <><span className="size-4 flex items-center justify-center"><span className="size-2 rounded-full bg-[#f2b544]" /></span><span className="font-medium text-ink">Waiting for review</span></>}
+      {k === 'waiting' && <><span className="size-4 flex items-center justify-center"><span className="size-2 rounded-full bg-[#ef9900]" /></span><span className="font-medium text-ink">Waiting for review</span></>}
       {k === 'publishing' && <>Publishing…</>}
     </div>
   )

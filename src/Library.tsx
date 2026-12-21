@@ -415,13 +415,13 @@ export function ItemCard({ it, showSpace, by, selected, selecting, onToggle, onT
             {it.archived && <Badge preview tone="grey">Archived</Badge>}
             {it.fresh && <Badge preview tone="green">New</Badge>}
             {/* Mark as out of date (doc G4, O1) */}
-            {it.stale && <Badge preview tone="coral">Out of date</Badge>}
+            {it.stale && <Badge preview tone="red">Out of date</Badge>}
             {/* Recorded by an AI agent, waiting for approval (doc G5) */}
             {agentPending(it) && <Badge preview tone="violet">Needs approval</Badge>}
             {/* Version B: Waiting for review on documents not out yet */}
             {it.state === 'waiting' && <Badge preview tone="amber">Waiting for review</Badge>}
             {/* Version B retention: the owner sees it within two weeks of expiring */}
-            {expiring && <Badge preview tone="berry">{expiryText(daysLeft(it)!)}</Badge>}
+            {expiring && <Badge preview tone="red">{expiryText(daysLeft(it)!)}</Badge>}
           </span>
         )}
         {(hover || selected || selecting) && <div className="absolute left-2 top-2" onClick={(e) => { e.stopPropagation(); onToggle() }}><Checkbox state={selected ? 'on' : 'off'} /></div>}
@@ -573,8 +573,8 @@ function Row({ it, selected, toggle, onTrash, onMove }: { it: Item; selected: bo
         </span>
         <span data-tip={it.title} className={cx('truncate', it.archived && 'text-secondary')}>{it.title}</span>
         {it.archived && <span className="shrink-0"><Badge tone="grey">Archived</Badge></span>}
-        {rowExpiring && <Badge tone="berry">{expiryText(daysLeft(it)!)}</Badge>}
-        {it.stale && <span className="shrink-0"><Badge tone="coral">Out of date</Badge></span>}
+        {rowExpiring && <Badge tone="red">{expiryText(daysLeft(it)!)}</Badge>}
+        {it.stale && <span className="shrink-0"><Badge tone="red">Out of date</Badge></span>}
         {agentPending(it) && <span className="shrink-0"><Badge tone="violet">Needs approval</Badge></span>}
         {it.state === 'waiting' && <span className="shrink-0"><Badge tone="amber">Waiting for review</Badge></span>}
         {folder && <span className="text-[13px] text-secondary shrink-0">{folderCount(it)} {folderCount(it) === 1 ? 'item' : 'items'}</span>}

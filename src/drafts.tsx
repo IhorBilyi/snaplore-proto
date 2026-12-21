@@ -19,7 +19,7 @@ const WRITTEN = 'Written from scratch'
 
 function StatusBadge({ st, saved }: { st: DraftStatus; saved?: boolean }) {
   if (st === 'waiting') return <Badge tone="amber">Waiting for review</Badge>
-  if (st === 'changes') return <Badge tone="olive">{saved ? 'Saved as draft' : 'Unpublished changes'}</Badge>
+  if (st === 'changes') return <Badge tone="fuchsia">{saved ? 'Saved as draft' : 'Unpublished changes'}</Badge>
   return <Badge tone="grey">Not shared yet</Badge>
 }
 

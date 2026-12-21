@@ -148,7 +148,7 @@ export function SkillPanel({ it, toChapters }: { it: Item; toChapters: () => voi
       {/* Status card (Figma S1 + states) */}
       <div className={cx('rounded-[12px] px-3.5 py-3', outOfDate ? 'bg-warning-subtle' : 'bg-subtle')}>
         <div className="flex items-center gap-2">
-          {outOfDate ? <Badge tone="coral">Out of date</Badge> : s.state === 'approved' ? <Badge tone="green">Approved</Badge> : <Badge tone="ink">Draft</Badge>}
+          {outOfDate ? <Badge tone="red">Out of date</Badge> : s.state === 'approved' ? <Badge tone="green">Approved</Badge> : <Badge tone="ink">Draft</Badge>}
           <span className="flex-1 min-w-0 truncate text-[12px] text-secondary">
             {outOfDate ? 'Chapters changed' : s.state === 'approved' ? `by you · ${s.approvedAt ?? 'today'}` : `Made from ${it.chapters.length} chapters · ${s.at}`}
           </span>

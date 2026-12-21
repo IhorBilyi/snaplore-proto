@@ -384,15 +384,15 @@ export const fmt = (s: number) => {
 /* Status chip colours (Ihor Dec 21, Figma "Status chips · colours · 3 ideas" 1616:3683):
    every status has its own hue. Over a card preview in the grid = idea B (ink chip + colour dot, `preview`);
    everywhere else = idea A (soft tint of the hue with dark same-hue text). No blue (Document kind), no teal (Guide kind).
-   New / Approved green · Needs approval violet · Waiting for review / Invited amber · Expires berry · Out of date coral
-   · Unpublished / Changed olive · Draft ink · Archived / Not shared yet / Paused / Deactivated grey */
+   Tuned Dec 21 (Figma 1617:3683): T3 Clear + U2 Fuchsia, Expires and Out of date share one red.
+   New / Approved green · Needs approval violet · Waiting for review / Invited amber · Expires / Out of date red
+   · Unpublished / Saved as draft / Changed fuchsia · Draft ink · Archived / Not shared yet / Paused / Deactivated grey */
 export const STATUS_HUES = {
-  green: { bg: '#e6f4eb', fg: '#19653a', dot: '#4cc77e' },
-  violet: { bg: '#f1edfa', fg: '#5e3aa0', dot: '#a98bea' },
-  amber: { bg: '#fcf1df', fg: '#87500a', dot: '#f2b544' },
-  berry: { bg: '#fbeaf1', fg: '#951f55', dot: '#f06a9f' },
-  coral: { bg: '#fcedea', fg: '#a3301e', dot: '#f0675c' },
-  olive: { bg: '#f0f2dc', fg: '#555c12', dot: '#b5c24a' },
+  green: { bg: '#d9f7df', fg: '#006727', dot: '#43cc76' },
+  violet: { bg: '#f1e8ff', fg: '#5d3c94', dot: '#bc93ff' },
+  amber: { bg: '#ffeace', fg: '#804000', dot: '#ef9900' },
+  red: { bg: '#ffe3df', fg: '#9b1e25', dot: '#ff6362' },
+  fuchsia: { bg: '#fee4ff', fg: '#77307c', dot: '#e385e8' },
   grey: { bg: '#f1f0f0', fg: '#4d4a4a', dot: '#b9b7b7' },
   ink: { bg: '#e8e7e7', fg: '#2b2929', dot: '#dcdbdb' },
 } as const
