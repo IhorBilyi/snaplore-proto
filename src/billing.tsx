@@ -168,7 +168,7 @@ export function BillingHistory({ plan }: { plan: Paid }) {
             <td className="border-t border-divider h-11">{r.date}</td>
             <td className="border-t border-divider text-secondary">{r.what}</td>
             <td className="border-t border-divider tabular-nums">{eur(r.amount)}</td>
-            <td className="border-t border-divider"><Badge>Paid</Badge></td>
+            <td className="border-t border-divider"><Badge tone="green">Paid</Badge></td>
             <td className="border-t border-divider text-right">
               <button aria-label={`Download invoice ${r.date}`} title="Download PDF" onClick={() => toast({ text: `Invoice for ${r.date} downloaded`, icon: Download })}
                 className="press size-8 rounded-[8px] inline-flex items-center justify-center hover:bg-muted"><Ic icon={Download} size={16} /></button>

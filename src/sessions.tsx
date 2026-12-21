@@ -74,7 +74,7 @@ function Row({ s, onSignOut }: { s: Session; onSignOut?: () => void }) {
     <div className="flex items-center gap-3 py-3 border-b border-divider">
       <span className="size-9 rounded-[8px] bg-muted flex items-center justify-center shrink-0"><Ic icon={s.icon} /></span>
       <span className="flex-1 min-w-0">
-        <span className="flex items-center gap-2 text-[14px] font-medium"><span className="truncate">{s.device}</span>{s.current && <Badge>This device</Badge>}</span>
+        <span className="flex items-center gap-2 text-[14px] font-medium"><span className="truncate">{s.device}</span>{s.current && <Badge tone="green">This device</Badge>}</span>
         <span className="block text-[12px] text-secondary mt-0.5 truncate">{s.place} · {s.ip} · {s.current ? s.since : <>Last active {s.last.toLowerCase().startsWith('yesterday') ? s.last.toLowerCase() : s.last} · {s.since}</>}</span>
       </span>
       {s.current ? <span className="text-[13px] text-success font-medium">Active now</span> : <Btn size="sm" onClick={onSignOut}>Sign out</Btn>}

@@ -54,7 +54,7 @@ export function VersionPanel({ it, sel, onSel, highlight, onHighlight, onClose, 
         <DayHead>Today</DayHead>
         <Row selected={cur} onClick={() => onSel(CURRENT)} person={it.restoredFrom ? me.id : it.owner}
           title="Current version"
-          badge={docState(it) === 'waiting' ? <Badge tone="warning">Waiting for review</Badge> : shared && changes ? <UnpubBadge /> : undefined}
+          badge={docState(it) === 'waiting' ? <Badge tone="amber">Waiting for review</Badge> : shared && changes ? <UnpubBadge /> : undefined}
           sub={<>{fullName(it.restoredFrom ? me.id : it.owner)} · {it.restoredFrom ? `Restored from ${it.restoredFrom}` : currentTime()}</>} />
         {todayRows.map((x) => <VersionRow key={x.id} x={x} list={list} sel={sel} onSel={onSel} owner={it.owner} />)}
         {groups.map((g) => (
@@ -105,7 +105,7 @@ function DayHead({ children }: { children: ReactNode }) {
   return <div className="pt-3 pb-1.5 px-3 text-[11px] font-medium uppercase tracking-[0.2px] text-secondary">{children}</div>
 }
 /* Ihor Dec 21: no Published chip in the history list */
-const UnpubBadge = () => <span className="inline-flex items-center h-[21px] px-1.5 rounded-[4px] bg-rec-subtle text-rec text-[12px] font-medium">Unpublished</span>
+const UnpubBadge = () => <Badge tone="olive">Unpublished</Badge>
 
 function VersionRow({ x, list, sel, onSel, owner }: { x: DocVersion; list: DocVersion[]; sel: string; onSel: (id: string) => void; owner: string }) {
   const prev = previousOf(list, x.id)

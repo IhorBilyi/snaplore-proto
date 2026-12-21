@@ -13,7 +13,7 @@ import { get, go, moveToSpace, set, updateItem, useStore } from './store'
 import { actOf } from './agents'
 import { draftFrom } from './skill'
 import { spaceAvatar } from './nav'
-import { Avatar, Btn, Dialog, Ic, cx, useOutside, useToast } from './ui'
+import { Avatar, Badge, Btn, Dialog, Ic, cx, useOutside, useToast } from './ui'
 
 export const agentPending = (it?: Item) => !!it?.agentRec && !it.agentRec.approved && !it.trashed
 export const agentPendingList = (items: Item[]) => items.filter(agentPending)
@@ -155,7 +155,7 @@ export function AgentDraftRow({ it }: { it: Item }) {
         <span className="size-5 shrink-0 flex items-center justify-center"><Ic icon={Bot} size={16} className="text-guide" /></span>
         <span className="min-w-0">
           <span className="flex items-center gap-2 min-w-0"><span data-tip={it.title} className="truncate">{it.title}</span>
-            <span className="shrink-0 h-5 px-1.5 rounded-[4px] bg-warning-subtle text-warning flex items-center text-[12px] font-medium whitespace-nowrap">Needs approval</span></span>
+            <span className="shrink-0 flex"><Badge tone="violet">Needs approval</Badge></span></span>
         </span>
       </span>
       <span className="w-[200px] flex items-center gap-2 text-[13px] text-secondary min-w-0 pr-3">

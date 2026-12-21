@@ -253,7 +253,7 @@ export function TwoFactorRow() {
     <>
       <div className="flex items-center gap-4 py-3.5 border-b border-divider">
         <span className="flex-1 min-w-0">
-          <span className="flex items-center gap-2 text-[14px]">Two-factor authentication{required && <Badge tone="neutral">Required by Acme</Badge>}</span>
+          <span className="flex items-center gap-2 text-[14px]">Two-factor authentication{required && <Badge tone="grey">Required by Acme</Badge>}</span>
           <span className="block text-[13px] text-secondary mt-0.5">{on ? 'On · Authenticator app · 8 backup codes' : 'Off. Add a code from your phone when you sign in.'}</span>
         </span>
         {on ? (

@@ -144,7 +144,7 @@ function UpgradeHost() {
         </table>
       )}
       <div className="mt-6 flex flex-col gap-1.5">
-        <Btn kind="primary" className="w-full" onClick={switchPlan}>Switch to {to} <Badge tone="neutral">Prototype</Badge></Btn>
+        <Btn kind="primary" className="w-full" onClick={switchPlan}>Switch to {to} <Badge tone="grey">Prototype</Badge></Btn>
         <Btn kind="ghost" className="w-full" onClick={close}>Not now</Btn>
       </div>
     </Dialog>

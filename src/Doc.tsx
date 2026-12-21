@@ -182,7 +182,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
           {edit ? <TitleField it={it} changed={changes && !!it.pub && it.pub.title !== it.title} onEnter={() => editorRef.current?.focusStart()} />
             : <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{synced ? it.title : pubTitle(it)}</h1>}
           <Byline it={it} meta={<>
-            {owner && st === 'waiting' && <><Badge tone="warning">Waiting for review</Badge>{' '}</>}
+            {owner && st === 'waiting' && <><Badge tone="amber">Waiting for review</Badge>{' '}</>}
             {/* Recipients see the published version's date; you see when you last edited and when it went out */}
             {it.source ? <>From {sourceLabel(it)} · {it.source.snapshot ? 'snapshot' : 'updated'} {when(it.date)} · {it.readTime ?? 1} min read</>
               : owner && changes ? <>Edited {when(it.date)} · published {when(pubAt(it))}</> : <>Updated {when(owner ? it.date : pubAt(it))} · {it.readTime ?? 1} min read</>}
@@ -276,9 +276,9 @@ function PublishStatus({ shared, changes, publishing, waiting, at, quiet, told, 
       {k === 'published' && (at === 'Just now'
         ? <><Ic icon={Check} size={16} className="text-success" />Published just now · {quiet || !told ? 'no one notified' : `${told} ${told === 1 ? 'person' : 'people'} notified`}</>
         : <><Ic icon={Globe} size={16} />Published {when(at)}</>)}
-      {k === 'changes' && <><span className="size-4 flex items-center justify-center"><span className="size-2 rounded-full bg-rec-bright" /></span><span className="font-medium text-ink">Unpublished changes</span>· Saved</>}
+      {k === 'changes' && <><span className="size-4 flex items-center justify-center"><span className="size-2 rounded-full bg-[#b5c24a]" /></span><span className="font-medium text-ink">Unpublished changes</span>· Saved</>}
       {k === 'draft' && <><Ic icon={FilePen} size={16} /><span className="font-medium text-ink">Draft</span>· Saved {when(draft!)}</>}
-      {k === 'waiting' && <><span className="size-4 flex items-center justify-center"><span className="size-2 rounded-full bg-warning" /></span><span className="font-medium text-ink">Waiting for review</span></>}
+      {k === 'waiting' && <><span className="size-4 flex items-center justify-center"><span className="size-2 rounded-full bg-[#f2b544]" /></span><span className="font-medium text-ink">Waiting for review</span></>}
       {k === 'publishing' && <>Publishing…</>}
     </div>
   )

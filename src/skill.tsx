@@ -137,7 +137,7 @@ export function SkillPanel({ it, toChapters }: { it: Item; toChapters: () => voi
   if (it.archived) return (
     <div className="flex-1 min-h-0 overflow-y-auto thin-scroll px-6 pt-1 pb-6">
       <div className="rounded-[12px] px-3.5 py-3 bg-subtle">
-        <div className="flex items-center gap-2"><Badge tone="neutral">Off</Badge><span className="flex-1 min-w-0 truncate text-[12px] text-secondary">Guide archived {it.archived.at}</span></div>
+        <div className="flex items-center gap-2"><Badge tone="grey">Off</Badge><span className="flex-1 min-w-0 truncate text-[12px] text-secondary">Guide archived {it.archived.at}</span></div>
         <p className="mt-2 text-[13px] leading-[19px]">Agents can’t find or use this skill while the guide is archived. Unarchiving turns it back on{s.state === 'approved' ? ' as approved' : ''}.</p>
       </div>
     </div>
@@ -148,7 +148,7 @@ export function SkillPanel({ it, toChapters }: { it: Item; toChapters: () => voi
       {/* Status card (Figma S1 + states) */}
       <div className={cx('rounded-[12px] px-3.5 py-3', outOfDate ? 'bg-warning-subtle' : 'bg-subtle')}>
         <div className="flex items-center gap-2">
-          {outOfDate ? <Badge tone="warning">Out of date</Badge> : s.state === 'approved' ? <Badge tone="success">Approved</Badge> : <Badge tone="warning">Draft</Badge>}
+          {outOfDate ? <Badge tone="coral">Out of date</Badge> : s.state === 'approved' ? <Badge tone="green">Approved</Badge> : <Badge tone="ink">Draft</Badge>}
           <span className="flex-1 min-w-0 truncate text-[12px] text-secondary">
             {outOfDate ? 'Chapters changed' : s.state === 'approved' ? `by you · ${s.approvedAt ?? 'today'}` : `Made from ${it.chapters.length} chapters · ${s.at}`}
           </span>

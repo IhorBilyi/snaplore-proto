@@ -18,13 +18,9 @@ const FROM_VIDEO = 'Written from a video'
 const WRITTEN = 'Written from scratch'
 
 function StatusBadge({ st, saved }: { st: DraftStatus; saved?: boolean }) {
-  if (st === 'waiting') return <Badge tone="warning">Waiting for review</Badge>
-  if (st === 'changes') return (
-    <span className="h-5 px-1.5 rounded-[4px] bg-rec-subtle text-rec flex items-center gap-1.5 text-[12px] font-medium whitespace-nowrap">
-      <span className="size-1.5 rounded-full bg-rec-bright" />{saved ? 'Saved as draft' : 'Unpublished changes'}
-    </span>
-  )
-  return <Badge tone="neutral">Not shared yet</Badge>
+  if (st === 'waiting') return <Badge tone="amber">Waiting for review</Badge>
+  if (st === 'changes') return <Badge tone="olive">{saved ? 'Saved as draft' : 'Unpublished changes'}</Badge>
+  return <Badge tone="grey">Not shared yet</Badge>
 }
 
 export function DraftsPage() {

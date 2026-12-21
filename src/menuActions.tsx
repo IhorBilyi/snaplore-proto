@@ -152,7 +152,7 @@ function PhoneUploadHost() {
       </div>
       <div className="flex items-center gap-2 pt-4 border-t border-divider">
         <span className="flex-1 text-[13px] text-secondary">Saves to <span className="text-ink font-medium">{spaceId === 'me' ? 'Private' : sp?.name}</span></span>
-        <Badge tone="neutral">Prototype</Badge>
+        <Badge tone="grey">Prototype</Badge>
         <Btn kind="primary" onClick={simulate}>Simulate upload from phone</Btn>
       </div>
     </Dialog>

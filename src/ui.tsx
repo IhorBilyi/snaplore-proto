@@ -381,12 +381,29 @@ export const fmt = (s: number) => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`
 }
 
-/* solid (Ihor Dec 21): badges over a card preview use a solid fill with white text; every fill is ≥ 5.5:1 against white */
-export function Badge({ children, tone = 'success', solid }: { children: ReactNode; tone?: 'success' | 'pro' | 'guide' | 'neutral' | 'warning' | 'rec'; solid?: boolean }) {
-  const t = solid
-    ? { success: 'bg-success text-white', pro: 'bg-pro text-white', guide: 'bg-guide text-white', neutral: 'bg-[#4d4a4a] text-white', warning: 'bg-warning text-white', rec: 'bg-rec-hover text-white' }[tone]
-    : { success: 'bg-success-subtle text-success', pro: 'bg-pro-subtle text-pro', guide: 'bg-guide-subtle text-guide', neutral: 'bg-muted text-secondary', warning: 'bg-warning-subtle text-warning', rec: 'bg-rec-subtle text-rec' }[tone]
-  return <span className={cx('inline-flex items-center h-5 px-1.5 rounded-[4px] text-[12px] font-medium leading-none', t)}>{children}</span>
+/* Status chip colours (Ihor Dec 21, Figma "Status chips · colours · 3 ideas" 1616:3683):
+   every status has its own hue. Over a card preview in the grid = idea B (ink chip + colour dot, `preview`);
+   everywhere else = idea A (soft tint of the hue with dark same-hue text). No blue (Document kind), no teal (Guide kind).
+   New / Approved green · Needs approval violet · Waiting for review / Invited amber · Expires berry · Out of date coral
+   · Unpublished / Changed olive · Draft ink · Archived / Not shared yet / Paused / Deactivated grey */
+export const STATUS_HUES = {
+  green: { bg: '#e6f4eb', fg: '#19653a', dot: '#4cc77e' },
+  violet: { bg: '#f1edfa', fg: '#5e3aa0', dot: '#a98bea' },
+  amber: { bg: '#fcf1df', fg: '#87500a', dot: '#f2b544' },
+  berry: { bg: '#fbeaf1', fg: '#951f55', dot: '#f06a9f' },
+  coral: { bg: '#fcedea', fg: '#a3301e', dot: '#f0675c' },
+  olive: { bg: '#f0f2dc', fg: '#555c12', dot: '#b5c24a' },
+  grey: { bg: '#f1f0f0', fg: '#4d4a4a', dot: '#b9b7b7' },
+  ink: { bg: '#e8e7e7', fg: '#2b2929', dot: '#dcdbdb' },
+} as const
+export type StatusHue = keyof typeof STATUS_HUES
+
+export function Badge({ children, tone = 'grey', preview }: { children: ReactNode; tone?: StatusHue | 'pro' | 'guide'; preview?: boolean }) {
+  const base = 'inline-flex items-center h-5 px-1.5 rounded-[4px] text-[12px] font-medium leading-none whitespace-nowrap'
+  if (tone === 'pro' || tone === 'guide') return <span className={cx(base, tone === 'pro' ? 'bg-pro-subtle text-pro' : 'bg-guide-subtle text-guide')}>{children}</span>
+  const h = STATUS_HUES[tone]
+  if (preview) return <span className={cx(base, 'gap-[5px] bg-[#2b2929] text-white')}><span className="size-1.5 rounded-full shrink-0" style={{ background: h.dot }} />{children}</span>
+  return <span className={base} style={{ background: h.bg, color: h.fg }}>{children}</span>
 }
 
 /* Ihor Dec 21: every dialog dims the whole app, side nav included, so it always renders into #app-root */

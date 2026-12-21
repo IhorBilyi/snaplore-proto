@@ -172,7 +172,7 @@ function ConnRow({ c, onFlow }: { c: Connection; onFlow: (f: SourceFlow) => void
     </Row>
   )
   if (c.status === 'paused') return (
-    <Row kind={c.kind} name={name} detail={`${docs(n)} · Paused by ${c.pausedBy ?? 'you'}`}><span className="mr-1"><Badge tone="neutral">Paused</Badge></span>{more}</Row>
+    <Row kind={c.kind} name={name} detail={`${docs(n)} · Paused by ${c.pausedBy ?? 'you'}`}><span className="mr-1"><Badge tone="grey">Paused</Badge></span>{more}</Row>
   )
   return (
     <Row kind={c.kind} name={name} detail={c.status === 'syncing' ? `${docs(n)} · Syncing…` : `${docs(n)} · Synced ${c.synced.toLowerCase()}`}>
