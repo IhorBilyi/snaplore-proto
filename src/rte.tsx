@@ -222,7 +222,7 @@ export function SelectionBubble({ root, kindOf, onTurnInto, onComment }: {
       className="fixed z-[85]">
       <div className="h-[42px] p-1 flex items-center gap-0.5 bg-white rounded-[10px] border border-line shadow-menu whitespace-nowrap">
         {busy ? (
-          <span className="h-8 pl-2 pr-3 inline-flex items-center gap-2 text-[14px] font-medium text-accent"><Spinner size={16} />Writing…</span>
+          <span className="h-8 pl-2 pr-3 inline-flex items-center gap-2 text-[14px] font-medium text-rec"><Spinner size={16} />Writing…</span>
         ) : mode === 'link' ? (
           <LinkField initial={link?.getAttribute('href') ?? ''} onApply={(url) => { run(() => { if (url) { exec('createLink', /^[a-z]+:|^\//i.test(url) ? url : `https://${url}`) } else exec('unlink') }); host.querySelectorAll('a').forEach((a) => { a.target = '_blank'; a.rel = 'noreferrer' }); changed(host); setMode(null) }}
             onRemove={link ? () => { run(() => exec('unlink')); setMode(null) } : undefined} onCancel={() => { setMode(null); restore() }} />
@@ -257,7 +257,7 @@ export function SelectionBubble({ root, kindOf, onTurnInto, onComment }: {
           <Tool icon={MessageSquare} label="Comment" onClick={() => setMode('comment')} />
           <Sep />
           <button type="button" onMouseDown={keep} data-anchor="ai" onClick={() => toggle('ai')} aria-label="Ask AI" data-tip="Ask AI" aria-expanded={mode === 'ai'}
-            className={cx(BTN, 'pl-2 pr-1.5 gap-1 text-accent hover:bg-accent-subtle', mode === 'ai' && 'bg-accent-subtle')}>
+            className={cx(BTN, 'pl-2 pr-1.5 gap-1 text-rec hover:bg-rec-subtle', mode === 'ai' && 'bg-rec-subtle')}>
             <Ic icon={Sparkles} size={18} /><span className="text-[14px] font-medium">Ask AI</span><Ic icon={ChevronDown} size={14} />
           </button>
         </>)}
@@ -304,15 +304,15 @@ export function SelectionBubble({ root, kindOf, onTurnInto, onComment }: {
             </>) : (<>
               {/* A free prompt first, like the old editor's "Ask AI…" */}
               <form onSubmit={(e) => { e.preventDefault(); if (prompt.trim()) ask({ act: 'prompt', prompt: prompt.trim() }) }}
-                className="mb-1 h-9 pl-2.5 pr-1 rounded-[8px] border border-line-strong flex items-center gap-2 focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--color-accent-subtle)]">
-                <Ic icon={Sparkles} size={16} className="text-accent" />
+                className="mb-1 h-9 pl-2.5 pr-1 rounded-[8px] border border-line-strong flex items-center gap-2 focus-within:border-rec-bright focus-within:shadow-[0_0_0_3px_var(--color-rec-subtle)]">
+                <Ic icon={Sparkles} size={16} className="text-rec" />
                 <input value={prompt} onChange={(e) => setPrompt(e.target.value)} onMouseDown={(e) => e.stopPropagation()} placeholder="Tell AI what to change…" aria-label="Ask AI to change the selection"
                   onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMode(null); restore() } }}
                   className="flex-1 min-w-0 bg-transparent outline-none focus-visible:outline-none text-[14px] placeholder:text-n500" />
-                <button type="submit" aria-label="Send" disabled={!prompt.trim()} className={cx('size-7 rounded-[6px] flex items-center justify-center', prompt.trim() ? 'bg-accent text-white' : 'text-n400')}><Ic icon={ArrowUp} size={16} /></button>
+                <button type="submit" aria-label="Send" disabled={!prompt.trim()} className={cx('size-7 rounded-[6px] flex items-center justify-center', prompt.trim() ? 'bg-rec text-white' : 'text-n400')}><Ic icon={ArrowUp} size={16} /></button>
               </form>
               {AI_ACTS.map((a) => (
-                <PopItem key={a.label} label={a.label} icon={<Ic icon={a.icon} size={18} className="text-accent" />}
+                <PopItem key={a.label} label={a.label} icon={<Ic icon={a.icon} size={18} className="text-rec" />}
                   right={a.sub ? <Ic icon={ChevronRight} className="text-secondary" /> : undefined}
                   onClick={() => (a.sub ? setAiSub(a.sub) : ask({ act: a.act } as AiJob))} />
               ))}
