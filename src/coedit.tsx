@@ -1,6 +1,6 @@
 /* Co-editing A · Quiet presence (Ihor Dec 18, Figma page 1545:5643, section 1545:5644 frames A1 + A2).
    Presence lives in the header, like Google Docs and Notion: an avatar stack left of the publish status, named cursors and
-   tinted selections in the text. Click the stack for who is here, where they are, Jump to, and "Show other people's cursors".
+   tinted selections in the text. Click the stack for who is here, whether they are editing or viewing (Ihor Dec 21: no Jump to, no section), and "Show other people's cursors".
    Nothing else on the page changes. No backend: teammates are simulated in any document that lives in a team space
    (Private documents are yours alone). Each person keeps a stable presence colour that avoids coral (selection, unpublished
    changes) and blue (Document, AI). Live merging stays as it is: nothing is locked. */
@@ -78,7 +78,7 @@ function Dot({ p, color, size = 28, ring = true }: { p: Person; color?: string; 
 }
 
 /* ============ Header: avatar stack + People here popover (A2) ============ */
-export function PresenceStack({ here, onJump }: { here: Present[]; onJump: (i: number) => void }) {
+export function PresenceStack({ here }: { here: Present[] }) {
   const [open, setOpen] = useState(false)
   const [cursors, setCursors] = useShowCursors()
   const pop = useRef<HTMLDivElement>(null)
@@ -100,14 +100,13 @@ export function PresenceStack({ here, onJump }: { here: Present[]; onJump: (i: n
           style={{ transformOrigin: 'top left' }}
           className="absolute left-[-56px] top-10 z-50 w-[320px] bg-white rounded-[12px] shadow-menu border border-line p-4 flex flex-col gap-3">
           <div className="text-[13px] font-semibold">{total} people in this document</div>
-          {here.map((h, i) => (
+          {here.map((h) => (
             <div key={h.person.id} className="flex items-center gap-2.5">
               <Dot p={h.person} color={h.color} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 text-[13px] font-medium">{h.person.name}{h.editing && <span className="size-1.5 rounded-full bg-[#22a55b]" aria-label="online" />}</div>
-                <div className="mt-0.5 text-[12px] text-secondary truncate">{h.editing ? `Editing · ${h.spot?.section}` : `Viewing · idle ${h.idle}`}</div>
+                <div className="mt-0.5 text-[12px] text-secondary truncate">{h.editing ? 'Editing' : 'Viewing'}</div>
               </div>
-              {h.editing && <button onClick={() => { onJump(i); setOpen(false) }} className="press h-[30px] px-2.5 rounded-[6px] border border-line bg-white text-[12px] font-medium hover:bg-subtle hover:border-line-hover">Jump to</button>}
             </div>
           ))}
           <div className="flex items-center gap-2.5">

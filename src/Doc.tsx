@@ -18,7 +18,7 @@ import { Byline, Comments, HeaderCrumbs, ShareSplit } from './Watch'
 import { SubDocList } from './subdocs'
 import { PRESETS, UNTITLED, WRITING_MS, approve, canAddSub, createSubDocument, canApprove, changedBlocks, createLinkedDocument, discardChanges, docBody, followers, saveDraft, docState, embeddable, hasChanges, isOut, isShared, linkedTo, markShared, needsApproval, pubAt, pubBody, pubTitle, publish, renameDoc, requestChanges, when, saveDocBody, sendForApproval, titleFocused, wantsTitleFocus, writeDocFromVideo, writeFromVideo, type Preset } from './docs'
 import { spaceOf } from './spaceContent'
-import { PresenceLayer, PresenceStack, jumpTo, usePresence } from './coedit'
+import { PresenceLayer, PresenceStack, usePresence } from './coedit'
 import { CURRENT, RestoreDialog, VersionPanel, VersionView, pickedVersion } from './VersionHistory'
 import { ensureHistory, historyOf, previousOf, restoreVersion, undoRestore } from './versions'
 import { DocSourceBar, isSynced, openInSource, sourceLabel, useConnection } from './sources'
@@ -61,7 +61,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
   /* Co-editing A (Ihor Dec 18): who else is in this document, and where their cursors are */
   const here = usePresence(it, owner && !archived)
   const bodyWrap = useRef<HTMLDivElement>(null)
-  const [pulse, setPulse] = useState<{ i: number; n: number } | null>(null)
+  const [pulse] = useState<{ i: number; n: number } | null>(null)
   /* Version history (Ihor Dec 18, Figma A1/A2): side panel from ···, a picked version shows read-only with its changes */
   const [hist, setHist] = useState(false)
   const [sel, setSel] = useState(CURRENT)
@@ -105,7 +105,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
       <div className="h-[52px] px-6 flex items-center gap-2 border-b border-divider shrink-0 relative">
         {signedOut ? <span title="Snaplore"><Logo height={21} /></span> : <HeaderCrumbs it={it} owner={owner} />}
         <span className="flex-1" />
-        {owner && <PresenceStack here={here} onJump={(i) => { jumpTo(bodyWrap.current, here[i].spot); setPulse((p) => ({ i, n: (p?.n ?? 0) + 1 })) }} />}
+        {owner && <PresenceStack here={here} />}
         {owner && synced && <span className="text-[13px] text-secondary whitespace-nowrap">{conn?.status === 'error' ? 'Not syncing' : conn?.status === 'paused' ? 'Sync paused' : `Synced ${conn?.synced.toLowerCase() ?? ''}`}</span>}
         {edit && <PublishStatus shared={shared} changes={changes} publishing={publishing} waiting={st === 'waiting'} at={pubAt(it)} quiet={!!it.pub?.quiet} told={followers(it)} draft={changes ? it.draftAt : undefined} />}
         {!signedOut && (
