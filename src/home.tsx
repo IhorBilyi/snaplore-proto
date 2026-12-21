@@ -139,20 +139,22 @@ function openMention(n: Notif) {
 
 /* D8 in a panel: one row exactly as it will look, where the first row will be. Not a button: it's a picture. */
 const EXAMPLE_PERSON = { initials: 'M', color: 'grey' }
+/* Motion (Dec 21, the es-* classes in index.css): the row fades up once and its tag lands after it */
 const ExampleRow = ({ title, sub }: { title: React.ReactNode; sub: string }) => (
-  <div aria-hidden data-example="row" className="h-[60px] px-4 flex items-center gap-3 select-none">
+  <div aria-hidden data-example="row" className="es-in h-[60px] px-4 flex items-center gap-3 select-none">
     <Avatar person={EXAMPLE_PERSON} size={32} />
     <div className="flex-1 min-w-0">
       <div className="truncate text-[14px]">{title}</div>
       <div className="truncate text-[12px] text-secondary">{sub}</div>
     </div>
-    <ExampleTag className="!ring-0" />
+    <ExampleTag className="es-tag !ring-0" />
   </div>
 )
 
-/* Panel empty state: two lines where the rows would be, and at most one action. tight = it sits under an example row. */
+/* Panel empty state: two lines where the rows would be, and at most one action. tight = it sits under an example row.
+   You can land on "all caught up" many times a day, so it only fades in (es-quiet); under an example row it follows the row. */
 const PanelEmpty = ({ title, text, action, tight }: { title: string; text: string; action?: React.ReactNode; tight?: boolean }) => (
-  <div data-empty="note" className={cx('px-4 flex items-center gap-4', tight ? 'py-4' : 'min-h-[120px] py-5')}>
+  <div data-empty="note" className={cx('es-in px-4 flex items-center gap-4', tight ? 'py-4' : 'es-quiet min-h-[120px] py-5')} style={{ '--i': tight ? 1 : 0 } as React.CSSProperties}>
     <div className="flex-1 min-w-0">
       <div className="text-[14px] font-medium">{title}</div>
       <div className="mt-0.5 text-[13px] leading-[19px] text-secondary max-w-[380px]">{text}</div>

@@ -12,13 +12,36 @@
 
    Example art is built from the product's own pieces (Avatar, Badge, kind icons) in greys, with coral as the one accent.
    The example person, video and space are made up ("Maya K.", "Onboarding walkthrough", "Design") and the people are
-   grey, so nobody takes them for real ones. Every empty state carries data-empty. */
-import type { ReactNode } from 'react'
+   grey, so nobody takes them for real ones. Every empty state carries data-empty.
+
+   Motion (Ihor Dec 21, Emil Kowalski's rules; the keyframes are in index.css under "Empty states"): each state comes in
+   once when it shows up, in reading order, and nothing replays while it stays up. --i is a piece's place in that order.
+   Dead ends only fade, because a search that finds nothing comes up while you type. */
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { FileText, Folder, Pin, RotateCcw, Users } from 'lucide-react'
 import { Avatar, Badge, GuideIcon, Ic, cx } from './ui'
 
 const CARD = 'bg-white border border-line rounded-[12px] shadow-[0_2px_6px_rgba(25,24,24,0.07),0_1px_1px_rgba(25,24,24,0.05)]'
+/* a piece's place in the entrance: --i in the state's reading order, --n in its own list */
+const at = (i: number): CSSProperties => ({ '--i': i } as CSSProperties)
+const nth = (n: number): CSSProperties => ({ '--n': n } as CSSProperties)
+
+/* A page's empty state that takes the place of one with the same look stays still: the Library builds its content anew
+   for every place, so going from Library to Private files (the same three cards) or from Shared to Favourites (the same
+   example) would play the entrance again with nothing new on screen, and moving between folders must not blink (Ihor
+   Dec 3). `live` holds the looks on screen; a new state reads it on its first render, which is before the one it
+   replaces is taken down. Review jumps call replayEntrances() first, so a jump always shows the state arriving. */
+const live = new Map<string, number>()
+export const replayEntrances = () => live.clear()
+function useStill(look: string) {
+  const [still] = useState(() => live.has(look))
+  useEffect(() => {
+    live.set(look, (live.get(look) ?? 0) + 1)
+    return () => { const n = (live.get(look) ?? 1) - 1; if (n > 0) live.set(look, n); else live.delete(look) }
+  }, [look])
+  return still
+}
 
 /* ---------- D8 · Example preview ---------- */
 export type ExampleKind =
@@ -164,41 +187,46 @@ export function Example({ kind, meta, className }: { kind: ExampleKind; meta?: s
   const tall = h > 120
   return (
     <div aria-hidden data-example={kind} className={cx('relative shrink-0 mt-3 mb-3.5 mx-7 select-none pointer-events-none', className)} style={{ width: w, height: h }}>
-      {/* the ghost of the next one */}
-      <div className="absolute bg-subtle border border-divider rounded-[12px]" style={tall ? { left: 16, top: 6, width: w, height: h - 12, transform: 'rotate(4deg)' } : { left: 12, top: 7, width: w - 4, height: h - 4, transform: `rotate(${w > 300 ? 2 : 3}deg)` }} />
-      <div className={cx('absolute inset-0 overflow-hidden', CARD)}>{node}</div>
-      <ExampleTag className="absolute -left-3.5 -top-2.5 -rotate-6" />
+      {/* the ghost of the next one: it starts centred under the card (--gx, --gy) and slides out to its tilt (--gr) */}
+      <div className="es-ghost absolute bg-subtle border border-divider rounded-[12px]" style={(tall
+        ? { left: 16, top: 6, width: w, height: h - 12, '--gr': '4deg', '--gx': '-16px', '--gy': '0px' }
+        : { left: 12, top: 7, width: w - 4, height: h - 4, '--gr': w > 300 ? '2deg' : '3deg', '--gx': '-10px', '--gy': '-5px' }) as CSSProperties} />
+      <div className={cx('es-card absolute inset-0 overflow-hidden', CARD)}>{node}</div>
+      <ExampleTag className="es-tag absolute -left-3.5 -top-2.5 -rotate-6" />
     </div>
   )
 }
 
 /* D8's fallback where there is nothing to show an example of */
 function Tile({ icon, small }: { icon: LucideIcon; small?: boolean }) {
-  return <span className={cx('flex items-center justify-center text-ink', CARD, small ? 'size-10 !rounded-[10px]' : 'size-11')}><Ic icon={icon} size={small ? 18 : 20} /></span>
+  return <span className={cx('es-tile flex items-center justify-center text-ink', CARD, small ? 'size-10 !rounded-[10px]' : 'size-11')}><Ic icon={icon} size={small ? 18 : 20} /></span>
 }
 
 type Art = { example?: ExampleKind; meta?: string; icon?: LucideIcon }
 
 /* Main-screen empty state: example (or icon tile), title, one or two lines, actions (primary first) */
 export function EmptyState({ example, meta, icon, title, text, children, className = 'pt-16' }: Art & { title: ReactNode; text?: ReactNode; children?: ReactNode; className?: string }) {
+  const a = example || icon ? 1 : 0 // the art comes first
+  const still = useStill(example ? (example === 'shared' || example === 'expiring' ? 'video' : example) : 'icon') // the three Library cards look alike
   return (
-    <div data-empty={example ?? 'none'} className={cx('flex flex-col items-center text-center', className)}>
+    <div data-empty={example ?? 'none'} className={cx('flex flex-col items-center text-center', !example && 'es-quiet', still && 'es-still', className)}>
       {example ? <Example kind={example} meta={meta} /> : icon && <Tile icon={icon} />}
-      <div className={cx('text-[18px] font-semibold', example ? 'mt-5' : icon && 'mt-4')}>{title}</div>
-      {text && <div className="text-[14px] leading-[21px] text-secondary mt-1.5 max-w-[400px]">{text}</div>}
-      {children && <div className="flex gap-2 mt-5">{children}</div>}
+      <div className={cx('es-in text-[18px] font-semibold', example ? 'mt-5' : icon && 'mt-4')} style={at(a)}>{title}</div>
+      {text && <div className="es-in text-[14px] leading-[21px] text-secondary mt-1.5 max-w-[400px]" style={at(a + 1)}>{text}</div>}
+      {children && <div className="es-acts flex gap-2 mt-5" style={at(a + (text ? 2 : 1))}>{children}</div>}
     </div>
   )
 }
 
 /* Small empty state for panels and lists: example (or icon tile), title, one line, one action or a few prompts */
 export function EmptyNote({ example, meta, icon, title, text, children, className = 'py-10' }: Art & { title: ReactNode; text?: ReactNode; children?: ReactNode; className?: string }) {
+  const a = example || icon ? 1 : 0
   return (
-    <div data-empty={example ?? 'note'} className={cx('flex flex-col items-center text-center px-6', className)}>
+    <div data-empty={example ?? 'note'} className={cx('es-panel flex flex-col items-center text-center px-6', icon && !example && 'es-quiet', className)}>
       {example ? <Example kind={example} meta={meta} /> : icon && <Tile icon={icon} small />}
-      <div className={cx('text-[15px] leading-[20px] font-semibold', example ? 'mt-3.5' : icon && 'mt-3')}>{title}</div>
-      {text && <div className="text-[13px] leading-[19px] text-secondary mt-1 max-w-[280px]">{text}</div>}
-      {children && <div className="mt-4 flex justify-center">{children}</div>}
+      <div className={cx('es-in text-[15px] leading-[20px] font-semibold', example ? 'mt-3.5' : icon && 'mt-3')} style={at(a)}>{title}</div>
+      {text && <div className="es-in text-[13px] leading-[19px] text-secondary mt-1 max-w-[280px]" style={at(a + 1)}>{text}</div>}
+      {children && <div className="es-acts mt-4 flex justify-center" style={at(a + (text ? 2 : 1))}>{children}</div>}
     </div>
   )
 }
@@ -216,7 +244,7 @@ const PREVIEW: Record<'record' | 'upload' | 'doc', { bg: string; art: ReactNode 
       <rect x="61" y="46" width="66" height="4" rx="2" fill="#EAE9E9" />
       <rect x="61" y="56" width="52" height="4" rx="2" fill="#EAE9E9" />
       <circle cx="140" cy="52" r="13" fill="#fff" stroke="#E0503A" strokeWidth="1.75" />
-      <circle cx="140" cy="52" r="5.5" fill="#E0503A" />
+      <circle className="sp-dot" cx="140" cy="52" r="5.5" fill="#E0503A" />
     </>),
   },
   /* a drop zone */
@@ -224,7 +252,7 @@ const PREVIEW: Record<'record' | 'upload' | 'doc', { bg: string; art: ReactNode 
     bg: '#F8F7F7', art: (<>
       <rect x="62" y="18" width="92" height="56" rx="6" fill="#fff" stroke="#DCDBDB" strokeWidth="1" strokeDasharray="4 3" />
       <g transform="translate(98 36) scale(0.8333)" fill="none" stroke="#191818" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 3v12" /><path d="m17 8-5-5-5 5" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <g className="sp-arrow"><path d="M12 3v12" /><path d="m17 8-5-5-5 5" /></g><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
       </g>
     </>),
   },
@@ -235,8 +263,8 @@ const PREVIEW: Record<'record' | 'upload' | 'doc', { bg: string; art: ReactNode 
       <rect x="82" y="26" width="34" height="5" rx="2.5" fill="#DCDBDB" />
       <rect x="82" y="40" width="52" height="4" rx="2" fill="#EAE9E9" />
       <rect x="82" y="50" width="46" height="4" rx="2" fill="#EAE9E9" />
-      <rect x="82" y="60" width="22" height="4" rx="2" fill="#EAE9E9" />
-      <rect x="108" y="56" width="1.75" height="12" rx="0.875" fill="#E0503A" />
+      <rect className="sp-line" x="82" y="60" width="22" height="4" rx="2" fill="#EAE9E9" />
+      <rect className="sp-caret" x="108" y="56" width="1.75" height="12" rx="0.875" fill="#E0503A" />
     </>),
   },
 }
@@ -250,13 +278,14 @@ export const starterCards = (on: { record: () => void; upload: () => void; doc: 
   { kind: 'doc', title: 'Write a document', text: text.doc ?? 'Start from a blank page or let AI draft it.', onClick: on.doc },
 ]
 
-/* fill: the cards share the row's width (Home); otherwise each is 232 wide (Figma D9) */
-export function StarterCards({ cards, fill, className }: { cards: StarterCard[]; fill?: boolean; className?: string }) {
+/* fill: the cards share the row's width (Home); otherwise each is 232 wide (Figma D9).
+   The cards come in one after another, from `from` in the state's order; on hover the preview answers (index.css, sp-*). */
+export function StarterCards({ cards, fill, from = 0, className }: { cards: StarterCard[]; fill?: boolean; from?: number; className?: string }) {
   return (
-    <div className={cx(fill ? 'grid grid-cols-3 gap-4' : 'flex flex-wrap justify-center gap-4', className)}>
-      {cards.map((c) => (
-        <button key={c.kind} onClick={c.onClick} data-starter={c.kind}
-          className={cx('press p-2 rounded-[12px] bg-white border border-line flex flex-col text-left transition-[border-color,box-shadow] duration-150 hover:border-line-hover hover:shadow-[0_2px_6px_rgba(25,24,24,0.07)]', fill ? 'w-full pb-4' : 'w-[232px] h-[190px]')}>
+    <div className={cx(fill ? 'grid grid-cols-3 gap-4' : 'flex flex-wrap justify-center gap-4', className)} style={at(from)}>
+      {cards.map((c, n) => (
+        <button key={c.kind} onClick={c.onClick} data-starter={c.kind} style={nth(n)}
+          className={cx('es-in press p-2 rounded-[12px] bg-white border border-line flex flex-col text-left transition-[border-color,box-shadow] duration-150 hover:border-line-hover hover:shadow-[0_2px_6px_rgba(25,24,24,0.07)]', fill ? 'w-full pb-4' : 'w-[232px] h-[190px]')}>
           <span className="h-[92px] shrink-0 rounded-[8px] overflow-hidden flex justify-center" style={{ background: PREVIEW[c.kind].bg }}>
             <svg aria-hidden width="216" height="92" viewBox="0 0 216 92" className="block shrink-0">{PREVIEW[c.kind].art}</svg>
           </span>
@@ -270,24 +299,27 @@ export function StarterCards({ cards, fill, className }: { cards: StarterCard[];
 
 /* Page-level start: no illustration, the page becomes its first actions */
 export function Starter({ title, text, cards, className = 'pt-[72px]' }: { title: ReactNode; text?: ReactNode; cards: StarterCard[]; className?: string }) {
+  const still = useStill('starter')
   return (
-    <div data-empty="starter" className={cx('flex flex-col items-center text-center', className)}>
-      <div className="text-[18px] font-semibold">{title}</div>
-      {text && <div className="text-[14px] leading-[21px] text-secondary mt-1.5 max-w-[480px]">{text}</div>}
-      <StarterCards cards={cards} className="mt-6" />
+    <div data-empty="starter" className={cx('flex flex-col items-center text-center', still && 'es-still', className)}>
+      <div className="es-in text-[18px] font-semibold" style={at(0)}>{title}</div>
+      {text && <div className="es-in text-[14px] leading-[21px] text-secondary mt-1.5 max-w-[480px]" style={at(1)}>{text}</div>}
+      <StarterCards cards={cards} from={text ? 2 : 1} className="mt-6" />
     </div>
   )
 }
 
 /* Tappable prompts for panels: 16px grey icon + label, an optional second line. `accent` marks the one Snaplore does for you;
-   `busy` keeps its look while it works (pass a spinner as the icon), `disabled` greys the row out. */
+   `busy` keeps its look while it works (pass a spinner as the icon), `disabled` greys the row out.
+   The rows come in one after another. Inside an empty state they follow its title and text; on their own, `from` is their
+   place after whatever sits above them. */
 export type Prompt = { icon: ReactNode; label: ReactNode; sub?: ReactNode; onClick?: () => void; accent?: boolean; disabled?: boolean; busy?: boolean }
-export function Prompts({ items, row, className }: { items: Prompt[]; row?: boolean; className?: string }) {
+export function Prompts({ items, row, from, className }: { items: Prompt[]; row?: boolean; from?: number; className?: string }) {
   return (
-    <div data-prompts className={cx('flex gap-2', row ? 'flex-wrap' : 'flex-col w-[260px]', className)}>
+    <div data-prompts className={cx('flex gap-2', row ? 'flex-wrap' : 'flex-col w-[260px]', className)} style={from == null ? undefined : at(from)}>
       {items.map((p, i) => (
-        <button key={i} onClick={p.onClick} disabled={p.disabled || p.busy} aria-busy={p.busy || undefined}
-          className={cx('press px-3 py-[9px] rounded-[10px] bg-white border border-line flex gap-2.5 text-left transition-colors duration-150 hover:bg-subtle hover:border-line-strong disabled:hover:bg-white disabled:hover:border-line disabled:cursor-default',
+        <button key={i} onClick={p.onClick} disabled={p.disabled || p.busy} aria-busy={p.busy || undefined} style={nth(i)}
+          className={cx('es-in press px-3 py-[9px] rounded-[10px] bg-white border border-line flex gap-2.5 text-left transition-colors duration-150 hover:bg-subtle hover:border-line-strong disabled:hover:bg-white disabled:hover:border-line disabled:cursor-default',
             p.sub ? 'items-start' : 'items-center', !row && 'w-full')}>
           <span className={cx('flex shrink-0', !!p.sub && 'mt-px', p.disabled ? 'text-disabled' : p.accent ? 'text-rec' : 'text-secondary')}>{p.icon}</span>
           <span className="flex-1 min-w-0">

@@ -321,3 +321,51 @@ input, textarea { font: inherit; color: inherit; }
 li[data-changed]::after { left: -48px; }
 /* Continue writing (⌘J or "/" › Continue writing): a quiet "Writing…" after the caret while the sentence comes */
 [data-writing="true"]::after { content: '✦ Writing…'; color: var(--color-rec); margin-left: 6px; font-size: 14px; animation: pulse 1.2s ease-in-out infinite; pointer-events: none; }
+
+/* ---------- Empty states (Ihor Dec 21): each one comes in once, when it shows up ----------
+   After Emil Kowalski's rules. You meet these rarely, so they may take a moment, but every piece stays under 300ms,
+   eases out, moves only transform and opacity, and nothing replays while the state stays up. Keyframes, because the
+   entrance is set in advance, runs off the main thread and leaves `transition` free for hover and press.
+   Order = reading order, one step apart (50ms on pages, 40ms in panels): --i is a piece's place, --n its place in a list.
+     es-in     title, text, action, starter card, prompt row: fade + rise 6px
+     es-card   the example: fade + rise, from a touch smaller
+     es-ghost  the card behind slides out from under the example to its tilt
+     es-tag    the coral "Example" tag lands last, so nobody takes the example for a real item
+     es-tile   the dead end's icon tile: fade, from a touch smaller
+     es-quiet  on a dead end or a line you meet often: only a fade, shorter (a search that finds nothing comes up while typing)
+     es-still  no entrance at all: the state took the place of one that looks the same (empty.tsx, useStill) */
+@keyframes es-rise { from { opacity: 0; transform: translateY(var(--es-y, 6px)); } }
+@keyframes es-fade { from { opacity: 0; } }
+@keyframes es-card { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+@keyframes es-ghost { from { opacity: 0; transform: translate(var(--gx, -12px), var(--gy, 0px)) rotate(0deg); } }
+@keyframes es-tag { from { opacity: 0; transform: scale(1.2); } }
+@keyframes es-tile { from { opacity: 0; transform: scale(0.92); } }
+
+.es-in, .es-card, .es-ghost, .es-tag, .es-tile, .es-acts > :not([data-prompts]) {
+  --es-d: calc((var(--i, 0) + var(--n, 0)) * var(--es-step, 50ms));
+  animation: es-rise var(--es-dur, 240ms) var(--ease-out) var(--es-d) backwards;
+}
+.es-card { animation-name: es-card; animation-duration: 260ms; }
+.es-ghost { transform: translate(0px, 0px) rotate(var(--gr, 3deg)); animation-name: es-ghost; animation-duration: 280ms; animation-delay: calc(var(--es-d) + 70ms); }
+.es-tag { animation-name: es-tag; animation-duration: 200ms; animation-delay: calc(var(--es-d) + 180ms); }
+.es-tile { animation-name: es-tile; animation-duration: 200ms; }
+.es-in[data-starter] { --es-y: 8px; --es-dur: 280ms; } /* a card is bigger than a line, so it comes a little further */
+.es-panel { --es-step: 40ms; }
+.es-quiet { --es-y: 0px; --es-step: 30ms; --es-dur: 180ms; }
+/* it took the place of a state that looks the same (Library → Private files): nothing new on screen, nothing moves */
+.es-still :is(.es-in, .es-card, .es-ghost, .es-tag, .es-tile), .es-still .es-acts > * { animation: none; }
+
+/* Starter cards answer the pointer with the thing they start: the record dot swells, the arrow lifts, the line writes on */
+.sp-dot, .sp-arrow, .sp-line, .sp-caret { transform-box: fill-box; transform-origin: center; transition: transform 220ms var(--ease-out); }
+.sp-line { transform-origin: left center; }
+@media (hover: hover) and (pointer: fine) {
+  [data-starter]:hover .sp-dot { transform: scale(1.2); }
+  [data-starter]:hover .sp-arrow { transform: translateY(-3px); }
+  [data-starter]:hover .sp-line { transform: scaleX(1.6); }
+  [data-starter]:hover .sp-caret { transform: translateX(13.2px); }
+}
+/* Reduced motion keeps the fades and drops the movement */
+@media (prefers-reduced-motion: reduce) {
+  .es-in, .es-card, .es-ghost, .es-tag, .es-tile, .es-acts > :not([data-prompts]) { animation-name: es-fade; }
+  .sp-dot, .sp-arrow, .sp-line, .sp-caret { transition: none; transform: none !important; }
+}

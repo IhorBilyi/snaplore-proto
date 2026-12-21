@@ -24,6 +24,7 @@ import { chaptersFromMarkers, finishRecording, get, go, navDemo, reset, set, set
 import { Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
 import { CompaniesHost } from './companies'
 import { ConsentHost, openConsent, resetMcp } from './integrations'
+import { replayEntrances } from './empty'
 import { TOUR_FINAL, TOUR_ON, TourHost, TourList } from './tour'
 
 export default function App() {
@@ -303,7 +304,7 @@ function ReviewPanel() {
               <div key={g.group} className="mt-1.5">
                 <div className="px-1 text-[11px] uppercase tracking-[0.6px] text-white/45 mb-0.5">{g.group}</div>
                 {g.items.map(([l, fn]) => (
-                  <button key={l} onClick={fn} className="w-full text-left h-7 px-2 rounded-[6px] hover:bg-white/10 text-white/90 truncate">{l}</button>
+                  <button key={l} onClick={() => { replayEntrances(); fn() }} className="w-full text-left h-7 px-2 rounded-[6px] hover:bg-white/10 text-white/90 truncate">{l}</button>
                 ))}
               </div>
             ))}
