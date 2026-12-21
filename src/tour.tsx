@@ -283,7 +283,7 @@ function step(d: 1 | -1) {
 const MARK: Record<NonNullable<Idea['mark']>, { label: string; cls: string }> = {
   picked: { label: 'Picked', cls: 'bg-[#e0503a] text-white' },
   built: { label: 'Built', cls: 'bg-white/15 text-white' },
-  rec: { label: 'Recommended', cls: 'bg-[#2e5bff] text-white' },
+  rec: { label: 'Recommended', cls: 'bg-white text-ink' },
   'not built': { label: 'Not built', cls: 'bg-white/8 text-white/55' },
 }
 

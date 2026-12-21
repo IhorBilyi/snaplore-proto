@@ -343,7 +343,7 @@ function CreateMenu({ style, onClose, target: initial }: { style: React.CSSPrope
   const KIND = {
     video: { fg: 'text-kind-video', tile: 'bg-rec-subtle group-hover:bg-[#f8d5cf]', row: KIND_HOVER.video },
     guide: { fg: 'text-kind-guide', tile: 'bg-guide-subtle group-hover:bg-[#d1eeea]', row: KIND_HOVER.guide },
-    doc: { fg: 'text-kind-doc', tile: 'bg-accent-subtle group-hover:bg-[#dce3ff]', row: KIND_HOVER.doc },
+    doc: { fg: 'text-kind-doc', tile: 'bg-kind-doc-tint group-hover:bg-[#dce3ff]', row: KIND_HOVER.doc },
     /* Folder / Space (Version B's create menu has New folder + New space): no kind colour, plain grey */
     plain: { fg: 'text-ink', tile: 'bg-muted group-hover:bg-[#e6e5e5]', row: 'hover:bg-subtle' },
   } as const

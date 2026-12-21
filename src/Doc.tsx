@@ -92,7 +92,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
       <div className="h-[52px] px-6 flex items-center bg-white border-b border-divider shrink-0"><Logo height={22} /></div>
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="w-[420px] bg-white rounded-[16px] border border-line shadow-menu p-8 text-center">
-          <span className="mx-auto size-11 rounded-[12px] bg-accent-subtle text-kind-doc flex items-center justify-center"><Ic icon={Lock} size={20} /></span>
+          <span className="mx-auto size-11 rounded-[12px] bg-kind-doc-tint text-kind-doc flex items-center justify-center"><Ic icon={Lock} size={20} /></span>
           <div className="text-[20px] font-semibold mt-4">This document isn’t shared yet</div>
           <p className="text-[14px] text-secondary leading-[21px] mt-2">{people[it.owner]?.name ?? 'The author'} is still working on it. You can open it once it’s shared with you.</p>
         </div>
@@ -933,9 +933,9 @@ const CHOICES: Choice[] = [
   { id: 'callout', label: 'Callout', group: 'More', icon: <Ic icon={Lightbulb} size={18} />, alias: 'note tip info', act: { t: 'turn', to: { kind: 'callout' } } },
   { id: 'copy', label: 'Copy field', group: 'More', icon: <Ic icon={Copy} size={18} />, alias: 'clipboard', act: { t: 'copy' } },
   { id: 'emoji', label: 'Emoji', group: 'More', icon: <Ic icon={Smile} size={18} />, hint: ':', act: { t: 'emoji' } },
-  { id: 'ai', label: 'Write with AI', group: 'AI', icon: <Ic icon={Sparkles} size={18} className="text-kind-doc" />, alias: 'ai', act: { t: 'pick', of: 'ai' } },
-  { id: 'continue', label: 'Continue writing', group: 'AI', icon: <Ic icon={PenLine} size={18} className="text-kind-doc" />, hint: '⌘J', alias: 'ai complete sentence next', act: { t: 'continue' } },
-  { id: 'genimg', label: 'Generate image', group: 'AI', icon: <Ic icon={ImagePlus} size={18} className="text-kind-doc" />, alias: 'ai picture illustration draw', act: { t: 'pick', of: 'genimg' } },
+  { id: 'ai', label: 'Write with AI', group: 'AI', icon: <Ic icon={Sparkles} size={18} className="text-rec" />, alias: 'ai', act: { t: 'pick', of: 'ai' } },
+  { id: 'continue', label: 'Continue writing', group: 'AI', icon: <Ic icon={PenLine} size={18} className="text-rec" />, hint: '⌘J', alias: 'ai complete sentence next', act: { t: 'continue' } },
+  { id: 'genimg', label: 'Generate image', group: 'AI', icon: <Ic icon={ImagePlus} size={18} className="text-rec" />, alias: 'ai picture illustration draw', act: { t: 'pick', of: 'genimg' } },
 ]
 function named(q: string) {
   if (q === '') return CHOICES
@@ -1027,15 +1027,15 @@ function GenImage({ onDone, onRemove }: { onDone: (b: DocBlock[]) => void; onRem
   const make = (r: number) => { if (!prompt.trim()) return; setRound(r); setState('making'); timer.current = window.setTimeout(() => setState('done'), WRITING_MS) }
   const takes = state === 'done' ? [0, 1].map((v) => generateImage(prompt, style, round * 2 + v)) : []
   return (
-    <div className={cx(PICK_BOX, 'bg-kind-doc-hover border-[#dce3ff]')} contentEditable={false}>
-      <PickHead icon={<Ic icon={ImagePlus} className="text-kind-doc" />} title="Generate image" onRemove={onRemove} />
+    <div className={cx(PICK_BOX, 'bg-kind-video-hover border-[#f8d5cf]')} contentEditable={false}>
+      <PickHead icon={<Ic icon={ImagePlus} className="text-rec" />} title="Generate image" onRemove={onRemove} />
       <textarea autoFocus value={prompt} disabled={state === 'making'} onChange={(e) => { setPrompt(e.target.value); if (state === 'done') setState('idle') }} rows={2} placeholder="Describe the image, e.g. “A team inviting a new member”"
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); make(0) } }}
         className="mt-3 block w-full resize-none rounded-[8px] border border-line-strong bg-white px-3 py-2 text-[14px] outline-none focus-visible:outline-none focus:border-rec focus:shadow-[0_0_0_3px_var(--color-rec-subtle)] placeholder:text-n500" />
       <div className="mt-2 flex flex-wrap gap-1.5">
         {IMAGE_STYLES.map((st) => (
           <button key={st} disabled={state === 'making'} onClick={() => { setStyle(st); if (state === 'done') make(round) }} aria-pressed={style === st}
-            className={cx('h-8 px-2.5 rounded-[8px] border text-[13px] font-medium transition-colors', style === st ? 'bg-white border-kind-doc text-kind-doc' : 'bg-white/60 border-line-strong text-ink hover:border-line-hover')}>{st}</button>
+            className={cx('h-8 px-2.5 rounded-[8px] border text-[13px] font-medium transition-colors', style === st ? 'bg-white border-rec text-rec' : 'bg-white/60 border-line-strong text-ink hover:border-line-hover')}>{st}</button>
         ))}
       </div>
       {state !== 'idle' && (
@@ -1044,7 +1044,7 @@ function GenImage({ onDone, onRemove }: { onDone: (b: DocBlock[]) => void; onRem
             ? [0, 1].map((k) => <div key={k} className="aspect-[720/383] rounded-[8px] bg-white border border-line overflow-hidden"><div className="size-full animate-pulse bg-gradient-to-br from-accent-subtle to-white" /></div>)
             : takes.map((src) => (
               <button key={src} onClick={() => onDone([{ kind: 'img', src }])} aria-label="Use this image" data-tip="Use this image"
-                className="press aspect-[720/383] rounded-[8px] overflow-hidden border border-line bg-white hover:border-kind-doc hover:shadow-[0_2px_8px_rgba(25,24,24,0.08)]">
+                className="press aspect-[720/383] rounded-[8px] overflow-hidden border border-line bg-white hover:border-rec hover:shadow-[0_2px_8px_rgba(25,24,24,0.08)]">
                 <img src={src} className="size-full object-cover" draggable={false} />
               </button>
             ))}
@@ -1153,8 +1153,8 @@ function AiWriter({ docId, onDone, onRemove }: { docId: string; onDone: (b: DocB
     }, WRITING_MS)
   }
   return (
-    <div className={cx(PICK_BOX, 'bg-kind-doc-hover border-[#dce3ff]')} contentEditable={false}>
-      <PickHead icon={<Ic icon={Sparkles} className="text-kind-doc" />} title="Write with AI" onRemove={onRemove} />
+    <div className={cx(PICK_BOX, 'bg-kind-video-hover border-[#f8d5cf]')} contentEditable={false}>
+      <PickHead icon={<Ic icon={Sparkles} className="text-rec" />} title="Write with AI" onRemove={onRemove} />
       <div className="mt-3 flex items-center gap-2 text-[13px]">
         <span className="text-secondary w-[52px] shrink-0">From</span>
         <div className="relative min-w-0">
@@ -1172,7 +1172,7 @@ function AiWriter({ docId, onDone, onRemove }: { docId: string; onDone: (b: DocB
         <div className="flex flex-wrap gap-1.5">
           {PRESETS.map((p) => (
             <button key={p} disabled={writing} onClick={() => setPreset(p)} aria-pressed={preset === p}
-              className={cx('h-8 px-2.5 rounded-[8px] border text-[13px] font-medium transition-colors', preset === p ? 'bg-white border-kind-doc text-kind-doc' : 'bg-white/60 border-line-strong text-ink hover:border-line-hover')}>{p}</button>
+              className={cx('h-8 px-2.5 rounded-[8px] border text-[13px] font-medium transition-colors', preset === p ? 'bg-white border-rec text-rec' : 'bg-white/60 border-line-strong text-ink hover:border-line-hover')}>{p}</button>
           ))}
         </div>
       </div>
@@ -1204,7 +1204,7 @@ export function WriteDocDialog({ video, open, onClose }: { video: Item; open: bo
   return (
     <Dialog open={open} onClose={onClose} width={440}>
       <div className="flex items-center gap-2">
-        <span className="size-8 rounded-[8px] bg-accent-subtle text-kind-doc flex items-center justify-center"><Ic icon={Sparkles} /></span>
+        <span className="size-8 rounded-[8px] bg-rec-subtle text-rec flex items-center justify-center"><Ic icon={Sparkles} /></span>
         <h2 className="flex-1 text-[18px] font-semibold">Write a document with AI</h2>
         <button onClick={onClose} aria-label="Close" className="-mr-1 size-8 rounded-[8px] flex items-center justify-center text-secondary hover:bg-muted hover:text-ink"><Ic icon={X} /></button>
       </div>
@@ -1212,7 +1212,7 @@ export function WriteDocDialog({ video, open, onClose }: { video: Item; open: bo
       <div role="radiogroup" className="mt-1 -mx-2 flex flex-col">
         {PRESETS.map((p) => (
           <label key={p} className={cx('h-9 px-2 rounded-[8px] flex items-center gap-2.5 text-[14px] font-medium', writing ? 'text-disabled cursor-not-allowed' : 'cursor-pointer hover:bg-kind-doc-hover')}>
-            <input type="radio" name="doc-preset" checked={preset === p} disabled={writing} onChange={() => setPreset(p)} className="size-3.5 accent-[#2e5bff]" />{p}
+            <input type="radio" name="doc-preset" checked={preset === p} disabled={writing} onChange={() => setPreset(p)} className="size-3.5 accent-[#cf432d]" />{p}
           </label>
         ))}
       </div>

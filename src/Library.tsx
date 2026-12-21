@@ -404,7 +404,7 @@ export function ItemCard({ it, showSpace, by, selected, selecting, onToggle, onT
           Ihor Dec 18: the preview runs edge to edge (no inset), rounded only at the top with the card; square bottom corners */}
       <div className="relative h-[146px] rounded-t-[16px] overflow-hidden bg-muted">
         <div className={cx('absolute inset-0', it.archived && 'grayscale')}>{it.kind === 'article' ? <ArticleThumb it={it} hover={hover} /> : <img src={it.img} className="absolute inset-0 size-full object-cover object-top" draggable={false} />}</div>
-        {selected && <div className="absolute inset-0 bg-[#2e5bff1a]" />}
+        {selected && <div className="absolute inset-0 bg-[#cf432d1a]" />}
         {it.kind !== 'article' && (
           <div className="absolute right-2 bottom-2 flex gap-1">
             <Chip>{fmt(it.duration)}</Chip>

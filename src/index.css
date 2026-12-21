@@ -28,7 +28,8 @@
   --color-danger-secondary: #d35047;
   --color-danger-on-inverse: #f0675c;
   --color-danger-subtle: #fef0ef;
-  --color-link: #2e5bff;
+  /* Ihor Dec 21: coral is the one primary/accent colour (AI, accents, links, primary buttons). Blue stays only as the Document kind mark and as a text colour option. */
+  --color-link: #cf432d;
 
   --color-rec: #cf432d;
   --color-rec-hover: #b53a26;
@@ -36,10 +37,10 @@
   --color-rec-subtle: #fcedea;
   --color-rec-bright: #e0503a;
 
-  --color-accent: #2e5bff;
-  --color-accent-hover: #1f47e0;
-  --color-accent-pressed: #1a3bbf;
-  --color-accent-subtle: #eef2ff;
+  --color-accent: #cf432d;
+  --color-accent-hover: #b53a26;
+  --color-accent-pressed: #9e3220;
+  --color-accent-subtle: #fcedea;
 
   --color-line: #e8e7e7;
   --color-line-strong: #dcdbdb;
