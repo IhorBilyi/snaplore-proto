@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import type { LucideIcon } from 'lucide-react'
 import { AlertTriangle, Check, FileText, Loader2, Video } from 'lucide-react'
@@ -388,8 +389,10 @@ export function Badge({ children, tone = 'success', solid }: { children: ReactNo
   return <span className={cx('inline-flex items-center h-5 px-1.5 rounded-[4px] text-[12px] font-medium leading-none', t)}>{children}</span>
 }
 
+/* Ihor Dec 21: every dialog dims the whole app, side nav included, so it always renders into #app-root */
 export function Dialog({ open, onClose, children, width = 420, bare, layer }: { open: boolean; onClose: () => void; children: ReactNode; width?: number; bare?: boolean; layer?: string }) {
-  return (
+  const host = typeof document !== 'undefined' ? document.getElementById('app-root') : null
+  const body = (
     <AnimatePresence>
       {open && (
         <motion.div data-layer={layer} className={cx('absolute inset-0 flex items-center justify-center', layer === 'upgrade' ? 'z-[95]' : 'z-[70]')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={T.ui}>
@@ -402,6 +405,7 @@ export function Dialog({ open, onClose, children, width = 420, bare, layer }: { 
       )}
     </AnimatePresence>
   )
+  return host ? createPortal(body, host) : body
 }
 
 /* Tabs · T1 Underline (Ihor picked Dec 11): grey text tabs on a hairline, active = ink + 2px ink line */
