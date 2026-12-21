@@ -26,6 +26,7 @@ Updated Dec 16, 2026 · main `9ff62dc`
   - [ ] Simulate: camera blocked, no mic, offline, viewer, signed out, new account (empty), loading, fast clock
 - [ ] Main demo path: record → video page → Find chapters → Make a guide → move to a space → find both in the space and in Library
 - [ ] `?tour` = Dec 18 review tour: Review panel lists doc items S1–S20, G1–G12 + Share with jumps and embedded Figma ideas; bottom bar steps through ( [ and ] keys). Data in `src/tour.tsx`.
+- [ ] `?motion` = click-through of every empty-state animation on the real screens (Ihor Dec 22). 28 steps in 4 groups: Start here, Example, Dead ends, Stays still. Bottom bar: Next / Previous ( ] and [ keys), Replay ( R ), slow motion 0.5× / 0.25× / 0.1×, a list of all steps. `?motion=<step id>` opens on one step. Test tool, not product UI; it adds no animation of its own. Steps in `src/motionTour.tsx`.
 - [ ] Dev flags (ignore for product): `?vpanel`, `?vpanel=guide`, `?classic` (old watch page), `?w03`, `?tilehover`, `?transcript`
 - [ ] Run locally: `npm ci` · `npm run dev` · `npm run build`. Push to `main` deploys to GitHub Pages (cached about 10 min, hard refresh).
 
@@ -336,6 +337,7 @@ Tokens in `src/ui.tsx`:
 - [ ] Respect reduced motion
 - [ ] No page fades, no folder-to-folder animation (see Navigation rules)
 - [ ] Empty states come in once, in reading order, 30–50 ms apart, and stay still when one replaces another that looks the same (section 4, Empty states › Motion). CSS keyframes, not JS: the entrance is set in advance and keeps `transition` free for hover and press.
+- [ ] See them all one by one, with Replay and slow motion: `?motion` (section 1).
 
 ## 10. Branches
 - [ ] `main`: the prototype. The only branch to follow.
@@ -371,4 +373,4 @@ Tokens in `src/ui.tsx`:
 - [ ] Tailwind v4: `relative` beats `absolute` when both are on one element
 - [ ] Popovers close through `useOutside`; put a menu in a `relative` wrapper next to its trigger
 - [ ] Dialogs portal into `#app-root`
-- [ ] Files: `App.tsx` shell + Review panel · `nav.tsx` sidebar, spaces dialogs · `Library.tsx` · `Watch.tsx` video, guide, recipient pages · `Doc.tsx` + `docs.ts` documents · `Share.tsx` · `home.tsx` · `pages.tsx` spaces, settings · `plans.tsx` · `retention.ts` · `ask.tsx`, `searchPalette.tsx`, `search.ts` · `ChapterManager.tsx`, `ChapterEditor.tsx` · `ext.tsx`, `browser.tsx` · `menuActions.tsx` · `empty.tsx` · `tooltip.tsx`
+- [ ] Files: `App.tsx` shell + Review panel · `nav.tsx` sidebar, spaces dialogs · `Library.tsx` · `Watch.tsx` video, guide, recipient pages · `Doc.tsx` + `docs.ts` documents · `Share.tsx` · `home.tsx` · `pages.tsx` spaces, settings · `plans.tsx` · `retention.ts` · `ask.tsx`, `searchPalette.tsx`, `search.ts` · `ChapterManager.tsx`, `ChapterEditor.tsx` · `ext.tsx`, `browser.tsx` · `menuActions.tsx` · `empty.tsx` · `tooltip.tsx` · `tour.tsx`, `motionTour.tsx` click-throughs (`?tour`, `?motion`)

@@ -26,12 +26,13 @@ import { CompaniesHost } from './companies'
 import { ConsentHost, openConsent, resetMcp } from './integrations'
 import { replayEntrances } from './empty'
 import { TOUR_FINAL, TOUR_ON, TourHost, TourList } from './tour'
+import { MOTION_ON, MOTION_ROOM, MotionHost } from './motionTour'
 
 export default function App() {
   const app = useStore((s) => s.activeTab === 'app')
   return (
     <MotionConfig transition={T.ui} reducedMotion="user">
-    <div className={cx('absolute inset-0 bg-[#d9d8d8]', !app && 'p-3')}>
+    <div className={cx('absolute inset-0 bg-[#d9d8d8]', !app && 'p-3', MOTION_ON && MOTION_ROOM)}>
       <div id="app-root" className={cx('relative size-full overflow-hidden', !app && 'rounded-[12px] shadow-[0_0_0_1px_rgba(0,0,0,0.12),0_20px_60px_rgba(0,0,0,0.18)]')}>
         <ToastHost>
           <BrowserWindow hostContent={<Host />}>
@@ -42,7 +43,7 @@ export default function App() {
         </ToastHost>
       </div>
       <ReviewPanel />
-      {TOUR_ON && <TourHost />}
+      {MOTION_ON ? <MotionHost /> : TOUR_ON && <TourHost />}
       <TooltipLayer />
     </div>
     </MotionConfig>
