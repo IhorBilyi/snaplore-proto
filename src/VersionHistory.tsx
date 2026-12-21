@@ -73,7 +73,7 @@ export function VersionPanel({ it, sel, onSel, highlight, onHighlight, onClose, 
                     <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={T.ui} className="overflow-hidden">
                       {x.autosaves.map((a) => (
                         <button key={a.id} onClick={() => onSel(a.id)}
-                          className={cx('w-full h-9 pl-[54px] pr-3 rounded-[8px] flex items-center gap-2 text-left text-[13px]', sel === a.id ? 'bg-rec-subtle' : 'hover:bg-subtle')}>
+                          className={cx('w-full h-9 pl-[54px] pr-3 rounded-[8px] flex items-center gap-2 text-left text-[13px]', sel === a.id ? 'bg-n100' : 'hover:bg-subtle')}>
                           <span className="flex-1 truncate">{a.at}</span>
                           {sel === a.id && <Ic icon={Check} size={14} className="text-rec-bright" />}
                         </button>
@@ -121,7 +121,7 @@ function VersionRow({ x, list, sel, onSel, owner }: { x: DocVersion; list: DocVe
 function Row({ selected, onClick, person, title, badge, sub }: { selected: boolean; onClick: () => void; person: string; title: string; badge?: ReactNode; sub: ReactNode }) {
   return (
     <button onClick={onClick} aria-current={selected || undefined}
-      className={cx('w-full px-3 py-2 rounded-[8px] flex items-start gap-2.5 text-left transition-colors', selected ? 'bg-rec-subtle' : 'hover:bg-subtle')}>
+      className={cx('w-full px-3 py-2 rounded-[8px] flex items-start gap-2.5 text-left transition-colors', selected ? 'bg-n100' : 'hover:bg-subtle')}>
       <Avatar person={people[person] ?? people.marta} size={20} className="mt-0.5" />
       <span className="flex-1 min-w-0">
         <span className="flex items-center gap-1.5 h-[21px]"><span className="text-[14px] font-semibold truncate">{title}</span>{badge}</span>
