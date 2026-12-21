@@ -186,7 +186,6 @@ export function MembersSettings() {
   /* Two-factor filter (doc G10): Security's "See in Members" opens with Off picked */
   const [tfa, setTfa] = useState<string[]>(() => (get().membersNo2FA ? ['off'] : []))
   useEffect(() => { if (get().membersNo2FA) set({ membersNo2FA: false }) }, [])
-  const required2FA = useStore((s) => s.security.require2FA)
   const [dlg, setDlg] = useState<MemberDialog>(null)
   const [rolesOpen, setRolesOpen] = useState(false)
   const toast = useToast()
