@@ -67,7 +67,7 @@ export function DraftsPage() {
             </label>
           )}
         </div>
-        <p className="text-[14px] text-secondary mt-1">Things that aren’t published yet. Nobody else sees a draft until you share or publish it. Guides recorded by AI agents wait here until you approve them.</p>
+        <p className="text-[14px] text-secondary mt-1">Only visible to you</p>
         <Tabs className="mt-5" items={[['all', 'All drafts'], ['agents', <span key="a" className="flex items-center gap-1.5">From agents{agentsAll.length > 0 && <span className="h-5 min-w-5 px-1.5 rounded-full bg-warning-subtle text-warning text-[12px] font-medium flex items-center justify-center">{agentsAll.length}</span>}</span>]] as const} value={tab} onChange={setTab} />
 
         {tab === 'agents' ? (
@@ -113,7 +113,6 @@ export function DraftsPage() {
 function DraftRow({ it, st, space }: { it: Item; st: DraftStatus; space: string }) {
   const sp = useStore((s) => s.spaces.find((x) => x.id === spaceOf(it)))
   const owner = people[it.owner]
-  const video = useStore((s) => (it.from ? s.items.find((i) => i.id === it.from) : undefined))
   return (
     <div onClick={() => go({ name: 'watch', id: it.id })}
       className={'h-14 -mx-3 px-3 rounded-[10px] flex items-center text-[14px] cursor-pointer hover:bg-kind-doc-hover'}>
@@ -121,7 +120,6 @@ function DraftRow({ it, st, space }: { it: Item; st: DraftStatus; space: string 
         <span className="size-5 shrink-0 flex items-center justify-center"><KindIc it={it} tip /></span>
         <span className="min-w-0">
           <span className="flex items-center gap-2 min-w-0"><span data-tip={it.title} className="truncate">{it.title}</span><span className="shrink-0"><StatusBadge st={st} saved={!!it.draftAt} /></span></span>
-          {video && <span className="block text-[12px] text-secondary truncate">From “{video.title}”</span>}
         </span>
       </span>
       <span className="w-[200px] flex items-center gap-2 text-[13px] text-secondary min-w-0 pr-3">

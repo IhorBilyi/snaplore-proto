@@ -156,7 +156,6 @@ export function AgentDraftRow({ it }: { it: Item }) {
         <span className="min-w-0">
           <span className="flex items-center gap-2 min-w-0"><span data-tip={it.title} className="truncate">{it.title}</span>
             <span className="shrink-0 h-5 px-1.5 rounded-[4px] bg-warning-subtle text-warning flex items-center text-[12px] font-medium whitespace-nowrap">Needs approval</span></span>
-          <span className="block text-[12px] text-secondary truncate">{r.by} through MCP · {it.chapters.length} chapters{it.chapters.some((c) => actOf(c)) ? ` · ${it.chapters.filter((c) => actOf(c)).length} always asks first` : ''}</span>
         </span>
       </span>
       <span className="w-[200px] flex items-center gap-2 text-[13px] text-secondary min-w-0 pr-3">
