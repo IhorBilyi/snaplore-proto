@@ -17,7 +17,7 @@ import { VIS_LABEL, canManage, fmtDate, folderById, visOf, type Space } from './
 import { VIS_ICON, unarchiveSpace } from './spaces'
 import { SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
 import { duplicateItem, openRename, trashFolder } from './menuActions'
-import { archivedIn, archivedLine, openArchive, unarchiveItem, ShowArchivedSwitch } from './archive'
+import { archivedIn, archivedLine, openArchive, unarchiveItem } from './archive'
 import { daysLeft, daysToDelete, deleteText, expiryText, isExpiring, keepItem } from './retention'
 import { EmptyState } from './empty'
 import { gateRecording, planAtLeast, record, useTeam } from './plans'
@@ -248,7 +248,6 @@ function LibraryView() {
                     </button>
                   )}
                   {Object.values(filter).some(Boolean) && <button className="text-[13px] text-secondary hover:text-ink ml-1" onClick={() => setFilter({})}>Clear</button>}
-                  {route.space && !route.folder && (archived.length > 0 || showArchived) && <><span className="flex-1" /><ShowArchivedSwitch count={archived.length} /></>}
                 </>
               )}
             </div>

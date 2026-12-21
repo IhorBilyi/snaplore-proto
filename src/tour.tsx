@@ -69,7 +69,7 @@ const ALL: Entry[] = [
     { label: 'Sub-document two levels down', run: () => watch('d-dispute-reply') },
   ] },
   { id: 'S7', title: 'Archive and show archived', status: 'Built · A + D', screens: [
-    { label: 'Space · Show archived on', run: () => { at({ name: 'library', space: 's0' }); set({ showArchived: true }) }, tip: 'Archived items are dimmed with Unarchive. Turn the switch off to hide them.' },
+    { label: 'Space · Show archived on', run: () => { at({ name: 'library', space: 's0' }); set({ showArchived: true }) }, tip: 'Space ··· menu › Show archived. Archived items are dimmed with Unarchive.' },
     { label: 'Archive dialog', run: () => { at({ name: 'library', space: 's0' }); later(() => set({ archiveFor: 'd-relnotes' })) } },
     { label: 'Archived document · author', run: () => watch('d-relnotes-nov') },
     { label: 'Archived document · reader (points to newer)', run: () => asReader('d-relnotes-nov', { viewer: true }) },

@@ -41,7 +41,7 @@ export function archiveItem(id: string, newer: string | undefined, toast: Toast)
   /* Off the page you were on when it was archived from there */
   const r = get().route
   if (r.name === 'watch' && (r.id === id || kids.includes(r.id))) go(it.parent && !kids.includes(it.parent) ? { name: 'watch', id: it.parent } : { name: 'library', space: spaceOf(it) })
-  toast({ text: `Archived “${it.title}”. Turn on Show archived to find it.`, icon: Archive, action: { label: 'Undo', onClick: () => restore(id, kids) } })
+  toast({ text: `Archived “${it.title}”. Find it with the space’s ··· › Show archived.`, icon: Archive, action: { label: 'Undo', onClick: () => restore(id, kids) } })
 }
 
 /* The folder it was in is gone (trashed or deleted): it comes back at the top of the space */

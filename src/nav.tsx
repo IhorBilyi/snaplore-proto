@@ -1037,6 +1037,7 @@ export function useSpaceMenu(id: string, openSettings: () => void): MenuItem[] {
   const toast = useToast()
   const pinned = useStore((s) => s.pinnedSpaces.includes(id))
   const sp = useStore((s) => s.spaces.find((x) => x.id === id))
+  const showArchived = useStore((s) => s.showArchived)
   if (!sp) return []
   const hide = () => {
     const prev = { pinnedSpaces: get().pinnedSpaces, recentSpaces: get().recentSpaces }
@@ -1057,6 +1058,8 @@ export function useSpaceMenu(id: string, openSettings: () => void): MenuItem[] {
     { label: 'New folder', icon: FolderPlus, onClick: () => openNewFolder(id) },
     ...(!personal && manage ? [{ label: 'Connect a source', icon: Plug, onClick: () => { openSettingsOn('sources'); openSettings() } }] : []),
     { label: 'Copy link', icon: Link2, onClick: () => toast({ text: 'Link copied' }) },
+    /* Archive (doc S7, Ihor Dec 21): Show archived lives in the space ··· menu (like the old workspace menu), not as a switch on the page */
+    ...(!personal ? [{ label: 'Show archived', icon: Archive, checked: showArchived, onClick: () => { const on = !showArchived; set({ showArchived: on }); const r = get().route; if (on && !(r.name === 'library' && r.space === id)) go({ name: 'library', space: id }) } }] : []),
     pinned
       ? { label: 'Unpin', icon: PinOff, onClick: () => set((s) => ({ pinnedSpaces: s.pinnedSpaces.filter((x) => x !== id), recentSpaces: [id, ...s.recentSpaces.filter((x) => x !== id)] })) }
       : { label: 'Pin to top', icon: Pin, onClick: () => set((s) => ({ pinnedSpaces: [...s.pinnedSpaces, id], recentSpaces: s.recentSpaces.filter((x) => x !== id) })) },
