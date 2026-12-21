@@ -37,7 +37,7 @@ export function AgentApprovalBar({ it, className }: { it: Item; className?: stri
   if (!agentPending(it)) return null
   const r = it.agentRec!
   return (
-    <div role="status" className={cx('rounded-[12px] bg-warning-subtle flex items-center gap-3 p-3', className)}>
+    <div role="status" className={cx('rounded-[12px] bg-rec-subtle flex items-center gap-3 p-3', className)}>
       <AgentTile />
       <div className="flex-1 min-w-0">
         <div className="text-[14px] font-semibold leading-5">Recorded by {r.by} through MCP · {r.at}</div>
