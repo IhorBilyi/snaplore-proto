@@ -1133,8 +1133,8 @@ const NOTIF_ROWS = [
   ['digest', 'Weekly digest', 'A summary of what changed, every Monday'],
 ] as const
 /* Space ··· › Connect a source opens the settings on the Sources tab (doc S11) */
-let nextSettingsTab: 'sources' | null = null
-export const openSettingsOn = (tab: 'sources') => { nextSettingsTab = tab }
+let nextSettingsTab: 'general' | 'members' | 'notifications' | 'sources' | null = null
+export const openSettingsOn = (tab: 'general' | 'members' | 'notifications' | 'sources') => { nextSettingsTab = tab }
 export function SpaceSettingsDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
   const sp = useStore((s) => s.spaces.find((x) => x.id === id))
   const [tab, setTab] = useState<'general' | 'members' | 'notifications' | 'sources'>('general')

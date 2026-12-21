@@ -11,7 +11,7 @@ import { PLAN_LABELS, PLAN_ORDER, PlanHosts, setPlan } from './plans'
 import { NavTuner, openNavTuner } from './navTuner'
 import { AllSpaces, SettingsPage, SpaceFolders } from './pages'
 import { ChevronDown, RotateCcw, SlidersHorizontal, Wifi } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BrowserWindow, HostPage } from './browser'
 import { ChromePicker, Countdown, RecordingBar, StartPopup } from './ext'
 import { ChapterManager } from './ChapterManager'
@@ -24,6 +24,7 @@ import { chaptersFromMarkers, finishRecording, get, go, navDemo, reset, set, set
 import { Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
 import { CompaniesHost } from './companies'
 import { ConsentHost, openConsent, resetMcp } from './integrations'
+import { TOUR_ON, TourHost, TourList } from './tour'
 
 export default function App() {
   const app = useStore((s) => s.activeTab === 'app')
@@ -40,6 +41,7 @@ export default function App() {
         </ToastHost>
       </div>
       <ReviewPanel />
+      {TOUR_ON && <TourHost />}
       <TooltipLayer />
     </div>
     </MotionConfig>
@@ -267,6 +269,7 @@ function ReviewPanel() {
   const sim = useStore((s) => s.sim)
   const phase = useStore((s) => s.phase)
   const plan = useStore((s) => s.plan)
+  const [more, setMore] = useState(false)
   useKey((e) => { if (e.key === '`') set({ review: !get().review }) })
   const box = useRef<HTMLDivElement>(null)
   // close on any click outside the panel
@@ -281,9 +284,9 @@ function ReviewPanel() {
       <AnimatePresence initial={false} mode="popLayout">
         {open ? (
           <motion.div data-review key="open" initial={{ opacity: 0, y: 10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98, transition: { duration: 0.12 } }} style={{ transformOrigin: 'bottom right' }}
-            className="w-[300px] max-h-[calc(100vh-140px)] overflow-y-auto thin-scroll bg-[#191818f2] text-white rounded-[14px] shadow-[0_12px_40px_rgba(0,0,0,0.35)] p-3 backdrop-blur text-[13px]">
+            className="w-[340px] max-h-[calc(100vh-140px)] overflow-y-auto thin-scroll bg-[#191818f2] text-white rounded-[14px] shadow-[0_12px_40px_rgba(0,0,0,0.35)] p-3 backdrop-blur text-[13px]">
             <div className="flex items-center gap-2 px-1 pb-2">
-              <Ic icon={SlidersHorizontal} size={15} /><span className="font-semibold flex-1">Prototype review</span>
+              <Ic icon={SlidersHorizontal} size={15} /><span className="font-semibold flex-1">{TOUR_ON ? 'Dec 18 review' : 'Prototype review'}</span>
               <button onClick={() => reset()} className="h-6 px-1.5 rounded-[6px] hover:bg-white/10 flex items-center gap-1 text-white/70 text-[12px]"><Ic icon={RotateCcw} size={12} />Restart</button>
               <button onClick={() => set({ review: false })} className="size-6 rounded-[6px] hover:bg-white/10 flex items-center justify-center" title="Hide ( ` )"><Ic icon={ChevronDown} size={15} /></button>
             </div>
@@ -294,7 +297,9 @@ function ReviewPanel() {
                 <button key={p} onClick={() => setPlan(p)} className={cx('h-7 rounded-[6px] text-[12px] font-medium', plan === p ? 'bg-white text-ink' : 'text-white/80 hover:bg-white/10')}>{PLAN_LABELS[p]}</button>
               ))}
             </div>
-            {jumps.map((g) => (
+            {TOUR_ON && <TourList />}
+            {TOUR_ON && <button onClick={() => setMore(!more)} className="mt-2 w-full text-left h-7 px-1 flex items-center gap-1 text-[11px] uppercase tracking-[0.6px] text-white/45 hover:text-white/70"><Ic icon={ChevronDown} size={12} className={cx('transition-transform', more && 'rotate-180')} />Other jumps</button>}
+            {(!TOUR_ON || more) && jumps.map((g) => (
               <div key={g.group} className="mt-1.5">
                 <div className="px-1 text-[11px] uppercase tracking-[0.6px] text-white/45 mb-0.5">{g.group}</div>
                 {g.items.map(([l, fn]) => (

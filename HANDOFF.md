@@ -25,6 +25,7 @@ Updated Dec 16, 2026 · main `9ff62dc`
   - [ ] Jumps: Start, Video and Guide, Shared link · recipient, Empty states, Playground
   - [ ] Simulate: camera blocked, no mic, offline, viewer, signed out, new account (empty), loading, fast clock
 - [ ] Main demo path: record → video page → Find chapters → Make a guide → move to a space → find both in the space and in Library
+- [ ] `?tour` = Dec 18 review tour: Review panel lists doc items S1–S20, G1–G12 + Share with jumps and embedded Figma ideas; bottom bar steps through ( [ and ] keys). Data in `src/tour.tsx`.
 - [ ] Dev flags (ignore for product): `?vpanel`, `?vpanel=guide`, `?classic` (old watch page), `?w03`, `?tilehover`, `?transcript`
 - [ ] Run locally: `npm ci` · `npm run dev` · `npm run build`. Push to `main` deploys to GitHub Pages (cached about 10 min, hard refresh).
 

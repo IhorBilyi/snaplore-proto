@@ -180,7 +180,7 @@ export function PresenceLayer({ here, root, pulse }: { here: Present[]; root: Re
   if (!cursors) return null
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 z-[1]">
-      {boxes.map((b, i) => b && (
+      {boxes.map((b, i) => b && here[i] && (
         <div key={here[i].person.id}>
           {b.sel.map((r, j) => <span key={j} className="absolute rounded-[2px]" style={{ left: r.x, top: r.y, width: r.w, height: r.h, background: `${here[i].color}2e` }} />)}
           <span className="absolute w-[2px] rounded-[1px]" style={{ left: b.x - 1, top: b.y + 2, height: b.h - 4, background: here[i].color }} />

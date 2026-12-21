@@ -97,6 +97,8 @@ export function Watch() {
   /* Share › link language row (doc G7) opens the same Languages dialog */
   useEffect(() => { const h = () => setLangsDlg(true); window.addEventListener('snaplore:languages', h); return () => window.removeEventListener('snaplore:languages', h) }, [])
   const [agentsDlg, setAgentsDlg] = useState(false)
+  /* Review tour (?tour) opens the Agent permissions dialog directly */
+  useEffect(() => { const h = () => setAgentsDlg(true); window.addEventListener('snaplore:agents', h); return () => window.removeEventListener('snaplore:agents', h) }, [])
   const [autoLang, setAutoLang] = useState(false)
   useEffect(() => {
     const i = get().items.find((x) => x.id === route.id), rl = get().readerLang
@@ -596,6 +598,7 @@ function VideoPlayer({ it, pl, setPl, seek, full, setFull, wait, onNext, onRepla
   useEffect(() => { setOcr(false) }, [img])
   const detect = () => { if (ocr) { setOcr(false); return } setPl((p) => ({ ...p, playing: false })); setMenu(null); setSpeedOpen(false); setOcr(true) }
   useKey((e) => { if (e.key === 't' && !e.metaKey && !e.ctrlKey && !e.altKey) detect() })
+  useEffect(() => { const h = () => detect(); window.addEventListener('snaplore:detect', h); return () => window.removeEventListener('snaplore:detect', h) })
 
   return (
     <div className={cx('bg-black select-none flex flex-col relative', full && 'absolute inset-0 z-[55]')}>

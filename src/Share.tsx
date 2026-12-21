@@ -34,6 +34,9 @@ const access: { a: Access; icon: typeof Globe; sub: string }[] = [
   { a: 'Only invited people', icon: Lock, sub: 'Only the people and groups above' },
 ]
 type Tab = 'share' | 'embed' | 'export'
+/* Review tour (?tour) can open the popover on a given tab */
+let nextShareTab: Tab | null = null
+export const openShareOn = (t: Tab) => { nextShareTab = t }
 
 export function SharePopover({ item, onClose, onPublish, className, guide }: { item: Item; onClose: () => void; onPublish?: () => void; className?: string; guide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -41,7 +44,7 @@ export function SharePopover({ item, onClose, onPublish, className, guide }: { i
   useOutside(ref, onClose)
   const offline = useStore((s) => s.sim.offline)
   const toast = useToast()
-  const [tab, setTab] = useState<Tab>('share')
+  const [tab, setTab] = useState<Tab>(() => { const t = nextShareTab ?? 'share'; nextShareTab = null; return t })
   /* Version B plans: QR codes come with Team */
   const qrOk = useStore((s) => planAllows(s.plan, 'qr'))
   const [link, setLink] = useState<'creating' | 'ready' | 'error' | 'copied'>('creating')

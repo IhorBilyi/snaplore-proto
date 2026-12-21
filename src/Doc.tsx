@@ -68,6 +68,8 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
   const [highlight, setHighlight] = useState(true)
   const [restoring, setRestoring] = useState(false)
   const openHistory = () => { ensureHistory(it.id); setSel(CURRENT); setHist(true) }
+  /* Review tour (?tour) opens Version history directly */
+  useEffect(() => { const h = () => openHistory(); window.addEventListener('snaplore:history', h); return () => window.removeEventListener('snaplore:history', h) })
   const picked = hist && owner ? pickedVersion(it, sel) : undefined
   const doRestore = () => {
     if (!picked) return
