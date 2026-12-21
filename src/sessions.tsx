@@ -48,13 +48,9 @@ export function ActiveSessions() {
       {others.map((s) => <Row key={s.id} s={s} onSignOut={() => signOut(s)} />)}
       {others.length === 0 && <EmptyNote icon={MonitorSmartphone} className="py-8" title="No other devices" text="You’re only signed in here." />}
 
-      <div className="mt-8 pt-6 border-t border-divider flex items-center gap-4">
-        <span className="flex-1 min-w-0">
-          <span className="block text-[14px] font-medium">Sign out of all other devices</span>
-          <span className="block text-[12px] text-secondary mt-0.5">Every device except this one. Recordings in progress stop and are saved.</span>
-        </span>
-        {/* Ihor Dec 21: one action only, the bordered button above the list is gone */}
-        <Btn size="sm" kind="ghost" className="text-danger disabled:opacity-50" icon={LogOut} disabled={!others.length} onClick={() => setConfirm('others')}>Sign out of all other devices</Btn>
+      {/* Ihor Dec 21: just the button, left-aligned (its ghost padding sits outside the text column) */}
+      <div className="mt-8 pt-6 border-t border-divider">
+        <Btn size="sm" kind="ghost" className="-ml-2.5 text-danger disabled:opacity-50" icon={LogOut} disabled={!others.length} onClick={() => setConfirm('others')}>Sign out of all other devices</Btn>
       </div>
 
       <Dialog open={!!confirm} onClose={() => setConfirm(null)}>
