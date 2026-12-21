@@ -74,9 +74,9 @@ function addDoc(p: Partial<Item> & { space: string }): string {
   return id
 }
 
-/* Create → Document: an untitled, empty document in that space, opened with its title ready to type over */
-export function createDocument(space: string): string {
-  const id = addDoc({ space })
+/* Create → Document: an untitled, empty document in that space (and folder, when started from an empty folder), opened with its title ready to type over */
+export function createDocument(space: string, at: { folder?: string; sfolder?: string } = {}): string {
+  const id = addDoc({ space, ...(at.folder ? { folder: at.folder } : {}), ...(at.sfolder ? { sfolder: at.sfolder } : {}) })
   titleFor = id
   return id
 }

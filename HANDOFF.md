@@ -174,6 +174,18 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Owner gets Mark up to date on the banner. Both actions toast with Undo.
 - [ ] Library grid card and list row show an amber "Out of date" badge. Seed: "Set up SSO with Okta guide" (Private), flagged by Oleh.
 
+**Empty states** (Ihor Dec 21, `src/empty.tsx`, Figma page `1634:165150`: D9 + D8 picked. Awaiting Ihor's review of the build.)
+- [ ] No illustrations. Three kinds, picked by what the person can do next.
+- [ ] **Start here (D9)** where the screen can promote its first actions.
+  - [ ] Pages: three starter cards, Record a video / Upload a video / Write a document (`Starter`, `StarterCards`). Home first time, Library, Private files, a space or folder you can add to.
+  - [ ] Panels: prompt rows (`Prompts`). Chapters, owner: Find chapters (Snaplore marks and names them) + Add a chapter at m:ss. Comments: Ask a question / Leave a note at m:ss (Suggest a change on documents and articles) / Mention a teammate; each one focuses the comment field. Signed out: Sign up to comment.
+- [ ] **Example (D8)** where nothing is here yet and there is no first action to promote: one finished item exactly as it will look, tagged "Example", on a ghost of the next one (`Example`, 16 kinds).
+  - [ ] Shared with me, Trash, Inbox (sheet + Home panels), Drafts (both tabs), All spaces (none / joined / pinned / archived), Space folders, read-only space or folder, Nothing expiring, No views, Groups, chapters and comments for people who can only view.
+  - [ ] Examples can't be clicked and are hidden from screen readers.
+- [ ] **Icon tile** for dead ends, where an example would mislead: no search results, no filter match, Nothing unread, No transcript, settings lists with no match.
+- [ ] Copy: title says what is missing, one line says when it fills up, at most one button. Library drops sort, filters and the grid/list toggle when a page has nothing at all.
+- [ ] Left as they were: search palette "nothing found", the Linked line, sidebar sections, Guide "No article yet" / "No slides yet".
+
 ## 5. Plans and gating
 Table copied from the parallel prototype ("Version B"). Numbers are not confirmed pricing, see section 11.
 
@@ -243,11 +255,11 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Library card: preview first, title below, kind icon tile in the footer
 - [ ] Home: cards + Inbox + In your spaces (`1484:5023`)
 - [ ] Recording bar, extension popup, trim modal states
+- [ ] Empty states: Start here cards and prompts (D9), Example previews (D8), icon tile for dead ends (section 4, Figma page `1634:165150`)
 
 **"For now" (works, expect changes)**
 - [ ] Side panel content and layout
 - [ ] "Search or ask" field and its collapsed tile
-- [ ] Chapters empty state ("No chapters yet")
 - [ ] Home page
 - [ ] Create menu
 
@@ -257,7 +269,6 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Retention
 - [ ] Context menu actions (rename, duplicate, reader view, regenerate screenshots)
 - [ ] Record on your phone (QR dialog)
-- [ ] Empty state illustrations (`src/empty.tsx`), awaiting Ihor's review
 - [ ] Agent permission per chapter on Guides (doc G6, `src/agents.tsx`): Auto / On its own / Ask first / Never in the chapter editor, a quiet mark on non-Auto rows, ··· › Agent permissions… for all chapters. Chapters that delete, pay, send or submit always ask first (`acts` on the chapter, keyword fallback). Owner only. Awaiting Ihor's review
 - [ ] Agent skill file on Guides (doc G5, Ihor picked S1, `src/skill.tsx`, `Item.skill`): 4th side-panel tab "Skill" for the owner (other tabs go icon-only). States: not made → making (Stop) → Draft → Approved; chapters changed after approval = Out of date (Regenerate / Keep as is). Sections Description, How an agent uses it (On screen / Walk-through), Before you start, Steps (= chapters), Check it worked, Never do; click a line to edit, editing an approved skill puts it back to Draft. View file / Copy / Download SKILL.md, ··· Regenerate, Back to draft, Remove (confirm + Undo). Also ··· › Agent skill on the guide. Seed: g-export has a draft
 - [ ] Guides recorded by AI agents over MCP (rest of doc G5, `src/agentrec.tsx`, `Item.agentRec`): land in Private as "Needs approval" (Library badge), skill off. Approval bar above the player (Discard / Review skill / Approve), Drafts › From agents tab (also listed in All drafts), Inbox entry with Approve / Review. Approve opens a check (chapters named, skill drafted, chapters that always ask first, personal data blurred) + Publish to space (suggested by the agent) → moved to that space, skill approved, Undo. Discard → Trash with Undo. Seeds g-agent-stripe (Claude Code, Finance) and g-agent-apikey (Claude Desktop, Engineering)

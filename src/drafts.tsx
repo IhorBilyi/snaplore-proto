@@ -68,7 +68,7 @@ export function DraftsPage() {
 
         {tab === 'agents' ? (
           agentsAll.length === 0 ? (
-            <EmptyState art="library" title="Nothing waiting" text="When an AI agent records a guide for you through MCP, it waits here until you approve it. Connect agents in Settings › AI clients." />
+            <EmptyState example="agent" title="Nothing waiting" text="When an AI agent records a guide for you through MCP, it waits here until you approve it. Connect agents in Settings › AI clients." />
           ) : (
             <div className="mt-5">
               <div className="h-10 flex items-center text-[13px] text-secondary border-b border-line">
@@ -79,7 +79,7 @@ export function DraftsPage() {
             </div>
           )
         ) : all.length === 0 && agentsAll.length === 0 ? (
-          <EmptyState art="library" title="No drafts" text="Documents you haven’t shared yet, and shared ones with changes you haven’t published, show up here." />
+          <EmptyState example="draft" title="No drafts" text="Documents you haven’t shared yet, and shared ones with changes you haven’t published, show up here." />
         ) : <>
           <div className="h-10 mt-6 flex items-center gap-2">
             <FilterChip icon={LayoutGrid} label="Space" options={spaceOpts} value={filter.Space} onChange={(v) => setFilter({ ...filter, Space: v })} />
@@ -89,7 +89,7 @@ export function DraftsPage() {
           </div>
           <div className="mt-5">
             {list.length === 0 && agents.length === 0 ? (
-              <EmptyState art="search" title={t ? <>No drafts match “{q.trim()}”</> : 'No drafts match these filters'} text="Try another word, or clear the filters.">
+              <EmptyState icon={Search} title={t ? <>No drafts match “{q.trim()}”</> : 'No drafts match these filters'} text="Try another word, or clear the filters.">
                 <button onClick={clear} className="h-9 px-3.5 rounded-[10px] bg-muted hover:bg-muted-hover text-[14px] font-semibold">Clear search and filters</button>
               </EmptyState>
             ) : <>

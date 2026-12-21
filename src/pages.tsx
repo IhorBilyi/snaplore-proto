@@ -102,7 +102,7 @@ export function SpaceFolders() {
           ))}
           {list.length === 0 && (s
             ? <EmptyNote icon={Search} title={<>No folders match “{q.trim()}”</>} text="Try another name."><Btn size="sm" onClick={() => setQ('')}>Clear search</Btn></EmptyNote>
-            : <EmptyState art="folder" className="pt-14" title="No folders yet" text={`Folders keep ${sp.name} tidy as it grows. Make the first one and move videos into it.`}><Btn icon={FolderPlus} onClick={() => openNewFolder(sp.id)}>New folder</Btn></EmptyState>)}
+            : <EmptyState example="folder" className="pt-12" title="No folders yet" text={`Folders keep ${sp.name} tidy as it grows. Make the first one and move videos into it.`}><Btn icon={FolderPlus} onClick={() => openNewFolder(sp.id)}>New folder</Btn></EmptyState>)}
           {list.length > 0 && <div className="pt-3 text-[12px] text-secondary">Showing {Math.min(n, list.length)} of {list.length}{n < list.length && ' · more load as you scroll'}</div>}
         </div>
       </div>
@@ -183,14 +183,14 @@ export function AllSpaces() {
           </div>
           {list.slice(0, n).map((sp) => <SpaceTableRow key={sp.id} sp={sp} onSettings={() => setSettingsFor(sp.id)} />)}
           {list.length === 0 && (filtered
-            ? <EmptyState art="search" className="pt-14" title="No spaces match" text="Try another name, or clear the filters."><Btn onClick={clear}>Clear filters</Btn></EmptyState>
+            ? <EmptyState icon={Search} className="pt-14" title="No spaces match" text="Try another name, or clear the filters."><Btn onClick={clear}>Clear filters</Btn></EmptyState>
             : status === 'archived'
-              ? <EmptyState art="space" className="pt-14" title="No archived spaces" text="Archived spaces show up here, read-only, until someone unarchives them."><Btn onClick={() => setStatus('active')}>Show active spaces</Btn></EmptyState>
+              ? <EmptyState example="archived" className="pt-12" title="No archived spaces" text="Archived spaces show up here, read-only, until someone unarchives them."><Btn onClick={() => setStatus('active')}>Show active spaces</Btn></EmptyState>
               : show === 'pinned'
-                ? <EmptyState art="space" className="pt-14" title="No pinned spaces" text="Pin a space from its row and it stays in your sidebar."><Btn onClick={() => setShow('all')}>Show all spaces</Btn></EmptyState>
+                ? <EmptyState example="pinned" className="pt-12" title="No pinned spaces" text="Pin a space from its row and it stays in your sidebar."><Btn onClick={() => setShow('all')}>Show all spaces</Btn></EmptyState>
                 : show === 'joined'
-                  ? <EmptyState art="space" className="pt-14" title="You haven’t joined a space yet" text="Join a space to add videos to it and hear about what’s new."><Btn onClick={() => setShow('all')}>Show all spaces</Btn></EmptyState>
-                  : <EmptyState art="space" className="pt-14" title="No spaces yet" text="A space is where a team keeps its videos, guides and documents. Create the first one and invite your teammates."><Btn kind="primary" icon={Plus} onClick={() => setCreate(true)}>New space</Btn></EmptyState>)}
+                  ? <EmptyState example="space" className="pt-12" title="You haven’t joined a space yet" text="Join a space to add videos to it and hear about what’s new."><Btn onClick={() => setShow('all')}>Show all spaces</Btn></EmptyState>
+                  : <EmptyState example="space" className="pt-12" title="No spaces yet" text="A space is where a team keeps its videos, guides and documents. Create the first one and invite your teammates."><Btn kind="primary" icon={Plus} onClick={() => setCreate(true)}>New space</Btn></EmptyState>)}
           {list.length > 0 && <div className="pt-3 px-2 text-[12px] text-secondary">{list.length > n ? `Showing ${n} of ${list.length}` : `${list.length} ${list.length === 1 ? 'space' : 'spaces'}`}</div>}
         </div>
       </div>

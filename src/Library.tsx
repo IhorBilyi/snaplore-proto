@@ -2,7 +2,7 @@ import { agentPending } from './agentrec'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Archive, ArchiveRestore, ArrowDownUp, ChevronDown, Clock, CopyPlus, Download, Eye, FileText, Folder, FolderInput, FolderPlus,
-  Globe, Hourglass, LayoutGrid, Link2, List, Lock, MessageSquare, MoreHorizontal, Pencil, Play, Scissors, Share, Trash2, Upload, Users, Video, X, RotateCcw,
+  Globe, Hourglass, LayoutGrid, Link2, List, ListFilter, Lock, MessageSquare, MoreHorizontal, Pencil, Play, Scissors, Search, Share, Trash2, Upload, Users, Video, X, RotateCcw,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { favourites, me, people, watchLater, type Item } from './data'
@@ -19,7 +19,8 @@ import { SpaceSettingsDialog, spaceAvatar, useSpaceMenu } from './nav'
 import { duplicateItem, openRename, trashFolder } from './menuActions'
 import { archivedIn, archivedLine, openArchive, unarchiveItem } from './archive'
 import { daysLeft, daysToDelete, deleteText, expiryText, isExpiring, keepItem } from './retention'
-import { EmptyState } from './empty'
+import { EmptyState, Starter, starterCards } from './empty'
+import { createDocument } from './docs'
 import { gateRecording, planAtLeast, record, useTeam } from './plans'
 import { FolderSourceBadge } from './sources'
 
@@ -256,7 +257,7 @@ function LibraryView() {
           <div className="mt-5">
             {loading ? <Skeleton view={view} /> :
               trash ? <TrashList list={list} /> :
-                list.length === 0 ? (bare ? <Empty where={shared ? 'shared' : smart ?? (sfolder || folder ? 'folder' : space ? (space.id === 'me' ? 'private' : 'space') : 'library')} space={space} onNewFolder={folder ? () => setNewFolder(true) : undefined} />
+                list.length === 0 ? (bare ? <Empty where={shared ? 'shared' : smart ?? (sfolder || folder ? 'folder' : space ? (space.id === 'me' ? 'private' : 'space') : 'library')} space={space} at={{ folder: route.folder, sfolder: route.sfolder }} />
                   : filter.Expiring && !q && Object.values(filter).filter(Boolean).length === 1 ? <NothingExpiring clear={() => setFilter({})} /> : <NoResults q={search} clear={() => { setSearch(''); setFilter({}) }} />) :
                   view === 'grid' ? (
                     <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))' }}>
@@ -608,42 +609,45 @@ function Skeleton({ view }: { view: 'grid' | 'list' }) {
   )
 }
 
-/* Each place says what belongs there and gives the way in. You can only add where you may edit. */
+/* Each place says what belongs there and gives the way in. You can only add where you may edit.
+   Ihor Dec 21 (Figma 1634:165150): where you can add, the page becomes the three ways to start (D9 starter cards);
+   where you can't, it shows an example of what will be there (D8). Search and filters that find nothing get an icon tile. */
 type Where = 'library' | 'private' | 'shared' | 'space' | 'folder' | 'recent' | 'favourites' | 'later'
-function Empty({ where, space, onNewFolder }: { where: Where; space?: Space; onNewFolder?: () => void }) {
+function Empty({ where, space, at }: { where: Where; space?: Space; at?: { folder?: string; sfolder?: string } }) {
   const toast = useToast()
   const team = useTeam()
   const upload = () => toast({ text: 'Upload started · Desktop.mov', icon: Upload })
   const readOnly = !!space && space.id !== 'me' && (!!space.archived || space.access !== 'joined' || space.role === 'view')
-  const add = <><Btn kind="primary" onClick={() => record()}>Record a video</Btn><Btn icon={Upload} onClick={() => gateRecording(upload)}>Upload a video</Btn></>
+  /* what you start here is saved where you are: this space and this folder, or Private from the Library */
+  const cards = starterCards({ record: () => record(undefined, at), upload: () => gateRecording(upload), doc: () => createDocument(space?.id ?? 'me', at) })
   if (where === 'shared') return (
-    <EmptyState art="shared" title="Nothing shared with you yet" text="Videos, guides and documents your teammates share with you show up here.">
+    <EmptyState example="shared" title="Nothing shared with you yet" text="Videos, guides and documents your teammates share with you show up here.">
       <Btn onClick={() => go({ name: 'spaces' })}>Browse spaces</Btn>
     </EmptyState>
   )
   if (where === 'favourites' || where === 'later' || where === 'recent') return (
-    <EmptyState art="library" title={where === 'favourites' ? 'No favourites yet' : where === 'later' ? 'Nothing saved for later' : 'Nothing opened yet'}
+    <EmptyState example="video" title={where === 'favourites' ? 'No favourites yet' : where === 'later' ? 'Nothing saved for later' : 'Nothing opened yet'}
       text={where === 'favourites' ? 'Add a video to favourites from its ··· menu to keep it close.' : where === 'later' ? 'Save a video to watch later from its ··· menu.' : 'Videos, guides and documents you open show up here.'}>
       <Btn onClick={() => go({ name: 'library' })}>Open Library</Btn>
     </EmptyState>
   )
   if (where === 'private') return (
-    <EmptyState art="private" title="Nothing private yet" text={team ? "New recordings and documents start here. Only you can see them until you move them to a space or share a link." : "New recordings and documents start here. Only you can see them until you share a link."}>{add}</EmptyState>
+    <Starter title="Start something private" text={team ? 'Only you can see what you make here, until you move it to a space or share a link.' : 'Only you can see what you make here, until you share a link.'} cards={cards} />
   )
   if (where === 'folder') return readOnly
-    ? <EmptyState art="folder" title="This folder is empty" text="Nobody has put anything in it yet." />
-    : <EmptyState art="folder" title="This folder is empty" text="Move videos, guides or documents here, or record a new one.">{add}{onNewFolder && <Btn icon={FolderPlus} onClick={onNewFolder}>New folder</Btn>}</EmptyState>
+    ? <EmptyState example="video" title="This folder is empty" text="Nobody has put anything in it yet." />
+    : <Starter title="Start this folder" text="Record or write something here, or move videos, guides and documents in." cards={cards} />
   if (where === 'space' && space) return readOnly
-    ? <EmptyState art="space" title={space.archived ? 'This space was archived empty' : 'Nothing in this space yet'} text={space.archived ? 'Unarchive it to start adding videos.' : 'When someone adds a video, guide or document, it shows up here.'} />
-    : <EmptyState art="space" title={`Start ${space.name} with a video`} text={`Record here and it saves straight to ${space.name}, or move something in from another space.`}>{add}</EmptyState>
+    ? <EmptyState example="video" title={space.archived ? 'This space was archived empty' : 'Nothing in this space yet'} text={space.archived ? 'Unarchive it to start adding videos.' : 'When someone adds a video, guide or document, it shows up here.'} />
+    : <Starter title={`Start ${space.name}`} text={`What you record or write here is saved straight to ${space.name}. You can also move things in from another space.`} cards={cards} />
   return (
-    <EmptyState art="library" title="Your library is empty" text="Every video, guide and document from all your spaces lives here. Record your screen to make the first one.">{add}</EmptyState>
+    <Starter title="Start your library" text={team ? 'Every video, guide and document from all your spaces lives here.' : 'Every video, guide and document you make lives here.'} cards={cards} />
   )
 }
 
 function NothingExpiring({ clear }: { clear: () => void }) {
   return (
-    <EmptyState art="expiring" title="Nothing is expiring" text="Recordings within two weeks of being deleted show up here, so you can keep the ones that matter.">
+    <EmptyState example="expiring" title="Nothing is expiring" text="Recordings within two weeks of being deleted show up here, so you can keep the ones that matter.">
       <Btn onClick={clear}>Show everything</Btn>
     </EmptyState>
   )
@@ -651,11 +655,11 @@ function NothingExpiring({ clear }: { clear: () => void }) {
 
 function NoResults({ q, clear }: { q: string; clear: () => void }) {
   return q.trim() ? (
-    <EmptyState art="search" title={<>Nothing found for “{q.trim()}”</>} text="Search looks at titles and chapter names. Try another word.">
+    <EmptyState icon={Search} title={<>Nothing found for “{q.trim()}”</>} text="Search looks at titles and chapter names. Try another word.">
       <Btn onClick={clear}>Clear search</Btn>
     </EmptyState>
   ) : (
-    <EmptyState art="search" title="Nothing matches these filters" text="Try removing one, or clear them to see everything here.">
+    <EmptyState icon={ListFilter} title="Nothing matches these filters" text="Try removing one, or clear them to see everything here.">
       <Btn onClick={clear}>Clear filters</Btn>
     </EmptyState>
   )
@@ -668,7 +672,7 @@ function TrashList({ list }: { list: Item[] }) {
   const days = useStore((s) => (planAtLeast(s.plan, 'team') ? s.trashDays : 30))
   const admin = useStore((s) => planAtLeast(s.plan, 'team') && !s.sim.viewer)
   if (!list.length) return (
-    <EmptyState art="trash" title="Trash is empty" text={`Things you delete wait here for ${days} days, so you can bring them back. After that they are gone for good.`}>
+    <EmptyState example="trash" meta={`Deleted forever in ${days} days`} title="Trash is empty" text={`Things you delete wait here for ${days} days, so you can bring them back. After that they are gone for good.`}>
       <Btn onClick={() => go({ name: 'library' })}>Back to Library</Btn>
     </EmptyState>
   )

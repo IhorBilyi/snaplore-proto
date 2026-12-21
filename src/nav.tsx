@@ -21,7 +21,7 @@ import { RoleSelect, SpaceConfirmHost, VisibilityOptions, confirmSpace } from '.
 import { SearchPalette } from './searchPalette'
 import { peekDelay, peekGrace } from './navTuner'
 import { folderContents, folderCount, folderRoute, spaceContents, spaceOf, spaceTotal } from './spaceContent'
-import { Art } from './empty'
+import { EmptyNote } from './empty'
 import { SourceFlowView, SourcesTab, isSynced, type SourceFlow } from './sources'
 import { CompanyList, CompanyTile, companyShortcut, openCreateCompany, useCurrentCompany } from './companies'
 
@@ -932,14 +932,18 @@ function NotificationsSheet({ close }: { close: () => void }) {
           </label>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto thin-scroll pb-6">
+          {/* Ihor Dec 21 (empty states D8): nothing here yet = an example of what lands here; "Unread only" with nothing unread is a
+              filter that found nothing, so it gets the icon tile */}
           {shown.length === 0 && (
-            <div data-empty="inbox" className="h-full flex flex-col items-center justify-center text-center px-10 pb-20">
-              <Art kind="inbox" />
-              <div className="mt-4 text-[16px] font-semibold">{unreadOnly && notifs.length > 0 ? 'Nothing unread' : tab === 'mention' ? 'No mentions yet' : tab === 'request' ? 'No requests' : notifs.length ? 'You’re all caught up' : 'Your inbox is empty'}</div>
-              <div className="mt-1.5 max-w-[280px] text-[13px] leading-[19px] text-secondary">
-                {tab === 'mention' ? 'When someone @mentions you in a comment, it shows up here.' : tab === 'request' ? 'Requests to join spaces you manage show up here.' : 'Comments on your videos, mentions and requests to join your spaces show up here.'}
-              </div>
-              {unreadOnly && <Btn size="sm" className="mt-4" onClick={() => setUnreadOnly(false)}>Show read notifications</Btn>}
+            <div className="h-full flex flex-col items-center justify-center pb-20">
+              {unreadOnly && notifs.length > 0 ? (
+                <EmptyNote icon={CheckCheck} title="Nothing unread" text={tab === 'mention' ? 'You’ve read every mention.' : tab === 'request' ? 'You’ve seen every request.' : 'You’ve read everything in your inbox.'}>
+                  <Btn size="sm" onClick={() => setUnreadOnly(false)}>Show read notifications</Btn>
+                </EmptyNote>
+              ) : (
+                <EmptyNote example={tab === 'request' ? 'request' : 'mention'} title={tab === 'mention' ? 'No mentions yet' : tab === 'request' ? 'No requests' : 'Your inbox is empty'}
+                  text={tab === 'mention' ? 'When someone @mentions you in a comment, it shows up here.' : tab === 'request' ? 'Requests to join spaces you manage show up here.' : 'Comments on your videos, mentions and requests to join your spaces show up here.'} />
+              )}
             </div>
           )}
           {shown.map(([label, l], gi) => (

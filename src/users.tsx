@@ -537,7 +537,7 @@ export function GroupsSettings() {
             </div>
           )
         })}
-        {groups.length === 0 && <EmptyNote icon={Users} title="No groups yet" text="Put people who work together in a group, like Support or Engineering, then add the group to spaces in one go."><CreateGroupBtn /></EmptyNote>}
+        {groups.length === 0 && <EmptyNote example="group" title="No groups yet" text="Put people who work together in a group, like Support or Engineering, then add the group to spaces in one go."><CreateGroupBtn /></EmptyNote>}
         {groups.length > 0 && list.length === 0 && <EmptyNote icon={Search} title={<>No groups match “{q.trim()}”</>} text="Check the spelling, or create the group."><Btn onClick={() => setQ('')}>Clear search</Btn></EmptyNote>}
       </div>
       {createPortal(<>

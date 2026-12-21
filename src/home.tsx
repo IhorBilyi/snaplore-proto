@@ -4,24 +4,27 @@
    · two equal panels side by side:
        Inbox           a guide whose video changed, join requests, unread mentions (each with its one action)
        In your spaces  what teammates added to the spaces you pinned
-   Grid: 1104px column (48px sides in a 1200 content area), panel rows 60px, 32px lead column, 16px gaps. */
+   Grid: 1104px column (48px sides in a 1200 content area), panel rows 60px, 32px lead column, 16px gaps.
+   First time (Ihor Dec 21, empty states D9 + D8): "Start here" = the three starter cards where Jump back in will be;
+   a panel that has never had anything shows one example row, tagged Example, above its line of text. */
 import { ChevronRight } from 'lucide-react'
 import { people, type Item } from './data'
 import { Avatar, Btn, Ic, KIND_HOVER, KIND_LABEL, KIND_TILE, KindIc, Kbd, cx, kindKey, useToast } from './ui'
-import { go, set, startRecord, useStore } from './store'
+import { go, set, useStore } from './store'
 import { type Notif } from './spacesData'
 import { spaceOf } from './spaceContent'
 import { ItemCard } from './Library'
 import { canApprove } from './docs'
 import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
-import { useTeam } from './plans'
+import { gateRecording, record, useTeam } from './plans'
 import { SearchAiIcon } from './nav'
 import { SearchPalette } from './searchPalette'
 import { useState } from 'react'
 import { Upload } from 'lucide-react'
 import { useCurrentCompany } from './companies'
 const CurrentCompanyName = () => <>{useCurrentCompany().name.replace(/ Inc\.$/, '')}</>
-import { Art } from './empty'
+import { ExampleTag, StarterCards, starterCards } from './empty'
+import { createDocument } from './docs'
 
 const lib = (items: Item[]) => items.filter((i) => !i.trashed && !i.archived && i.kind !== 'folder' && i.folder !== '_states')
 const first = (id?: string) => (id ? people[id]?.name.split(' ')[0] ?? 'Someone' : 'Someone')
@@ -72,18 +75,13 @@ export function HomePage() {
           )}
         </div>
 
-        {/* First time (nothing of yours yet): the one thing to do, where Jump back in will be */}
+        {/* First time (nothing of yours yet): the three ways to start, where Jump back in will be (D9) */}
         {mine.length === 0 && (
-          <section data-empty="record" className="mt-6 rounded-[12px] border border-line px-10 py-9 flex items-center gap-10">
-            <Art kind="record" />
-            <div className="flex-1 min-w-0">
-              <h2 className="text-[18px] font-semibold">Record your first video</h2>
-              <p className="mt-1.5 max-w-[460px] text-[14px] leading-[21px] text-secondary">Record your screen and mark chapters as you go. Snaplore turns it into a video anyone can follow, and a guide when you need one.</p>
-              <div className="mt-5 flex gap-2">
-                <Btn kind="primary" onClick={() => startRecord()}>Record a video</Btn>
-                <Btn icon={Upload} onClick={() => toast({ text: 'Upload started · Desktop.mov', icon: Upload })}>Upload a video</Btn>
-              </div>
-            </div>
+          <section data-empty="starter" className="mt-6">
+            <Header title="Start here" />
+            <StarterCards fill className="mt-3" cards={starterCards({
+              record: () => record(), upload: () => gateRecording(() => toast({ text: 'Upload started · Desktop.mov', icon: Upload })), doc: () => createDocument('me'),
+            })} />
           </section>
         )}
 
@@ -108,7 +106,9 @@ export function HomePage() {
             {mentions.map((n) => <Row key={n.id} lead={n.who ? <Avatar person={people[n.who]} size={32} /> : <span className="size-8" />}
               title={`${first(n.who)} mentioned you in ${n.obj}`} sub={n.quote ? `“${n.quote.replace(/^@\w+\s*/, '')}”` : n.where} onClick={() => openMention(n)}
               action={<Btn size="sm" onClick={(e) => { e.stopPropagation(); openMention(n) }}>Reply</Btn>} />)}
-            {needCount === 0 && <PanelEmpty title="You’re all caught up" text="Mentions, requests to join and documents waiting for your review show up here." />}
+            {/* never had anything = show what will land here (D8); had things and cleared them = just say so */}
+            {needCount === 0 && notifs.length === 0 && <ExampleRow title={<><span className="font-medium">Maya K.</span> <span className="font-normal text-secondary">mentioned you in</span> <span className="font-medium">Onboarding walkthrough</span></>} sub="“Can you show this step again?”" />}
+            {needCount === 0 && <PanelEmpty tight={notifs.length === 0} title={notifs.length ? 'You’re all caught up' : 'Your inbox is empty'} text="Mentions, requests to join and documents waiting for your review show up here." />}
           </Panel>
 
           {/* Plans (Ihor Dec 15): Free and Pro have no spaces at all, so Home is just the Inbox */}
@@ -120,8 +120,9 @@ export function HomePage() {
                 sub={spaceName(spaceOf(it))} onClick={() => go({ name: 'watch', id: it.id })}
                 action={<span className="text-[13px] text-secondary shrink-0">{it.date}</span>} />
             ))}
+            {fresh.length === 0 && mySpaces.size === 0 && <ExampleRow title={<><span className="font-medium">Maya K.</span> <span className="font-normal text-secondary">added</span> <span className="font-medium">Onboarding walkthrough</span></>} sub="Design" />}
             {fresh.length === 0 && (mySpaces.size === 0
-              ? <PanelEmpty title="No pinned spaces yet" text="Pin the spaces you follow and what your teammates add shows up here." action={<Btn size="sm" onClick={() => go({ name: 'spaces' })}>Browse spaces</Btn>} />
+              ? <PanelEmpty tight title="No pinned spaces yet" text="Pin the spaces you follow and what your teammates add shows up here." action={<Btn size="sm" onClick={() => go({ name: 'spaces' })}>Browse spaces</Btn>} />
               : <PanelEmpty title="Nothing new in your spaces" text="When a teammate adds a video, guide or document to a space you pinned, it shows up here." />)}
           </Panel>
           )}
@@ -136,9 +137,22 @@ function openMention(n: Notif) {
   if (n.to) go({ name: 'watch', id: n.to })
 }
 
-/* Panel empty state: two lines where the rows would be, and at most one action */
-const PanelEmpty = ({ title, text, action }: { title: string; text: string; action?: React.ReactNode }) => (
-  <div data-empty="note" className="min-h-[120px] px-4 py-5 flex items-center gap-4">
+/* D8 in a panel: one row exactly as it will look, where the first row will be. Not a button: it's a picture. */
+const EXAMPLE_PERSON = { initials: 'M', color: 'grey' }
+const ExampleRow = ({ title, sub }: { title: React.ReactNode; sub: string }) => (
+  <div aria-hidden data-example="row" className="h-[60px] px-4 flex items-center gap-3 select-none">
+    <Avatar person={EXAMPLE_PERSON} size={32} />
+    <div className="flex-1 min-w-0">
+      <div className="truncate text-[14px]">{title}</div>
+      <div className="truncate text-[12px] text-secondary">{sub}</div>
+    </div>
+    <ExampleTag className="!ring-0" />
+  </div>
+)
+
+/* Panel empty state: two lines where the rows would be, and at most one action. tight = it sits under an example row. */
+const PanelEmpty = ({ title, text, action, tight }: { title: string; text: string; action?: React.ReactNode; tight?: boolean }) => (
+  <div data-empty="note" className={cx('px-4 flex items-center gap-4', tight ? 'py-4' : 'min-h-[120px] py-5')}>
     <div className="flex-1 min-w-0">
       <div className="text-[14px] font-medium">{title}</div>
       <div className="mt-0.5 text-[13px] leading-[19px] text-secondary max-w-[380px]">{text}</div>

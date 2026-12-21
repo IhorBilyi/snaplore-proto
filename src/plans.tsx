@@ -88,7 +88,7 @@ export function gateRecording(fn: () => void) {
   else fn()
 }
 /* Record (any entry point): Free's 25 recordings first */
-export const record = (space?: string) => gateRecording(() => startRecord(space))
+export const record = (space?: string, at?: { folder?: string; sfolder?: string }) => gateRecording(() => startRecord(space, at))
 
 export function gateGuide(fn: () => void) {
   const s = get()

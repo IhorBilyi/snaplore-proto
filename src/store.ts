@@ -74,6 +74,8 @@ export type State = {
   navDemoN: number
   /* Space the next recording saves to: set when Record is pressed inside a space. null = personal space. */
   recordSpace: string | null
+  /* Folder the next recording saves into: set when Record is pressed on an empty folder's starter card */
+  recordFolder: { folder?: string; sfolder?: string } | null
   /* Item whose "Move to space" dialog is open */
   moveFor: string[] | null
   /* Nested documents (doc S6): groups in a space's sidebar tree, and the document whose Merge into… dialog is open */
@@ -152,7 +154,7 @@ const init = (first = false): State => ({
   items: [...initialItems, ...seedSourceDocs()], connections: SEED_CONNECTIONS.map((c) => ({ ...c, pending: c.pending && [...c.pending] })), lastId: null, titles: [], review: false,
   askDemo: null, askHistory: ['How do I export the monthly report?', 'Which plan includes SSO?'],
   navOpen: true, navVideoOpen: false, navStyle: 'c', spaces: SPACES, archivedSpaces: ARCHIVED, spaceConfirm: null, pinnedSpaces: ['me', 's0', 's1', 's2', 's3', 's4', 's5'], recentSpaces: ['s6', 's7'], notifs: NOTIFS, navDemo: null, navDemoN: 0,
-  recordSpace: null, moveFor: null, docGroups: SEED_GROUPS, mergeFor: null, renameFor: null, archiveFor: null, showArchived: false, staleFor: null, agentApproveFor: null, newFolderIn: null, newSpace: false, readerPreview: false, sharePreview: null, shareOpenFor: null, retention: '1y', trashDays: 30, libExpiring: false, phoneFor: null, plan: 'team', billing: { cycle: 'monthly', cancelled: false }, upgrade: null,
+  recordSpace: null, recordFolder: null, moveFor: null, docGroups: SEED_GROUPS, mergeFor: null, renameFor: null, archiveFor: null, showArchived: false, staleFor: null, agentApproveFor: null, newFolderIn: null, newSpace: false, readerPreview: false, sharePreview: null, shareOpenFor: null, retention: '1y', trashDays: 30, libExpiring: false, phoneFor: null, plan: 'team', billing: { cycle: 'monthly', cancelled: false }, upgrade: null,
   profile: { first: 'Ihor', last: 'Bilyi', org: 'Acme', title: 'Product designer', birth: '1992-04-17', email: 'ihor@acme.com', pendingEmail: null, pwChanged: '3 months ago' },
   users: USERS, security: { require2FA: false, timeoutDays: 30 }, membersNo2FA: false, groups: GROUPS, spaceGroups: seedSpaceGroups(SPACES), itemGroups: ITEM_GROUPS,
 })
@@ -274,10 +276,10 @@ export const currentSpace = (s: State): string => {
   if (r.name === 'watch') return s.items.find((i) => i.id === r.id)?.space ?? 'me'
   return 'me'
 }
-export const startRecord = (spaceId?: unknown) => set((s) => {
+export const startRecord = (spaceId?: unknown, at?: { folder?: string; sfolder?: string }) => set((s) => {
   // below Team there are no spaces: everything is recorded into Private
   const space = s.plan === 'free' || s.plan === 'pro' ? 'me' : typeof spaceId === 'string' ? spaceId : currentSpace(s)
-  return { activeTab: 'host', popup: true, recordSpace: space }
+  return { activeTab: 'host', popup: true, recordSpace: space, recordFolder: at?.folder || at?.sfolder ? { folder: at.folder, sfolder: at.sfolder } : null }
 })
 
 /* Called when the user stops recording: creates the new library item.
@@ -294,13 +296,13 @@ export function finishRecording() {
     chapters: mkChapters(draft.map((c) => [c.title, Math.min(c.start, duration - 0.5)] as [string, number]), imgs).map((c) => ({ ...c, unnamed: isPlaceholder(c.title) })),
     views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week', slug: 'welcome-8f2k', fresh: true,
     intro: 'A quick walkthrough to get you started.',
-    space: s.recordSpace ?? 'me', article: draft.length ? undefined : false, scanned: false,
+    space: s.recordSpace ?? 'me', ...(s.recordFolder ?? {}), article: draft.length ? undefined : false, scanned: false,
   }
   set((st) => ({
     // earlier recordings stay; only the newest one carries the New badge
     items: [item, ...st.items.map((i) => (i.fresh ? { ...i, fresh: false } : i))],
     lastId: id, phase: 'idle', appTab: true, activeTab: 'app', route: { name: 'watch', id },
-    chapterWindow: false, popup: false, recordSpace: null,
+    chapterWindow: false, popup: false, recordSpace: null, recordFolder: null,
   }))
   startProcessing(id)
 }

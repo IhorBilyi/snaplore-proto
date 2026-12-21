@@ -8,7 +8,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import {
   AudioLines, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
   Link as LinkIcon, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
-  Plus, Bot, Captions, ChevronUp, SmilePlus, Sparkles, Clock, Eye, FileDown, Printer, ImageUp, CopyPlus as CopyIcon,
+  Plus, Bot, Captions, ChevronUp, SmilePlus, Sparkles, Clock, Eye, FileDown, Printer, ImageUp, CopyPlus as CopyIcon, AtSign, UserPlus,
 } from 'lucide-react'
 import { DocPage, LinkedList, WriteDocDialog } from './Doc'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -24,7 +24,7 @@ import { folderById } from './spacesData'
 import { spaceOf } from './spaceContent'
 import { duplicateItem } from './menuActions'
 import { daysLeft, expiryText, isExpiring, keepItem } from './retention'
-import { EmptyNote } from './empty'
+import { EmptyNote, Prompts } from './empty'
 import { gateGuide, openUpgrade, planAllows, useTeam } from './plans'
 import { OutdatedBanner, outdatedMenu } from './outdated'
 import { ORIGINAL_VOICE, langOf, readerLangs, sourceOf, titleIn } from './languages'
@@ -561,22 +561,22 @@ function SpaceCrumbs({ it }: { it: Item }) {
 }
 
 const showChapters = () => window.dispatchEvent(new Event('snaplore:show-chapters'))
+/* Side panel empty states (chapters, transcript, comments, stats) sit in the middle of the panel, a touch above centre */
+const MID = 'my-auto pt-6 pb-16'
 
-/* Placeholder for a format that isn't generated yet: one primary Generate CTA (Ihor Dec 8).
-   While it runs, the same spot shows progress. */
-function GeneratePlaceholder({ icon, title, busyTitle, text, cta, busyCta = 'Generating…', onGenerate, busy, busyText, secondary, compact }: {
+/* Placeholder for a format that isn't generated yet (article, slides): one primary Generate CTA (Ihor Dec 8).
+   While it runs, the same spot shows progress. Chapters have their own empty state in the panel (prompts, Dec 21). */
+function GeneratePlaceholder({ icon, title, busyTitle, text, cta, busyCta = 'Generating…', onGenerate, busy, busyText }: {
   icon: React.ReactNode; title: string; busyTitle?: string; busyCta?: string; text: string; cta: string; onGenerate?: () => void; busy?: boolean; busyText: string
-  secondary?: { label: string; onClick: () => void }; compact?: boolean
 }) {
   return (
-    <div className={cx('flex flex-col items-center text-center', compact ? 'pt-5' : 'pt-28 px-6')}>
+    <div className="flex flex-col items-center text-center pt-28 px-6">
       <span className="size-9 rounded-[9px] bg-rec-subtle text-rec flex items-center justify-center">{icon}</span>
       <div className="text-[14px] leading-[20px] font-semibold mt-1.5">{busy && busyTitle ? busyTitle : title}</div>
       <div className="text-[13px] leading-[19px] text-secondary max-w-[280px] mt-1.5">{busy ? busyText : text}</div>
       {onGenerate && (
-        <div className={cx('mt-4', secondary && !busy ? 'w-full grid grid-cols-2 gap-2' : 'flex justify-center')}>
+        <div className="mt-4 flex justify-center">
           <Btn kind="primary" loading={busy} disabled={busy} onClick={onGenerate}>{busy ? busyCta : cta}</Btn>
-          {secondary && !busy && <Btn kind="secondary" onClick={secondary.onClick}>{secondary.label}</Btn>}
         </div>
       )}
     </div>
@@ -1022,7 +1022,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
   }, [ci])
 
   return (
-    <div className={cx('px-4 pb-8', bare ? 'pt-1' : 'pt-5')}>
+    <div className={cx('px-4 pb-8', bare ? 'pt-1' : 'pt-5', bare && n === 0 && 'flex-1 flex flex-col')}>
       {!bare && <div className="flex items-center gap-3 pl-2">
         <div className="flex-1 min-w-0">
           {n ? (
@@ -1052,11 +1052,21 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
 
 
       {n === 0 ? (
-        /* No chapters = only the video. Generate chapters turns it into a guide (Ihor Dec 8) */
-        <GeneratePlaceholder compact icon={<ChaptersIcon color="var(--color-rec)" size={18} />} title="No chapters yet" busyTitle="Finding chapters" busyCta="Finding…"
-          text={owner ? 'Snaplore can find the chapters in this video and name them.' : 'Chapters help viewers jump to the part they need.'}
-          cta="Find chapters" busy={it.chaptering} busyText="Finding the chapters in your video…"
-          onGenerate={owner ? () => generateChapters(it.id) : undefined} secondary={onAdd && { label: 'Add chapter', onClick: addHere }} />
+        /* No chapters = only the video (Ihor Dec 8). Ihor Dec 21 (empty states D9): the owner gets the two ways to make them as
+           prompts, Find chapters first (Snaplore marks and names them) and Add a chapter at the playhead. While it looks, the
+           first prompt shows progress and the second waits, so nothing in the panel moves. Everyone else sees an example of
+           a chapter (D8). */
+        owner ? (
+          <EmptyNote className={bare ? MID : 'pt-6 pb-2'} title="No chapters yet" text="Chapters let viewers jump to the part they need.">
+            <Prompts items={[
+              { accent: true, icon: it.chaptering ? <Ring size={16} /> : <ChaptersIcon color="currentColor" size={16} />, label: it.chaptering ? 'Finding chapters…' : 'Find chapters',
+                sub: 'Snaplore marks and names them.', busy: it.chaptering, onClick: () => generateChapters(it.id) },
+              ...(onAdd ? [{ icon: <Ic icon={Plus} />, label: `Add a chapter at ${fmt(pl.t)}`, sub: 'Mark this moment yourself.', disabled: it.chaptering, onClick: addHere }] : []),
+            ]} />
+          </EmptyNote>
+        ) : (
+          <EmptyNote example="chapter" className={bare ? MID : 'pt-6 pb-2'} title="No chapters yet" text="When the owner adds chapters, you can jump straight to the part you need." />
+        )
       ) : (
         <>
           <div className="mt-2 flex flex-col">
@@ -1505,7 +1515,7 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
         ))}
       </div>
     ) : tab === 'chapters' ? (
-      <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
+      <div className="flex-1 min-h-0 overflow-y-auto thin-scroll flex flex-col">
         <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare details guide={guide} />
       </div>
     ) : tab === 'skill' && skillTab ? (
@@ -1534,8 +1544,8 @@ function PanelStats({ it, seek }: { it: Item; seek: (t: number) => void }) {
     : [0, 1, 2, 3].map((i) => ({ key: 'q' + i, label: `${fmt(Math.round((it.duration * i) / 4))} – ${fmt(Math.round((it.duration * (i + 1)) / 4))}`, at: Math.round((it.duration * i) / 4), n: i }))
   const reach = (i: number) => (parts.length < 2 ? 100 : Math.round(100 - (42 * i) / (parts.length - 1)))
   if (!it.views) return (
-    <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
-      <EmptyNote icon={Eye} title="No views yet" text="Share the link. You’ll see who watched and where they stopped.">
+    <div className="flex-1 min-h-0 overflow-y-auto thin-scroll flex flex-col">
+      <EmptyNote example="viewer" className={MID} title="No views yet" text="Share the link. You’ll see who watched and where they stopped.">
         <Btn size="sm" icon={Link2} onClick={() => toast({ text: 'Link copied', icon: Link2 })}>Copy link</Btn>
       </EmptyNote>
     </div>
@@ -1591,7 +1601,7 @@ function PanelTranscript({ it, t, seek }: { it: Item; t: number; seek: (t: numbe
   let cur = 0; lines.forEach((l, i) => { if (l.t <= t) cur = i })
   const curRef = useRef<HTMLButtonElement>(null)
   useEffect(() => { curRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [cur])
-  if (!lines.length) return <div className="flex-1 min-h-0 overflow-y-auto thin-scroll"><NoTranscript it={it} /></div>
+  if (!lines.length) return <div className="flex-1 min-h-0 overflow-y-auto thin-scroll flex flex-col"><NoTranscript it={it} className={MID} /></div>
   return (
     /* Ihor Dec 10: tighter — rows touch, 4px vertical padding, 10px between time and text */
     <div className="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 pt-2 pb-6 flex flex-col">
@@ -1625,16 +1635,29 @@ function PanelComments({ it, t, seek, signedOut, focusN = 0 }: { it: Item; t: nu
   const post = () => {
     if (!text.trim()) return
     updateItem(it.id, { comments: [...it.comments, { id: 'k' + Date.now(), who: me.id, at: t, text, ago: 'now' }], commentCount: it.commentCount + 1 })
-    setText('')
+    setText(''); setLead(null)
     setTimeout(() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' }), 50)
+  }
+  /* Empty state prompts (Ihor Dec 21, D9): each one puts you in the field with its own start */
+  const [lead, setLead] = useState<string | null>(null)
+  const start = (how: 'ask' | 'note' | 'mention') => {
+    setLead(how === 'ask' ? 'Ask a question' : how === 'note' ? 'Leave a note' : 'Add a comment')
+    if (how === 'mention' && !text.startsWith('@')) setText('@' + text)
+    fieldRef.current?.focus()
   }
   return (<>
     <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 pt-3 pb-4 flex flex-col gap-5">
-      {it.comments.length === 0 && (
-        <EmptyNote icon={MessageSquare} title="No comments yet" text={readOnly ? 'Only reviewers can comment here.' : signedOut ? 'Sign up to ask a question or leave a note at any moment of the video.' : 'Ask a question or leave a note. It’s pinned to the moment you’re watching.'}>
-          {readOnly ? null : signedOut ? <Btn size="sm" onClick={() => set({ signup: 'comment' })}>Sign up to comment</Btn> : <Btn size="sm" onClick={() => fieldRef.current?.focus()}>Comment at {fmt(t)}</Btn>}
+      {it.comments.length === 0 && (readOnly ? (
+        <EmptyNote example="comment" className={MID} title="No comments yet" text="Only reviewers can comment here." />
+      ) : (
+        <EmptyNote className={MID} title="No comments yet" text={signedOut ? 'Sign up to ask a question or leave a note at any moment of the video.' : 'Ask a question or leave a note at any moment of the video.'}>
+          <Prompts items={signedOut ? [{ icon: <Ic icon={UserPlus} />, label: 'Sign up to comment', onClick: () => set({ signup: 'comment' }) }] : [
+            { icon: <Ic icon={MessageSquare} />, label: 'Ask a question', onClick: () => start('ask') },
+            { icon: <Ic icon={Clock} />, label: <>Leave a note at <span className="tnum">{fmt(t)}</span></>, onClick: () => start('note') },
+            { icon: <Ic icon={AtSign} />, label: 'Mention a teammate', onClick: () => start('mention') },
+          ]} />
         </EmptyNote>
-      )}
+      ))}
       <AnimatePresence initial={false}>
         {it.comments.map((c) => (
           <motion.div key={c.id} layout initial={{ opacity: 0, y: -6, filter: 'blur(2px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }} className="flex gap-3 pl-2">
@@ -1664,7 +1687,7 @@ function PanelComments({ it, t, seek, signedOut, focusN = 0 }: { it: Item; t: nu
         </button>
       ) : (
         <input ref={fieldRef} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') post() }}
-          placeholder={`Add a comment at ${fmt(t)}…`}
+          placeholder={`${lead ?? 'Add a comment'} at ${fmt(t)}…`}
           className="w-full h-10 px-3 rounded-[8px] border border-line text-[14px] outline-none placeholder:text-secondary focus:border-rec-bright transition-colors" />
       )}
     </div>
@@ -1860,6 +1883,10 @@ export function Comments({ it, t, seek, signedOut, article }: { it: Item; t: num
   }
   const sendReply = (id: string) => { if (!reply.trim()) return; setReplies((rs) => ({ ...rs, [id]: [...(rs[id] ?? []), { id: 'r' + Date.now(), text: reply }] })); setReplyTo(null) }
   const count = it.comments.length
+  /* Empty state prompts (Ihor Dec 21, D9): each one puts you in the field with its own start */
+  const fieldRef = useRef<HTMLTextAreaElement>(null)
+  const [lead, setLead] = useState<string | null>(null)
+  const start = (line: string, mention?: boolean) => { setLead(line); if (mention && !text.startsWith('@')) setText('@' + text); fieldRef.current?.focus() }
   return (
     <section>
       <h2 className="text-[18px] font-semibold">Comments <span className="text-secondary font-normal">{count}</span></h2>
@@ -1870,16 +1897,26 @@ export function Comments({ it, t, seek, signedOut, article }: { it: Item; t: num
         </div>
       ) : (
         <div className={cx('mt-3 rounded-[12px] border p-3 transition-colors', focus ? 'border-rec-bright' : 'border-line-strong')}>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+          <textarea ref={fieldRef} value={text} onChange={(e) => setText(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
             onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) post() }}
-            placeholder={article ? 'Add a comment…' : `Add a comment at ${fmt(t)}…`} rows={3} className="w-full outline-none resize-none text-[14px] placeholder:text-secondary" />
+            placeholder={article ? `${lead ?? 'Add a comment'}…` : `${lead ?? 'Add a comment'} at ${fmt(t)}…`} rows={3} className="w-full outline-none resize-none text-[14px] placeholder:text-secondary" />
           <div className="flex items-center justify-between">
             <span className="text-[12px] text-secondary flex items-center gap-1.5"><Avatar person={me} size={18} />{!article && <>at <span className="font-mono text-rec">{fmt(t)}</span></>}</span>
             <Btn size="sm" kind={text.trim() ? 'accent' : 'secondary'} disabled={!text.trim()} onClick={post}>Comment</Btn>
           </div>
         </div>
       )}
-      {count === 0 && !signedOut && !readOnly && <div data-empty="note" className="mt-4 text-[14px] text-secondary">No comments yet. Be the first to say something.</div>}
+      {count === 0 && !signedOut && !readOnly && (
+        <div data-empty="starter" className="mt-4">
+          <div className="text-[14px] text-secondary">No comments yet. Start with one of these.</div>
+          <Prompts row className="mt-2.5" items={[
+            { icon: <Ic icon={MessageSquare} />, label: 'Ask a question', onClick: () => start('Ask a question') },
+            article ? { icon: <Ic icon={Pencil} />, label: 'Suggest a change', onClick: () => start('Suggest a change') }
+              : { icon: <Ic icon={Clock} />, label: <>Leave a note at <span className="tnum">{fmt(t)}</span></>, onClick: () => start('Leave a note') },
+            { icon: <Ic icon={AtSign} />, label: 'Mention a teammate', onClick: () => start('Add a comment', true) },
+          ]} />
+        </div>
+      )}
       {count > 0 && (
         <div className="mt-5 flex flex-col gap-5">
           <AnimatePresence initial={false}>
