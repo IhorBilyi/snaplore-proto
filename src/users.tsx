@@ -265,7 +265,7 @@ export function MembersSettings() {
                 <span className="flex items-center gap-1.5 text-[14px] font-medium min-w-0">
                   <span data-tip={p.name} className="truncate">{p.name}</span>{mine && <span className="font-normal text-secondary">(you)</span>}
                   {u.status === 'invited' && <Badge tone="amber">Invited</Badge>}{u.status === 'deactivated' && <Badge>Deactivated</Badge>}
-                  {u.status === 'active' && !u.twoFA && (required2FA ? <Badge tone="amber">Sets up two-factor at sign-in</Badge> : <Badge>No two-factor</Badge>)}
+                  {/* Ihor Dec 21: no two-factor chip on member rows for now */}
                 </span>
                 <span data-tip={note} className="block text-[12px] text-secondary truncate">{note === p.email ? p.email : <>{p.email} · {note}</>}</span>
               </span>
