@@ -174,7 +174,7 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Owner gets Mark up to date on the banner. Both actions toast with Undo.
 - [ ] Library grid card and list row show an amber "Out of date" badge. Seed: "Set up SSO with Okta guide" (Private), flagged by Oleh.
 
-**Empty states** (Ihor Dec 21, `src/empty.tsx`, Figma page `1634:165150`: D9 + D8 picked. Awaiting Ihor's review of the build.)
+**Empty states** (Ihor Dec 21, `src/empty.tsx`. Figma page `1634:165150`, final column: components `1654:3746`, every state with its art, copy and action `1658:3942`. Awaiting Ihor's review of the build.)
 - [ ] No illustrations. Three kinds, picked by what the person can do next.
 - [ ] **Start here (D9)** where the screen can promote its first actions.
   - [ ] Pages: three starter cards, Record a video / Upload a video / Write a document (`Starter`, `StarterCards`). Home first time, Library, Private files, a space or folder you can add to.
@@ -182,7 +182,7 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] **Example (D8)** where nothing is here yet and there is no first action to promote: one finished item exactly as it will look, tagged "Example", on a ghost of the next one (`Example`, 16 kinds).
   - [ ] Shared with me, Trash, Inbox (sheet + Home panels), Drafts (both tabs), All spaces (none / joined / pinned / archived), Space folders, read-only space or folder, Nothing expiring, No views, Groups, chapters and comments for people who can only view.
   - [ ] Examples can't be clicked and are hidden from screen readers.
-- [ ] **Icon tile** for dead ends, where an example would mislead: no search results, no filter match, Nothing unread, No transcript, settings lists with no match.
+- [ ] **Icon tile** for dead ends, where an example would mislead: no search results, no filter match, Nothing unread, No transcript (the owner gets Try again), settings lists with no match.
 - [ ] Copy: title says what is missing, one line says when it fills up, at most one button. Library drops sort, filters and the grid/list toggle when a page has nothing at all.
 - [ ] Left as they were: search palette "nothing found", the Linked line, sidebar sections, Guide "No article yet" / "No slides yet".
 
@@ -255,7 +255,7 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Library card: preview first, title below, kind icon tile in the footer
 - [ ] Home: cards + Inbox + In your spaces (`1484:5023`)
 - [ ] Recording bar, extension popup, trim modal states
-- [ ] Empty states: Start here cards and prompts (D9), Example previews (D8), icon tile for dead ends (section 4, Figma page `1634:165150`)
+- [ ] Empty states: Start here cards and prompts (D9), Example previews (D8), icon tile for dead ends (section 4, Figma `1658:3942`)
 
 **"For now" (works, expect changes)**
 - [ ] Side panel content and layout
@@ -284,7 +284,7 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 
 ## 7. Figma vs prototype
 - [ ] Proposed rule, Ihor to confirm: Figma wins for visuals (tokens, type, spacing, component states). Prototype `main` wins for flows and behaviour, and for anything changed after Dec 8.
-- [ ] Figma is behind the prototype for: Documents, plans, retention, context menus, record on phone, empty states.
+- [ ] Figma is behind the prototype for: Documents, plans, retention, context menus, record on phone.
 - [ ] Tokens in `src/index.css` mirror Figma variables one to one. Use either.
 
 **Figma map** (node ids)
@@ -299,6 +299,8 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Sidebar Spaces + Private: page `1462:3624`
 - [ ] Home: `1484:5023`
 - [ ] Library card: page `1504:3624`, picked version `1515:8515`
+- [ ] Empty states: page `1634:165150`, final column on the right
+  - [ ] Components (`ES/…`) `1654:3746` · every empty state `1658:3942` · prototype screenshots `1658:5807`
 - [ ] Original app reference (old workspace screens): page `1336:3591`
 - [ ] Ignore: "🗑 Trash" page `83:126` and anything labelled with idea codes that is not listed above
 
