@@ -99,7 +99,6 @@ export function AiClients() {
             )
           })}
         </div>
-        <p className="text-[12px] text-secondary mt-3">Another MCP client? Add the server address above to it, then sign in when it asks.</p>
       </>}
 
       <SetupDialog id={setup} onClose={() => setSetup(null)} />
