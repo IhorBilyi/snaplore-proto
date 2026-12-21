@@ -110,9 +110,9 @@ export function SpaceFolders() {
   )
 }
 
-export function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+export function SearchBox({ value, onChange, placeholder, className }: { value: string; onChange: (v: string) => void; placeholder: string; className?: string }) {
   return (
-    <label className="w-[360px] h-10 px-3 rounded-[8px] border border-line-strong flex items-center gap-2 focus-within:border-rec-bright focus-within:ring-1 focus-within:ring-rec-bright">
+    <label className={cx(className ?? 'w-[360px]', 'h-10 px-3 rounded-[8px] border border-line-strong flex items-center gap-2 focus-within:border-rec-bright focus-within:ring-1 focus-within:ring-rec-bright')}>
       <Ic icon={Search} className="text-secondary" />
       <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="flex-1 outline-none text-[14px] placeholder:text-secondary" />
     </label>
@@ -248,8 +248,10 @@ function SpaceTableRow({ sp, onSettings }: { sp: Space; onSettings: () => void }
 }
 
 /* Filter chip with a checklist popover (M02 Visibility, M03 Created by with search, M04 Status) */
-export function PickChip({ icon, label, options, value, onChange, multi, search }: {
+export function PickChip({ icon, label, options, value, onChange, multi, search, tall }: {
   icon: LucideIcon; label: string; options: { value: string; label: string; glyph?: React.ReactNode }[]; value: string[]; onChange: (v: string[]) => void; multi?: boolean; search?: boolean
+  /* tall = 40px, same height as SearchBox (Ihor Dec 21) */
+  tall?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
@@ -260,11 +262,11 @@ export function PickChip({ icon, label, options, value, onChange, multi, search 
   return (
     <div className="relative">
       <button onClick={() => { setOpen(!open); setQ('') }}
-        className={cx('h-8 pl-2.5 pr-2 rounded-[8px] flex items-center gap-1.5 text-[13px] font-medium transition-colors', on ? 'bg-ink text-white' : 'bg-muted hover:bg-muted-hover', open && !on && 'ring-1 ring-rec-bright')}>
+        className={cx(tall ? 'h-10 pl-3 pr-2.5 text-[14px] shrink-0 whitespace-nowrap' : 'h-8 pl-2.5 pr-2 text-[13px]', 'rounded-[8px] flex items-center gap-1.5 font-medium transition-colors', on ? 'bg-ink text-white' : 'bg-muted hover:bg-muted-hover', open && !on && 'ring-1 ring-rec-bright')}>
         <Ic icon={icon} />{multi || on ? text : label}<Ic icon={ChevronDown} size={15} />
       </button>
       {open && (
-        <Outside onClose={() => setOpen(false)} className="absolute z-50 top-10 left-0 w-[248px] bg-white rounded-[12px] shadow-menu border border-line p-1">
+        <Outside onClose={() => setOpen(false)} className={cx('absolute z-50 left-0 w-[248px]', tall ? 'top-12' : 'top-10', 'bg-white rounded-[12px] shadow-menu border border-line p-1')}>
           {search && <div className="p-1 pb-1.5"><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people" className="w-full h-8 rounded-[8px] border border-line-strong px-2.5 outline-none focus:border-rec-bright text-[13px]" /></div>}
           <div className="max-h-[280px] overflow-y-auto thin-scroll">
             {shown.map((o) => {

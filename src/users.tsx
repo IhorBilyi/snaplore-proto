@@ -233,17 +233,20 @@ export function MembersSettings() {
 
   return (
     <div>
-      <div className="text-[14px] text-secondary">{n('active')} members{n('invited') ? ` · ${n('invited')} invited` : ''}{n('deactivated') ? ` · ${n('deactivated')} deactivated` : ''} · 3 of 5 creator seats used</div>
-      <div className="mt-4 flex items-center gap-2 flex-wrap">
-        <SearchBox value={q} onChange={setQ} placeholder="Search by name or email" />
-        <PickChip icon={UserRoundCheck} label="Status" multi value={status} onChange={setStatus}
+      <div className="flex items-center gap-3">
+      <div className="flex-1 text-[14px] text-secondary">{n('active')} members{n('invited') ? ` · ${n('invited')} invited` : ''}{n('deactivated') ? ` · ${n('deactivated')} deactivated` : ''} · 3 of 5 creator seats used</div>
+        <button onClick={() => setRolesOpen(true)} className="-my-1 h-8 px-2 flex items-center gap-1.5 text-[13px] font-medium text-secondary rounded-[8px] hover:bg-muted hover:text-ink"><Ic icon={ShieldCheck} size={15} />What each role can do</button>
+      </div>
+      {/* Ihor Dec 21: search and filters in one row, filters as tall as the search */}
+      <div className="mt-4 flex items-center gap-2">
+        <SearchBox value={q} onChange={setQ} placeholder="Search by name or email" className="flex-1 min-w-[180px]" />
+        <PickChip icon={UserRoundCheck} label="Status" tall multi value={status} onChange={setStatus}
           options={(['active', 'invited', 'deactivated'] as WsStatus[]).map((k) => ({ value: k, label: WS_STATUS_LABEL[k] }))} />
-        <PickChip icon={ShieldCheck} label="Role" multi value={role} onChange={setRole}
+        <PickChip icon={ShieldCheck} label="Role" tall multi value={role} onChange={setRole}
           options={WS_ROLES.map((k) => ({ value: k, label: WS_ROLE_LABEL[k] }))} />
-        <PickChip icon={Smartphone} label="Two-factor" multi value={tfa} onChange={setTfa} options={[{ value: 'on', label: 'Two-factor on' }, { value: 'off', label: 'No two-factor' }]} />
-        {groups.length > 0 && <PickChip icon={Users} label="Group" multi value={grp} onChange={setGrp} options={groups.map((g) => ({ value: g.id, label: g.name }))} />}
-        {filtered && <button onClick={clear} className="h-8 px-2 text-[13px] font-medium text-secondary hover:text-ink">Clear</button>}
-        <button onClick={() => setRolesOpen(true)} className="ml-auto h-8 px-2 flex items-center gap-1.5 text-[13px] font-medium text-secondary rounded-[8px] hover:bg-muted hover:text-ink"><Ic icon={ShieldCheck} size={15} />What each role can do</button>
+        <PickChip icon={Smartphone} label="Two-factor" tall multi value={tfa} onChange={setTfa} options={[{ value: 'on', label: 'Two-factor on' }, { value: 'off', label: 'No two-factor' }]} />
+        {groups.length > 0 && <PickChip icon={Users} label="Group" tall multi value={grp} onChange={setGrp} options={groups.map((g) => ({ value: g.id, label: g.name }))} />}
+        {filtered && <button onClick={clear} className="h-10 px-2 shrink-0 text-[14px] font-medium text-secondary hover:text-ink">Clear</button>}
       </div>
       <RolesDialog open={rolesOpen} onClose={() => setRolesOpen(false)} />
       <div className="mt-4">
