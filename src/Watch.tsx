@@ -36,7 +36,7 @@ import { ListenBar, ListenPill, NarrationBar, NarrationList, NarrationPage, hasN
 /* Formats (Figma "Watch page · formats" 1008:79443, Ihor Dec 4): Guide = the chapters view, the default.
    Video = no side panel, centred player (VA). Article = A01. Slides = one screenshot per chapter (SA deck + SD present).
    All four share one position (pl.t), so switching keeps the current chapter (D01). */
-type Format = 'video' | 'article' | 'guide' | 'slides'
+type Format = 'video' | 'article' | 'guide' | 'slides' | 'skill'
 const FORMATS: [Format, string][] = [['guide', 'Guide'], ['video', 'Video'], ['article', 'Article'], ['slides', 'Slides']]
 type Player = { t: number; playing: boolean; speed: number; muted: boolean; vol?: number }
 
@@ -147,7 +147,10 @@ export function Watch() {
   const format1: Format = format === 'slides' && !hasSlides ? (hasVideo ? 'guide' : 'article') : format
   const view0: Format = format1 !== 'article' && !hasVideo ? (hasArticle ? 'article' : 'slides') : format1 === 'article' && !hasArticle ? (hasVideo ? 'guide' : 'slides') : format1
   /* ?vpanel = a Video page: only the player + side panel. ?vpanel=guide = a Guide: Video (player + panel), Article, Slides */
-  const view: Format = vp && !vpG ? 'guide' : vpG && view0 === 'video' ? 'guide' : view0
+  const view1: Format = vp && !vpG ? 'guide' : vpG && view0 === 'video' ? 'guide' : view0
+  /* Agent skill (doc G5, Ihor Dec 21): a 4th format tab in the top switch, owner only (was a side-panel tab) */
+  const skillOk = vpG && !recipient && !signedOut
+  const view: Format = view1 === 'skill' && !skillOk ? 'guide' : view1
   const playerView = view === 'guide' || view === 'video'
   // Article and Slides are read views: leaving the player pauses it (position is kept for switching back)
   useEffect(() => { if (!playerView) { setPl((p) => (p.playing ? { ...p, playing: false } : p)); setWait(null) } }, [playerView])
@@ -164,6 +167,7 @@ export function Watch() {
     if (e.key === 'm') setPl((p) => ({ ...p, muted: !p.muted }))
   })
   const langsOk = useStore((s) => planAllows(s.plan, 'languages3'))
+  useEffect(() => { const h = () => go({ name: 'watch', id: route.id, format: 'skill' }); window.addEventListener('snaplore:show-skill', h); return () => window.removeEventListener('snaplore:show-skill', h) }, [route.id])
   if (!it) return <div className="p-10">Not found</div>
   /* Doc S8: a visitor opening a public link the owner turned off */
   if (gate || (signedOut && !sharePreview && it.linkOff)) return <GateScreen gate={gate ?? 'off'} it={it} />
@@ -219,7 +223,7 @@ export function Watch() {
         {!recipient && hasVideo && !vp && <FormatSwitch value={view} onChange={setFormat} />}
         {/* Video page review (Figma H1/H2 1125:7099): one-line breadcrumb ending with the title; a Guide adds the icon format switch */}
         {vp && !signedOut && <HeaderCrumbs it={it} owner={!recipient} />}
-        {vpG && (hasVideo || hasArticle) && <FormatIcons value={view} gen={recipient ? undefined : it.guideGen} fresh={recipient ? undefined : it.guideNew}
+        {vpG && (hasVideo || hasArticle) && <FormatIcons skill={skillOk} value={view} gen={recipient ? undefined : it.guideGen} fresh={recipient ? undefined : it.guideNew}
           only={linkView ? FMT_ICONS.filter((x) => (x.f === 'guide' ? hasVideo : x.f === 'article' ? hasArticle : hasSlides)).map((x) => x.f) : undefined}
           onChange={(f) => { setFormat(f); if (it.guideNew?.includes(f as 'article')) updateItem(it.id, { guideNew: it.guideNew.filter((x) => x !== f) }) }} />}
         {/* C01 (Ihor Dec 9): a video-only page offers to become a guide, muted, where the format switch would be */}
@@ -300,7 +304,7 @@ export function Watch() {
                     { label: 'Regenerate screenshots', icon: ImageUp, disabled: !!it.guideGen || !it.chapters.length, onClick: () => { remakeSlides(it.id); setFormat('slides') } },
                     { label: 'View as reader', icon: Eye, onClick: () => set((s) => ({ readerPreview: true, sim: { ...s.sim, viewer: true } })) },
                     { label: 'Agent permissions…', icon: Bot, disabled: !it.chapters.length, onClick: () => setAgentsDlg(true) },
-                    { label: it.skill ? 'Agent skill' : 'Make agent skill', icon: FileCode2, disabled: !it.chapters.length, onClick: () => { setFormat('guide'); setTimeout(() => window.dispatchEvent(new Event('snaplore:show-skill')), 50) } },
+                    { label: it.skill ? 'Agent skill' : 'Make agent skill', icon: FileCode2, disabled: !it.chapters.length, onClick: () => setFormat('skill') },
                     { label: 'Languages…', icon: Languages, sub: it.langs?.length ? `${it.langs.length + 1} languages` : undefined, onClick: () => setLangsDlg(true) },
                     /* Mark as out of date (doc G4, O1) */
                     ...outdatedMenu(it, toast),
@@ -433,6 +437,12 @@ export function Watch() {
               hasArticle={hasArticle} toArticle={() => setFormat('article')} onAdd={recipient ? undefined : () => setEdit(true)} owner={!recipient} />
           </aside>
           )}
+        </div>
+      ) : view === 'skill' ? (
+        <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
+          <div className="max-w-[720px] mx-auto px-6 pt-6 pb-16">
+            <SkillPanel it={it} toChapters={() => { setFormat('guide'); setTimeout(() => window.dispatchEvent(new Event('snaplore:show-chapters')), 50) }} />
+          </div>
         </div>
       ) : view === 'slides' ? (
         <SlidesView it={it} t={pl.t} onSlide={(t) => seek(t, false)} onClip={toVideo} owner={!recipient} />
@@ -1368,6 +1378,7 @@ export function HeaderCrumbs({ it, owner }: { it: Item; owner: boolean }) {
 /* Guide formats as rounded icons (VP/Format switch · icons 1125:7092): Video, Article, Slides */
 const FMT_ICONS: { f: Format; label: string; icon: typeof Video }[] = [
   { f: 'guide', label: 'Video', icon: Video }, { f: 'article', label: 'Article', icon: FileText }, { f: 'slides', label: 'Slides', icon: Presentation },
+  { f: 'skill', label: 'Skill', icon: SkillIcon },
 ]
 /* Ihor Dec 8: labelled segment (VP/Format segment · labels 1142:8699) centred in the top bar, full names for every format.
    Ihor Dec 9: 40px tall (34px segments), same as the panel switch on the right. */
@@ -1377,7 +1388,7 @@ const FMT_ICONS: { f: Format; label: string; icon: typeof Video }[] = [
 type Gen = NonNullable<Item['guideGen']>
 const ORDER = { chapters: 0, article: 1, slides: 2 } as const
 function genState(f: Format, gen?: Gen): 'working' | 'waiting' | 'done' | undefined {
-  if (!gen || f === 'guide') return undefined
+  if (!gen || f === 'guide' || f === 'skill') return undefined
   const mine = f === 'article' ? 1 : 2, now = ORDER[gen.phase]
   return now === mine || (mine === 1 && now === 0) ? (mine === 1 ? 'working' : 'waiting') : now < mine ? 'waiting' : 'done'
 }
@@ -1386,8 +1397,8 @@ function StepIcon({ s }: { s: 'working' | 'waiting' | 'done' }) {
   if (s === 'done') return <span className="size-4 rounded-full bg-rec flex items-center justify-center text-white"><Check size={10} strokeWidth={3} /></span>
   return <svg width={16} height={16} viewBox="0 0 16 16" className="shrink-0 text-disabled" aria-hidden><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 2.2" /></svg>
 }
-function FormatIcons({ value, onChange, gen, fresh, only }: { value: Format; onChange: (f: Format) => void; gen?: Gen; fresh?: Item['guideNew']; only?: Format[] }) {
-  const list = only ? FMT_ICONS.filter((x) => only.includes(x.f)) : FMT_ICONS
+function FormatIcons({ value, onChange, gen, fresh, only, skill }: { value: Format; onChange: (f: Format) => void; gen?: Gen; fresh?: Item['guideNew']; only?: Format[]; skill?: boolean }) {
+  const list = (only ? FMT_ICONS.filter((x) => only.includes(x.f)) : FMT_ICONS).filter((x) => x.f !== 'skill' || skill)
   if (list.length < 2) return null
   return (
     <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-10 p-[3px] rounded-full bg-muted flex gap-0.5" role="tablist" aria-label="Format">
@@ -1439,9 +1450,8 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
   const [scripts, setScripts] = useState(false)
   const narration = guide && owner && !signedOut && it.chapters.length > 0
   const [tab, setTab] = useState<VTab>(it.chapters.length ? 'chapters' : 'transcript') // Ihor Dec 8: no chapters → Transcript first
-  const skillTab = guide && owner && !signedOut
+  const skillTab = false // Ihor Dec 21: Skill moved to the top format switch
   useEffect(() => { if (!skillTab && tab === 'skill') setTab('chapters') }, [skillTab, tab])
-  useEffect(() => { const h = () => setTab('skill'); window.addEventListener('snaplore:show-skill', h); return () => window.removeEventListener('snaplore:show-skill', h) }, [])
   /* ··· → Find chapters brings the Chapters tab forward so you see them load */
   useEffect(() => { const h = () => setTab('chapters'); window.addEventListener('snaplore:show-chapters', h); return () => window.removeEventListener('snaplore:show-chapters', h) }, [])
   const finding = it.guideGen?.phase === 'chapters'

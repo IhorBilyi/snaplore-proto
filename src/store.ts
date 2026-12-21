@@ -20,7 +20,7 @@ export type Route =
   | { name: 'drafts'; tab?: 'all' | 'agents' }
   | { name: 'spaces' }
   | { name: 'space-folders'; space: string }
-  | { name: 'watch'; id: string; format?: 'video' | 'article' | 'guide' | 'slides'; t?: number }
+  | { name: 'watch'; id: string; format?: 'video' | 'article' | 'guide' | 'slides' | 'skill'; t?: number }
   | { name: 'ask'; q?: string; n?: number }
 
 /* Review panel jumps into an Ask state: prefill (and optionally submit) the field */

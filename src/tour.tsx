@@ -26,7 +26,7 @@ type Entry = { id: string; title: string; status: string; open?: string; screens
 const later = (fn: () => void, ms = 160) => window.setTimeout(fn, ms)
 const fire = (name: string, ms = 220) => later(() => window.dispatchEvent(new Event(name)), ms)
 const at = (route: Route, o: { plan?: 'free' | 'pro' | 'team' | 'enterprise' } = {}) => { reset(); setPlan(o.plan ?? 'team'); set({ navOpen: true, review: false }); go(route) }
-const watch = (id: string, format?: 'video' | 'article' | 'guide' | 'slides') => at({ name: 'watch', id, format })
+const watch = (id: string, format?: 'video' | 'article' | 'guide' | 'slides' | 'skill') => at({ name: 'watch', id, format })
 const settings = (tab: Extract<Route, { name: 'settings' }>['tab']) => at({ name: 'settings', tab })
 function asReader(id: string, o: { viewer?: boolean; signedOut?: boolean; gate?: Gate; readerLang?: string; format?: 'video' | 'article' } = {}) {
   reset(); setPlan('team')
@@ -158,12 +158,12 @@ export const TOUR: Entry[] = [
     { code: 'O5', label: 'Readers report it', node: '1569:6170', mark: 'rec' },
   ] },
   { id: 'G5', title: 'Agent skill file', status: 'Built · S1 + S5', open: 'D (approval rule per AI client in Settings) not built', screens: [
-    { label: 'Guide › Skill tab (draft)', run: () => { watch('g-export', 'guide'); fire('snaplore:show-skill', 300) }, tip: 'Click a line to edit, Approve, View file, ··· › Regenerate.' },
+    { label: 'Guide › Skill tab (draft)', run: () => watch('g-export', 'skill'), tip: 'Click a line to edit, Approve, View file, ··· › Regenerate.' },
     { label: 'Guide recorded by an agent · needs approval', run: () => watch('g-agent-stripe'), tip: 'Approve opens the check with Publish to space.' },
     { label: 'Drafts › From agents', run: () => at({ name: 'drafts', tab: 'agents' }) },
   ], ideas: [
-    { code: 'S1', label: 'Skill tab in the side panel', node: '1569:6872', mark: 'picked' },
-    { code: 'S2', label: 'Skill as a 4th format', node: '1569:7181', mark: 'not built' },
+    { code: 'S1', label: 'Skill tab in the side panel', node: '1569:6872', mark: 'built' },
+    { code: 'S2', label: 'Skill as a 4th format', node: '1569:7181', mark: 'picked' },
     { code: 'S3', label: 'Two-column skill dialog', node: '1569:7490', mark: 'not built' },
     { code: 'S4', label: 'Skill woven into Chapters', node: '1569:7799', mark: 'not built' },
     { code: 'S5', label: 'Agent-recorded approval bar', node: '1569:8108', mark: 'picked' },
