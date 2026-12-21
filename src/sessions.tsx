@@ -44,17 +44,17 @@ export function ActiveSessions() {
 
       <div className="mt-6 flex items-center gap-3">
         <span className="flex-1 text-[14px] font-semibold">Other devices</span>
-        {others.length > 0 && <Btn size="sm" onClick={() => setConfirm('others')}>Sign out of all other devices</Btn>}
       </div>
       {others.map((s) => <Row key={s.id} s={s} onSignOut={() => signOut(s)} />)}
       {others.length === 0 && <EmptyNote icon={MonitorSmartphone} className="py-8" title="No other devices" text="You’re only signed in here." />}
 
       <div className="mt-8 pt-6 border-t border-divider flex items-center gap-4">
         <span className="flex-1 min-w-0">
-          <span className="block text-[14px] font-medium">Sign out everywhere</span>
-          <span className="block text-[12px] text-secondary mt-0.5">Every device, this one too. Recordings in progress stop and are saved.</span>
+          <span className="block text-[14px] font-medium">Sign out of all other devices</span>
+          <span className="block text-[12px] text-secondary mt-0.5">Every device except this one. Recordings in progress stop and are saved.</span>
         </span>
-        <Btn size="sm" kind="ghost" className="text-danger" icon={LogOut} onClick={() => setConfirm('all')}>Sign out everywhere</Btn>
+        {/* Ihor Dec 21: one action only, the bordered button above the list is gone */}
+        <Btn size="sm" kind="ghost" className="text-danger disabled:opacity-50" icon={LogOut} disabled={!others.length} onClick={() => setConfirm('others')}>Sign out of all other devices</Btn>
       </div>
 
       <Dialog open={!!confirm} onClose={() => setConfirm(null)}>
