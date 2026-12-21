@@ -13,7 +13,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Check, ChevronDown, ChevronRight, Eye, Languages, MoreHorizontal, Pause, Play, Plus, RotateCw, Search, Trash2, Volume2, VolumeX, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { GuideLang, Item } from './data'
-import { get, updateItem, useStore } from './store'
+import { get, setLangRunner, updateItem, useStore } from './store'
 import { Badge, Btn, Dialog, Ic, Menu, Spinner, T, Toggle, cx, useOutside, useToast } from './ui'
 import { PLAN_LABELS, langLimit, openUpgrade } from './plans'
 import { setSourceVoice } from './voiceover'
@@ -41,6 +41,10 @@ const patch = (id: string, name: string, p: Partial<GuideLang> | null) => {
 }
 /* Translate chapter by chapter; an update only redoes the chapters that changed */
 function translate(id: string, name: string, count: number) {
+  runTranslate(id, name, count)
+}
+setLangRunner((id, names, count) => names.forEach((n) => runTranslate(id, n, count)))
+function runTranslate(id: string, name: string, count: number) {
   patch(id, name, { state: 'translating', done: 0 })
   const step = () => {
     const l = get().items.find((i) => i.id === id)?.langs?.find((x) => x.name === name)

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { initialItems, IMG, mkChapters, type Item } from './data'
+import { initialItems, IMG, mkChapters, type GuideLang, type Item } from './data'
 import { ARCHIVED, NOTIFS, PERSONAL, SPACES, type Notif, type Space } from './spacesData'
 import { SEED_GROUPS, descendantIds, type DocGroup } from './tree'
 import { SEED_CONNECTIONS, seedSourceDocs, type Connection } from './sourcesData'
@@ -217,21 +217,31 @@ export const setSim = (k: keyof State['sim'], v: boolean) => (k === 'empty' ? se
 
 export const updateItem = (id: string, p: Partial<Item>) =>
   set((s) => ({ items: s.items.map((i) => (i.id === id ? staleLangs(i, { ...i, ...p }) : i)) }))
-/* Languages (doc G2): changing a guide's chapters puts its finished translations out of date, listing what changed */
+/* Languages (doc G2): changing a guide's chapters re-translates the changed chapters on its own (Ihor Dec 21: everything
+   auto-updates, so there is no "out of date" translation state). languages.tsx registers the runner. */
+let langRunner: ((id: string, names: string[], count: number) => void) | null = null
+export const setLangRunner = (f: typeof langRunner) => { langRunner = f }
+export function autoTranslate(it: Item, ids: string[]): GuideLang[] | undefined {
+  if (!it.langs?.length || !ids.length) return it.langs
+  const names = it.langs.filter((l) => l.state !== 'translating').map((l) => l.name)
+  if (names.length) setTimeout(() => langRunner?.(it.id, names, ids.length), 0)
+  return it.langs.map((l) => (names.includes(l.name) ? { ...l, state: 'translating' as const, done: 0, changed: ids } : l))
+}
 function staleLangs(was: Item, now0: Item): Item {
   const now = staleSkill(was, now0)
   if (!now.langs?.length || !('chapters' in now) || was.chapters === now.chapters) return now
   const changed = now.chapters.filter((c) => { const o = was.chapters.find((x) => x.id === c.id); return !o || o.title !== c.title || o.desc !== c.desc || o.start !== c.start }).map((c) => c.id)
   const gone = was.chapters.some((c) => !now.chapters.find((x) => x.id === c.id))
   if (!changed.length && !gone) return now
-  return { ...now, langs: now.langs.map((l) => (l.state === 'translating' ? l : { ...l, state: 'outdated' as const, changed: [...new Set([...(l.changed ?? []), ...changed])] })) }
+  return { ...now, langs: autoTranslate(now, changed.length ? changed : now.chapters.map((c) => c.id)) }
 }
 
-/* Agent skill (doc G5): changing chapters after the skill was approved puts it out of date (agents keep the approved one) */
+/* Agent skill (doc G5): its Steps are the chapters, so chapter edits update the skill on their own (Ihor Dec 21: everything
+   auto-updates, no "out of date" state). */
 function staleSkill(was: Item, now: Item): Item {
-  if (now.skill?.state !== 'approved' || was.chapters === now.chapters) return now
+  if (!now.skill || now.skill.state === 'making' || was.chapters === now.chapters) return now
   const same = was.chapters.length === now.chapters.length && now.chapters.every((c, i) => { const o = was.chapters[i]; return o.id === c.id && o.title === c.title && o.desc === c.desc && o.agent === c.agent })
-  return same ? now : { ...now, skill: { ...now.skill, changed: true } }
+  return same ? now : { ...now, skill: { ...now.skill, changed: false, at: 'just now' } }
 }
 
 /* Chapters from markers made while recording. No markers = no chapters. */

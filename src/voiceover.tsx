@@ -11,7 +11,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { AudioLines, Check, ChevronLeft, Pause, Play, RotateCw, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Chapter, Item } from './data'
-import { get, updateItem } from './store'
+import { autoTranslate, get, updateItem } from './store'
 import { Btn, Ic, Spinner, T, cx, fmt, useToast } from './ui'
 import { ORIGINAL_VOICE, VoicePicker, sourceOf } from './languages'
 
@@ -42,10 +42,11 @@ function editScript(it: Item, c: Chapter, text: string) {
   if (!changed) return
   updateItem(it.id, {
     voScripts: { ...(it.voScripts ?? {}), [c.id]: text },
-    voStale: [...new Set([...(it.voStale ?? []), c.id])],
-    /* translations read this chapter from the same words, so they need an update too (Languages › Update) */
-    langs: it.langs?.map((l) => (l.state === 'translating' ? l : { ...l, state: 'outdated' as const, changed: [...new Set([...(l.changed ?? []), c.id])] })),
+    /* translations read this chapter from the same words, so they re-translate it on their own */
+    langs: autoTranslate(it, [c.id]),
   })
+  /* Ihor Dec 21: no "sound is out of date" state, an edited script is re-voiced on its own */
+  if (isAI(it.langVoice ?? ORIGINAL_VOICE)) voice(it.id, [c.id])
 }
 
 /* A play button that "plays" for the length of a chapter (no real audio in the prototype) */

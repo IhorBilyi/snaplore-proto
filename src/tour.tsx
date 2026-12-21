@@ -132,11 +132,11 @@ export const TOUR: Entry[] = [
   ] },
   { id: 'G1', title: 'Sort the library', status: 'Built', screens: [{ label: 'Library · sort menu', run: () => at({ name: 'library' }), tip: 'Use the sort button next to the filters.' }] },
   { id: 'G2', title: 'Guide languages', status: 'Built', screens: [
-    { label: 'Languages dialog', run: () => { watch('g-export'); fire('snaplore:languages', 300) }, tip: 'German is out of date (chapter 3 changed): Update. Add a language, Listen, Regenerate.' },
+    { label: 'Languages dialog', run: () => { watch('g-export'); fire('snaplore:languages', 300) }, tip: 'Translations update on their own when chapters change. Add a language, Listen, Regenerate.' },
     { label: 'Signed out · opens in German', run: () => asReader('g-export', { signedOut: true, readerLang: 'German' }) },
   ] },
   { id: 'G3', title: 'AI voice-over', status: 'Built · V1 + V3 + V4 + V5', screens: [
-    { label: 'Guide · Narration bar + Scripts', run: () => watch('g-export'), tip: 'Narration bar on top of Chapters: pick a voice, then Scripts to edit a chapter, Listen, Re-voice.' },
+    { label: 'Guide · Narration bar + Scripts', run: () => watch('g-export'), tip: 'Narration bar on top of Chapters: pick a voice, then Scripts. An edited script is re-voiced on its own.' },
     { label: 'Reader · player ⚙ › Narration', run: () => asReader('g-export', { viewer: true }), tip: 'Open the cog in the player.' },
     { label: 'Reader · Article Listen', run: () => asReader('g-export', { viewer: true, format: 'article' }), tip: 'Listen pill on each chapter heading.' },
   ], ideas: [

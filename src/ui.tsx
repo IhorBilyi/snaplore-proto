@@ -380,8 +380,11 @@ export const fmt = (s: number) => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`
 }
 
-export function Badge({ children, tone = 'success' }: { children: ReactNode; tone?: 'success' | 'pro' | 'guide' | 'neutral' | 'warning' }) {
-  const t = { success: 'bg-success-subtle text-success', pro: 'bg-pro-subtle text-pro', guide: 'bg-guide-subtle text-guide', neutral: 'bg-muted text-secondary', warning: 'bg-warning-subtle text-warning' }[tone]
+/* solid (Ihor Dec 21): badges over a card preview use a solid fill with white text; every fill is ≥ 5.5:1 against white */
+export function Badge({ children, tone = 'success', solid }: { children: ReactNode; tone?: 'success' | 'pro' | 'guide' | 'neutral' | 'warning' | 'rec'; solid?: boolean }) {
+  const t = solid
+    ? { success: 'bg-success text-white', pro: 'bg-pro text-white', guide: 'bg-guide text-white', neutral: 'bg-[#4d4a4a] text-white', warning: 'bg-warning text-white', rec: 'bg-rec-hover text-white' }[tone]
+    : { success: 'bg-success-subtle text-success', pro: 'bg-pro-subtle text-pro', guide: 'bg-guide-subtle text-guide', neutral: 'bg-muted text-secondary', warning: 'bg-warning-subtle text-warning', rec: 'bg-rec-subtle text-rec' }[tone]
   return <span className={cx('inline-flex items-center h-5 px-1.5 rounded-[4px] text-[12px] font-medium leading-none', t)}>{children}</span>
 }
 
