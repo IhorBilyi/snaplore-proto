@@ -24,7 +24,7 @@ import { chaptersFromMarkers, finishRecording, get, go, navDemo, reset, set, set
 import { Ic, T, Toggle, ToastHost, cx, useKey, useToast } from './ui'
 import { CompaniesHost } from './companies'
 import { ConsentHost, openConsent, resetMcp } from './integrations'
-import { TOUR_ON, TourHost, TourList } from './tour'
+import { TOUR_FINAL, TOUR_ON, TourHost, TourList } from './tour'
 
 export default function App() {
   const app = useStore((s) => s.activeTab === 'app')
@@ -286,7 +286,7 @@ function ReviewPanel() {
           <motion.div data-review key="open" initial={{ opacity: 0, y: 10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98, transition: { duration: 0.12 } }} style={{ transformOrigin: 'bottom right' }}
             className="w-[340px] max-h-[calc(100vh-140px)] overflow-y-auto thin-scroll bg-[#191818f2] text-white rounded-[14px] shadow-[0_12px_40px_rgba(0,0,0,0.35)] p-3 backdrop-blur text-[13px]">
             <div className="flex items-center gap-2 px-1 pb-2">
-              <Ic icon={SlidersHorizontal} size={15} /><span className="font-semibold flex-1">{TOUR_ON ? 'Dec 18 review' : 'Prototype review'}</span>
+              <Ic icon={SlidersHorizontal} size={15} /><span className="font-semibold flex-1">{TOUR_FINAL ? 'Dec 18 prototype' : TOUR_ON ? 'Dec 18 review' : 'Prototype review'}</span>
               <button onClick={() => reset()} className="h-6 px-1.5 rounded-[6px] hover:bg-white/10 flex items-center gap-1 text-white/70 text-[12px]"><Ic icon={RotateCcw} size={12} />Restart</button>
               <button onClick={() => set({ review: false })} className="size-6 rounded-[6px] hover:bg-white/10 flex items-center justify-center" title="Hide ( ` )"><Ic icon={ChevronDown} size={15} /></button>
             </div>

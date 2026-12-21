@@ -13,6 +13,9 @@ import { go, navDemo, reset, set, updateItem, type Gate, type Route } from './st
 import { Ic, cx, useKey } from './ui'
 
 export const TOUR_ON = typeof location !== 'undefined' && new URLSearchParams(location.search).has('tour')
+/* ?tour=final (Ihor Dec 21): the prototype-only walk-through. Every item stays in (approved ones are marked, not hidden) and
+   there are no Figma idea frames. Approvals are shared with ?tour (same browser storage). */
+export const TOUR_FINAL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('tour') === 'final'
 
 const FILE = 'C3VenqQ1BEAmu9zBMB3WxU'
 const figmaUrl = (node: string) => `https://www.figma.com/design/${FILE}/?node-id=${node.replace(':', '-')}`
@@ -37,7 +40,7 @@ const share = (id: string, tab: 'share' | 'embed' | 'export' = 'share') => { wat
 const spaceSettings = (tab: 'general' | 'members' | 'sources') => { at({ name: 'library', space: 's0' }); later(() => { openSettingsOn(tab); navDemo('space-settings') }) }
 
 /* ---------- the doc items, in the doc's order ---------- */
-export const TOUR: Entry[] = [
+const ALL: Entry[] = [
   { id: 'S1', title: 'Rich-text formatting', status: 'Built · idea B picked', screens: [
     { label: 'Document editor', run: () => watch('a-invite'), tip: 'Select any text for the formatting bubble. Type / on an empty line for the grouped menu, or # - [] > ``` as markdown.' },
   ], ideas: [{ code: 'A–C', label: 'All 3 toolbar ideas (B picked)', node: '1540:3629', mark: 'picked' }] },
@@ -229,6 +232,8 @@ export const TOUR: Entry[] = [
   ] },
 ]
 
+export const TOUR: Entry[] = TOUR_FINAL ? ALL.map((e) => ({ ...e, ideas: undefined, open: undefined })) : ALL
+
 /* ---------- tour state (own store, survives reset()) ---------- */
 /* Approve (Ihor Dec 21): an approved item leaves the review list and the stepper, and is remembered in this browser
    (localStorage) under "Approved" with Undo */
@@ -240,7 +245,7 @@ const tsubs = new Set<() => void>()
 const tset = (p: Partial<TourState>) => { ts = { ...ts, ...p }; tsubs.forEach((f) => f()) }
 const useTour = () => useSyncExternalStore((f) => { tsubs.add(f); return () => tsubs.delete(f) }, () => ts)
 
-const isOpen = (i: number) => !ts.approved[TOUR[i].id]
+const isOpen = (i: number) => TOUR_FINAL || !ts.approved[TOUR[i].id]
 const firstOpen = () => TOUR.findIndex((_, i) => isOpen(i))
 /* next item still to review, in direction d; -1 if none */
 function nextOpen(i: number, d: 1 | -1) { for (let j = i + d; j >= 0 && j < TOUR.length; j += d) if (isOpen(j)) return j; return -1 }
@@ -250,6 +255,7 @@ export function approve(i: number) {
   const next = nextOpen(i, 1) >= 0 ? nextOpen(i, 1) : nextOpen(i, -1)
   const approved = { ...ts.approved, [id]: Date.now() }
   saveApproved(approved); tset({ approved })
+  if (TOUR_FINAL) return
   if (next >= 0) openScreen(next)
   else tset({ idea: null, expanded: null })
 }
@@ -294,17 +300,19 @@ export function TourList() {
   const done = TOUR.filter((e) => t.approved[e.id]).sort((a, b) => t.approved[b.id] - t.approved[a.id])
   return (
     <div className="mt-1.5">
-      <div className="px-1 text-[11px] uppercase tracking-[0.6px] text-white/45 mb-1">Dec 18 review · {left} left to review</div>
-      {left === 0 && <div className="px-2 py-2 text-white/70">Everything is approved.</div>}
+      <div className="px-1 text-[11px] uppercase tracking-[0.6px] text-white/45 mb-1">{TOUR_FINAL ? `Dec 18 prototype · ${TOUR.length} items · ${done.length} approved` : `Dec 18 review · ${left} left to review`}</div>
+      {left === 0 && !TOUR_FINAL && <div className="px-2 py-2 text-white/70">Everything is approved.</div>}
       {TOUR.map((e, i) => {
-        if (t.approved[e.id]) return null
+        if (t.approved[e.id] && !TOUR_FINAL) return null
+        const ok = !!t.approved[e.id]
         const open = t.expanded === i
         const cur = t.i === i
         return (
           <div key={e.id} className={cx('rounded-[8px]', open && 'bg-white/5 pb-1')}>
             <button onClick={() => tset({ expanded: open ? null : i })} className={cx('w-full text-left min-h-8 px-2 py-1 rounded-[8px] flex items-center gap-2 hover:bg-white/10', cur && 'text-white')}>
               <span className={cx('font-mono text-[11px] w-9 shrink-0', cur ? 'text-[#ff8a75]' : 'text-white/50')}>{e.id}</span>
-              <span className="flex-1 min-w-0 truncate text-white/90">{e.title}</span>
+              <span className={cx('flex-1 min-w-0 truncate', ok ? 'text-white/60' : 'text-white/90')}>{e.title}</span>
+              {ok && <span className="h-4 pl-1 pr-1.5 rounded-full bg-[#b53a26] text-white text-[10px] font-medium leading-4 flex items-center gap-0.5 shrink-0"><Check size={10} strokeWidth={3} />Approved</span>}
               {e.open && <span className="size-1.5 rounded-full bg-[#ffb020] shrink-0" title="Something still open" />}
               <Ic icon={ChevronDown} size={13} className={cx('text-white/40 transition-transform', open && 'rotate-180')} />
             </button>
@@ -312,7 +320,7 @@ export function TourList() {
               <div className="pl-11 pr-1">
                 <div className="flex items-start gap-2 pb-1">
                   <div className="flex-1 text-[11px] text-white/50 leading-[15px] pt-0.5">{e.status}{e.open && <span className="block text-[#ffcf70]">Open: {e.open}</span>}</div>
-                  <button onClick={() => approve(i)} className="h-6 pl-1.5 pr-2 rounded-[6px] bg-white/10 hover:bg-white/20 text-white text-[12px] font-medium flex items-center gap-1 shrink-0"><Ic icon={Check} size={12} />Approve</button>
+                  <button onClick={() => (ok ? unapprove(e.id) : approve(i))} className="h-6 pl-1.5 pr-2 rounded-[6px] bg-white/10 hover:bg-white/20 text-white text-[12px] font-medium flex items-center gap-1 shrink-0">{ok ? 'Undo approval' : <><Ic icon={Check} size={12} />Approve</>}</button>
                 </div>
                 {e.screens.map((s, k) => (
                   <button key={s.label} onClick={() => openScreen(i, k)} className={cx('w-full text-left min-h-7 py-1 px-2 rounded-[6px] flex items-center gap-2 hover:bg-white/10', cur && !t.idea && t.s === k ? 'bg-white/12 text-white' : 'text-white/85')}>
@@ -335,7 +343,7 @@ export function TourList() {
           </div>
         )
       })}
-      {done.length > 0 && (
+      {done.length > 0 && !TOUR_FINAL && (
         <div className="mt-1.5">
           <button onClick={() => tset({ showApproved: !t.showApproved })} className="w-full text-left h-7 px-1 flex items-center gap-1 text-[11px] uppercase tracking-[0.6px] text-white/45 hover:text-white/70">
             <Ic icon={ChevronDown} size={12} className={cx('transition-transform', t.showApproved && 'rotate-180')} />Approved · {done.length}
@@ -371,7 +379,7 @@ export function TourHost() {
   })
   const openList = TOUR.filter((x) => !t.approved[x.id])
   const allDone = openList.length === 0
-  const pos = allDone || t.approved[e.id] ? '' : `${openList.indexOf(e) + 1} of ${openList.length}`
+  const pos = TOUR_FINAL ? `${t.i + 1} of ${TOUR.length}` : allDone || t.approved[e.id] ? '' : `${openList.indexOf(e) + 1} of ${openList.length}`
   return (
     <>
       <AnimatePresence>
@@ -419,6 +427,7 @@ export function TourHost() {
               {idea ? `${idea.mark ? `${MARK[idea.mark].label} · ` : ''}Figma frame. Esc goes back to the prototype.` : screen?.tip ?? e.status}
             </div>
           </div>
+          {TOUR_FINAL && t.approved[e.id] && <button onClick={() => unapprove(e.id)} title="Approved. Click to undo" className="h-8 pl-2 pr-2.5 rounded-[8px] bg-[#b53a26] hover:bg-[#9e3220] text-white text-[13px] font-medium flex items-center gap-1.5 shrink-0"><Ic icon={Check} size={14} />Approved</button>}
           {!allDone && !t.approved[e.id] && <button onClick={() => approve(t.i)} title="Approve this item: it leaves the review list" className="h-8 pl-2 pr-2.5 rounded-[8px] bg-white/10 hover:bg-white/20 text-white text-[13px] font-medium flex items-center gap-1.5 shrink-0"><Ic icon={Check} size={14} />Approve</button>}
           <button onClick={() => step(1)} aria-label="Next ( ] )" title="Next ( ] )" className="h-8 pl-3 pr-2.5 rounded-[8px] bg-white text-ink text-[13px] font-medium hover:bg-white/90 flex items-center gap-1.5 shrink-0">Next<Ic icon={ArrowRight} size={14} /></button>
         </div>
