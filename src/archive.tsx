@@ -99,10 +99,8 @@ function ArchiveHost() {
   return (
     <Dialog open={!!id} onClose={close} width={480}>
       <div className="text-[18px] font-semibold leading-6">{kids.length ? <>Archive “{it.title}” and {kids.length} sub-document{kids.length === 1 ? '' : 's'}?</> : <>Archive “{it.title}”?</>}</div>
-      <p className="mt-2 text-[14px] leading-[21px] text-secondary">
-        It leaves {spaceLabel(it)}, search and Ask Snaplore. Nothing is deleted: the link, comments and history stay, and anyone who can edit the space can unarchive it.
-        {it.entity === 'guide' && it.kind !== 'article' && <> Its agent skill turns off too, so agents can’t use it. Unarchiving turns the skill back on.</>}
-      </p>
+      {/* Ihor Dec 21: no explainer under the title; only the guide's skill note stays */}
+      {it.entity === 'guide' && it.kind !== 'article' && <p className="mt-2 text-[14px] leading-[21px] text-secondary">Its agent skill turns off too, so agents can’t use it. Unarchiving turns the skill back on.</p>}
       {kids.length > 0 && (
         <div className="mt-4 rounded-[10px] border border-line px-3 py-2 flex flex-col gap-1.5">
           {kids.slice(0, 4).map((k) => <div key={k.id} className="flex items-center gap-2 text-[13px]"><KindIc it={k} size={14} /><span className="truncate">{k.title}</span></div>)}
@@ -121,7 +119,6 @@ function ArchiveHost() {
           <Menu className="left-0 right-0 top-11" width={432} onClose={() => setPicking(false)} items={options.length ? options.map((o) => ({ label: o.title, sub: spaceLabel(o), checked: o.id === newer, onClick: () => setNewer(o.id) })) : [{ label: `No other ${n}s to pick`, disabled: true }]} />
         )}</AnimatePresence>
       </div>
-      <div className="mt-1.5 text-[12px] leading-4 text-secondary">{picked ? 'People who open the old link see a notice with a button to it.' : `Anyone who opens the old link sees that it’s archived. Archived ${n}s can’t be picked.`}</div>
       <div className="flex justify-end gap-2 mt-6">
         <Btn onClick={close}>Cancel</Btn>
         <Btn kind="primary" icon={Archive} onClick={go_}>{kids.length ? `Archive all ${kids.length + 1}` : 'Archive'}</Btn>
@@ -146,7 +143,7 @@ export function ArchivedBanner({ it, owner, className }: { it: Item; owner: bool
     action = <Btn size="sm" onClick={() => go({ name: 'watch', id: parent.id })}>Open the parent</Btn>
   } else if (owner) {
     title = `Archived ${a.at} by ${who(a.by)}`
-    body = `Read-only and hidden from ${spaceLabel(it)}, search and Ask Snaplore. The link, comments and history stay.${it.entity === 'guide' && it.kind !== 'article' ? ' Its agent skill is off.' : ''} Unarchive to edit it again.`
+    body = 'Unarchive to edit it again.' // Ihor Dec 21: only this line
     action = <>{newer && <Btn size="sm" onClick={() => go({ name: 'watch', id: newer.id })}>Open the newer one</Btn>}<Btn size="sm" icon={ArchiveRestore} onClick={() => unarchiveItem(it.id, toast)}>Unarchive</Btn></>
   } else if (newer) {
     title = `This ${n} is archived`
