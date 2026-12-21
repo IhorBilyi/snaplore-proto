@@ -1357,7 +1357,7 @@ export function HeaderCrumbs({ it, owner }: { it: Item; owner: boolean }) {
     <nav aria-label="Breadcrumbs" className="min-w-0 max-w-[calc(50%-120px)] flex items-center gap-2 text-[14px] text-secondary whitespace-nowrap">
       <button onClick={() => go({ name: 'library' })} className="hover:text-ink">Library</button>
       {folder && <><span>/</span><button onClick={() => go({ name: 'library', folder: folder.slug })} className="max-w-[160px] truncate hover:text-ink">{folder.title}</button></>}
-      {ups.map((u) => <span key={u.id} className="contents"><span>/</span><button onClick={() => go({ name: 'watch', id: u.id })} data-tip={u.title} className="max-w-[160px] truncate hover:text-ink">{u.title}</button></span>)}
+      {ups.length > 0 && <><span>/</span><DocTrail ups={ups} /></>}
     </nav>
   )
   return (
@@ -1371,8 +1371,21 @@ export function HeaderCrumbs({ it, owner }: { it: Item; owner: boolean }) {
       {folder && <><span>/</span><button onClick={() => go({ name: 'library', folder: folder.slug })} className="max-w-[160px] truncate hover:text-ink">{folder.title}</button></>}
       {sf && sp && <><span>/</span><button onClick={() => go({ name: 'library', space: sp.id, sfolder: sf.id })} className="max-w-[160px] truncate hover:text-ink">{sf.name}</button></>}
       {/* Nested documents (doc S6): the documents it sits under */}
-      {ups.map((u) => <span key={u.id} className="contents"><span>/</span><button onClick={() => go({ name: 'watch', id: u.id })} data-tip={u.title} className="max-w-[160px] truncate hover:text-ink">{u.title}</button></span>)}
+      {ups.length > 0 && <><span>/</span><DocTrail ups={ups} /></>}
     </nav>
+  )
+}
+/* Sub-document trail (Figma I3, page 1611:3683, Ihor Dec 21): the parent documents sit together in one grey pill
+   with › between them, so they read as "inside a document" while space / folders keep "/" */
+function DocTrail({ ups }: { ups: Item[] }) {
+  return (
+    <span className="min-w-0 h-[26px] pl-2 pr-2.5 rounded-[6px] bg-muted flex items-center gap-1.5">
+      <Ic icon={FileText} size={14} className="shrink-0" />
+      {ups.map((u, i) => <span key={u.id} className="contents">
+        {i > 0 && <Ic icon={ChevronRight} size={14} className="shrink-0" />}
+        <button onClick={() => go({ name: 'watch', id: u.id })} data-tip={u.title} className="max-w-[200px] truncate hover:text-ink">{u.title}</button>
+      </span>)}
+    </span>
   )
 }
 /* Guide formats as rounded icons (VP/Format switch · icons 1125:7092): Video, Article, Slides */

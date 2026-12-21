@@ -46,6 +46,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
   const toast = useToast()
   const editorRef = useRef<EditorHandle>(null)
   const from = useStore((s) => (it.from ? s.items.find((i) => i.id === it.from && !i.trashed) : undefined))
+  const parentDoc = useStore((s) => (it.parent ? s.items.find((i) => i.id === it.parent && !i.trashed) : undefined))
   const body = docBody(it)
   const st = docState(it)
   const approvals = needsApproval(it)
@@ -169,6 +170,15 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
           {picked ? <VersionView it={it} x={picked} prev={previousOf(historyOf(it), picked.id)} highlight={highlight} /> : <>
           {/* Archive (doc S7, Figma AR12/AR14/AR15/AR16): author, reader (newer / no newer) or sub-document banner */}
           {archived && <ArchivedBanner it={it} owner={owner} className="mb-8" />}
+          {/* Sub-document (Figma I1, page 1611:3683, Ihor Dec 21): "Part of <parent>" above the title, for readers too */}
+          {parentDoc && (
+            <div className="mb-3 flex items-center gap-1.5 text-[13px] leading-[17px] text-secondary">
+              <Ic icon={FileText} size={14} className="shrink-0" />
+              <span className="min-w-0 truncate">Part of {signedOut
+                ? <span className="font-medium text-ink">{pubTitle(parentDoc)}</span>
+                : <button onClick={() => go({ name: 'watch', id: parentDoc.id })} className="font-medium text-ink hover:underline">{parentDoc.title}</button>}</span>
+            </div>
+          )}
           {edit ? <TitleField it={it} changed={changes && !!it.pub && it.pub.title !== it.title} onEnter={() => editorRef.current?.focusStart()} />
             : <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{synced ? it.title : pubTitle(it)}</h1>}
           <Byline it={it} meta={<>
