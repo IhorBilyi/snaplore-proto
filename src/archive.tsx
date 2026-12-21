@@ -144,7 +144,7 @@ export function ArchivedBanner({ it, owner, className }: { it: Item; owner: bool
   } else if (owner) {
     title = `Archived ${a.at} by ${who(a.by)}`
     body = 'Unarchive to edit it again.' // Ihor Dec 21: only this line
-    action = <>{newer && <Btn size="sm" onClick={() => go({ name: 'watch', id: newer.id })}>Open the newer one</Btn>}<Btn size="sm" icon={ArchiveRestore} onClick={() => unarchiveItem(it.id, toast)}>Unarchive</Btn></>
+    action = <Btn size="sm" icon={ArchiveRestore} onClick={() => unarchiveItem(it.id, toast)}>Unarchive</Btn> // Ihor Dec 21: no Open the newer one for the author
   } else if (newer) {
     title = `This ${n} is archived`
     body = `${Who(a.by)} put it away on ${a.at}. There’s a newer one: “${newer.title}”.`
