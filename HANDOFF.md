@@ -287,6 +287,7 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Recording bar, extension popup, trim modal states
 - [ ] Empty states: Start here cards and prompts (D9), Example previews (D8), icon tile for dead ends (section 4, Figma `1658:3942`)
 - [ ] Comments side panel on every page (`1636:3683`)
+- [ ] Languages menu with narration (`1628:4558`), built from the final Figma frames Dec 21 (`src/langmenu.tsx`)
 - [ ] Status chip colours (`1616:3683`, tuned `1617:3683`)
 - [ ] Name "Notifications" with the bell (Dec 22). "Inbox" is gone.
 - [ ] Coral is the one primary colour (Dec 21)
@@ -310,7 +311,6 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 
 **Figma ahead of the prototype (build from Figma)**
 - [ ] Highlight of the commented text in Documents, Article and Slides (`1636:3683`)
-- [ ] Languages menu with narration: compare the build (`src/langmenu.tsx`) with Figma `1628:4558`; where they differ, Figma is the newer one
 
 **Open, awaiting Ihor's pick (do not build as final)**
 - [ ] Telling a Guide from a plain Video in lists (`1256:40211`)
