@@ -240,16 +240,15 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
       {shown.map((it) => <NavRow key={it.id} icon={it.icon} label={it.label} count={counts[it.id]} active={active.item === it.id} onClick={it.go}>{it.id === 'ask' ? <SearchAiIcon size={16} /> : undefined}</NavRow>)}
       <div data-nav-notifs className="shrink-0"><NavRow icon={Bell} label="Notifications" count={unread || undefined} dot={unread > 0} active={pop === 'notifs'} onClick={() => setPop(pop === 'notifs' ? null : 'notifs')} /></div>
       <span className="h-[18px] shrink-0" />
-      {/* Dec 15 (Ihor): collapsed rail keeps a tight column of space tiles (no Private icon) */}
-      {c && team && <RailSpaces active={active} />}
-      {/* Dec 15 (Ihor, from Version B): Spaces + Private split. Up to 5 spaces then "All spaces", 5 recent private files then "All private files" */}
-      <div className="nav-spaces flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden thin-scroll -mx-1 px-1" aria-hidden={c || undefined}>
-        {!c && <>
-          {/* Plans (Ihor Dec 15): Free and Pro have no spaces at all, only Private */}
-          {team && <><SpacesBrowser mode="sidebar" active={active} filter={filter} setFilter={setFilter} onCreate={onCreate} onMenu={onMenu} menuFor={menuFor} onFind={onFind} onNew={(el, id) => onCreateMenu(el, id)} />
-          <span className="h-[18px] shrink-0" /></>}
+      {/* Dec 15 (Ihor, from Version B): Spaces + Private split. Up to 5 spaces then "All spaces", 5 recent private files then "All private files".
+          Dec 22 (Ihor): the rail keeps the same space rows, so the tiles never move or resize between widths. No All spaces icon, no Private on the rail. */}
+      <div className="flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden thin-scroll -mx-1 px-1">
+        {/* Plans (Ihor Dec 15): Free and Pro have no spaces at all, only Private */}
+        {team && <SpacesBrowser mode="sidebar" active={active} filter={filter} setFilter={setFilter} onCreate={onCreate} onMenu={onMenu} menuFor={menuFor} onFind={onFind} onNew={(el, id) => onCreateMenu(el, id)} />}
+        {!c && <div className="nav-late flex flex-col shrink-0">
+          {team && <span className="h-[18px] shrink-0" />}
           <PrivateSection active={active} onNew={(el) => onCreateMenu(el, 'me')} />
-        </>}
+        </div>}
       </div>
       {!c && <UsageLine />}
       <span className="h-px bg-divider my-2 shrink-0" />
@@ -433,17 +432,25 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   mode: 'sidebar' | 'flyout'; active: NavActive; filter: string; setFilter: (v: string) => void; onCreate: () => void
   onMenu?: (id: string) => void; menuFor?: string; onDone?: () => void; onFind?: () => void; onNew?: (el: HTMLElement, id: string) => void
 }) {
-  const { c, s: style } = useNav()
+  const { c } = useNav()
   const spaces = useStore((s) => s.spaces)
   const pinned = useStore((s) => s.pinnedSpaces)
   const recent = useStore((s) => s.recentSpaces)
   useStore((s) => s.items) // the tree mirrors items saved or moved into a space
   // Only the space you're in shows its folders (Confluence logic, Ihor Dec 7)
   // The space you're in starts open; the hover chevron opens or closes any space (Ihor Dec 8)
-  const [open, setOpen] = useState<string[]>(() => (active.space ? [active.space] : []))
-  useEffect(() => { if (active.space) setOpen((o) => (o.includes(active.space!) ? o : [...o, active.space!])) }, [active.space])
-  const [openFolders, setOpenFolders] = useState<string[]>(() => (active.sfolder ? [active.sfolder] : []))
-  useEffect(() => { if (active.sfolder) setOpenFolders((o) => (o.includes(active.sfolder!) ? o : [...o, active.sfolder!])) }, [active.sfolder])
+  // Dec 22 (Ihor): expanding from the rail starts with spaces closed, so no tile is pushed down. Going to a page with the sidebar open still opens its space.
+  const page = useStore((s) => s.route)
+  const [open, setOpen] = useState<string[]>(() => (active.space && !c ? [active.space] : []))
+  const [openFolders, setOpenFolders] = useState<string[]>(() => (active.sfolder && !c ? [active.sfolder] : []))
+  useEffect(() => { if (c) { setOpen([]); setOpenFolders([]) } }, [c])
+  useEffect(() => {
+    if (c) return
+    if (active.space) setOpen((o) => (o.includes(active.space!) ? o : [...o, active.space!]))
+    if (active.sfolder) setOpenFolders((o) => (o.includes(active.sfolder!) ? o : [...o, active.sfolder!]))
+    // Only when the page changes, not when the width does
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, active.space, active.sfolder])
   const toggleFolder = (id: string) => setOpenFolders((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]))
   const toggle = (id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]))
   const byId = (id: string) => spaces.find((s) => s.id === id)
@@ -457,13 +464,13 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   const pick = (r: Parameters<typeof go>[0]) => { go(r); setFilter(''); onDone?.() }
   const flyout = mode === 'flyout'
   const spaceRow = (sp: Space, _caret?: boolean) => (
-    <SpaceRow key={sp.id} sp={sp} caret={!flyout} open={open.includes(sp.id)} active={active.space === sp.id && (!active.sfolder || (c && style !== 'a' && active.sfolder !== undefined))} menuOpen={menuFor === sp.id}
-      onToggle={() => toggle(sp.id)} onOpen={() => pick({ name: 'library', space: sp.id })} onMenu={onMenu && (() => onMenu(sp.id))}
-      onNew={!flyout && onNew ? (el) => onNew(el, sp.id) : undefined} onUnpin={!flyout ? () => unpin(sp.id) : undefined} />
+    <SpaceRow key={sp.id} sp={sp} caret={!flyout} open={open.includes(sp.id)} active={active.space === sp.id && (!active.sfolder || c || !open.includes(sp.id))} menuOpen={menuFor === sp.id}
+      onToggle={() => toggle(sp.id)} onOpen={() => pick({ name: 'library', space: sp.id })} onMenu={onMenu && !c ? () => onMenu(sp.id) : undefined}
+      onNew={!flyout && !c && onNew ? (el) => onNew(el, sp.id) : undefined} onUnpin={!flyout && !c ? () => unpin(sp.id) : undefined} />
   )
   const tree = (sp: Space) => {
     const rows = [spaceRow(sp, true)]
-    if (!flyout && open.includes(sp.id)) {
+    if (!flyout && !c && open.includes(sp.id)) {
       // Mirrors the space page: everything directly in the space, in the page's order, no cap (Ihor Dec 8).
       // A folder opens one level deeper with what's inside it, again as on its page.
       rows.push(
@@ -484,13 +491,13 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   }
   return (
     <>
+      {/* Same height in both widths: the heading fades to a short divider on the rail (Ihor Dec 22) */}
       {!flyout && (
-        <Fold>
-          <div className="h-5 mb-1 pl-[10px] flex items-center text-[12px] font-medium text-secondary shrink-0">
-            <Lbl className="flex-1"><button onClick={() => go({ name: 'spaces' })} title="All spaces" className="hover:text-ink">Spaces</button></Lbl>
-            <button onClick={onCreate} title="Create a space" aria-label="Create a space" className="nav-label size-6 rounded-[6px] flex items-center justify-center hover:bg-muted hover:text-ink"><Ic icon={Plus} size={14} /></button>
-          </div>
-        </Fold>
+        <div className="relative h-5 mb-1 pl-[10px] flex items-center text-[12px] font-medium text-secondary shrink-0">
+          <span className="nav-rule absolute left-2 w-5 h-px bg-divider" />
+          <Lbl className="flex-1 min-w-0"><button onClick={() => go({ name: 'spaces' })} tabIndex={c ? -1 : undefined} aria-hidden={c || undefined} title="All spaces" className="hover:text-ink">Spaces</button></Lbl>
+          <button onClick={onCreate} tabIndex={c ? -1 : undefined} aria-hidden={c || undefined} title="Create a space" aria-label="Create a space" className="nav-label size-6 rounded-[6px] flex items-center justify-center hover:bg-muted hover:text-ink"><Ic icon={Plus} size={14} /></button>
+        </div>
       )}
       {/* No spaces search in the sidebar (Ihor Dec 7); the field only lives in the flyout */}
       <div className={cx('flex flex-col', flyout && 'mt-2')}>
@@ -507,7 +514,7 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
           <>
             {/* One list, no Pinned/Recent headings (Ihor Dec 8): pinned spaces first, then recent */}
             {(flyout ? [...pins, ...recents] : shownSpaces).flatMap(tree)}
-            {!flyout && <AllRow label="All spaces" count={spaces.filter((s) => s.id !== 'me').length} active={active.item === 'spaces'} onClick={() => go({ name: 'spaces' })} />}
+            {!flyout && !c && <div className="nav-late flex flex-col"><AllRow label="All spaces" count={spaces.filter((s) => s.id !== 'me').length} active={active.item === 'spaces'} onClick={() => go({ name: 'spaces' })} /></div>}
           </>
         )}
       </div>
@@ -576,24 +583,6 @@ function PrivateSection({ active, onNew }: { active: NavActive; onNew: (el: HTML
   )
 }
 
-/* ---------- Collapsed rail (Ihor Dec 15): the same 5 spaces as a tight tile column (28px pitch), then All spaces ---------- */
-function RailSpaces({ active }: { active: NavActive }) {
-  useStore((s) => s.spaces); useStore((s) => s.pinnedSpaces); useStore((s) => s.recentSpaces)
-  return (
-    <div className="flex flex-col shrink-0">
-      <span className="h-px bg-divider mx-2 mb-1.5 shrink-0" />
-      {sidebarSpaces().map((sp) => (
-        <button key={sp.id} onClick={() => go({ name: 'library', space: sp.id })} title={sp.name} aria-label={sp.name} style={tintVars(sp.color)}
-          className={cx('h-[26px] mb-0.5 w-full rounded-[8px] flex items-center justify-center shrink-0 transition-colors', active.space === sp.id ? 'bg-muted' : 'hover:bg-[var(--tint-strong)]')}>
-          <Avatar person={spaceAvatar(sp)} size={20} />
-        </button>
-      ))}
-      <span className="h-0.5 shrink-0" />
-      <NavRow icon={LayoutGrid} label="All spaces" active={active.item === 'spaces'} onClick={() => go({ name: 'spaces' })} />
-    </div>
-  )
-}
-
 /* Section label. A: turns into a short divider in place (no vertical movement). B/C: folds away. */
 function Label({ children }: { children: React.ReactNode }) {
   const { s } = useNav()
@@ -611,8 +600,9 @@ function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu,
   const { c } = useNav()
   // Same 20px icon and 32px row in both widths: no layout shift when the sidebar collapses (Ihor Dec 8)
   return (
-    <div data-space-row={sp.id} title={c ? sp.name : undefined} onClick={onOpen} style={tintVars(sp.color)}
-      className={cx('nav-indent group w-full pr-1 rounded-[8px] flex items-center gap-2 text-[14px] shrink-0 cursor-pointer', 'h-7 mb-0.5 pl-[10px]', active ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]', menuOpen && !active && 'bg-[var(--tint)]')}>
+    <div data-space-row={sp.id} title={c ? sp.name : undefined} onClick={onOpen}
+      {...(c ? { role: 'button', tabIndex: 0, 'aria-label': sp.name, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen() } } } : {})} style={tintVars(sp.color)}
+      className={cx('nav-indent nav-space group w-full pr-1 rounded-[8px] flex items-center gap-2 text-[14px] shrink-0 cursor-pointer', 'h-7 mb-0.5 pl-[10px]', active ? 'bg-muted font-medium' : 'hover:bg-[var(--tint)]', menuOpen && !active && 'bg-[var(--tint)]')}>
       {/* The tile grows 20 → 32 with the collapse (size, radius and letter animate together) */}
       {/* Hover (open sidebar): the chevron takes the avatar's place and opens/closes the space (Ihor Dec 8) */}
       <span className="relative flex shrink-0">
@@ -633,7 +623,7 @@ function SpaceRow({ sp, caret, open, active, menuOpen, onToggle, onOpen, onMenu,
         )}
       </span>
       <Lbl className="flex-1 truncate">{sp.name}</Lbl>
-      {visOf(sp) === 'private' && sp.id !== 'me' && <Lbl className={cx(!menuOpen && 'group-hover:hidden', menuOpen && 'hidden')}><Ic icon={Lock} size={12} className="text-secondary" /></Lbl>}
+      {!c && visOf(sp) === 'private' && sp.id !== 'me' && <Lbl className={cx(!menuOpen && 'group-hover:hidden', menuOpen && 'hidden')}><Ic icon={Lock} size={12} className="text-secondary" /></Lbl>}
       {/* Hover actions (Version B): + creates in this space, ··· space menu, pin keeps it in the sidebar */}
       {onNew && (
         <button onClick={(e) => { e.stopPropagation(); onNew(e.currentTarget) }} aria-label={`Create in ${sp.name}`} title={`Create in ${sp.name}`}

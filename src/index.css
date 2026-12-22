@@ -221,8 +221,11 @@ input, textarea { font: inherit; color: inherit; }
 .nav-fold > div { overflow: hidden; }
 .nav-label.nav-rec-label { transition: opacity var(--nav-label-in) var(--nav-label-ease) var(--nav-label-delay), transform var(--nav-label-in) var(--nav-label-ease) var(--nav-label-delay), max-width var(--nav-dur) var(--nav-ease), margin-left var(--nav-dur) var(--nav-ease); }
 [data-collapsed] .nav-label.nav-rec-label { transition: opacity var(--nav-label-out) var(--nav-label-ease), transform var(--nav-label-out) var(--nav-label-ease), max-width var(--nav-dur) var(--nav-ease), margin-left var(--nav-dur) var(--nav-ease); }
-.nav-spaces { opacity: 1; transition: opacity var(--nav-label-in) var(--nav-label-ease) var(--nav-label-delay); }
-[data-collapsed] .nav-spaces { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--nav-label-out) var(--nav-label-ease), visibility 0ms var(--nav-label-out); }
+/* Space tiles stay at x=22 in both widths (Ihor Dec 22): the row gives back the 2px the rail padding adds */
+[data-collapsed] .nav-space { padding-left: 8px; }
+/* Rows that only exist in the open sidebar (All spaces, Private) fade in with the labels */
+.nav-late { opacity: 1; transition: opacity var(--nav-label-in) var(--nav-label-ease) var(--nav-label-delay); }
+@starting-style { .nav-late { opacity: 0; } }
 .nav-instant, .nav-instant * { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .nav-shell, .nav-aside, .nav-indent, .nav-fold { transition-duration: 0ms; }

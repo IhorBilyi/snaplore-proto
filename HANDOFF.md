@@ -97,6 +97,7 @@ Updated Dec 22, 2026 · covers main up to `960c669`
 
 **Navigation**
 - [ ] Sidebar (240) ⇄ icon rail. Video pages use the rail. Toggle fixed bottom left.
+- [ ] Rail space tiles (Ihor, Dec 22): same 20px tiles at the same x and y as in the open sidebar, nothing moves when it opens. No All spaces icon on the rail. Opening from the rail starts with every space closed; going to a space with the sidebar open still unfolds it.
 - [ ] Sidebar: Spaces and Private as two groups. Max 5 spaces and 5 recent private items (12 private on Free/Pro).
 - [ ] No arrows on space rows, no search inside the nav tree, no all caps headings.
 - [ ] Navigation must not blink: shell persists, no animation between folders, sidebar switch between library and video is instant.
