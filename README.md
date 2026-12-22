@@ -4,7 +4,7 @@ A clickable design prototype of the Snaplore redesign: recording with the extens
 
 - Live: https://ihorbilyi.github.io/snaplore-proto/
 - **Implementing the real app from this? Start with [HANDOFF.md](HANDOFF.md).**
-- Known issues and missing states: [docs/qa-findings.md](docs/qa-findings.md)
+- Known issues and missing states: [docs/qa-findings-dec22.md](docs/qa-findings-dec22.md) (Dec 22), [docs/qa-findings.md](docs/qa-findings.md) (Dec 15)
 - Figma: “[Snaplore] Redesign” (link and node map in HANDOFF.md)
 
 **Review panel** (bottom right, or press `` ` ``): switch plan, jump to key states, simulate edge cases.

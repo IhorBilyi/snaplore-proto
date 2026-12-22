@@ -1,13 +1,13 @@
 # Snaplore prototype · handoff
 
 For the team (and their AI agents) rebuilding the real Snaplore app to follow this prototype.
-Updated Dec 16, 2026 · main `9ff62dc`
+Updated Dec 22, 2026 · covers main up to `42293dd`
 
 - Live: https://ihorbilyi.github.io/snaplore-proto/
 - Repo: `IhorBilyi/snaplore-proto`, branch `main` only
 - Figma: https://www.figma.com/design/C3VenqQ1BEAmu9zBMB3WxU ("[Snaplore] Redesign")
 - Design owner: Ihor
-- Known issues: [docs/qa-findings.md](docs/qa-findings.md)
+- Known issues: [docs/qa-findings-dec22.md](docs/qa-findings-dec22.md) (Dec 22, current) · [docs/qa-findings.md](docs/qa-findings.md) (Dec 15)
 
 ## 0. Read this first
 - [ ] This is a design prototype, not a codebase to fork. Copy the look, behaviour, copy and tokens. Do not copy the data model, the store or the component structure.
@@ -17,12 +17,13 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Not built for accessibility: no focus traps, cards and rows not keyboard reachable. Do not treat it as the a11y spec.
 - [ ] Sections 5 and 6 say what is decided and what is not. If something is not listed as decided, ask before building it as final.
 - [ ] Section 11 lists what only Ihor can answer. Get those answers before planning.
+- [ ] The prototype has known bugs (section 12: 374 findings on Dec 22, none fixed). Follow the intended behaviour written here, not a bug you can reproduce.
 
 ## 1. How to look at it
 - [ ] Bare URL opens signed-in Home. `?start=library` = Library. `?start=extension` = fake browser with the extension (recording flow starts here).
 - [ ] Review panel: "Review" pill bottom right, or the backtick key. It is a test tool, not product UI.
   - [ ] Plan switch: Free / Pro / Team / Enterprise (default Team = full demo)
-  - [ ] Jumps: Start, Video and Guide, Shared link · recipient, Empty states, Playground
+  - [ ] Jumps: Start, Video and Guide, Shared link · recipient, Documents · publish, Documents · co-editing, Settings · Plan and billing / Security / AI clients, Empty states, Playground
   - [ ] Simulate: camera blocked, no mic, offline, viewer, signed out, new account (empty), loading, fast clock
 - [ ] Main demo path: record → video page → Find chapters → Make a guide → move to a space → find both in the space and in Library
 - [ ] `?tour` = Dec 18 review tour: Review panel lists doc items S1–S20, G1–G12 + Share with jumps and embedded Figma ideas; bottom bar steps through ( [ and ] keys). Data in `src/tour.tsx`.
@@ -46,15 +47,13 @@ Updated Dec 16, 2026 · main `9ff62dc`
   - [ ] Download, Download PDF, Print
   - [ ] Invite people (space ··· menu)
   - [ ] Account menu: Keyboard shortcuts, Help, What's new, Log out
-  - [ ] Companies (doc S20, Ihor Dec 18, Figma W2 + O1): the account row shows the current company under your name; the account menu lists every company you belong to (role, members, check on the current one, "Extension" chip on the company extension recordings go to) + Create company (name, URL, optional logo; you become the owner). Switching lands on that company's Home. ⌘K lists companies for "switch", "company" or a name; ⌃1–⌃9 switch directly. Collapsed rail: small company badge on the avatar.
-  - [ ] Company logo (doc S16): Settings › General edits the current company: logo (upload, drop on the tile, replace, remove with Undo; PNG/JPG/SVG/WebP up to 2 MB, applies at once), name and URL (Save; taken URL blocked; old links keep working). Owners and admins only, members and viewers see it read-only. The logo replaces the letter tile everywhere: account menu, collapsed-rail badge, ⌘K, switching cover, Settings sidebar. Create company's logo field uploads for real too.
-  - [ ] Prototype only: every company shows the same sample library (src/companies.tsx)
   - [ ] Show all viewers, Regenerate
   - [ ] Guide from existing videos (just opens the space)
 - [ ] Settings (profile, preferences, notifications, retention period, member roles) save nowhere and drive nothing.
 
 ## 3. Product model and naming
 - [ ] **Video**: a recording. Page = video + side panel (Chapters, Transcript, Comments).
+- [ ] **Skill**: a Guide's agent skill file. Owner only, 4th item of the Guide format switch.
 - [ ] **Guide**: made from a video. Formats: Video, Article, Slides. Its own item, sits next to its video.
 - [ ] **Document**: standalone written item. Called Document everywhere. Inside a Guide the format is still called **Article**.
 - [ ] **Chapters**: never "steps" or "paragraphs". Users mark them while recording and can rearrange later.
@@ -78,7 +77,7 @@ Updated Dec 16, 2026 · main `9ff62dc`
 **Video and Guide pages**
 - [ ] Top bar 52 px. Header = space icon + path only. Title sits under the video (bold 24, max 2 lines).
 - [ ] Top bar order: ···, Language, Trim, Share.
-- [ ] Guide format switch: centred pill with full labels (Video / Article / Slides). No format switch on a plain Video.
+- [ ] Guide format switch: centred pill with full labels (Video / Article / Slides, plus Skill for the owner). No format switch on a plain Video.
 - [ ] No counters anywhere in the side panel.
 - [ ] Video with no chapters opens the side panel on Transcript.
 - [ ] Make a guide: the video stays untouched, a new Guide is created next to it and opens. Guide chapters are found from scratch, never copied from the video.
@@ -87,6 +86,12 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Ask lives in the nav ("Search or ask", ⌘K) and answers in a dropdown. No Ask tab in the side panel.
 - [ ] Breadcrumbs never end with a chevron.
 - [ ] Detect text (doc S10, src/detectText.tsx): player control (scan icon, T) pauses and lays the frame's recognised text over it as line boxes. Click a line, drag to select several (Shift/⌘ adds), ⌘A, ⌘C or Copy; "All text" opens the frame's text as plain selectable text. Play, another frame or Esc closes it. Prototype boxes come from a one-off OCR of public/img (src/ocrData.ts); the real app runs OCR on the paused frame. Awaiting Ihor's review.
+
+**Comments** (Ihor Dec 22, Figma `1636:3683`, `CommentsAside` / `CommentsToggle` in `src/Watch.tsx`)
+- [ ] Comments live in a 400 px right side panel everywhere: Video page (Comments tab), Documents, Guide › Article, Guide › Slides. Never under the content.
+- [ ] Documents, Article and Slides: a comment icon button, first in the header button group, opens and closes the panel. The choice is remembered.
+- [ ] Same list on every page. The chip on a comment says where it points: a time (Video, Article), a slide (Slides), nothing (Document).
+- [ ] Gap: Figma highlights the commented text in the content. The prototype does not yet. Build the highlight as in Figma.
 
 **Navigation**
 - [ ] Sidebar (240) ⇄ icon rail. Video pages use the rail. Toggle fixed bottom left.
@@ -128,18 +133,20 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Sibling order = order of the items list, so the sidebar and the space page always agree.
 - [ ] Merge into… (sidebar or document ···): pick a document in the same space. Its text goes to the end of that one under its title (Heading 1), its sub-documents move there, it goes to Trash. Undo in the toast.
 - [ ] Moving a document moves its sub-documents too. Moving a sub-document on its own makes it top-level where it lands. Trashing a parent hides its sub-documents with it.
+- [ ] Sub-document page (Ihor Dec 21, Figma page `1611:3683`): a "Part of <parent>" line above the title, for readers too. In the header path, parent documents sit together in one grey pill with ›.
 
 **Archive** (doc S7, Dec 18, Figma page "Document · Archive · full flow" `1587:3678` AR01–AR23, code `src/archive.tsx`, awaiting Ihor's review)
 - [ ] Archive = keep but hide. Delete = Trash (the link dies). Every kind can be archived: videos, guides, documents. Folders can't.
-- [ ] Where: ··· on a Library card or list row, on the video/guide page and on the document page, above Move to trash. Opens a dialog: what happens, an optional "Send readers to a newer <kind>" picker (same kind, not archived or trashed), Cancel / Archive. Toast "Archived "X". Turn on Show archived to find it." + Undo.
+- [ ] Where: ··· on a Library card or list row, on the video/guide page and on the document page, above Move to trash. Opens a dialog with an optional "Send readers to a newer <kind>" picker (same kind, not archived or trashed), Cancel / Archive. No explainer text in the dialog (Ihor Dec 21). Toast with Undo points to the space ··· › Show archived.
 - [ ] Archived items leave their space page, the sidebar tree, Library, Home, Drafts, search and Ask Snaplore. Nothing is deleted: link, comments and history stay.
-- [ ] Space pages (and space folders) get a "Show archived N" switch at the end of the filter row. On: archived items join the grid/list at the end, greyed, with an Archived badge and "Archived <date> by <name>"; list rows show Unarchive on hover. ··· on an archived item = Open, Copy link, Unarchive, Move to trash.
-- [ ] Opening an archived item: read-only for everyone (no edit, trim, publish or approve), with a banner above the title. Author: "Archived <date> by you" + Unarchive (+ Open the newer one). Reader with a newer one: "This document is archived" + Open the newer one. Reader without: "may be out of date, ask <owner>".
+- [ ] Show archived lives in the space ··· menu, checked when on (Ihor Dec 21, as in the old workspace menu). No switch on the space page. On: archived items join the grid/list at the end, greyed, with an Archived badge and "Archived <date> by <name>"; list rows show Unarchive on hover. ··· on an archived item = Open, Copy link, Unarchive, Move to trash.
+- [ ] Opening an archived item: read-only for everyone (no edit, trim, publish or approve), with a banner above the title. Author (Ihor Dec 21): "Unarchive to edit it again." + Unarchive only, no "Open the newer one". Reader with a newer one: "This document is archived" + Open the newer one. Reader without: "may be out of date, ask <owner>".
 - [ ] A document with sub-documents: "Archive "X" and N sub-documents?" lists them, button "Archive all N+1". They come back with it. An archived sub-document's banner says "Archived with "parent"" + Open the parent; it can't be unarchived on its own.
 - [ ] Guides (Ihor): archiving turns the agent skill off (Skill tab shows "Off · agents can't find or use it"); unarchiving turns it back on in its previous state.
 - [ ] Unarchive (Ihor: same as any unarchive): back in its space and folder; if that folder is gone, at the top of the space. No extra step. Toast ""X" is back in <space>." + Undo.
 - [ ] Search (⌘K): archived items are left out; a footer "N archived items also match · Show" lists them under an "Archived" group (Hide). Ask Snaplore never answers from them and says "Left out N archived items: …".
 - [ ] Seeds: Product space has "Release notes: November" (archived, newer = December) and "Product tour (2025 layout)" (archived by Daniel).
+- [ ] Private has no Show archived yet, though the archive toast points to it (QA Dec 22). Undecided.
 
 **Connected sources** (doc S11, Figma `1555:76076` C01–C10, code `src/sources.tsx` + `src/sourcesData.ts`)
 - [ ] Space settings › Sources tab, admins only. Also space ··· → Connect a source. GitHub, Bitbucket, Google Docs, Confluence.
@@ -148,6 +155,11 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Synced documents are read-only here, edited in the source; a bar under the byline says so, with Open in <source>.
 - [ ] Row states: importing (n of N), synced, syncing, error (Reconnect, red), paused. ··· = Sync now, Change what's imported, interval, Pause, Open in source, Disconnect.
 - [ ] Disconnect: keep as snapshots (default: stop syncing, become editable, keep a link to the original) or remove (to Trash).
+
+**Companies** (doc S20 + S16, Dec 18, `src/companies.tsx`)
+- [ ] Companies (doc S20, Ihor Dec 18, Figma W2 + O1): the account row shows the current company under your name; the account menu lists every company you belong to (role, members, check on the current one, "Extension" chip on the company extension recordings go to) + Create company (name, URL, optional logo; you become the owner). Switching lands on that company's Home. ⌘K lists companies for "switch", "company" or a name; ⌃1–⌃9 switch directly. Collapsed rail: small company badge on the avatar.
+- [ ] Company logo (doc S16): Settings › General edits the current company: logo (upload, drop on the tile, replace, remove with Undo; PNG/JPG/SVG/WebP up to 2 MB, applies at once), name and URL (Save; taken URL blocked; old links keep working). Owners and admins only, members and viewers see it read-only. The logo replaces the letter tile everywhere: account menu, collapsed-rail badge, ⌘K, switching cover, Settings sidebar. Create company's logo field uploads for real too.
+- [ ] Prototype only: every company shows the same sample library (src/companies.tsx)
 
 **Counts and data**
 - [ ] Spaces and folders always show the real number of items inside.
@@ -166,14 +178,15 @@ Updated Dec 16, 2026 · main `9ff62dc`
 
 **"Was this helpful?" rating** (doc G9, Dec 18, `src/helpful.tsx`, code only, awaiting Ihor's review)
 - [ ] Readers only (view-only teammates and shared-link visitors, signed in or not). The author and editors never see it.
-- [ ] Guides only. Shown under the title column, at the end of the Article (before Comments), and on the player's completion screen ("You finished the guide") when a reader reaches the end.
+- [ ] Guides only. Shown under the title column, at the end of the Article, and on the player's completion screen ("You finished the guide") when a reader reaches the end.
 - [ ] Yes / No thumbs. No asks "What was missing?": reason chips (A step is missing, Steps were unclear, It's out of date, Didn't solve my problem, Too long) + optional note to the author, Send or Skip. Tap the same thumb again to take the rating back. One rating per reader per guide, shared across formats.
 
 **Mark as out of date** (doc G4, Dec 18, `src/outdated.tsx`, Figma O1 1569:4934 on page 1569:4929, Ihor picked O1)
 - [ ] Owner: guide ··· (page and Library card) › Mark as out of date… asks "What changed?" (optional). Flagged guides offer Mark up to date and Edit out-of-date note….
-- [ ] Everyone who opens it (owner, teammates, shared link) sees an amber banner above the title: "Out of date · Oleh Bondar, Dec 12: "note"". The guide still plays. Also above the title in Article.
+- [ ] Everyone who opens it (owner, teammates, shared link) sees a coral banner (Ihor Dec 21, was amber) above the title: "Out of date · Oleh Bondar, Dec 12: "note"". The guide still plays. Also above the title in Article.
 - [ ] Owner gets Mark up to date on the banner. Both actions toast with Undo.
-- [ ] Library grid card and list row show an amber "Out of date" badge. Seed: "Set up SSO with Okta guide" (Private), flagged by Oleh.
+- [ ] Library grid card and list row show a red "Out of date" status chip (section 8). Seed: "Set up SSO with Okta guide" (Private), flagged by Oleh.
+- [ ] Only the manual flag exists. Nothing goes out of date on its own (Ihor Dec 21): chapter edits re-translate translations, edited scripts are re-voiced, and the agent skill follows chapter edits, all automatically.
 
 **Empty states** (Ihor Dec 21, `src/empty.tsx`. Figma page `1634:165150`, final column: components `1654:3746`, every state with its art, copy and action `1658:3942`. Awaiting Ihor's review of the build.)
 - [ ] No illustrations. Three kinds, picked by what the person can do next.
@@ -270,9 +283,14 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Tabs: underline style
 - [ ] Toast with coral timer bar
 - [ ] Library card: preview first, title below, kind icon tile in the footer
-- [ ] Home: cards + Notifications + In your spaces (`1484:5023`)
+- [ ] Home (first-time or quiet Home shows only Start here, section 4 Empty states): cards + Notifications + In your spaces (`1484:5023`)
 - [ ] Recording bar, extension popup, trim modal states
 - [ ] Empty states: Start here cards and prompts (D9), Example previews (D8), icon tile for dead ends (section 4, Figma `1658:3942`)
+- [ ] Comments side panel on every page (`1636:3683`)
+- [ ] Status chip colours (`1616:3683`, tuned `1617:3683`)
+- [ ] Name "Notifications" with the bell (Dec 22). "Inbox" is gone.
+- [ ] Coral is the one primary colour (Dec 21)
+- [ ] Sub-document indicator (`1611:3683`), Show archived in the space ··· menu
 
 **"For now" (works, expect changes)**
 - [ ] Side panel content and layout
@@ -280,15 +298,19 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Home page
 - [ ] Create menu
 
-**Built in code only, no Figma, ported from Version B (treat as behaviour sketches)**
+**Built in code first; Figma may be missing or behind (treat as behaviour sketches unless a node id is given in section 4)**
 - [ ] Documents: block editor, "/" menu, AI writer, approvals
 - [ ] Plans, upgrade dialog, Plan and billing settings
 - [ ] Retention
 - [ ] Context menu actions (rename, duplicate, reader view, regenerate screenshots)
 - [ ] Record on your phone (QR dialog)
 - [ ] Agent permission per chapter on Guides (doc G6, `src/agents.tsx`): Auto / On its own / Ask first / Never in the chapter editor, a quiet mark on non-Auto rows, ··· › Agent permissions… for all chapters. Chapters that delete, pay, send or submit always ask first (`acts` on the chapter, keyword fallback). Owner only. Awaiting Ihor's review
-- [ ] Agent skill file on Guides (doc G5, Ihor picked S1, `src/skill.tsx`, `Item.skill`): 4th side-panel tab "Skill" for the owner (other tabs go icon-only). States: not made → making (Stop) → Draft → Approved; chapters changed after approval = Out of date (Regenerate / Keep as is). Sections Description, How an agent uses it (On screen / Walk-through), Before you start, Steps (= chapters), Check it worked, Never do; click a line to edit, editing an approved skill puts it back to Draft. View file / Copy / Download SKILL.md, ··· Regenerate, Back to draft, Remove (confirm + Undo). Also ··· › Agent skill on the guide. Seed: g-export has a draft
+- [ ] Agent skill file on Guides (doc G5, Ihor picked S1, `src/skill.tsx`, `Item.skill`): 4th item of the top format switch, Video · Article · Slides · Skill, owner only (Ihor Dec 21; was a side-panel tab). States: not made → making (Stop) → Draft → Approved; it follows chapter edits on its own (Ihor Dec 21, no Out of date state). Sections Description, How an agent uses it (On screen / Walk-through), Before you start, Steps (= chapters), Check it worked, Never do; click a line to edit, editing an approved skill puts it back to Draft. View file / Copy / Download SKILL.md, ··· Regenerate, Back to draft, Remove (confirm + Undo). Also ··· › Agent skill on the guide. Seed: g-export has a draft
 - [ ] Guides recorded by AI agents over MCP (rest of doc G5, `src/agentrec.tsx`, `Item.agentRec`): land in Private as "Needs approval" (Library badge), skill off. Approval bar above the player (Discard / Review skill / Approve), Drafts › From agents tab (also listed in All drafts), Notifications entry with Approve / Review. Approve opens a check (chapters named, skill drafted, chapters that always ask first, personal data blurred) + Publish to space (suggested by the agent) → moved to that space, skill approved, Undo. Discard → Trash with Undo. Seeds g-agent-stripe (Claude Code, Finance) and g-agent-apikey (Claude Desktop, Engineering)
+
+**Figma ahead of the prototype (build from Figma)**
+- [ ] Highlight of the commented text in Documents, Article and Slides (`1636:3683`)
+- [ ] Languages menu with narration: compare the build (`src/langmenu.tsx`) with Figma `1628:4558`; where they differ, Figma is the newer one
 
 **Open, awaiting Ihor's pick (do not build as final)**
 - [ ] Telling a Guide from a plain Video in lists (`1256:40211`)
@@ -297,11 +319,12 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] AI search mixed results (`1391:60845`)
 - [ ] Space description on the space page (`1338:35288`)
 - [ ] What a video shows once it has a guide; link from a guide back to its video
+- [ ] Which Dec 22 QA fixes get made in the prototype (none approved yet, section 12)
 - [ ] Ihor's to-do list: tooltips polish, guide/video/document differentiation, "all spaces" access, clearer "Make a guide" CTA (ideas on `1423:50859`)
 
 ## 7. Figma vs prototype
 - [ ] Proposed rule, Ihor to confirm: Figma wins for visuals (tokens, type, spacing, component states). Prototype `main` wins for flows and behaviour, and for anything changed after Dec 8.
-- [ ] Figma is behind the prototype for: Documents, plans, retention, context menus, record on phone.
+- [ ] Figma is behind the prototype for: plans, retention, context menus, record on phone, "Was this helpful?", agent permissions, parts of Documents. Section 4 gives a node id wherever a Figma design exists.
 - [ ] Tokens in `src/index.css` mirror Figma variables one to one. Use either.
 
 **Figma map** (node ids)
@@ -318,20 +341,28 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Library card: page `1504:3624`, picked version `1515:8515`
 - [ ] Empty states: page `1634:165150`, final column on the right
   - [ ] Components (`ES/…`) `1654:3746` · every empty state `1658:3942` · prototype screenshots `1658:5807`
+- [ ] Share popover B · Tabs `1597:4525` · Archive flow page `1587:3678` · Connected sources `1555:76076`
+- [ ] Documents rich text `1540:3876` · sub-document indicator page `1611:3683` · comments side panel `1636:3683`
+- [ ] Status chips `1616:3683`, tuned `1617:3683` · Languages + narration `1628:4558` · Out of date `1569:4934` · Trash retention `1574:4040`
 - [ ] Original app reference (old workspace screens): page `1336:3591`
 - [ ] Ignore: "🗑 Trash" page `83:126` and anything labelled with idea codes that is not listed above
 
 ## 8. Visual rules
 - [ ] Font: Geist only (Geist Mono for timers and time chips)
 - [ ] Icons: Lucide, 1.75 px stroke. Solid icons only for recording controls. Chapter icon = solid bookmark, no number.
-- [ ] Coral (`rec` #CF432D, `rec-bright` #E0503A): record, primary action, selection, current item, focus. Focus is never blue.
-- [ ] Blue (`accent` #2E5BFF): Document kind and secondary accents. Ink #191818.
+- [ ] Coral (`rec` #CF432D, `rec-bright` #E0503A) is the one primary colour (Ihor Dec 21): record, primary action, links, selection, current item, focus, AI actions. The `accent` and `link` tokens are coral too.
+- [ ] Blue #2E5BFF only for the Document kind mark and as a text colour option in documents. Never for buttons, links or focus. Ink #191818.
 - [ ] Danger (`danger` #C8281D in code) only for irreversible actions. It sits close to coral; Ihor asked for a more aggressive red (not done in code).
 - [ ] Page background is white. Greys are very faint warm neutrals anchored on #F1F0F0. No tinted or orange greys.
 - [ ] Never use layer opacity for colour or disabled states. Use the solid tokens.
 - [ ] Hover shows only on hover. Default screens show no hover styling.
 - [ ] Menu rows 40 px, semibold 14, 18 px icons. Dialog titles 18 semibold.
 - [ ] Every icon-only button has a tooltip (`src/tooltip.tsx` shows one for any `title`, `data-tip` or `aria-label`).
+- [ ] Status chips (Ihor Dec 21, `STATUS_HUES` + `Badge` in `src/ui.tsx`): one hue per status. No blue or teal (those are kind colours).
+  - [ ] New, Approved = green · Needs approval = indigo-violet · Waiting for review, Invited = amber · Expires, Out of date = red
+  - [ ] Unpublished, Saved as draft, Changed = fuchsia · Draft = ink · Archived, Not shared yet, Paused, Deactivated = grey
+  - [ ] Over a card preview in the grid: ink chip with a colour dot. Everywhere else: soft tint with dark text of the same hue.
+- [ ] Dialogs dim the whole app, side nav included.
 
 ## 9. Motion
 Tokens in `src/ui.tsx`:
@@ -365,17 +396,21 @@ Tokens in `src/ui.tsx`:
 - [ ] Version B: which of its ideas are still wanted beyond what is ported here
 - [ ] Is the UI copy final, and who owns it
 - [ ] How design changes after handoff reach the team, and who answers questions
+- [ ] Dec 22 QA: which findings to fix in the prototype before handoff, and which to pass on as notes
 
 ## 12. Known issues
-- [ ] Full list: [docs/qa-findings.md](docs/qa-findings.md) (Dec 15, by severity)
-- [ ] Use it as an edge-case checklist for the real app: most "missing states" there have no design yet
-- [ ] Biggest groups: no permission checks, missing loading / failed / expired states, plan limits bypassable, folder move and duplicate-name bugs, dialogs not closing on Esc
+- [ ] Current: [docs/qa-findings-dec22.md](docs/qa-findings-dec22.md). Dec 22 design QA at main `8cabf4d`, 1280 / 1440 / 1920 wide. 374 findings: 5 P0, 50 P1, 208 P2, 111 P3. Nothing fixed or approved yet.
+- [ ] Earlier: [docs/qa-findings.md](docs/qa-findings.md) (Dec 15). About 15 of its 132 items are fixed, the rest are carried in the Dec 22 list.
+- [ ] P0 (do not copy): Undo in the trim modal and chapters window white-screens the app · Esc in a re-record countdown ends the recording · Record during a recording can throw it away · ⌘Z in the document editor loses lines · Edit on a comment deletes it
+- [ ] Big P1 groups: card ··· menu cut off by the thumbnail · full screen shows only the control bar · menus and dialogs running off the screen · actions that toast success and do nothing · no permission checks
+- [ ] Use both files as an edge-case checklist for the real app: most "missing states" there have no design yet
+- [ ] The Dec 22 file was written before the last Dec 22 commits (comments side panel, Notifications rename, Home empty state); a few of its lines still say Inbox
 
 ## 13. If you edit this repo
 - [ ] Stack: Vite 8, React 19, TypeScript, Tailwind v4 (`@theme` tokens in `src/index.css`), `motion/react`, `lucide-react`. No tests.
 - [ ] Use the `Ic` icon wrapper and the `T` motion presets from `src/ui.tsx`
-- [ ] `src/Watch.tsx` (about 2,200 lines): keep every hook above the early returns, or leaving the page white-screens the app
+- [ ] `src/Watch.tsx` (about 2,400 lines): keep every hook above the early returns, or leaving the page white-screens the app
 - [ ] Tailwind v4: `relative` beats `absolute` when both are on one element
 - [ ] Popovers close through `useOutside`; put a menu in a `relative` wrapper next to its trigger
 - [ ] Dialogs portal into `#app-root`
-- [ ] Files: `App.tsx` shell + Review panel · `nav.tsx` sidebar, spaces dialogs · `Library.tsx` · `Watch.tsx` video, guide, recipient pages · `Doc.tsx` + `docs.ts` documents · `Share.tsx` · `home.tsx` · `pages.tsx` spaces, settings · `plans.tsx` · `retention.ts` · `ask.tsx`, `searchPalette.tsx`, `search.ts` · `ChapterManager.tsx`, `ChapterEditor.tsx` · `ext.tsx`, `browser.tsx` · `menuActions.tsx` · `empty.tsx` · `tooltip.tsx` · `tour.tsx`, `motionTour.tsx` click-throughs (`?tour`, `?motion`)
+- [ ] Files: `App.tsx` shell + Review panel · `nav.tsx` sidebar, spaces dialogs · `Library.tsx` · `Watch.tsx` video, guide, recipient pages · `Doc.tsx` + `docs.ts` documents · `Share.tsx` · `home.tsx` · `pages.tsx` spaces, settings · `plans.tsx` · `retention.ts` · `ask.tsx`, `searchPalette.tsx`, `search.ts` · `ChapterManager.tsx`, `ChapterEditor.tsx` · `ext.tsx`, `browser.tsx` · `menuActions.tsx` · `empty.tsx` · `tooltip.tsx` · `tour.tsx`, `motionTour.tsx` click-throughs (`?tour`, `?motion`) · `rte.tsx`, `aiText.ts` rich text + AI on text · `subdocs.tsx`, `tree.ts` nested documents · `archive.tsx` · `VersionHistory.tsx`, `versions.ts` · `coedit.tsx` · `drafts.tsx` · `langmenu.tsx`, `languages.tsx`, `voiceover.tsx` · `skill.tsx`, `agents.tsx`, `agentrec.tsx` · `outdated.tsx`, `helpful.tsx` · `detectText.tsx` · `sources.tsx` · `companies.tsx`, `users.tsx`, `security.tsx`, `sessions.tsx`, `billing.tsx`, `integrations.tsx` settings · `tour.tsx`, `motionTour.tsx` review tools
