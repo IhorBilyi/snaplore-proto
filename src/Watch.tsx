@@ -1058,7 +1058,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
            a chapter (D8). */
         owner ? (
           <EmptyNote className={bare ? MID : 'pt-6 pb-2'} title="No chapters yet" text="Chapters let viewers jump to the part they need.">
-            <Prompts items={[
+            <Prompts className="-mt-1" items={[
               { accent: true, icon: <Swap k={it.chaptering ? 'busy' : 'idle'}>{it.chaptering ? <Ring size={16} /> : <ChaptersIcon color="currentColor" size={16} />}</Swap>, label: it.chaptering ? 'Finding chapters…' : 'Find chapters',
                 sub: 'Snaplore marks and names them.', busy: it.chaptering, onClick: () => generateChapters(it.id) },
               ...(onAdd ? [{ icon: <Ic icon={Plus} />, label: `Add a chapter at ${fmt(pl.t)}`, sub: 'Mark this moment yourself.', disabled: it.chaptering, onClick: addHere }] : []),
@@ -1651,7 +1651,7 @@ function PanelComments({ it, t, seek, signedOut, focusN = 0 }: { it: Item; t: nu
         <EmptyNote example="comment" className={MID} title="No comments yet" text="Only reviewers can comment here." />
       ) : (
         <EmptyNote className={MID} title="No comments yet" text={signedOut ? 'Sign up to ask a question or leave a note at any moment of the video.' : 'Ask a question or leave a note at any moment of the video.'}>
-          <Prompts items={signedOut ? [{ icon: <Ic icon={UserPlus} />, label: 'Sign up to comment', onClick: () => set({ signup: 'comment' }) }] : [
+          <Prompts className="-mt-1" items={signedOut ? [{ icon: <Ic icon={UserPlus} />, label: 'Sign up to comment', onClick: () => set({ signup: 'comment' }) }] : [
             { icon: <Ic icon={MessageSquare} />, label: 'Ask a question', onClick: () => start('ask') },
             { icon: <Ic icon={Clock} />, label: <>Leave a note at <span className="tnum">{fmt(t)}</span></>, onClick: () => start('note') },
             { icon: <Ic icon={AtSign} />, label: 'Mention a teammate', onClick: () => start('mention') },
@@ -1909,7 +1909,7 @@ export function Comments({ it, t, seek, signedOut, article }: { it: Item; t: num
       {count === 0 && !signedOut && !readOnly && (
         <div data-empty="starter" className="mt-4">
           <div className="es-in text-[14px] text-secondary">No comments yet. Start with one of these.</div>
-          <Prompts row from={1} className="mt-2.5" items={[
+          <Prompts row from={1} className="mt-1.5" items={[
             { icon: <Ic icon={MessageSquare} />, label: 'Ask a question', onClick: () => start('Ask a question') },
             article ? { icon: <Ic icon={Pencil} />, label: 'Suggest a change', onClick: () => start('Suggest a change') }
               : { icon: <Ic icon={Clock} />, label: <>Leave a note at <span className="tnum">{fmt(t)}</span></>, onClick: () => start('Leave a note') },

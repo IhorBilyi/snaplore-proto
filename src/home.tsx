@@ -6,7 +6,9 @@
        In your spaces  what teammates added to the spaces you pinned
    Grid: 1104px column (48px sides in a 1200 content area), panel rows 60px, 32px lead column, 16px gaps.
    First time (Ihor Dec 21, empty states D9 + D8): "Start here" = the three starter cards where Jump back in will be;
-   a panel that has never had anything shows one example row, tagged Example, above its line of text. */
+   a panel that has never had anything shows one example row, tagged Example, above its line of text.
+   Dec 22 (Ihor): first time with nothing in the Inbox and nothing new in your spaces = only Start here, no panels.
+   The gap under a section heading is 8px (was 12). */
 import { ChevronRight } from 'lucide-react'
 import { people, type Item } from './data'
 import { Avatar, Btn, Ic, KIND_HOVER, KIND_LABEL, KIND_TILE, KindIc, Kbd, cx, kindKey, useToast } from './ui'
@@ -58,6 +60,8 @@ export function HomePage() {
   const expiring = mine.filter((i) => isExpiring(i, retention)).sort((a, b) => (a.expiresIn ?? 0) - (b.expiresIn ?? 0))
   const toast = useToast()
   const needCount = (guide ? 1 : 0) + reviews.length + requests.length + mentions.length + expiring.length
+  /* first time, and neither panel has anything to show: Home is just Start here (Ihor Dec 22) */
+  const startOnly = mine.length === 0 && needCount === 0 && (!team || fresh.length === 0)
   return (
     <div className="absolute inset-0 overflow-y-auto thin-scroll">
       <div className="mx-auto w-full max-w-[1200px] px-12 pt-14 pb-16">
@@ -79,7 +83,7 @@ export function HomePage() {
         {mine.length === 0 && (
           <section data-empty="starter" className="mt-6">
             <Header title="Start here" />
-            <StarterCards fill className="mt-3" cards={starterCards({
+            <StarterCards fill className="mt-2" cards={starterCards({
               record: () => record(), upload: () => gateRecording(() => toast({ text: 'Upload started · Desktop.mov', icon: Upload })), doc: () => createDocument('me'),
             })} />
           </section>
@@ -88,12 +92,13 @@ export function HomePage() {
         {mine.length > 0 && (
           <section className="mt-6">
             <Header title="Jump back in" right={<LinkBtn label="Library" onClick={() => go({ name: 'library' })} />} />
-            <div className="mt-3 grid grid-cols-4 gap-4">
+            <div className="mt-2 grid grid-cols-4 gap-4">
               {mine.slice(0, 4).map((it) => <ItemCard key={it.id} it={it} showSpace selected={false} selecting={false} onToggle={() => {}} onTrash={() => updateTrash(it.id)} onMove={() => set({ moveFor: [it.id] })} />)}
             </div>
           </section>
         )}
 
+        {!startOnly && (
         <div className={cx('mt-6 grid gap-4 items-stretch', team ? 'grid-cols-2' : 'grid-cols-1')}>
           <Panel title="Inbox" right={needCount > 0 ? <span className="h-5 min-w-5 px-1.5 rounded-full bg-rec-subtle text-rec text-[12px] font-medium flex items-center justify-center">{needCount}</span> : undefined}>
             {guide && <Row lead={<LeadKind it={guide} />} hover={KIND_HOVER.guide} title={guide.title} sub="Video changed, check chapters 3–4" onClick={() => go({ name: 'watch', id: guide.id })}
@@ -127,6 +132,7 @@ export function HomePage() {
           </Panel>
           )}
         </div>
+        )}
       </div>
     </div>
   )

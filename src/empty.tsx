@@ -321,7 +321,7 @@ export function Starter({ title, text, cards, className = 'pt-[72px]' }: { title
     <div data-empty="starter" className={cx('flex flex-col items-center text-center', still && 'es-still', className)}>
       <div className="es-in text-[18px] font-semibold" style={at(0)}>{title}</div>
       {text && <div className="es-in text-[14px] leading-[21px] text-secondary mt-1.5 max-w-[480px]" style={at(1)}>{text}</div>}
-      <StarterCards cards={cards} from={text ? 2 : 1} className="mt-6" />
+      <StarterCards cards={cards} from={text ? 2 : 1} className="mt-5" />
     </div>
   )
 }

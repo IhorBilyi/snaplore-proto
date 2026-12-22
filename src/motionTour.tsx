@@ -186,7 +186,7 @@ const state = (kind: string) => () => q(`[data-empty="${kind}"]`)
 const STEPS: Step[] = [
   /* D9 · Start here: starter cards on pages, prompts in panels */
   { id: 'home', group: 'Start here', title: 'Home · first time', see: starter, run: () => fresh({ name: 'home' }),
-    note: 'The three cards rise into focus one after another, and each card’s art makes its small move as it lands. The panels below follow.' },
+    note: 'With nothing in the Inbox or the spaces yet, Home is only Start here: the three cards rise into focus one after another, and each card’s art makes its small move as it lands.' },
   { id: 'library', group: 'Start here', title: 'Library', see: starter, run: () => fresh({ name: 'library' }),
     note: 'The title, the line, then the three cards, 70ms apart. Each is most of the way in at once and settles for half a second. The dot, the arrow and the line move last.' },
   { id: 'hover', group: 'Start here', title: 'Cards on hover', see: starter, run: () => fresh({ name: 'library' }), on: 'library',
