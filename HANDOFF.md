@@ -1,7 +1,7 @@
 # Snaplore prototype · handoff
 
 For the team (and their AI agents) rebuilding the real Snaplore app to follow this prototype.
-Updated Dec 22, 2026 · covers main up to `42293dd`
+Updated Dec 22, 2026 · covers main up to `960c669`
 
 - Live: https://ihorbilyi.github.io/snaplore-proto/
 - Repo: `IhorBilyi/snaplore-proto`, branch `main` only
@@ -88,9 +88,11 @@ Updated Dec 22, 2026 · covers main up to `42293dd`
 - [ ] Detect text (doc S10, src/detectText.tsx): player control (scan icon, T) pauses and lays the frame's recognised text over it as line boxes. Click a line, drag to select several (Shift/⌘ adds), ⌘A, ⌘C or Copy; "All text" opens the frame's text as plain selectable text. Play, another frame or Esc closes it. Prototype boxes come from a one-off OCR of public/img (src/ocrData.ts); the real app runs OCR on the paused frame. Awaiting Ihor's review.
 
 **Comments** (Ihor Dec 22, Figma `1636:3683`, `CommentsAside` / `CommentsToggle` in `src/Watch.tsx`)
-- [ ] Comments live in a 400 px right side panel everywhere: Video page (Comments tab), Documents, Guide › Article, Guide › Slides. Never under the content.
-- [ ] Documents, Article and Slides: a comment icon button, first in the header button group, opens and closes the panel. The choice is remembered.
-- [ ] Same list on every page. The chip on a comment says where it points: a time (Video, Article), a slide (Slides), nothing (Document).
+- [ ] Comments live in a 400 px right side panel everywhere: Video page (Comments tab), Documents, Guide › Article, Guide › Slides, Guide › Skill. Never under the content.
+- [ ] Documents, Article, Slides and Skill: a comment icon button, first in the header button group, opens and closes the panel. The choice is remembered.
+- [ ] Same list on every page. The chip on a comment says where it points: a time (Video, Article), a slide (Slides), a Skill chip that opens Skill (Skill), nothing (Document).
+- [ ] Comments left on Skill are hidden from viewers and signed-out readers, since they can't open Skill. Not confirmed by Ihor.
+- [ ] Open and close is animated on Documents, Article, Slides and Skill: the panel's width animates and the page glides with it. `cubic-bezier(0.4, 0, 0.1, 1)`, 450 ms open, 360 ms close, reversible mid-way. No motion on page load, on a format switch, when Version history takes over, or with reduced motion (`CommentsAside` / `CommentsDrawer`).
 - [ ] Gap: Figma highlights the commented text in the content. The prototype does not yet. Build the highlight as in Figma.
 
 **Navigation**
@@ -318,6 +320,7 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Notifications surface: popover vs drawer vs page (`1361:51687`)
 - [ ] AI search mixed results (`1391:60845`)
 - [ ] Space description on the space page (`1338:35288`)
+- [ ] Whether comments left on Skill stay hidden from viewers and signed-out readers
 - [ ] What a video shows once it has a guide; link from a guide back to its video
 - [ ] Which Dec 22 QA fixes get made in the prototype (none approved yet, section 12)
 - [ ] Ihor's to-do list: tooltips polish, guide/video/document differentiation, "all spaces" access, clearer "Make a guide" CTA (ideas on `1423:50859`)
@@ -370,6 +373,7 @@ Tokens in `src/ui.tsx`:
 - [ ] `ui` 200 ms · `pop` 160 ms (menus, popovers) · `exit` 100 ms · `move` 240 ms · `modal` spring 320 ms, no bounce
 - [ ] Press: scale 0.97 on `:active` (`.press`)
 - [ ] Toast: enter 280 ms, exit 140 ms
+- [ ] Comments side panel: 450 ms open, 360 ms close, `cubic-bezier(0.4, 0, 0.1, 1)` (section 4, Comments)
 - [ ] Respect reduced motion
 - [ ] No page fades, no folder-to-folder animation (see Navigation rules)
 - [ ] Empty states come in once, in reading order, 50–70 ms apart, and stay still when one replaces another that looks the same (section 4, Empty states › Motion). CSS keyframes, not JS: the entrance is set in advance and keeps `transition` free for hover and press.
