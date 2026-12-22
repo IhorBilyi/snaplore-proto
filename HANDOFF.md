@@ -62,7 +62,7 @@ Updated Dec 22, 2026 · covers main up to `8b6d196`
 - [ ] **Private**: the user's own area (was "Personal", then "My drafts"). Code id `me`.
 - [ ] **Notifications** (Ihor Dec 22, reverses the Dec 15 rename to Inbox): the name for the nav item, its sheet and the Home panel, with a bell icon. Same word as Settings › Notifications.
 - [ ] **Library**, **Shared**, **Trash**: top nav. Trash stays in the top nav, not at the sidebar bottom.
-- [ ] Kind colours: Video coral, Guide teal, Document blue (`--color-kind-*` in `src/index.css`). Wherever a kind icon stands for an item or for creating one, it sits on its tinted kind tile, as on grid cards. Example: "Add document" under a video or guide uses the blue Document tile (Dec 22).
+- [ ] Kind colours: Video coral, Guide teal, Document blue (`--color-kind-*` in `src/index.css`). Grid cards show the kind icon on a 20 px tinted kind tile; "Add document" in the Linked list uses the same blue Document tile (Ihor Dec 22).
 
 ## 4. Product rules (decided by Ihor)
 **Recording**
