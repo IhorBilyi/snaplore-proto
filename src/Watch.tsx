@@ -1472,15 +1472,16 @@ const VTABS: { id: VTab; label: string; icon: (on: boolean) => React.ReactNode }
   { id: 'skill', label: 'Skill', icon: () => <Ic icon={SkillIcon} size={16} /> },
 ]
 /* 02 VB-b (Ihor Dec 15): every segment carries its name next to the icon, like Make a guide; the panel heading is gone */
+/* Ihor Dec 22: fills the panel's width, 24 px on both sides, so the tabs share it equally */
 /* With the owner's 4th tab (Skill, doc G5) there isn't room for four labels: only the open tab keeps its name, the rest are icons with a tooltip */
 function IconSwitch({ value, onChange, skill }: { value: VTab; onChange: (v: VTab) => void; skill?: boolean }) {
   const tabs = VTABS.filter((x) => x.id !== 'skill' || skill)
   const compact = tabs.length > 3
   return (
-    <div className="h-10 p-[3px] rounded-full bg-muted flex gap-0.5" role="tablist" aria-label="Panel">
+    <div className="w-full h-10 p-[3px] rounded-full bg-muted flex gap-0.5" role="tablist" aria-label="Panel">
       {tabs.map((x) => (
         <button key={x.id} role="tab" aria-selected={value === x.id} onClick={() => onChange(x.id)} aria-label={x.label}
-          className={cx('h-[34px] relative rounded-full flex items-center justify-center gap-1.5 text-[13px] font-medium transition-colors', compact && value !== x.id ? 'w-10' : 'pl-3 pr-3.5', value === x.id ? 'text-ink' : 'text-secondary hover:text-ink')}>
+          className={cx('h-[34px] relative rounded-full flex items-center justify-center gap-1.5 text-[13px] font-medium transition-colors', compact && value !== x.id ? 'w-10' : 'flex-1 pl-3 pr-3.5', value === x.id ? 'text-ink' : 'text-secondary hover:text-ink')}>
           {value === x.id && <motion.span layoutId="vp-pill" transition={T.ui} className="absolute inset-0 rounded-full bg-white shadow-segment" />}
           <span className="relative flex">{x.icon(value === x.id)}</span>
           {(!compact || value === x.id) && <span className="relative">{x.label}</span>}
@@ -1520,7 +1521,7 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
   </>)
   // Ihor Dec 8: no counters anywhere on the side panel
   return (<>
-    <div className="shrink-0 pl-6 pr-4 pt-3 pb-1 flex items-center gap-1.5">
+    <div className="shrink-0 px-6 pt-3 pb-1">
       <IconSwitch value={tab} onChange={setTab} skill={skillTab} />
     </div>
     {tab === 'chapters' && it.guideGen?.phase === 'chapters' ? (
@@ -1688,7 +1689,7 @@ function PanelComments({ it, t, seek, signedOut, focusN = 0, mode = 'video' }: {
       ))}
       <AnimatePresence initial={false}>
         {list.map((c) => (
-          <motion.div key={c.id} layout initial={{ opacity: 0, y: -6, filter: 'blur(2px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }} className="flex gap-3 pl-2">
+          <motion.div key={c.id} layout initial={{ opacity: 0, y: -6, filter: 'blur(2px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }} className="flex gap-3 px-2">
             <Avatar person={people[c.who]} size={32} />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
