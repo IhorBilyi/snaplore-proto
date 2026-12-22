@@ -4,7 +4,7 @@ import { ancestorsIn } from './tree'
 import { ArchivedBanner, openArchive, unarchiveItem } from './archive'
 import { Archive, ArchiveRestore } from 'lucide-react'
 import { FileCode2 } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react'
 import {
   AudioLines, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, FileText, FolderInput, Languages, Link2, Lock, Link2Off,
   Link as LinkIcon, Maximize, MessageSquare, Minimize, Monitor, MoreHorizontal, Pencil, Presentation, RotateCcw, RotateCw, Scissors, Share, Trash2, Video, Volume2, VolumeX, X,
@@ -155,10 +155,10 @@ export function Watch() {
   const skillOk = vpG && !recipient && !signedOut
   const view: Format = view1 === 'skill' && !skillOk ? 'guide' : view1
   const playerView = view === 'guide' || view === 'video'
-  /* Comments side panel (Ihor Dec 22): Article and Slides get it, toggled by the first button of the header group */
-  const cmtView = view === 'article' || view === 'slides'
+  /* Comments side panel (Ihor Dec 22): Article, Slides and Skill get it, toggled by the first button of the header group */
+  const cmtView = view === 'article' || view === 'slides' || view === 'skill'
   const cmtBtn = cmtView && <CommentsToggle open={cmtOpen} onToggle={() => setCmtOpen(!cmtOpen)} />
-  const cmtPanel = cmtView && cmtOpen && it && <CommentsAside it={it} signedOut={signedOut} mode={view === 'slides' ? 'slides' : 'article'} t={pl.t}
+  const cmtPanel = cmtView && it && <CommentsAside open={cmtOpen} it={it} signedOut={signedOut} mode={view === 'slides' || view === 'skill' ? view : 'article'} t={pl.t}
     seek={view === 'slides' ? (t) => seek(t, false) : (t) => { setFormat('guide'); seek(t, false) }} onClose={() => setCmtOpen(false)} />
   // Article and Slides are read views: leaving the player pauses it (position is kept for switching back)
   useEffect(() => { if (!playerView) { setPl((p) => (p.playing ? { ...p, playing: false } : p)); setWait(null) } }, [playerView])
@@ -452,10 +452,13 @@ export function Watch() {
           )}
         </div>
       ) : view === 'skill' ? (
-        <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
-          <div className="max-w-[720px] mx-auto px-6 pt-6 pb-16">
-            <SkillPanel it={it} toChapters={() => { setFormat('guide'); setTimeout(() => window.dispatchEvent(new Event('snaplore:show-chapters')), 50) }} />
+        <div className="flex-1 min-h-0 flex">
+          <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
+            <div className="max-w-[720px] mx-auto px-6 pt-6 pb-16">
+              <SkillPanel it={it} toChapters={() => { setFormat('guide'); setTimeout(() => window.dispatchEvent(new Event('snaplore:show-chapters')), 50) }} />
+            </div>
           </div>
+          {cmtPanel}
         </div>
       ) : view === 'slides' ? (
         <div className="flex-1 min-h-0 flex">
@@ -467,7 +470,7 @@ export function Watch() {
       ) : (
         <div className="flex-1 min-h-0 flex">
           <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
-            <ArticleView it={it} hasVideo={hasVideo} onClip={toVideo} signedOut={signedOut} owner={!recipient} rate={vpG && recipient} voice={vpG ? narrationVoice(it, lang, narr) : undefined} narrow={!!cmtPanel} />
+            <ArticleView it={it} hasVideo={hasVideo} onClip={toVideo} signedOut={signedOut} owner={!recipient} rate={vpG && recipient} voice={vpG ? narrationVoice(it, lang, narr) : undefined} />
           </div>
           {cmtPanel}
         </div>
@@ -1642,12 +1645,15 @@ function NoTranscript({ it, className }: { it: Item; className?: string }) {
     </EmptyNote>
   )
 }
-type CommentsMode = 'video' | 'article' | 'slides' | 'doc'
+type CommentsMode = 'video' | 'article' | 'slides' | 'skill' | 'doc'
 function PanelComments({ it, t, seek, signedOut, focusN = 0, mode = 'video' }: { it: Item; t: number; seek: (t: number) => void; signedOut: boolean; focusN?: number; mode?: CommentsMode }) {
   /* Same list on every page (Ihor Dec 22): the chip says where a comment points. Video/Article = time, Slides = slide, Document = none */
   const slideNo = (at: number) => chapterAt(it, at) + 1
   const where = mode === 'slides' ? ` on slide ${slideNo(t)}` : mode === 'video' ? ` at ${fmt(t)}` : ''
-  const what = mode === 'doc' ? 'this document' : mode === 'slides' ? 'any slide' : mode === 'article' ? 'this guide' : 'any moment of the video'
+  /* A comment left on Skill has a Skill chip instead of a time. Only the guide's team sees the skill, so readers don't get those */
+  const reader = useStore((s) => s.sim.viewer || s.sim.signedOut)
+  const list = reader ? it.comments.filter((c) => c.on !== 'skill') : it.comments
+  const what = mode === 'doc' ? 'this document' : mode === 'skill' ? 'this skill' : mode === 'slides' ? 'any slide' : mode === 'article' ? 'this guide' : 'any moment of the video'
   /* Can view on the share link (doc G7): comments are read-only for recipients */
   const readOnly = useStore((s) => (s.sim.viewer || s.sim.signedOut) && roleOf(it) === 'view')
   const [text, setText] = useState('')
@@ -1656,7 +1662,7 @@ function PanelComments({ it, t, seek, signedOut, focusN = 0, mode = 'video' }: {
   useEffect(() => { if (focusN) setTimeout(() => fieldRef.current?.focus(), 60) }, [focusN])
   const post = () => {
     if (!text.trim()) return
-    updateItem(it.id, { comments: [...it.comments, { id: 'k' + Date.now(), who: me.id, at: t, text, ago: 'now' }], commentCount: it.commentCount + 1 })
+    updateItem(it.id, { comments: [...it.comments, { id: 'k' + Date.now(), who: me.id, at: t, text, ago: 'now', ...(mode === 'skill' ? { on: 'skill' as const } : {}) }], commentCount: it.commentCount + 1 })
     setText(''); setLead(null)
     setTimeout(() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' }), 50)
   }
@@ -1669,7 +1675,7 @@ function PanelComments({ it, t, seek, signedOut, focusN = 0, mode = 'video' }: {
   }
   return (<>
     <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 pt-3 pb-4 flex flex-col gap-5">
-      {it.comments.length === 0 && (readOnly ? (
+      {list.length === 0 && (readOnly ? (
         <EmptyNote example="comment" className={MID} title="No comments yet" text="Only reviewers can comment here." />
       ) : (
         <EmptyNote className={MID} title="No comments yet" text={signedOut ? `Sign up to ask a question or leave a note on ${what}.` : `Ask a question or leave a note on ${what}.`}>
@@ -1681,13 +1687,13 @@ function PanelComments({ it, t, seek, signedOut, focusN = 0, mode = 'video' }: {
         </EmptyNote>
       ))}
       <AnimatePresence initial={false}>
-        {it.comments.map((c) => (
+        {list.map((c) => (
           <motion.div key={c.id} layout initial={{ opacity: 0, y: -6, filter: 'blur(2px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }} className="flex gap-3 pl-2">
             <Avatar person={people[c.who]} size={32} />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
                 <span className="text-[14px] font-semibold">{people[c.who].name}</span>
-                {mode !== 'doc' && <button onClick={() => seek(c.at)} className="h-5 px-1.5 rounded-[4px] bg-rec-subtle text-rec font-mono text-[12px] hover:bg-[#f8d5cf]">{mode === 'slides' ? `Slide ${slideNo(c.at)}` : fmt(c.at)}</button>}
+                {mode !== 'doc' && <button onClick={() => (c.on === 'skill' ? window.dispatchEvent(new Event('snaplore:show-skill')) : seek(c.at))} className="h-5 px-1.5 rounded-[4px] bg-rec-subtle text-rec font-mono text-[12px] hover:bg-[#f8d5cf]">{c.on === 'skill' ? 'Skill' : mode === 'slides' ? `Slide ${slideNo(c.at)}` : fmt(c.at)}</button>}
                 <span className="flex-1" />
                 <span className="text-[12px] text-secondary">{c.ago}</span>
               </div>
@@ -1716,7 +1722,7 @@ function PanelComments({ it, t, seek, signedOut, focusN = 0, mode = 'video' }: {
   </>)
 }
 
-/* ============ Comments side panel on Documents and Guide › Article / Slides (Ihor Dec 22, Figma D1/A1/S1 1636:3683) ============ */
+/* ============ Comments side panel on Documents and Guide › Article / Slides / Skill (Ihor Dec 22, Figma D1/A1/S1 1636:3683) ============ */
 /* Same look as the Video page's Comments tab. A comment icon button at the start of the header's button group opens and
    closes it; the choice is remembered. Comments no longer sit under the content. */
 const CMT_KEY = 'snaplore-comments-open'
@@ -1729,15 +1735,31 @@ export function useCommentsOpen() {
 export function CommentsToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return <IconBtn icon={MessageSquare} label={open ? 'Hide comments' : 'Comments'} outline width={36} active={open} onClick={onToggle} />
 }
-export function CommentsAside({ it, signedOut, mode, t = 0, seek = () => {}, onClose }: { it: Item; signedOut: boolean; mode: CommentsMode; t?: number; seek?: (t: number) => void; onClose: () => void }) {
+/* Open and close (Ihor Dec 22, Emil's skill): the panel's width animates, so the page beside it glides to its new place in
+   step with the panel's edge instead of jumping. Soft start and a long settle (movement on
+   screen = ease-in-out), 450 ms in and 360 ms out, reversible mid-way. No motion on
+   page load or when switching formats, and none with reduced motion. */
+const EASE_PANEL = [0.4, 0, 0.1, 1] as const
+type CommentsAsideProps = { it: Item; signedOut: boolean; mode: CommentsMode; t?: number; seek?: (t: number) => void; onClose: () => void }
+export function CommentsAside({ open, ...p }: CommentsAsideProps & { open: boolean }) {
+  return <AnimatePresence initial={false}>{open && <CommentsDrawer key="comments" {...p} />}</AnimatePresence>
+}
+function CommentsDrawer({ it, signedOut, mode, t = 0, seek = () => {}, onClose }: CommentsAsideProps) {
+  const still = useReducedMotion()
+  const here = useIsPresent()
+  const enter = { duration: still ? 0 : 0.45, ease: EASE_PANEL }
+  const leave = { duration: still ? 0 : 0.36, ease: EASE_PANEL }
   return (
-    <aside className="w-[400px] border-l border-divider shrink-0 flex flex-col min-h-0 bg-white" aria-label="Comments">
-      <div className="h-12 shrink-0 pl-6 pr-3 flex items-center gap-2">
-        <span className="flex-1 text-[15px] font-semibold">Comments</span>
-        <IconBtn icon={X} label="Close comments" onClick={onClose} />
+    <motion.aside initial={{ width: 0 }} animate={{ width: 400, transition: enter }} exit={{ width: 0, transition: leave }}
+      inert={!here} className="shrink-0 min-h-0 overflow-hidden bg-white" aria-label="Comments">
+      <div className="w-[400px] h-full border-l border-divider flex flex-col min-h-0">
+        <div className="h-12 shrink-0 pl-6 pr-3 flex items-center gap-2">
+          <span className="flex-1 text-[15px] font-semibold">Comments</span>
+          <IconBtn icon={X} label="Close comments" onClick={onClose} />
+        </div>
+        <PanelComments it={it} t={t} seek={seek} signedOut={signedOut} mode={mode} />
       </div>
-      <PanelComments it={it} t={t} seek={seek} signedOut={signedOut} mode={mode} />
-    </aside>
+    </motion.aside>
   )
 }
 
@@ -2031,7 +2053,7 @@ function FormatSwitch({ value, onChange }: { value: Format; onChange: (f: Format
   )
 }
 
-function ArticleView({ it, hasVideo, onClip, owner, rate, voice, narrow }: { it: Item; hasVideo: boolean; onClip: (t: number) => void; signedOut: boolean; owner: boolean; rate?: boolean; voice?: string; narrow?: boolean }) {
+function ArticleView({ it, hasVideo, onClip, owner, rate, voice }: { it: Item; hasVideo: boolean; onClip: (t: number) => void; signedOut: boolean; owner: boolean; rate?: boolean; voice?: string }) {
   const n = it.chapters.length
   /* AI voice-over (doc G3, Figma V5): a guide's chapters can be listened to from the Article, one after another */
   const listen = useArticleListen(it)
@@ -2059,10 +2081,11 @@ function ArticleView({ it, hasVideo, onClip, owner, rate, voice, narrow }: { it:
   const reg = (idx: number) => (el: HTMLElement | null) => { refs.current[idx] = el }
 
   return (
-    /* Article centred in the content area; "On this page" sits in the left gutter. No "Watch the video" card (Ihor, Dec 3). */
-    <div ref={root} className={cx('grid gap-10 px-10', narrow ? 'grid-cols-[200px_minmax(0,720px)] justify-center' : 'grid-cols-[1fr_minmax(0,720px)_1fr]')}>
+    /* Article centred in the content area; "On this page" sits in the left gutter, which gives way first when the comments
+       panel opens, so the text glides over without rewrapping (from a 1440 window up). No "Watch the video" card (Ihor, Dec 3). */
+    <div ref={root} className="grid grid-cols-[minmax(200px,1fr)_minmax(0,720px)_minmax(0,1fr)] px-6">
       {n > 0 ? (
-        <nav className={cx(narrow ? 'w-[200px]' : 'w-[220px]', 'justify-self-start sticky top-0 self-start pt-12')}>
+        <nav className="w-full max-w-[244px] pr-6 justify-self-start sticky top-0 self-start pt-12">
           <div className="text-[11px] font-semibold tracking-[0.6px] text-secondary pl-3">ON THIS PAGE</div>
           {owner && <NamingLine it={it} className="pl-3" />}
           <div className="mt-2">

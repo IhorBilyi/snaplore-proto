@@ -39,7 +39,7 @@ export type ChapterAct = 'delete' | 'pay' | 'send' | 'submit'
 export type Chapter = { id: string; title: string; start: number; img: string; desc?: string; copy?: { label: string; value: string }; copy2?: { label: string; value: string }; blocks?: Block[]; unnamed?: boolean; fresh?: boolean; agent?: AgentMode; acts?: ChapterAct }
 export const blocksOf = (c: Chapter): Block[] => c.blocks ?? [c.copy, c.copy2].flatMap((cp, k) => (cp ? [{ id: `${c.id}-copy${k}`, kind: 'copy' as const, ...cp }] : []))
 /* quote = the text it was left on, when made from a selection in a document (rich text bubble › Comment) */
-export type Comment = { id: string; who: string; at: number; text: string; ago: string; quote?: string }
+export type Comment = { id: string; who: string; at: number; text: string; ago: string; quote?: string; on?: 'skill' }
 export type Item = {
   id: string
   kind: 'recording' | 'article' | 'folder'

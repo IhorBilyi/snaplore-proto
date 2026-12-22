@@ -211,7 +211,8 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
           </>}
         </article>
       </div>
-      {cmtOpen && !hist && <CommentsAside it={it} signedOut={signedOut} mode="doc" onClose={() => setCmtOpen(false)} />}
+      {/* Version history takes the panel's place at once, so the two never slide past each other */}
+      {!hist && <CommentsAside open={cmtOpen} it={it} signedOut={signedOut} mode="doc" onClose={() => setCmtOpen(false)} />}
       <AnimatePresence>{hist && owner && (
         <VersionPanel it={it} sel={sel} onSel={setSel} highlight={highlight} onHighlight={setHighlight}
           onClose={() => { setHist(false); setSel(CURRENT) }} onRestore={() => setRestoring(true)} onCopy={makeCopy} />
