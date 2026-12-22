@@ -181,7 +181,7 @@ function exampleBody(kind: ExampleKind, meta?: string): { w: number; h: number; 
   }
 }
 
-/* A tab can change what a state says while it stays up (Inbox, Drafts, All spaces). True from the first such change:
+/* A tab can change what a state says while it stays up (Notifications, Drafts, All spaces). True from the first such change:
    the piece is built anew under a new key and comes into focus where it stands (es-swap), instead of switching. */
 function useSwapped(what: string | undefined) {
   const [prev, setPrev] = useState(what)

@@ -224,14 +224,14 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
     ],
   },
   {
-    /* Dec 15: every empty state, one jump each. "New account" = nothing recorded, no spaces, empty Inbox (also a Simulate switch). */
+    /* Dec 15: every empty state, one jump each. "New account" = nothing recorded, no spaces, empty Notifications (also a Simulate switch). */
     group: 'Empty states', items: [
       ['Home · first time', () => emptyAt({ name: 'home' })],
       ['Library', () => emptyAt({ name: 'library' })],
       ['Private files', () => emptyAt({ name: 'library', space: 'me' })],
       ['Shared with me', () => emptyAt({ name: 'library', view: 'shared' })],
       ['Trash', () => emptyAt({ name: 'library', view: 'trash' })],
-      ['Inbox', () => { emptyAt({ name: 'home' }); set({ review: false }); navDemo('notifs') }],
+      ['Notifications', () => { emptyAt({ name: 'home' }); set({ review: false }); navDemo('notifs') }],
       ['All spaces', () => emptyAt({ name: 'spaces' })],
       ['Space · just created', () => { reset(); const id = 'n-empty'; set((s) => ({ navOpen: true, spaces: [{ id, name: 'Customer success', color: 'teal', letter: 'C', count: 0, desc: '', access: 'joined', vis: 'org', role: 'owner', createdBy: 'marta', created: Date.now(), activity: Date.now(), members: 1, folderCount: 0 }, ...s.spaces], pinnedSpaces: [...s.pinnedSpaces, id] })); go({ name: 'library', space: id }) }],
       ['Folder', () => { reset(); set((s) => ({ navOpen: true, items: [{ id: 'f-empty', kind: 'folder', title: 'Release notes', owner: 'marta', duration: 0, img: '', chapters: [], views: 0, comments: [], commentCount: 0, date: 'Just now', group: 'This week', count: 0, previews: [], slug: 'release-notes' }, ...s.items] })); go({ name: 'library', folder: 'release-notes' }) }],
@@ -247,7 +247,7 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
   },
 ]
 
-/* A new account (nothing recorded, no spaces, empty Inbox), opened on one page */
+/* A new account (nothing recorded, no spaces, empty Notifications), opened on one page */
 function emptyAt(route: Route) { reset(); setEmptyAccount(true); set({ navOpen: true }); go(route) }
 
 /* Open a watch page as owner, recipient or signed-out visitor */

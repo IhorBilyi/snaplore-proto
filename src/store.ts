@@ -202,7 +202,7 @@ export function useStore<T>(sel: (s: State) => T): T {
   return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => sel(state))
 }
 /* "New account" (was "Empty library"): a real empty workspace, so every screen shows its own empty state:
-   no videos, guides, documents or folders, an empty Inbox, no spaces but Private. Switching it off puts everything back. */
+   no videos, guides, documents or folders, empty Notifications, no spaces but Private. Switching it off puts everything back. */
 let beforeEmpty: Partial<State> | null = null
 export const setEmptyAccount = (v: boolean) => {
   if (v === state.sim.empty) return

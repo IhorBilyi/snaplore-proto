@@ -1,5 +1,5 @@
 /* Content retention (Version B, Ihor Dec 15): the workspace keeps recordings for a set time (Settings › Retention),
-   then they expire. Within two weeks of that, the owner sees it (banner on the page, badge on the card, Home Inbox,
+   then they expire. Within two weeks of that, the owner sees it (banner on the page, badge on the card, Home Notifications,
    Library "Expiring" filter) and can keep it for the long term. Forever = nothing expires. */
 import type { Item } from './data'
 import { get, set, updateItem } from './store'

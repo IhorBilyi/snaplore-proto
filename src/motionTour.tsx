@@ -34,7 +34,7 @@ const btn = (text: string) => withText('button', text)
 const panelTab = (name: string) => withText('[role="tab"]', name)
 /* a prompt row by the start of its label ("Find chapters", "Mention a teammate") */
 const prompt = (label: string) => all('[data-prompts] button').find((b) => b.textContent?.trim().startsWith(label))
-const inbox = () => q('[role="dialog"][aria-label="Inbox"]')
+const notifSheet = () => q('[role="dialog"][aria-label="Notifications"]')
 /* a React-controlled field takes a new value through the native setter plus an input event */
 function type(input: HTMLInputElement, value: string) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
@@ -125,7 +125,7 @@ function base(newAccount: boolean) {
   if (newAccount) setEmptyAccount(true)
   set({ navOpen: true, review: false })
 }
-/* a new account: nothing recorded, no spaces, an empty Inbox */
+/* a new account: nothing recorded, no spaces, empty Notifications */
 const fresh = (route: Route) => { base(true); go(route) }
 /* the usual account */
 const full = (route: Route) => { base(false); go(route) }
@@ -158,8 +158,8 @@ async function panel(c: Ctx, name: 'Chapters' | 'Comments' | 'Transcript') {
   window.dispatchEvent(new Event('snaplore:show-chapters'))
   ;(await c.until(() => panelTab(name))).click()
 }
-async function openInbox(c: Ctx) {
-  await c.until(() => !inbox()) // a sheet left open keeps its tab and switch: let it close first
+async function openNotifs(c: Ctx) {
+  await c.until(() => !notifSheet()) // a sheet left open keeps its tab and switch: let it close first
   navDemo('notifs')
 }
 /* the Library's filter row, once its first-load skeleton is gone */
@@ -186,7 +186,7 @@ const state = (kind: string) => () => q(`[data-empty="${kind}"]`)
 const STEPS: Step[] = [
   /* D9 · Start here: starter cards on pages, prompts in panels */
   { id: 'home', group: 'Start here', title: 'Home · first time', see: starter, run: () => fresh({ name: 'home' }),
-    note: 'With nothing in the Inbox or the spaces yet, Home is only Start here: the three cards rise into focus one after another, and each card’s art makes its small move as it lands.' },
+    note: 'With nothing in Notifications or the spaces yet, Home is only Start here: the three cards rise into focus one after another, and each card’s art makes its small move as it lands.' },
   { id: 'library', group: 'Start here', title: 'Library', see: starter, run: () => fresh({ name: 'library' }),
     note: 'The title, the line, then the three cards, 70ms apart. Each is most of the way in at once and settles for half a second. The dot, the arrow and the line move last.' },
   { id: 'hover', group: 'Start here', title: 'Cards on hover', see: starter, run: () => fresh({ name: 'library' }), on: 'library',
@@ -250,8 +250,8 @@ const STEPS: Step[] = [
   { id: 'groups', group: 'Example', title: 'Settings · Groups', see: state('group'),
     run: () => { base(false); set({ groups: [] }); go({ name: 'settings', tab: 'groups' }) },
     note: 'The same example inside a settings page.' },
-  { id: 'inbox', group: 'Example', title: 'Inbox', see: () => q('[data-empty="mention"]', inbox() ?? undefined),
-    run: async (c) => { fresh({ name: 'settings', tab: 'profile' }); await openInbox(c) }, // Settings has no empty state of its own to play behind the sheet
+  { id: 'inbox', group: 'Example', title: 'Notifications', see: () => q('[data-empty="mention"]', notifSheet() ?? undefined),
+    run: async (c) => { fresh({ name: 'settings', tab: 'profile' }); await openNotifs(c) }, // Settings has no empty state of its own to play behind the sheet
     note: 'The sheet slides in and the example comes in with it: card, ghost, tag, then the text.' },
   { id: 'views', group: 'Example', title: 'Video · Views', see: state('viewer'),
     run: async (c) => {
@@ -295,12 +295,12 @@ const STEPS: Step[] = [
       if (chip && chip.getAttribute('aria-pressed') !== 'true') chip.click()
     },
     note: 'The same quiet entrance when two filters leave nothing.' },
-  { id: 'unread', group: 'Dead ends', title: 'Inbox · Nothing unread', see: () => q('[data-empty="note"]', inbox() ?? undefined),
+  { id: 'unread', group: 'Dead ends', title: 'Notifications · Nothing unread', see: () => q('[data-empty="note"]', notifSheet() ?? undefined),
     run: async (c) => {
       full({ name: 'home' })
       set((s) => ({ notifs: s.notifs.map((n) => ({ ...n, unread: false })) }))
-      await openInbox(c)
-      const sw = await c.until(() => q('[role="switch"]', inbox() ?? undefined))
+      await openNotifs(c)
+      const sw = await c.until(() => q('[role="switch"]', notifSheet() ?? undefined))
       await c.wait(650)
       if (sw.getAttribute('aria-checked') !== 'true') sw.click()
     },
@@ -313,8 +313,8 @@ const STEPS: Step[] = [
   { id: 'same', group: 'In place', title: 'Same look, no replay', see: starter, run: () => fresh({ name: 'library' }),
     note: 'Library and Private files show the same three cards, so going between them replays nothing (no blinking).',
     try: 'Click All private files, then Library, in the sidebar.' },
-  { id: 'tabs', group: 'In place', title: 'Tabs swap in place', see: () => q('[data-empty="mention"]', inbox() ?? undefined),
-    run: async (c) => { fresh({ name: 'settings', tab: 'profile' }); await openInbox(c) }, // Settings has no empty state of its own to play behind the sheet
+  { id: 'tabs', group: 'In place', title: 'Tabs swap in place', see: () => q('[data-empty="mention"]', notifSheet() ?? undefined),
+    run: async (c) => { fresh({ name: 'settings', tab: 'profile' }); await openNotifs(c) }, // Settings has no empty state of its own to play behind the sheet
     note: 'A tab changes the example and the words where they stand: only what changed comes back into focus, nothing travels. Drafts and All spaces do the same.',
     try: 'Switch between All, Mentions and Requests.' },
 ]
@@ -330,7 +330,7 @@ async function open(i: number, force = false) {
   screen = s.on ?? s.id
   const c = ctx(my)
   try {
-    inbox()?.querySelector<HTMLElement>('button[aria-label="Close"]')?.click()
+    notifSheet()?.querySelector<HTMLElement>('button[aria-label="Close"]')?.click()
     replayEntrances()
     const page = pageOf(get().route), before = new WeakSet(entrances())
     await s.run(c)

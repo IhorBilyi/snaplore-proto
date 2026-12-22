@@ -41,7 +41,7 @@ export const kindKey = (it: { kind?: string; entity?: string }): KindKey => (it.
 export const KIND_ICON: Record<KindKey, LucideIcon> = { video: Video, guide: GuideIcon, doc: FileText }
 export const KIND_TEXT: Record<KindKey, string> = { video: 'text-kind-video', guide: 'text-kind-guide', doc: 'text-kind-doc' }
 export const KIND_HOVER: Record<KindKey, string> = { video: 'hover:bg-kind-video-hover', guide: 'hover:bg-kind-guide-hover', doc: 'hover:bg-kind-doc-hover' }
-/* Kind tile behind a kind icon (Ihor Dec 15, Home Inbox): same subtle tints as the Create menu tiles */
+/* Kind tile behind a kind icon (Ihor Dec 15, Home Notifications): same subtle tints as the Create menu tiles */
 export const KIND_TILE: Record<KindKey, string> = { video: 'bg-rec-subtle', guide: 'bg-guide-subtle', doc: 'bg-accent-subtle' }
 export const KIND_BG: Record<KindKey, string> = { video: 'bg-kind-video-hover', guide: 'bg-kind-guide-hover', doc: 'bg-kind-doc-hover' }
 export const KIND_TINT: Record<KindKey, string> = { video: 'bg-kind-video-tint', guide: 'bg-kind-guide-tint', doc: 'bg-kind-doc-tint' }

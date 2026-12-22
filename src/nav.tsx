@@ -1,7 +1,7 @@
 import { AgentTile, agentPending, openAgentApprove } from './agentrec'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  ArrowUp, ChevronsUpDown, Inbox, House, LayoutGrid, Check, CheckCheck, ChevronDown, FileText, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
+  ArrowUp, ChevronsUpDown, Bell, House, LayoutGrid, Check, CheckCheck, ChevronDown, FileText, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
   ArrowDown, FilePlus2, FileStack, Group, Merge, Pencil, Ungroup,
   FilePen, Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, X, EyeOff, Archive, FolderPlus, CreditCard, Blocks, Smartphone, Plug, type LucideIcon,
 } from 'lucide-react'
@@ -209,7 +209,7 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
   const team = useTeam()
   const { c } = useNav()
   const unread = useStore((s) => s.notifs.filter((n) => n.unread).length)
-  // R01c (Ihor Dec 9): counts only on Inbox (renamed from Notifications, Ihor Dec 15)
+  // R01c (Ihor Dec 9): counts only on Notifications (was Inbox Dec 15–22; name and bell back, Ihor Dec 22)
   const counts: Partial<Record<NavItemId, number>> = {}
   const shown = NAV_ITEMS
   return (
@@ -238,7 +238,7 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
       <span className="h-3 shrink-0" />
       {/* Every global item is always in the sidebar: no More, no Customize (Ihor Dec 7) */}
       {shown.map((it) => <NavRow key={it.id} icon={it.icon} label={it.label} count={counts[it.id]} active={active.item === it.id} onClick={it.go}>{it.id === 'ask' ? <SearchAiIcon size={16} /> : undefined}</NavRow>)}
-      <div data-nav-notifs className="shrink-0"><NavRow icon={Inbox} label="Inbox" count={unread || undefined} dot={unread > 0} active={pop === 'notifs'} onClick={() => setPop(pop === 'notifs' ? null : 'notifs')} /></div>
+      <div data-nav-notifs className="shrink-0"><NavRow icon={Bell} label="Notifications" count={unread || undefined} dot={unread > 0} active={pop === 'notifs'} onClick={() => setPop(pop === 'notifs' ? null : 'notifs')} /></div>
       <span className="h-[18px] shrink-0" />
       {/* Dec 15 (Ihor): collapsed rail keeps a tight column of space tiles (no Private icon) */}
       {c && team && <RailSpaces active={active} />}
@@ -887,7 +887,7 @@ function AccountMenu({ close }: { close: () => void }) {
   )
 }
 
-/* ---------- Inbox sheet (was Notifications; N6, Ihor Dec 11; renamed Dec 15) ----------
+/* ---------- Notifications sheet (N6, Ihor Dec 11; called Inbox Dec 15–22) ----------
    N3's sheet from the right edge over a dimmed page + N2's plain list grouped by day.
    Rows: 20 side padding, 32 avatar, names + object in Medium ink, verb in grey, meta under the title,
    quote as a 2px rule (2 lines max), unread = 6px coral dot in the gutter, thumbnail only for shared / ready. */
@@ -914,11 +914,11 @@ function NotificationsSheet({ close }: { close: () => void }) {
     <div className="absolute inset-0 z-[60]">
       <motion.div className="absolute inset-0 bg-[#19181873]" onClick={close}
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: T.exit }} transition={T.ui} />
-      <motion.aside role="dialog" aria-label="Inbox"
+      <motion.aside role="dialog" aria-label="Notifications"
         initial={{ x: 32, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 32, opacity: 0, transition: T.exit }} transition={T.ui}
         className="absolute inset-y-0 right-0 w-[440px] max-w-full bg-white shadow-popup flex flex-col">
         <div className="h-16 shrink-0 flex items-center gap-0.5 pl-5 pr-3.5">
-          <h2 className="flex-1 text-[18px] leading-6 font-semibold tracking-[-0.5px]">Inbox</h2>
+          <h2 className="flex-1 text-[18px] leading-6 font-semibold tracking-[-0.5px]">Notifications</h2>
           <IconBtn icon={CheckCheck} label="Mark all as read" onClick={readAll} />
           <IconBtn icon={Settings} label="Notification settings" onClick={() => { go({ name: 'settings', tab: 'notifications' }); close() }} />
           <span className="w-px h-4 bg-line mx-1.5" />
@@ -937,11 +937,11 @@ function NotificationsSheet({ close }: { close: () => void }) {
           {shown.length === 0 && (
             <div className="h-full flex flex-col items-center justify-center pb-20">
               {unreadOnly && notifs.length > 0 ? (
-                <EmptyNote icon={CheckCheck} title="Nothing unread" text={tab === 'mention' ? 'You’ve read every mention.' : tab === 'request' ? 'You’ve seen every request.' : 'You’ve read everything in your inbox.'}>
+                <EmptyNote icon={CheckCheck} title="Nothing unread" text={tab === 'mention' ? 'You’ve read every mention.' : tab === 'request' ? 'You’ve seen every request.' : 'You’ve read all your notifications.'}>
                   <Btn size="sm" onClick={() => setUnreadOnly(false)}>Show read notifications</Btn>
                 </EmptyNote>
               ) : (
-                <EmptyNote example={tab === 'request' ? 'request' : 'mention'} title={tab === 'mention' ? 'No mentions yet' : tab === 'request' ? 'No requests' : 'Your inbox is empty'}
+                <EmptyNote example={tab === 'request' ? 'request' : 'mention'} title={tab === 'mention' ? 'No mentions yet' : tab === 'request' ? 'No requests' : 'No notifications yet'}
                   text={tab === 'mention' ? 'When someone @mentions you in a comment, it shows up here.' : tab === 'request' ? 'Requests to join spaces you manage show up here.' : 'Comments on your videos, mentions and requests to join your spaces show up here.'} />
               )}
             </div>

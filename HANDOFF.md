@@ -61,7 +61,7 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] Chapter verb is **Find**: Find chapters, Find the rest, Find chapters again. Never "Generate chapters".
 - [ ] **Spaces**: shared areas (the old app's "workspaces"). Visibility: Private / Everyone in Acme / Public. Roles: Admin / Can edit / Can view.
 - [ ] **Private**: the user's own area (was "Personal", then "My drafts"). Code id `me`.
-- [ ] **Inbox**: the name for notifications and Home's "Needs you". Notification *settings* keep the name Notifications.
+- [ ] **Notifications** (Ihor Dec 22, reverses the Dec 15 rename to Inbox): the name for the nav item, its sheet and the Home panel, with a bell icon. Same word as Settings › Notifications.
 - [ ] **Library**, **Shared**, **Trash**: top nav. Trash stays in the top nav, not at the sidebar bottom.
 - [ ] Kind colours: Video coral, Guide teal, Document blue (`--color-kind-*` in `src/index.css`).
 
@@ -179,12 +179,12 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] No illustrations. Three kinds, picked by what the person can do next.
 - [ ] **Start here (D9)** where the screen can promote its first actions.
   - [ ] Pages: three starter cards, Record a video / Upload a video / Write a document (`Starter`, `StarterCards`). Home first time, Library, Private files, a space or folder you can add to.
-  - [ ] Home first time with nothing in the Inbox and nothing new in your spaces: only Start here, the two panels are not shown (Ihor Dec 22). They come back as soon as either has something.
+  - [ ] Home first time with nothing in Notifications and nothing new in your spaces: only Start here, the two panels are not shown (Ihor Dec 22). They come back as soon as either has something.
   - [ ] Prompt rows: the icon is centred vertically in the row, also when the row has a second line (Ihor Dec 22).
   - [ ] Gap between a heading and the cards or prompts it introduces (Ihor Dec 22, each 4 px tighter): Home section heading 8 px, page starter text to cards 20 px, panel text to prompts 12 px, the line to the prompts under a document 6 px.
   - [ ] Panels: prompt rows (`Prompts`). Chapters, owner: Find chapters (Snaplore marks and names them) + Add a chapter at m:ss. Comments: Ask a question / Leave a note at m:ss (Suggest a change on documents and articles) / Mention a teammate; each one focuses the comment field. Signed out: Sign up to comment.
 - [ ] **Example (D8)** where nothing is here yet and there is no first action to promote: one finished item exactly as it will look, tagged "Example", on a ghost of the next one (`Example`, 16 kinds).
-  - [ ] Shared with me, Trash, Inbox (sheet + Home panels), Drafts (both tabs), All spaces (none / joined / pinned / archived), Space folders, read-only space or folder, Nothing expiring, No views, Groups, chapters and comments for people who can only view.
+  - [ ] Shared with me, Trash, Notifications (sheet + Home panels), Drafts (both tabs), All spaces (none / joined / pinned / archived), Space folders, read-only space or folder, Nothing expiring, No views, Groups, chapters and comments for people who can only view.
   - [ ] Examples can't be clicked and are hidden from screen readers.
 - [ ] **Icon tile** for dead ends, where an example would mislead: no search results, no filter match, Nothing unread, No transcript (the owner gets Try again), settings lists with no match.
 - [ ] Copy: title says what is missing, one line says when it fills up, at most one button. Library drops sort, filters and the grid/list toggle when a page has nothing at all.
@@ -195,7 +195,7 @@ Updated Dec 16, 2026 · main `9ff62dc`
   - [ ] Step between pieces: 70 ms on pages, 55 ms in panels, 50 ms on dead ends. A whole state is in within about 0.8 s and readable after about 0.3 s.
   - [ ] Dead ends (icon tile) are quieter, not silent: the tile grows from 80% to 104.5% and settles (460 ms), the lines rise 5 px (400 ms). A search that finds nothing shows this once and does not replay while typing. Home's "You're all caught up" line only fades (you can meet it many times a day).
   - [ ] Nothing replays while a state stays up: not while typing, not while the video time in a prompt ticks.
-  - [ ] A tab that changes what a state says (Inbox, Drafts, All spaces): only the piece that changed comes back into focus where it stands (fade + 3 px blur, 240 ms). No travel, no stagger, and the entrance does not play again.
+  - [ ] A tab that changes what a state says (Notifications, Drafts, All spaces): only the piece that changed comes back into focus where it stands (fade + 3 px blur, 240 ms). No travel, no stagger, and the entrance does not play again.
   - [ ] Moving between Library places keeps the no-blink rule: an empty state that replaces one with the same look (Library → Private files, Shared → Favourites) does not come in again. A different look (Library → Shared → Trash) does.
   - [ ] Starter cards answer the pointer (hover-capable devices only): the record dot grows to 120% and the upload arrow lifts 3 px on a soft spring (340 ms, `cubic-bezier(0.34, 1.4, 0.64, 1)`); the document's last line writes on and the caret moves with it (380 ms).
   - [ ] Find chapters: icon and spinner cross-fade with the shared `Swap` (blur 2 px, 160 ms); the rows don't move.
@@ -217,7 +217,7 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 | Branding, custom domain, SSO | No | No | No | Yes |
 | "Made with Snaplore" mark | Yes | No | No | No |
 
-- [ ] **No spaces at all on Free and Pro** (Ihor, Dec 15). No teaser rows, no Space in the Create menu, no space bylines. Everything lives in Private; Home is Inbox only.
+- [ ] **No spaces at all on Free and Pro** (Ihor, Dec 15). No teaser rows, no Space in the Create menu, no space bylines. Everything lives in Private; Home is Notifications only.
 - [ ] Upgrade moment = dialog showing your plan vs the needed plan, then carries on with what was interrupted.
 - [ ] Source: `src/plans.tsx` (`PLAN_TABLE`, `PLAN_LIMITS`, `UPGRADE` copy per reason).
 - [ ] Not enforced in the prototype: 5 min length limit, analytics / branding gates, downgrade and over-limit states.
@@ -227,7 +227,7 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Workspace setting: Forever / 2 years / 1 year / 90 days (soft delete: the recording goes to Trash).
 - [ ] Trash: "Delete forever after" 7 / 14 / 30 / 60 / 90 days, default 30 (hard delete, doc G11, Figma R1 1574:4040). Choosing fewer days than some items have already spent in Trash asks first, then deletes those forever. Trash page, its empty state and Remove-member copy use the set days.
 - [ ] Free and Pro: no retention controls (Team badge). Recordings never expire, Trash is fixed at 30 days.
-- [ ] Owner sees expiry in the last 14 days: page banner, card badge, Library "Expiring" filter, Home Inbox row, "Keep for the long term".
+- [ ] Owner sees expiry in the last 14 days: page banner, card badge, Library "Expiring" filter, Home Notifications row, "Keep for the long term".
 - [ ] Prototype expiry dates are seeded and never change with the setting. Nothing actually expires. No expired state is designed.
 - [ ] Per space: "Keep videos for the long term" (space Settings › General) overrides the workspace setting for that space. Settings › Retention lists those spaces.
 
@@ -270,7 +270,7 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Tabs: underline style
 - [ ] Toast with coral timer bar
 - [ ] Library card: preview first, title below, kind icon tile in the footer
-- [ ] Home: cards + Inbox + In your spaces (`1484:5023`)
+- [ ] Home: cards + Notifications + In your spaces (`1484:5023`)
 - [ ] Recording bar, extension popup, trim modal states
 - [ ] Empty states: Start here cards and prompts (D9), Example previews (D8), icon tile for dead ends (section 4, Figma `1658:3942`)
 
@@ -288,7 +288,7 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Record on your phone (QR dialog)
 - [ ] Agent permission per chapter on Guides (doc G6, `src/agents.tsx`): Auto / On its own / Ask first / Never in the chapter editor, a quiet mark on non-Auto rows, ··· › Agent permissions… for all chapters. Chapters that delete, pay, send or submit always ask first (`acts` on the chapter, keyword fallback). Owner only. Awaiting Ihor's review
 - [ ] Agent skill file on Guides (doc G5, Ihor picked S1, `src/skill.tsx`, `Item.skill`): 4th side-panel tab "Skill" for the owner (other tabs go icon-only). States: not made → making (Stop) → Draft → Approved; chapters changed after approval = Out of date (Regenerate / Keep as is). Sections Description, How an agent uses it (On screen / Walk-through), Before you start, Steps (= chapters), Check it worked, Never do; click a line to edit, editing an approved skill puts it back to Draft. View file / Copy / Download SKILL.md, ··· Regenerate, Back to draft, Remove (confirm + Undo). Also ··· › Agent skill on the guide. Seed: g-export has a draft
-- [ ] Guides recorded by AI agents over MCP (rest of doc G5, `src/agentrec.tsx`, `Item.agentRec`): land in Private as "Needs approval" (Library badge), skill off. Approval bar above the player (Discard / Review skill / Approve), Drafts › From agents tab (also listed in All drafts), Inbox entry with Approve / Review. Approve opens a check (chapters named, skill drafted, chapters that always ask first, personal data blurred) + Publish to space (suggested by the agent) → moved to that space, skill approved, Undo. Discard → Trash with Undo. Seeds g-agent-stripe (Claude Code, Finance) and g-agent-apikey (Claude Desktop, Engineering)
+- [ ] Guides recorded by AI agents over MCP (rest of doc G5, `src/agentrec.tsx`, `Item.agentRec`): land in Private as "Needs approval" (Library badge), skill off. Approval bar above the player (Discard / Review skill / Approve), Drafts › From agents tab (also listed in All drafts), Notifications entry with Approve / Review. Approve opens a check (chapters named, skill drafted, chapters that always ask first, personal data blurred) + Publish to space (suggested by the agent) → moved to that space, skill approved, Undo. Discard → Trash with Undo. Seeds g-agent-stripe (Claude Code, Finance) and g-agent-apikey (Claude Desktop, Engineering)
 
 **Open, awaiting Ihor's pick (do not build as final)**
 - [ ] Telling a Guide from a plain Video in lists (`1256:40211`)

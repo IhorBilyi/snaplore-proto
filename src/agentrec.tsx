@@ -1,7 +1,7 @@
 /* Guides recorded by AI agents (rest of doc G5, Ihor Dec 18 "Build it": S5 bar + G5-B Drafts › From agents + G5-C check,
    Figma 1569:8108 and page 1580:3673). An AI client connected over MCP (Settings › AI clients) can record a guide for you.
    It lands in Private and waits: only you see it, and its agent skill is off. You approve it from the bar on the guide,
-   from Drafts › From agents, or from the Inbox. Approve opens a short check (chapters, skill, chapters that always ask first,
+   from Drafts › From agents, or from Notifications. Approve opens a short check (chapters, skill, chapters that always ask first,
    personal data blurred) and asks which space to publish to. Approve = moved to that space + skill approved.
    Discard moves it to Trash (with Undo). Item.agentRec = { by, at, space (suggested), blurred, approved }. */
 import { useEffect, useRef, useState } from 'react'

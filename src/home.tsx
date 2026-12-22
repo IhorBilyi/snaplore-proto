@@ -2,12 +2,12 @@
    Search or ask on top, then:
    · Jump back in: your 4 latest videos, guides and documents as Library cards
    · two equal panels side by side:
-       Inbox           a guide whose video changed, join requests, unread mentions (each with its one action)
+       Notifications   a guide whose video changed, join requests, unread mentions (each with its one action)
        In your spaces  what teammates added to the spaces you pinned
    Grid: 1104px column (48px sides in a 1200 content area), panel rows 60px, 32px lead column, 16px gaps.
    First time (Ihor Dec 21, empty states D9 + D8): "Start here" = the three starter cards where Jump back in will be;
    a panel that has never had anything shows one example row, tagged Example, above its line of text.
-   Dec 22 (Ihor): first time with nothing in the Inbox and nothing new in your spaces = only Start here, no panels.
+   Dec 22 (Ihor): first time with nothing in Notifications and nothing new in your spaces = only Start here, no panels.
    The gap under a section heading is 8px (was 12). */
 import { ChevronRight } from 'lucide-react'
 import { people, type Item } from './data'
@@ -100,7 +100,7 @@ export function HomePage() {
 
         {!startOnly && (
         <div className={cx('mt-6 grid gap-4 items-stretch', team ? 'grid-cols-2' : 'grid-cols-1')}>
-          <Panel title="Inbox" right={needCount > 0 ? <span className="h-5 min-w-5 px-1.5 rounded-full bg-rec-subtle text-rec text-[12px] font-medium flex items-center justify-center">{needCount}</span> : undefined}>
+          <Panel title="Notifications" right={needCount > 0 ? <span className="h-5 min-w-5 px-1.5 rounded-full bg-rec-subtle text-rec text-[12px] font-medium flex items-center justify-center">{needCount}</span> : undefined}>
             {guide && <Row lead={<LeadKind it={guide} />} hover={KIND_HOVER.guide} title={guide.title} sub="Video changed, check chapters 3–4" onClick={() => go({ name: 'watch', id: guide.id })}
               action={<Btn size="sm" onClick={(e) => { e.stopPropagation(); go({ name: 'watch', id: guide.id }) }}>Review</Btn>} />}
             {reviews.map((d) => <Row key={d.id} lead={<LeadKind it={d} />} hover={KIND_HOVER.doc} title={d.title} sub={`${first(d.owner)} sent it for approval · ${spaceName(spaceOf(d))}`} onClick={() => go({ name: 'watch', id: d.id })}
@@ -113,10 +113,10 @@ export function HomePage() {
               action={<Btn size="sm" onClick={(e) => { e.stopPropagation(); openMention(n) }}>Reply</Btn>} />)}
             {/* never had anything = show what will land here (D8); had things and cleared them = just say so */}
             {needCount === 0 && notifs.length === 0 && <ExampleRow title={<><span className="font-medium">Maya K.</span> <span className="font-normal text-secondary">mentioned you in</span> <span className="font-medium">Onboarding walkthrough</span></>} sub="“Can you show this step again?”" />}
-            {needCount === 0 && <PanelEmpty tight={notifs.length === 0} title={notifs.length ? 'You’re all caught up' : 'Your inbox is empty'} text="Mentions, requests to join and documents waiting for your review show up here." />}
+            {needCount === 0 && <PanelEmpty tight={notifs.length === 0} title={notifs.length ? 'You’re all caught up' : 'No notifications yet'} text="Mentions, requests to join and documents waiting for your review show up here." />}
           </Panel>
 
-          {/* Plans (Ihor Dec 15): Free and Pro have no spaces at all, so Home is just the Inbox */}
+          {/* Plans (Ihor Dec 15): Free and Pro have no spaces at all, so Home is just Notifications */}
           {team && (
           <Panel title="In your spaces" right={<LinkBtn label="All activity" onClick={() => go({ name: 'spaces' })} />}>
             {fresh.slice(0, Math.max(3, needCount)).map((it) => (
