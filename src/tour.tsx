@@ -237,86 +237,75 @@ const ALL: Entry[] = [
 
 /* ---------- Dec 21–22 changes (?tour=changes), newest last ---------- */
 const CHANGES: Entry[] = [
-  { id: 'C1', title: 'Coral is the one primary colour', status: 'Dec 21', screens: [
-    { label: 'Document · Ask AI and / menu in coral', run: () => watch('a-invite'), tip: 'Select text › Ask AI, or type / on an empty line: the AI group, Write with AI and Generate image are coral. Links and primary buttons too.' },
-    { label: 'Library · selected card wash', run: () => at({ name: 'library', space: 's0' }), tip: 'Click a card: the selection wash is coral.' },
+  { id: 'C1', title: 'Ask AI in documents', status: 'Features worked on Dec 21–22 · refinements are not listed', screens: [
+    { label: 'Document · Ask AI', run: () => watch('a-invite'), tip: 'Select text › Ask AI, or type / on an empty line for the AI group.' },
   ] },
-  { id: 'C2', title: 'Co-editing menu: just Editing or Viewing', status: 'Dec 21', screens: [
-    { label: 'Document · avatars in the header', run: () => watch('a-invite'), tip: 'Click the avatar stack: no Jump to, each person reads Editing or Viewing.' },
+  { id: 'C2', title: 'Co-editing', status: 'Dec 21', screens: [
+    { label: 'Document · people in the header', run: () => watch('a-invite'), tip: 'Click the avatar stack to see who is editing or viewing.' },
   ] },
-  { id: 'C3', title: 'Version history: grey selection, no Published chip', status: 'Dec 21', screens: [
-    { label: 'Version history panel', run: () => { watch('a-invite'); fire('snaplore:history') }, tip: 'The selected version row is neutral grey.' },
+  { id: 'C3', title: 'Version history', status: 'Dec 21', screens: [
+    { label: 'Version history panel', run: () => { watch('a-invite'); fire('snaplore:history') } },
   ] },
-  { id: 'C4', title: 'Archive: shorter dialog and banner', status: 'Dec 21', screens: [
-    { label: 'Archive dialog', run: () => { at({ name: 'library', space: 's0' }); later(() => set({ archiveFor: 'd-relnotes' })) }, tip: 'No explainer text.' },
-    { label: 'Archived document · author', run: () => watch('d-relnotes-nov'), tip: '"Unarchive to edit it again." with only Unarchive.' },
+  { id: 'C4', title: 'Archive', status: 'Dec 21', screens: [
+    { label: 'Archive dialog', run: () => { at({ name: 'library', space: 's0' }); later(() => set({ archiveFor: 'd-relnotes' })) } },
+    { label: 'Space ··· menu › Show archived', run: () => { at({ name: 'library', space: 's0' }); later(() => navDemo('space-menu')) } },
+    { label: 'Archived document · author', run: () => watch('d-relnotes-nov') },
   ] },
-  { id: 'C5', title: 'Show archived in the space ··· menu', status: 'Dec 21', screens: [
-    { label: 'Space ··· menu', run: () => { at({ name: 'library', space: 's0' }); later(() => navDemo('space-menu')) }, tip: 'Show archived is an item here (checked when on), no switch on the page.' },
-    { label: 'Show archived on', run: () => { at({ name: 'library', space: 's0' }); set({ showArchived: true }) } },
-  ] },
-  { id: 'C6', title: 'Members: filters in one row', status: 'Dec 21', screens: [
-    { label: 'Settings › Members', run: () => settings('members'), tip: 'Search and filters on one row, same 40px height. What each role can do sits next to the count. No two-factor chip on rows.' },
-  ] },
-  { id: 'C7', title: 'Active sessions: one button', status: 'Dec 21', screens: [
-    { label: 'Settings › Active sessions', run: () => settings('sessions'), tip: 'Only "Sign out of all other devices", left-aligned.' },
-  ] },
-  { id: 'C8', title: 'AI clients: no "Another MCP client?" note', status: 'Dec 21', screens: [
-    { label: 'Settings › AI clients', run: () => settings('ai-clients') },
-  ] },
-  { id: 'C9', title: 'Auto-update instead of out of date', status: 'Dec 21', screens: [
-    { label: 'Guide · translations follow chapter edits', run: () => watch('g-export', 'guide'), tip: 'Edit a chapter: translations re-translate on their own, edited scripts re-voice, the approved skill follows.' },
-    { label: 'Out of date banner in coral', run: () => watch('g-sso'), tip: 'Manual Mark as out of date stays; banner and badge are coral, the dialog button is primary.' },
-  ] },
-  { id: 'C10', title: 'Solid chips on card previews', status: 'Dec 21', screens: [
-    { label: 'Library grid', run: () => at({ name: 'library', space: 'me' }), tip: 'Chips over previews are solid with white text.' },
-  ] },
-  { id: 'C11', title: 'Skill is a tab in the top switch', status: 'Dec 21', screens: [
-    { label: 'Guide › Skill', run: () => watch('g-export', 'skill'), tip: 'Video · Article · Slides · Skill (owner only). Gone from the side panel.' },
-  ] },
-  { id: 'C12', title: 'Agent approval bar in coral', status: 'Dec 21', screens: [
-    { label: 'Guide recorded by an agent', run: () => watch('g-agent-stripe') },
-  ] },
-  { id: 'C13', title: 'Drafts page matches your Figma', status: 'Dec 21', screens: [
-    { label: 'Drafts', run: () => at({ name: 'drafts' }), tip: 'Subtitle "Only visible to you", no second line under row titles.' },
-  ] },
-  { id: 'C14', title: 'Dialogs dim the side nav too', status: 'Dec 21', screens: [
-    { label: 'Archive dialog over the open sidebar', run: () => { at({ name: 'library', space: 's0' }); later(() => set({ archiveFor: 'd-relnotes' })) } },
-  ] },
-  { id: 'C15', title: 'Sub-documents: Part of line + parent pill', status: 'Dec 21 · I1 + I3', screens: [
-    { label: 'Sub-document', run: () => watch('d-refund'), tip: '"Part of Payments help center" above the title; parents grouped in a grey pill in the header.' },
+  { id: 'C5', title: 'Sub-documents', status: 'Dec 21', screens: [
+    { label: 'Sub-document', run: () => watch('d-refund') },
     { label: 'Two levels down', run: () => watch('d-dispute-reply') },
   ] },
-  { id: 'C16', title: 'Status chips: a colour per status', status: 'Dec 21', screens: [
-    { label: 'Library grid · ink chip + dot', run: () => at({ name: 'library', space: 'me' }), tip: 'On thumbnails: ink chip with a colour dot.' },
-    { label: 'Drafts list · soft tints', run: () => at({ name: 'drafts' }), tip: 'Everywhere else: soft tints. Needs approval violet, Unpublished fuchsia, Expires and Out of date one red.' },
+  { id: 'C6', title: 'Status chips', status: 'Dec 21', screens: [
+    { label: 'Library grid', run: () => at({ name: 'library', space: 'me' }) },
+    { label: 'Drafts list', run: () => at({ name: 'drafts' }) },
   ] },
-  { id: 'C17', title: 'Languages menu holds narration', status: 'Dec 21 · narration bar removed', screens: [
-    { label: 'Guide · Languages menu (owner)', run: () => { watch('g-export'); fire('snaplore:languages', 300) }, tip: 'Languages plus narration source: Original, AI redub, script, none.' },
+  { id: 'C7', title: 'Drafts page', status: 'Dec 21', screens: [
+    { label: 'Drafts', run: () => at({ name: 'drafts' }) },
+  ] },
+  { id: 'C8', title: 'Members', status: 'Dec 21', screens: [
+    { label: 'Settings › Members', run: () => settings('members') },
+  ] },
+  { id: 'C9', title: 'Active sessions', status: 'Dec 21', screens: [
+    { label: 'Settings › Active sessions', run: () => settings('sessions') },
+  ] },
+  { id: 'C10', title: 'AI clients', status: 'Dec 21', screens: [
+    { label: 'Settings › AI clients', run: () => settings('ai-clients') },
+  ] },
+  { id: 'C11', title: 'Languages menu with narration', status: 'Dec 21 · replaces the narration bar', screens: [
+    { label: 'Guide · Languages menu (owner)', run: () => { watch('g-export'); fire('snaplore:languages', 300) }, tip: 'Languages plus narration source. Translations and narration update on their own when chapters change.' },
     { label: 'Reader · Languages menu', run: () => { asReader('g-export', { viewer: true }); fire('snaplore:languages', 300) } },
   ] },
-  { id: 'C18', title: 'Empty states: Start here + examples', status: 'Dec 21–22 · D9 + D8, with motion', screens: [
-    { label: 'Home · empty account', run: () => { at({ name: 'home' }); setEmptyAccount(true) }, tip: 'Only Start here when the panels have nothing. Every animation is also at ?motion.' },
+  { id: 'C12', title: 'Mark as out of date', status: 'Dec 21', screens: [
+    { label: 'Guide flagged out of date', run: () => watch('g-sso') },
+  ] },
+  { id: 'C13', title: 'Agent skill', status: 'Dec 21 · a tab in the top switch', screens: [
+    { label: 'Guide › Skill', run: () => watch('g-export', 'skill') },
+  ] },
+  { id: 'C14', title: 'Agent-recorded guide approval', status: 'Dec 21', screens: [
+    { label: 'Guide recorded by an agent', run: () => watch('g-agent-stripe') },
+  ] },
+  { id: 'C15', title: 'Empty states', status: 'Dec 21–22 · new', screens: [
+    { label: 'Home · empty account', run: () => { at({ name: 'home' }); setEmptyAccount(true) } },
     { label: 'Library · empty account', run: () => { at({ name: 'library' }); setEmptyAccount(true) } },
-    { label: 'Drafts · empty account', run: () => { at({ name: 'drafts' }); setEmptyAccount(true) }, tip: 'Prompt rows centre their icon, also in two-line rows.' },
+    { label: 'Drafts · empty account', run: () => { at({ name: 'drafts' }); setEmptyAccount(true) } },
   ] },
-  { id: 'C19', title: 'Notifications again, with a bell', status: 'Dec 22', screens: [
-    { label: 'Notifications sheet', run: () => { at({ name: 'home' }); later(() => navDemo('notifs')) }, tip: 'Nav item, sheet and the Home panel all say Notifications.' },
+  { id: 'C16', title: 'Notifications', status: 'Dec 22 · back from Inbox', screens: [
+    { label: 'Notifications sheet', run: () => { at({ name: 'home' }); later(() => navDemo('notifs')) } },
   ] },
-  { id: 'C20', title: 'Comments in a side panel', status: 'Dec 22', screens: [
-    { label: 'Document', run: () => { watch('a-invite'); fire('snaplore:comments') }, tip: 'Comment button starts the header group; comments no longer sit under the text.' },
+  { id: 'C17', title: 'Comments side panel', status: 'Dec 22 · new', screens: [
+    { label: 'Document', run: () => { watch('a-invite'); fire('snaplore:comments') } },
     { label: 'Guide › Article', run: () => { watch('g-export', 'article'); fire('snaplore:comments') } },
     { label: 'Guide › Slides', run: () => { watch('g-export', 'slides'); fire('snaplore:comments') } },
-    { label: 'Guide › Skill', run: () => { watch('g-export', 'skill'); fire('snaplore:comments') }, tip: 'Skill comments get a Skill chip and stay hidden from readers. The panel glides open and closed.' },
+    { label: 'Guide › Skill', run: () => { watch('g-export', 'skill'); fire('snaplore:comments') } },
   ] },
-  { id: 'C21', title: 'Collapsed sidebar keeps tiles in place', status: 'Dec 22', screens: [
-    { label: 'Library · collapsed sidebar', run: () => { at({ name: 'library' }); set({ navOpen: false }) }, tip: 'Space tiles keep size and position when opening; no All spaces icon.' },
+  { id: 'C18', title: 'Collapsed sidebar', status: 'Dec 22', screens: [
+    { label: 'Library · collapsed sidebar', run: () => { at({ name: 'library' }); set({ navOpen: false }) } },
   ] },
-  { id: 'C22', title: 'Side panel tabs fill the width', status: 'Dec 22', screens: [
-    { label: 'Video page side panel', run: () => watch('r-export'), tip: 'Tabs span the panel with the same padding on both sides.' },
+  { id: 'C19', title: 'Video page side panel', status: 'Dec 22', screens: [
+    { label: 'Video page', run: () => watch('r-export') },
   ] },
-  { id: 'C23', title: 'Add document has a blue kind tile', status: 'Dec 22', screens: [
-    { label: 'Video page · Add document', run: () => watch('r-export'), tip: 'Under the video: Add document with the blue Document tile, same as grid cards.' },
+  { id: 'C20', title: 'Add document under a video', status: 'Dec 22', screens: [
+    { label: 'Video page · Linked documents', run: () => watch('r-export'), tip: 'Scroll under the video.' },
   ] },
 ]
 
