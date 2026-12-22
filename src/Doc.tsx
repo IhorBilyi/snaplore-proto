@@ -8,7 +8,7 @@ import {
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { IMG, people, type DocBlock, type Item, type TextKind } from './data'
-import { Badge, Btn, Dialog, GuideIcon, Ic, KindIc, Logo, Menu, T, cx, fmt, useToast, type MenuItem } from './ui'
+import { Badge, Btn, Dialog, GuideIcon, Ic, KIND_TINT, KindIc, Logo, Menu, T, cx, fmt, useToast, type MenuItem } from './ui'
 import { get, go, set, updateItem, useStore } from './store'
 import { EmojiMenu, SelectionBubble, formatShortcut, type Turn } from './rte'
 import { AI_MS, IMAGE_STYLES, continuation, generateImage, type ImageStyle } from './aiText'
@@ -1273,7 +1273,10 @@ export function LinkedList({ it, owner, onWrite }: { it: Item; owner: boolean; o
       {owner && (
         <button onClick={() => (guide ? createLinkedDocument(it.id) : onWrite())}
           className="mt-1 -ml-2 h-8 px-2 rounded-[8px] inline-flex items-center gap-1.5 text-[13px] font-medium text-secondary hover:bg-kind-doc-hover hover:text-ink">
-          <Ic icon={Plus} size={14} /><Ic icon={FileText} size={14} className="text-kind-doc" />Add document
+          <Ic icon={Plus} size={14} />
+          {/* Same kind tile as the grid cards (Ihor Dec 22) */}
+          <span className={cx('size-5 shrink-0 rounded-[5px] flex items-center justify-center', KIND_TINT.doc)}><KindIc it={{ kind: 'article' }} size={14} /></span>
+          Add document
         </button>
       )}
     </section>
