@@ -9,13 +9,16 @@ import { createDocument, demoUnpublished, saveDraft } from './docs'
 import { openSettingsOn } from './nav'
 import { setPlan } from './plans'
 import { openShareOn } from './Share'
-import { go, navDemo, reset, set, updateItem, type Gate, type Route } from './store'
+import { go, navDemo, reset, set, setEmptyAccount, updateItem, type Gate, type Route } from './store'
 import { Ic, cx, useKey } from './ui'
 
 export const TOUR_ON = typeof location !== 'undefined' && new URLSearchParams(location.search).has('tour')
 /* ?tour=final (Ihor Dec 21): the prototype-only walk-through. Every item stays in (approved ones are marked, not hidden) and
    there are no Figma idea frames. Approvals are shared with ?tour (same browser storage). */
-export const TOUR_FINAL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('tour') === 'final'
+/* ?tour=changes (Ihor Dec 22): every change made to the prototype on Dec 21–22, one step each, to click through.
+   Works like final (prototype screens only, nothing hidden) but has no Approve at all. */
+export const TOUR_CHANGES = typeof location !== 'undefined' && new URLSearchParams(location.search).get('tour') === 'changes'
+export const TOUR_FINAL = TOUR_CHANGES || (typeof location !== 'undefined' && new URLSearchParams(location.search).get('tour') === 'final')
 
 const FILE = 'C3VenqQ1BEAmu9zBMB3WxU'
 const figmaUrl = (node: string) => `https://www.figma.com/design/${FILE}/?node-id=${node.replace(':', '-')}`
@@ -139,7 +142,7 @@ const ALL: Entry[] = [
     { label: 'Signed out · opens in German', run: () => asReader('g-export', { signedOut: true, readerLang: 'German' }) },
   ] },
   { id: 'G3', title: 'AI voice-over', status: 'Built · V1 + V3 + V4 + V5', screens: [
-    { label: 'Guide · Narration bar + Scripts', run: () => watch('g-export'), tip: 'Narration bar on top of Chapters: pick a voice, then Scripts. An edited script is re-voiced on its own.' },
+    { label: 'Guide · Languages menu › narration + Scripts', run: () => { watch('g-export'); fire('snaplore:languages', 300) }, tip: 'Narration source sits in the Languages menu (Original, AI redub, script, none). Scripts opens the per-chapter scripts; an edited script is re-voiced on its own.' },
     { label: 'Reader · player ⚙ › Narration', run: () => asReader('g-export', { viewer: true }), tip: 'Open the cog in the player.' },
     { label: 'Reader · Article Listen', run: () => asReader('g-export', { viewer: true, format: 'article' }), tip: 'Listen pill on each chapter heading.' },
   ], ideas: [
@@ -150,7 +153,7 @@ const ALL: Entry[] = [
     { code: 'V5', label: 'Article Listen + audio bar', node: '1563:4055', mark: 'picked' },
   ] },
   { id: 'G4', title: 'Mark as out of date', status: 'Built · O1 picked', open: 'O5 (readers report it) was recommended with O1 but not built', screens: [
-    { label: 'Guide flagged out of date', run: () => watch('g-sso'), tip: 'Amber banner with the note; Mark up to date (with Undo).' },
+    { label: 'Guide flagged out of date', run: () => watch('g-sso'), tip: 'Coral banner with the note; Mark up to date (with Undo).' },
     { label: '"What changed?" dialog', run: () => { watch('g-export'); later(() => set({ staleFor: 'g-export' }), 250) } },
     { label: 'Library badge', run: () => at({ name: 'library', space: 'me' }) },
   ], ideas: [
@@ -232,7 +235,92 @@ const ALL: Entry[] = [
   ] },
 ]
 
-export const TOUR: Entry[] = TOUR_FINAL ? ALL.map((e) => ({ ...e, ideas: undefined, open: undefined })) : ALL
+/* ---------- Dec 21–22 changes (?tour=changes), newest last ---------- */
+const CHANGES: Entry[] = [
+  { id: 'C1', title: 'Coral is the one primary colour', status: 'Dec 21', screens: [
+    { label: 'Document · Ask AI and / menu in coral', run: () => watch('a-invite'), tip: 'Select text › Ask AI, or type / on an empty line: the AI group, Write with AI and Generate image are coral. Links and primary buttons too.' },
+    { label: 'Library · selected card wash', run: () => at({ name: 'library', space: 's0' }), tip: 'Click a card: the selection wash is coral.' },
+  ] },
+  { id: 'C2', title: 'Co-editing menu: just Editing or Viewing', status: 'Dec 21', screens: [
+    { label: 'Document · avatars in the header', run: () => watch('a-invite'), tip: 'Click the avatar stack: no Jump to, each person reads Editing or Viewing.' },
+  ] },
+  { id: 'C3', title: 'Version history: grey selection, no Published chip', status: 'Dec 21', screens: [
+    { label: 'Version history panel', run: () => { watch('a-invite'); fire('snaplore:history') }, tip: 'The selected version row is neutral grey.' },
+  ] },
+  { id: 'C4', title: 'Archive: shorter dialog and banner', status: 'Dec 21', screens: [
+    { label: 'Archive dialog', run: () => { at({ name: 'library', space: 's0' }); later(() => set({ archiveFor: 'd-relnotes' })) }, tip: 'No explainer text.' },
+    { label: 'Archived document · author', run: () => watch('d-relnotes-nov'), tip: '"Unarchive to edit it again." with only Unarchive.' },
+  ] },
+  { id: 'C5', title: 'Show archived in the space ··· menu', status: 'Dec 21', screens: [
+    { label: 'Space ··· menu', run: () => { at({ name: 'library', space: 's0' }); later(() => navDemo('space-menu')) }, tip: 'Show archived is an item here (checked when on), no switch on the page.' },
+    { label: 'Show archived on', run: () => { at({ name: 'library', space: 's0' }); set({ showArchived: true }) } },
+  ] },
+  { id: 'C6', title: 'Members: filters in one row', status: 'Dec 21', screens: [
+    { label: 'Settings › Members', run: () => settings('members'), tip: 'Search and filters on one row, same 40px height. What each role can do sits next to the count. No two-factor chip on rows.' },
+  ] },
+  { id: 'C7', title: 'Active sessions: one button', status: 'Dec 21', screens: [
+    { label: 'Settings › Active sessions', run: () => settings('sessions'), tip: 'Only "Sign out of all other devices", left-aligned.' },
+  ] },
+  { id: 'C8', title: 'AI clients: no "Another MCP client?" note', status: 'Dec 21', screens: [
+    { label: 'Settings › AI clients', run: () => settings('ai-clients') },
+  ] },
+  { id: 'C9', title: 'Auto-update instead of out of date', status: 'Dec 21', screens: [
+    { label: 'Guide · translations follow chapter edits', run: () => watch('g-export', 'guide'), tip: 'Edit a chapter: translations re-translate on their own, edited scripts re-voice, the approved skill follows.' },
+    { label: 'Out of date banner in coral', run: () => watch('g-sso'), tip: 'Manual Mark as out of date stays; banner and badge are coral, the dialog button is primary.' },
+  ] },
+  { id: 'C10', title: 'Solid chips on card previews', status: 'Dec 21', screens: [
+    { label: 'Library grid', run: () => at({ name: 'library', space: 'me' }), tip: 'Chips over previews are solid with white text.' },
+  ] },
+  { id: 'C11', title: 'Skill is a tab in the top switch', status: 'Dec 21', screens: [
+    { label: 'Guide › Skill', run: () => watch('g-export', 'skill'), tip: 'Video · Article · Slides · Skill (owner only). Gone from the side panel.' },
+  ] },
+  { id: 'C12', title: 'Agent approval bar in coral', status: 'Dec 21', screens: [
+    { label: 'Guide recorded by an agent', run: () => watch('g-agent-stripe') },
+  ] },
+  { id: 'C13', title: 'Drafts page matches your Figma', status: 'Dec 21', screens: [
+    { label: 'Drafts', run: () => at({ name: 'drafts' }), tip: 'Subtitle "Only visible to you", no second line under row titles.' },
+  ] },
+  { id: 'C14', title: 'Dialogs dim the side nav too', status: 'Dec 21', screens: [
+    { label: 'Archive dialog over the open sidebar', run: () => { at({ name: 'library', space: 's0' }); later(() => set({ archiveFor: 'd-relnotes' })) } },
+  ] },
+  { id: 'C15', title: 'Sub-documents: Part of line + parent pill', status: 'Dec 21 · I1 + I3', screens: [
+    { label: 'Sub-document', run: () => watch('d-refund'), tip: '"Part of Payments help center" above the title; parents grouped in a grey pill in the header.' },
+    { label: 'Two levels down', run: () => watch('d-dispute-reply') },
+  ] },
+  { id: 'C16', title: 'Status chips: a colour per status', status: 'Dec 21', screens: [
+    { label: 'Library grid · ink chip + dot', run: () => at({ name: 'library', space: 'me' }), tip: 'On thumbnails: ink chip with a colour dot.' },
+    { label: 'Drafts list · soft tints', run: () => at({ name: 'drafts' }), tip: 'Everywhere else: soft tints. Needs approval violet, Unpublished fuchsia, Expires and Out of date one red.' },
+  ] },
+  { id: 'C17', title: 'Languages menu holds narration', status: 'Dec 21 · narration bar removed', screens: [
+    { label: 'Guide · Languages menu (owner)', run: () => { watch('g-export'); fire('snaplore:languages', 300) }, tip: 'Languages plus narration source: Original, AI redub, script, none.' },
+    { label: 'Reader · Languages menu', run: () => { asReader('g-export', { viewer: true }); fire('snaplore:languages', 300) } },
+  ] },
+  { id: 'C18', title: 'Empty states: Start here + examples', status: 'Dec 21–22 · D9 + D8, with motion', screens: [
+    { label: 'Home · empty account', run: () => { at({ name: 'home' }); setEmptyAccount(true) }, tip: 'Only Start here when the panels have nothing. Every animation is also at ?motion.' },
+    { label: 'Library · empty account', run: () => { at({ name: 'library' }); setEmptyAccount(true) } },
+    { label: 'Drafts · empty account', run: () => { at({ name: 'drafts' }); setEmptyAccount(true) }, tip: 'Prompt rows centre their icon, also in two-line rows.' },
+  ] },
+  { id: 'C19', title: 'Notifications again, with a bell', status: 'Dec 22', screens: [
+    { label: 'Notifications sheet', run: () => { at({ name: 'home' }); later(() => navDemo('notifs')) }, tip: 'Nav item, sheet and the Home panel all say Notifications.' },
+  ] },
+  { id: 'C20', title: 'Comments in a side panel', status: 'Dec 22', screens: [
+    { label: 'Document', run: () => { watch('a-invite'); fire('snaplore:comments') }, tip: 'Comment button starts the header group; comments no longer sit under the text.' },
+    { label: 'Guide › Article', run: () => { watch('g-export', 'article'); fire('snaplore:comments') } },
+    { label: 'Guide › Slides', run: () => { watch('g-export', 'slides'); fire('snaplore:comments') } },
+    { label: 'Guide › Skill', run: () => { watch('g-export', 'skill'); fire('snaplore:comments') }, tip: 'Skill comments get a Skill chip and stay hidden from readers. The panel glides open and closed.' },
+  ] },
+  { id: 'C21', title: 'Collapsed sidebar keeps tiles in place', status: 'Dec 22', screens: [
+    { label: 'Library · collapsed sidebar', run: () => { at({ name: 'library' }); set({ navOpen: false }) }, tip: 'Space tiles keep size and position when opening; no All spaces icon.' },
+  ] },
+  { id: 'C22', title: 'Side panel tabs fill the width', status: 'Dec 22', screens: [
+    { label: 'Video page side panel', run: () => watch('r-export'), tip: 'Tabs span the panel with the same padding on both sides.' },
+  ] },
+  { id: 'C23', title: 'Add document has a blue kind tile', status: 'Dec 22', screens: [
+    { label: 'Video page · Add document', run: () => watch('r-export'), tip: 'Under the video: Add document with the blue Document tile, same as grid cards.' },
+  ] },
+]
+
+export const TOUR: Entry[] = TOUR_CHANGES ? CHANGES : TOUR_FINAL ? ALL.map((e) => ({ ...e, ideas: undefined, open: undefined })) : ALL
 
 /* ---------- tour state (own store, survives reset()) ---------- */
 /* Approve (Ihor Dec 21): an approved item leaves the review list and the stepper, and is remembered in this browser
@@ -263,7 +351,12 @@ export function unapprove(id: string) {
   const approved = { ...ts.approved }; delete approved[id]
   saveApproved(approved); tset({ approved })
 }
+/* Each step remounts the app (App keys it on stepN), so dialogs, popovers and the ⌘K palette a step opened never stay on screen for the next one (Dec 22 QA) */
+let stepN = 0
+const ksubs = new Set<() => void>()
+export const useTourKey = () => useSyncExternalStore((f) => { ksubs.add(f); return () => ksubs.delete(f) }, () => stepN)
 export function openScreen(i: number, s = 0) {
+  stepN++; ksubs.forEach((f) => f())
   tset({ i, s, idea: null, expanded: i })
   TOUR[i].screens[s]?.run()
 }
@@ -300,7 +393,7 @@ export function TourList() {
   const done = TOUR.filter((e) => t.approved[e.id]).sort((a, b) => t.approved[b.id] - t.approved[a.id])
   return (
     <div className="mt-1.5">
-      <div className="px-1 text-[11px] uppercase tracking-[0.6px] text-white/45 mb-1">{TOUR_FINAL ? `Dec 18 prototype · ${TOUR.length} items · ${done.length} approved` : `Dec 18 review · ${left} left to review`}</div>
+      <div className="px-1 text-[11px] uppercase tracking-[0.6px] text-white/45 mb-1">{TOUR_CHANGES ? `Dec 21–22 changes · ${TOUR.length} items` : TOUR_FINAL ? `Dec 18 prototype · ${TOUR.length} items · ${done.length} approved` : `Dec 18 review · ${left} left to review`}</div>
       {left === 0 && !TOUR_FINAL && <div className="px-2 py-2 text-white/70">Everything is approved.</div>}
       {TOUR.map((e, i) => {
         if (t.approved[e.id] && !TOUR_FINAL) return null
@@ -312,7 +405,7 @@ export function TourList() {
             <button onClick={() => tset({ expanded: open ? null : i })} className={cx('w-full text-left min-h-8 px-2 py-1 rounded-[8px] flex items-center gap-2 hover:bg-white/10', cur && 'text-white')}>
               <span className={cx('font-mono text-[11px] w-9 shrink-0', cur ? 'text-[#ff8a75]' : 'text-white/50')}>{e.id}</span>
               <span className={cx('flex-1 min-w-0 truncate', ok ? 'text-white/60' : 'text-white/90')}>{e.title}</span>
-              {ok && <span className="h-4 pl-1 pr-1.5 rounded-full bg-[#b53a26] text-white text-[10px] font-medium leading-4 flex items-center gap-0.5 shrink-0"><Check size={10} strokeWidth={3} />Approved</span>}
+              {ok && !TOUR_CHANGES && <span className="h-4 pl-1 pr-1.5 rounded-full bg-[#b53a26] text-white text-[10px] font-medium leading-4 flex items-center gap-0.5 shrink-0"><Check size={10} strokeWidth={3} />Approved</span>}
               {e.open && <span className="size-1.5 rounded-full bg-[#ffb020] shrink-0" title="Something still open" />}
               <Ic icon={ChevronDown} size={13} className={cx('text-white/40 transition-transform', open && 'rotate-180')} />
             </button>
@@ -320,7 +413,7 @@ export function TourList() {
               <div className="pl-11 pr-1">
                 <div className="flex items-start gap-2 pb-1">
                   <div className="flex-1 text-[11px] text-white/50 leading-[15px] pt-0.5">{e.status}{e.open && <span className="block text-[#ffcf70]">Open: {e.open}</span>}</div>
-                  <button onClick={() => (ok ? unapprove(e.id) : approve(i))} className="h-6 pl-1.5 pr-2 rounded-[6px] bg-white/10 hover:bg-white/20 text-white text-[12px] font-medium flex items-center gap-1 shrink-0">{ok ? 'Undo approval' : <><Ic icon={Check} size={12} />Approve</>}</button>
+                  {!TOUR_CHANGES && <button onClick={() => (ok ? unapprove(e.id) : approve(i))} className="h-6 pl-1.5 pr-2 rounded-[6px] bg-white/10 hover:bg-white/20 text-white text-[12px] font-medium flex items-center gap-1 shrink-0">{ok ? 'Undo approval' : <><Ic icon={Check} size={12} />Approve</>}</button>}
                 </div>
                 {e.screens.map((s, k) => (
                   <button key={s.label} onClick={() => openScreen(i, k)} className={cx('w-full text-left min-h-7 py-1 px-2 rounded-[6px] flex items-center gap-2 hover:bg-white/10', cur && !t.idea && t.s === k ? 'bg-white/12 text-white' : 'text-white/85')}>
@@ -427,8 +520,8 @@ export function TourHost() {
               {idea ? `${idea.mark ? `${MARK[idea.mark].label} · ` : ''}Figma frame. Esc goes back to the prototype.` : screen?.tip ?? e.status}
             </div>
           </div>
-          {TOUR_FINAL && t.approved[e.id] && <button onClick={() => unapprove(e.id)} title="Approved. Click to undo" className="h-8 pl-2 pr-2.5 rounded-[8px] bg-[#b53a26] hover:bg-[#9e3220] text-white text-[13px] font-medium flex items-center gap-1.5 shrink-0"><Ic icon={Check} size={14} />Approved</button>}
-          {!allDone && !t.approved[e.id] && <button onClick={() => approve(t.i)} title="Approve this item: it leaves the review list" className="h-8 pl-2 pr-2.5 rounded-[8px] bg-white/10 hover:bg-white/20 text-white text-[13px] font-medium flex items-center gap-1.5 shrink-0"><Ic icon={Check} size={14} />Approve</button>}
+          {TOUR_FINAL && !TOUR_CHANGES && t.approved[e.id] && <button onClick={() => unapprove(e.id)} title="Approved. Click to undo" className="h-8 pl-2 pr-2.5 rounded-[8px] bg-[#b53a26] hover:bg-[#9e3220] text-white text-[13px] font-medium flex items-center gap-1.5 shrink-0"><Ic icon={Check} size={14} />Approved</button>}
+          {!allDone && !TOUR_CHANGES && !t.approved[e.id] && <button onClick={() => approve(t.i)} title="Approve this item: it leaves the review list" className="h-8 pl-2 pr-2.5 rounded-[8px] bg-white/10 hover:bg-white/20 text-white text-[13px] font-medium flex items-center gap-1.5 shrink-0"><Ic icon={Check} size={14} />Approve</button>}
           <button onClick={() => step(1)} aria-label="Next ( ] )" title="Next ( ] )" className="h-8 pl-3 pr-2.5 rounded-[8px] bg-white text-ink text-[13px] font-medium hover:bg-white/90 flex items-center gap-1.5 shrink-0">Next<Ic icon={ArrowRight} size={14} /></button>
         </div>
       </div>
