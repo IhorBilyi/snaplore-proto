@@ -180,6 +180,7 @@ Updated Dec 16, 2026 · main `9ff62dc`
 - [ ] **Start here (D9)** where the screen can promote its first actions.
   - [ ] Pages: three starter cards, Record a video / Upload a video / Write a document (`Starter`, `StarterCards`). Home first time, Library, Private files, a space or folder you can add to.
   - [ ] Home first time with nothing in the Inbox and nothing new in your spaces: only Start here, the two panels are not shown (Ihor Dec 22). They come back as soon as either has something.
+  - [ ] Prompt rows: the icon is centred vertically in the row, also when the row has a second line (Ihor Dec 22).
   - [ ] Gap between a heading and the cards or prompts it introduces (Ihor Dec 22, each 4 px tighter): Home section heading 8 px, page starter text to cards 20 px, panel text to prompts 12 px, the line to the prompts under a document 6 px.
   - [ ] Panels: prompt rows (`Prompts`). Chapters, owner: Find chapters (Snaplore marks and names them) + Add a chapter at m:ss. Comments: Ask a question / Leave a note at m:ss (Suggest a change on documents and articles) / Mention a teammate; each one focuses the comment field. Signed out: Sign up to comment.
 - [ ] **Example (D8)** where nothing is here yet and there is no first action to promote: one finished item exactly as it will look, tagged "Example", on a ghost of the next one (`Example`, 16 kinds).

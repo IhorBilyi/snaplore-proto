@@ -326,7 +326,8 @@ export function Starter({ title, text, cards, className = 'pt-[72px]' }: { title
   )
 }
 
-/* Tappable prompts for panels: 16px grey icon + label, an optional second line. `accent` marks the one Snaplore does for you;
+/* Tappable prompts for panels: 16px grey icon + label, an optional second line. The icon sits in the middle of the row,
+   one line or two (Ihor Dec 22). `accent` marks the one Snaplore does for you;
    `busy` keeps its look while it works (pass a spinner as the icon), `disabled` greys the row out.
    The rows come in one after another. Inside an empty state they follow its title and text; on their own, `from` is their
    place after whatever sits above them. */
@@ -337,8 +338,8 @@ export function Prompts({ items, row, from, className }: { items: Prompt[]; row?
       {items.map((p, i) => (
         <button key={i} onClick={p.onClick} disabled={p.disabled || p.busy} aria-busy={p.busy || undefined} style={nth(i)}
           className={cx('es-in press px-3 py-[9px] rounded-[10px] bg-white border border-line flex gap-2.5 text-left transition-colors duration-150 hover:bg-subtle hover:border-line-strong disabled:hover:bg-white disabled:hover:border-line disabled:cursor-default',
-            p.sub ? 'items-start' : 'items-center', !row && 'w-full')}>
-          <span className={cx('flex shrink-0', !!p.sub && 'mt-px', p.disabled ? 'text-disabled' : p.accent ? 'text-rec' : 'text-secondary')}>{p.icon}</span>
+            'items-center', !row && 'w-full')}>
+          <span className={cx('flex shrink-0', p.disabled ? 'text-disabled' : p.accent ? 'text-rec' : 'text-secondary')}>{p.icon}</span>
           <span className="flex-1 min-w-0">
             <span className={cx('block text-[13px] leading-[18px] font-medium', p.disabled ? 'text-disabled' : 'text-ink')}>{p.label}</span>
             {p.sub && <span className={cx('block text-[12px] leading-4 mt-0.5', p.disabled ? 'text-disabled' : 'text-secondary')}>{p.sub}</span>}
