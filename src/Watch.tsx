@@ -69,6 +69,7 @@ export function Watch() {
   useEffect(() => { if (reopenShare) { setShare(true); set({ shareOpenFor: null }) } }, [reopenShare])
   const [sheetPad, setSheetPad] = useState(56)
   const [more, setMore] = useState(false)
+  const [cmtOpen, setCmtOpen] = useCommentsOpen()
   const [writeDoc, setWriteDoc] = useState(false)
   const [edit, setEdit] = useState(false)
   const genWas = useRef(false)
@@ -154,6 +155,11 @@ export function Watch() {
   const skillOk = vpG && !recipient && !signedOut
   const view: Format = view1 === 'skill' && !skillOk ? 'guide' : view1
   const playerView = view === 'guide' || view === 'video'
+  /* Comments side panel (Ihor Dec 22): Article and Slides get it, toggled by the first button of the header group */
+  const cmtView = view === 'article' || view === 'slides'
+  const cmtBtn = cmtView && <CommentsToggle open={cmtOpen} onToggle={() => setCmtOpen(!cmtOpen)} />
+  const cmtPanel = cmtView && cmtOpen && it && <CommentsAside it={it} signedOut={signedOut} mode={view === 'slides' ? 'slides' : 'article'} t={pl.t}
+    seek={view === 'slides' ? (t) => seek(t, false) : (t) => { setFormat('guide'); seek(t, false) }} onClose={() => setCmtOpen(false)} />
   // Article and Slides are read views: leaving the player pauses it (position is kept for switching back)
   useEffect(() => { if (!playerView) { setPl((p) => (p.playing ? { ...p, playing: false } : p)); setWait(null) } }, [playerView])
 
@@ -248,6 +254,7 @@ export function Watch() {
         <span className="flex-1" />
         {/* Language (Ihor Dec 10): outlined icon button, right after ···, on Video and Guide pages for everyone.
             Same list as the player's settings menu; it sets the language of captions, transcript and the article. */}
+        {signedOut && cmtBtn}
         {signedOut && langBtn}
         {signedOut ? (<>
           {/* U1 (Ihor Dec 10): Log in (ghost) + coral Sign up free */}
@@ -256,6 +263,7 @@ export function Watch() {
         </>) : viewer ? (
           /* View-only teammate (Figma V01–V03, Ihor Dec 10): no Make a guide, trim or Share; ··· has Copy link + Download, plus a Copy link button */
           <>
+            {cmtBtn}
             <div className="relative">
               <button onClick={() => setMore(!more)} className={cx('press h-8 w-9 rounded-[8px] flex items-center justify-center bg-canvas border border-line-strong hover:bg-subtle hover:border-line-hover', more && 'bg-muted')} aria-label="More"><Ic icon={MoreHorizontal} /></button>
               <AnimatePresence>{more && (
@@ -277,6 +285,7 @@ export function Watch() {
           </>
         ) : (
           <>
+            {cmtBtn}
             <div className="relative">
               {/* Ihor Dec 9: ··· and Trim use the regular secondary CTA border on the Video/Guide pages */}
               <button onClick={() => setMore(!more)} className={cx('press h-8 w-9 rounded-[8px] flex items-center justify-center', vp ? 'bg-canvas border border-line-strong hover:bg-subtle hover:border-line-hover' : 'hover:bg-muted', more && 'bg-muted')} aria-label="More"><Ic icon={MoreHorizontal} /></button>
@@ -449,10 +458,18 @@ export function Watch() {
           </div>
         </div>
       ) : view === 'slides' ? (
-        <SlidesView it={it} t={pl.t} onSlide={(t) => seek(t, false)} onClip={toVideo} owner={!recipient} />
+        <div className="flex-1 min-h-0 flex">
+          <div className="flex-1 min-w-0 flex flex-col">
+            <SlidesView it={it} t={pl.t} onSlide={(t) => seek(t, false)} onClip={toVideo} owner={!recipient} />
+          </div>
+          {cmtPanel}
+        </div>
       ) : (
-        <div className="flex-1 min-h-0 overflow-y-auto thin-scroll">
-          <ArticleView it={it} hasVideo={hasVideo} onClip={toVideo} signedOut={signedOut} owner={!recipient} rate={vpG && recipient} voice={vpG ? narrationVoice(it, lang, narr) : undefined} />
+        <div className="flex-1 min-h-0 flex">
+          <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
+            <ArticleView it={it} hasVideo={hasVideo} onClip={toVideo} signedOut={signedOut} owner={!recipient} rate={vpG && recipient} voice={vpG ? narrationVoice(it, lang, narr) : undefined} narrow={!!cmtPanel} />
+          </div>
+          {cmtPanel}
         </div>
       )}
 
@@ -1625,7 +1642,12 @@ function NoTranscript({ it, className }: { it: Item; className?: string }) {
     </EmptyNote>
   )
 }
-function PanelComments({ it, t, seek, signedOut, focusN = 0 }: { it: Item; t: number; seek: (t: number) => void; signedOut: boolean; focusN?: number }) {
+type CommentsMode = 'video' | 'article' | 'slides' | 'doc'
+function PanelComments({ it, t, seek, signedOut, focusN = 0, mode = 'video' }: { it: Item; t: number; seek: (t: number) => void; signedOut: boolean; focusN?: number; mode?: CommentsMode }) {
+  /* Same list on every page (Ihor Dec 22): the chip says where a comment points. Video/Article = time, Slides = slide, Document = none */
+  const slideNo = (at: number) => chapterAt(it, at) + 1
+  const where = mode === 'slides' ? ` on slide ${slideNo(t)}` : mode === 'video' ? ` at ${fmt(t)}` : ''
+  const what = mode === 'doc' ? 'this document' : mode === 'slides' ? 'any slide' : mode === 'article' ? 'this guide' : 'any moment of the video'
   /* Can view on the share link (doc G7): comments are read-only for recipients */
   const readOnly = useStore((s) => (s.sim.viewer || s.sim.signedOut) && roleOf(it) === 'view')
   const [text, setText] = useState('')
@@ -1650,10 +1672,10 @@ function PanelComments({ it, t, seek, signedOut, focusN = 0 }: { it: Item; t: nu
       {it.comments.length === 0 && (readOnly ? (
         <EmptyNote example="comment" className={MID} title="No comments yet" text="Only reviewers can comment here." />
       ) : (
-        <EmptyNote className={MID} title="No comments yet" text={signedOut ? 'Sign up to ask a question or leave a note at any moment of the video.' : 'Ask a question or leave a note at any moment of the video.'}>
+        <EmptyNote className={MID} title="No comments yet" text={signedOut ? `Sign up to ask a question or leave a note on ${what}.` : `Ask a question or leave a note on ${what}.`}>
           <Prompts className="-mt-1" items={signedOut ? [{ icon: <Ic icon={UserPlus} />, label: 'Sign up to comment', onClick: () => set({ signup: 'comment' }) }] : [
             { icon: <Ic icon={MessageSquare} />, label: 'Ask a question', onClick: () => start('ask') },
-            { icon: <Ic icon={Clock} />, label: <>Leave a note at <span className="tnum">{fmt(t)}</span></>, onClick: () => start('note') },
+            { icon: <Ic icon={Clock} />, label: mode === 'video' ? <>Leave a note at <span className="tnum">{fmt(t)}</span></> : mode === 'slides' ? `Leave a note on slide ${slideNo(t)}` : 'Leave a note', onClick: () => start('note') },
             { icon: <Ic icon={AtSign} />, label: 'Mention a teammate', onClick: () => start('mention') },
           ]} />
         </EmptyNote>
@@ -1665,7 +1687,7 @@ function PanelComments({ it, t, seek, signedOut, focusN = 0 }: { it: Item; t: nu
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
                 <span className="text-[14px] font-semibold">{people[c.who].name}</span>
-                <button onClick={() => seek(c.at)} className="h-5 px-1.5 rounded-[4px] bg-rec-subtle text-rec font-mono text-[12px] hover:bg-[#f8d5cf]">{fmt(c.at)}</button>
+                {mode !== 'doc' && <button onClick={() => seek(c.at)} className="h-5 px-1.5 rounded-[4px] bg-rec-subtle text-rec font-mono text-[12px] hover:bg-[#f8d5cf]">{mode === 'slides' ? `Slide ${slideNo(c.at)}` : fmt(c.at)}</button>}
                 <span className="flex-1" />
                 <span className="text-[12px] text-secondary">{c.ago}</span>
               </div>
@@ -1687,11 +1709,36 @@ function PanelComments({ it, t, seek, signedOut, focusN = 0 }: { it: Item; t: nu
         </button>
       ) : (
         <input ref={fieldRef} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') post() }}
-          placeholder={`${lead ?? 'Add a comment'} at ${fmt(t)}…`}
+          placeholder={`${lead ?? 'Add a comment'}${where}…`}
           className="w-full h-10 px-3 rounded-[8px] border border-line text-[14px] outline-none placeholder:text-secondary focus:border-rec-bright transition-colors" />
       )}
     </div>
   </>)
+}
+
+/* ============ Comments side panel on Documents and Guide › Article / Slides (Ihor Dec 22, Figma D1/A1/S1 1636:3683) ============ */
+/* Same look as the Video page's Comments tab. A comment icon button at the start of the header's button group opens and
+   closes it; the choice is remembered. Comments no longer sit under the content. */
+const CMT_KEY = 'snaplore-comments-open'
+export function useCommentsOpen() {
+  const [open, setOpenS] = useState(() => { try { return localStorage.getItem(CMT_KEY) !== '0' } catch { return true } })
+  const setOpen = (v: boolean) => { setOpenS(v); try { localStorage.setItem(CMT_KEY, v ? '1' : '0') } catch { /* ignore */ } }
+  useEffect(() => { const h = () => setOpenS(true); window.addEventListener('snaplore:comments', h); return () => window.removeEventListener('snaplore:comments', h) }, [])
+  return [open, setOpen] as const
+}
+export function CommentsToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return <IconBtn icon={MessageSquare} label={open ? 'Hide comments' : 'Comments'} outline width={36} active={open} onClick={onToggle} />
+}
+export function CommentsAside({ it, signedOut, mode, t = 0, seek = () => {}, onClose }: { it: Item; signedOut: boolean; mode: CommentsMode; t?: number; seek?: (t: number) => void; onClose: () => void }) {
+  return (
+    <aside className="w-[400px] border-l border-divider shrink-0 flex flex-col min-h-0 bg-white" aria-label="Comments">
+      <div className="h-12 shrink-0 pl-6 pr-3 flex items-center gap-2">
+        <span className="flex-1 text-[15px] font-semibold">Comments</span>
+        <IconBtn icon={X} label="Close comments" onClick={onClose} />
+      </div>
+      <PanelComments it={it} t={t} seek={seek} signedOut={signedOut} mode={mode} />
+    </aside>
+  )
 }
 
 /* ============ W03 review page (?w03): transcript peek bar that opens as a sheet over the chapters (Figma 957:66359 / 957:66599) ============ */
@@ -1984,21 +2031,21 @@ function FormatSwitch({ value, onChange }: { value: Format; onChange: (f: Format
   )
 }
 
-function ArticleView({ it, hasVideo, onClip, signedOut, owner, rate, voice }: { it: Item; hasVideo: boolean; onClip: (t: number) => void; signedOut: boolean; owner: boolean; rate?: boolean; voice?: string }) {
+function ArticleView({ it, hasVideo, onClip, owner, rate, voice, narrow }: { it: Item; hasVideo: boolean; onClip: (t: number) => void; signedOut: boolean; owner: boolean; rate?: boolean; voice?: string; narrow?: boolean }) {
   const n = it.chapters.length
   /* AI voice-over (doc G3, Figma V5): a guide's chapters can be listened to from the Article, one after another */
   const listen = useArticleListen(it)
   const [cur, setCur] = useState(0)
   const refs = useRef<(HTMLElement | null)[]>([])
   const root = useRef<HTMLDivElement>(null)
-  const sections = [...(it.before ? ['Before you start'] : []), ...it.chapters.map((c, i) => `${i + 1}. ${c.title}`), `Comments · ${it.comments.length}`]
+  const sections = [...(it.before ? ['Before you start'] : []), ...it.chapters.map((c, i) => `${i + 1}. ${c.title}`)]
   useEffect(() => {
     const sc = root.current?.closest('.overflow-y-auto') as HTMLElement | null
     if (!sc) return
     const fn = () => { let c = 0; refs.current.forEach((r, i) => { if (r && r.getBoundingClientRect().top < sc.getBoundingClientRect().top + 160) c = i }); setCur(c) }
     sc.addEventListener('scroll', fn); return () => sc.removeEventListener('scroll', fn)
   }, [])
-  if (it.kind === 'article') return <ArticleOnly it={it} signedOut={signedOut} />
+  if (it.kind === 'article') return <ArticleOnly it={it} />
   if (it.article === false && !it.writing) return (
     <GeneratePlaceholder icon={<Ic icon={FileText} size={18} />} title="No article yet" busyText=""
       text={owner ? 'Snaplore can write a step-by-step article from this video, with a screenshot for each part.' : 'This video doesn’t have an article.'}
@@ -2013,9 +2060,9 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner, rate, voice }: { 
 
   return (
     /* Article centred in the content area; "On this page" sits in the left gutter. No "Watch the video" card (Ihor, Dec 3). */
-    <div ref={root} className="grid grid-cols-[1fr_minmax(0,720px)_1fr] gap-10 px-10">
+    <div ref={root} className={cx('grid gap-10 px-10', narrow ? 'grid-cols-[200px_minmax(0,720px)] justify-center' : 'grid-cols-[1fr_minmax(0,720px)_1fr]')}>
       {n > 0 ? (
-        <nav className="w-[220px] justify-self-start sticky top-0 self-start pt-12">
+        <nav className={cx(narrow ? 'w-[200px]' : 'w-[220px]', 'justify-self-start sticky top-0 self-start pt-12')}>
           <div className="text-[11px] font-semibold tracking-[0.6px] text-secondary pl-3">ON THIS PAGE</div>
           {owner && <NamingLine it={it} className="pl-3" />}
           <div className="mt-2">
@@ -2082,8 +2129,6 @@ function ArticleView({ it, hasVideo, onClip, signedOut, owner, rate, voice }: { 
           </section>
         ))}
         {rate && <div className="mt-10"><HelpfulCard it={it} place="article" /></div>}
-        <div className="h-px bg-divider my-10" />
-        <div ref={reg(off + n)} className="scroll-mt-6"><Comments it={it} t={0} signedOut={signedOut} article /></div>
       </article>
       {voice && <ListenBar it={it} l={listen} voice={voice} />}
     </div>
@@ -2245,7 +2290,7 @@ function Slides({ it, t, onSlide, onClip }: { it: Item; t: number; onSlide: (t: 
 }
 const CTL_P = 'press size-8 rounded-[8px] flex items-center justify-center hover:bg-inv-control-hover active:bg-inv-control-pressed disabled:opacity-40 disabled:pointer-events-none'
 
-function ArticleOnly({ it, signedOut }: { it: Item; signedOut: boolean }) {
+function ArticleOnly({ it }: { it: Item }) {
   return (
     <article className="max-w-[720px] mx-auto px-6 pt-10 pb-24">
       <h1 className="text-[36px] font-semibold tracking-[-0.54px] leading-[44px]">{it.title}</h1>
@@ -2261,8 +2306,6 @@ function ArticleOnly({ it, signedOut }: { it: Item; signedOut: boolean }) {
         <div key={h} className="mt-8"><h2 className="text-[22px] leading-[30px] font-semibold">{h}</h2>
           <p className="text-[17px] leading-[28px] mt-3">{['Every plan is billed per seat, monthly or yearly. The first invoice covers the seats you start with; later changes are prorated to the day.', 'Add a seat and you pay for the rest of the cycle right away. Remove one and the credit shows up on your next invoice.', 'Invoices are emailed to the billing contact and stay in Settings › Billing as PDFs.'][i]}</p></div>
       ))}
-      <div className="h-px bg-divider my-10" />
-      <Comments it={it} t={0} signedOut={signedOut} article />
     </article>
   )
 }

@@ -14,7 +14,7 @@ import { EmojiMenu, SelectionBubble, formatShortcut, type Turn } from './rte'
 import { AI_MS, IMAGE_STYLES, continuation, generateImage, type ImageStyle } from './aiText'
 import { duplicateItem } from './menuActions'
 import { SharePopover, startSharePreview } from './Share'
-import { Byline, Comments, HeaderCrumbs, ShareSplit } from './Watch'
+import { Byline, CommentsAside, CommentsToggle, HeaderCrumbs, ShareSplit, useCommentsOpen } from './Watch'
 import { SubDocList } from './subdocs'
 import { PRESETS, UNTITLED, WRITING_MS, approve, canAddSub, createSubDocument, canApprove, changedBlocks, createLinkedDocument, discardChanges, docBody, followers, saveDraft, docState, embeddable, hasChanges, isOut, isShared, linkedTo, markShared, needsApproval, pubAt, pubBody, pubTitle, publish, renameDoc, requestChanges, when, saveDocBody, sendForApproval, titleFocused, wantsTitleFocus, writeDocFromVideo, writeFromVideo, type Preset } from './docs'
 import { spaceOf } from './spaceContent'
@@ -40,6 +40,8 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
   const conn = useConnection(it.source?.conn)
   const [more, setMore] = useState(false)
   const [share, setShare] = useState(false)
+  /* Comments side panel (Ihor Dec 22, Figma D1/D2): first button of the header group, right of the publish status */
+  const [cmtOpen, setCmtOpen] = useCommentsOpen()
   /* Exit preview (Share › Preview) comes back here with Share open again */
   const reopenShare = useStore((s) => s.shareOpenFor === it.id)
   useEffect(() => { if (reopenShare) { setShare(true); set({ shareOpenFor: null }) } }, [reopenShare])
@@ -109,6 +111,7 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
         {owner && <PresenceStack here={here} />}
         {owner && synced && <span className="text-[13px] text-secondary whitespace-nowrap">{conn?.status === 'error' ? 'Not syncing' : conn?.status === 'paused' ? 'Sync paused' : `Synced ${conn?.synced.toLowerCase() ?? ''}`}</span>}
         {edit && <PublishStatus shared={shared} changes={changes} publishing={publishing} waiting={st === 'waiting'} at={pubAt(it)} quiet={!!it.pub?.quiet} told={followers(it)} draft={changes ? it.draftAt : undefined} />}
+        <CommentsToggle open={cmtOpen && !hist} onToggle={() => { if (hist) { setHist(false); setSel(CURRENT); setCmtOpen(true) } else setCmtOpen(!cmtOpen) }} />
         {!signedOut && (
           <div className="relative">
             <button onClick={() => setMore(!more)} aria-label="More" className={cx('press h-8 w-9 rounded-[8px] flex items-center justify-center bg-canvas border border-line-strong hover:bg-subtle hover:border-line-hover', more && 'bg-muted')}><Ic icon={MoreHorizontal} /></button>
@@ -205,11 +208,10 @@ export function DocPage({ it, signedOut, viewer }: { it: Item; signedOut: boolea
             {edit ? <DocEditor key={`${it.id}:${discardKey(it)}`} ref={editorRef} docId={it.id} body={body} changed={changed} /> : <DocRead blocks={synced ? docBody(it) : pubBody(it)} />}
           </div>
           {!signedOut && <SubDocList it={it} owner={owner && !synced} />}
-          <div className="h-px bg-divider my-10" />
-          <div id="doc-comments" className="scroll-mt-6"><Comments it={it} t={0} signedOut={signedOut} article /></div>
           </>}
         </article>
       </div>
+      {cmtOpen && !hist && <CommentsAside it={it} signedOut={signedOut} mode="doc" onClose={() => setCmtOpen(false)} />}
       <AnimatePresence>{hist && owner && (
         <VersionPanel it={it} sel={sel} onSel={setSel} highlight={highlight} onHighlight={setHighlight}
           onClose={() => { setHist(false); setSel(CURRENT) }} onRestore={() => setRestoring(true)} onCopy={makeCopy} />
@@ -841,7 +843,7 @@ function DocEditor({ docId, body, changed, ref }: { docId: string; body: DocBloc
   const comment = (quote: string, text: string) => {
     const it = get().items.find((x) => x.id === docId); if (!it) return
     updateItem(docId, { comments: [...it.comments, { id: 'k' + Date.now(), who: 'marta', at: 0, text, ago: 'now', quote }], commentCount: it.commentCount + 1 })
-    toast({ text: 'Comment added', icon: MessageSquare, action: { label: 'View', onClick: () => document.getElementById('doc-comments')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) } })
+    toast({ text: 'Comment added', icon: MessageSquare, action: { label: 'View', onClick: () => window.dispatchEvent(new Event('snaplore:comments')) } })
   }
 
   const lone = rows.length === 1 && rows[0].block.kind === 'p'
