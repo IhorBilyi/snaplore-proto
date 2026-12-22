@@ -1,7 +1,7 @@
 # Snaplore prototype · handoff
 
 For the team (and their AI agents) rebuilding the real Snaplore app to follow this prototype.
-Updated Dec 22, 2026 · covers main up to `960c669`
+Updated Dec 22, 2026 · covers main up to `8b6d196`
 
 - Live: https://ihorbilyi.github.io/snaplore-proto/
 - Repo: `IhorBilyi/snaplore-proto`, branch `main` only
@@ -62,7 +62,7 @@ Updated Dec 22, 2026 · covers main up to `960c669`
 - [ ] **Private**: the user's own area (was "Personal", then "My drafts"). Code id `me`.
 - [ ] **Notifications** (Ihor Dec 22, reverses the Dec 15 rename to Inbox): the name for the nav item, its sheet and the Home panel, with a bell icon. Same word as Settings › Notifications.
 - [ ] **Library**, **Shared**, **Trash**: top nav. Trash stays in the top nav, not at the sidebar bottom.
-- [ ] Kind colours: Video coral, Guide teal, Document blue (`--color-kind-*` in `src/index.css`).
+- [ ] Kind colours: Video coral, Guide teal, Document blue (`--color-kind-*` in `src/index.css`). Wherever a kind icon stands for an item or for creating one, it sits on its tinted kind tile, as on grid cards. Example: "Add document" under a video or guide uses the blue Document tile (Dec 22).
 
 ## 4. Product rules (decided by Ihor)
 **Recording**
@@ -79,6 +79,7 @@ Updated Dec 22, 2026 · covers main up to `960c669`
 - [ ] Top bar order: ···, Language, Trim, Share.
 - [ ] Guide format switch: centred pill with full labels (Video / Article / Slides, plus Skill for the owner). No format switch on a plain Video.
 - [ ] No counters anywhere in the side panel.
+- [ ] Side panel tabs (Chapters / Transcript / Comments) fill the panel's width, with 24 px on both sides (Ihor Dec 22).
 - [ ] Video with no chapters opens the side panel on Transcript.
 - [ ] Make a guide: the video stays untouched, a new Guide is created next to it and opens. Guide chapters are found from scratch, never copied from the video.
 - [ ] The video keeps saying "Make a guide" even when a guide exists. No "Open guide". Each press makes another guide.
