@@ -322,50 +322,83 @@ li[data-changed]::after { left: -48px; }
 /* Continue writing (⌘J or "/" › Continue writing): a quiet "Writing…" after the caret while the sentence comes */
 [data-writing="true"]::after { content: '✦ Writing…'; color: var(--color-rec); margin-left: 6px; font-size: 14px; animation: pulse 1.2s ease-in-out infinite; pointer-events: none; }
 
-/* ---------- Empty states (Ihor Dec 21): each one comes in once, when it shows up ----------
-   After Emil Kowalski's rules. You meet these rarely, so they may take a moment, but every piece stays under 300ms,
-   eases out, moves only transform and opacity, and nothing replays while the state stays up. Keyframes, because the
-   entrance is set in advance, runs off the main thread and leaves `transition` free for hover and press.
-   Order = reading order, one step apart (50ms on pages, 40ms in panels): --i is a piece's place, --n its place in a list.
-     es-in     title, text, action, starter card, prompt row: fade + rise 6px
-     es-card   the example: fade + rise, from a touch smaller
-     es-ghost  the card behind slides out from under the example to its tilt
-     es-tag    the coral "Example" tag lands last, so nobody takes the example for a real item
-     es-tile   the dead end's icon tile: fade, from a touch smaller
-     es-quiet  on a dead end or a line you meet often: only a fade, shorter (a search that finds nothing comes up while typing)
-     es-still  no entrance at all: the state took the place of one that looks the same (empty.tsx, useStill) */
-@keyframes es-rise { from { opacity: 0; transform: translateY(var(--es-y, 6px)); } }
-@keyframes es-fade { from { opacity: 0; } }
-@keyframes es-card { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
-@keyframes es-ghost { from { opacity: 0; transform: translate(var(--gx, -12px), var(--gy, 0px)) rotate(0deg); } }
-@keyframes es-tag { from { opacity: 0; transform: scale(1.2); } }
-@keyframes es-tile { from { opacity: 0; transform: scale(0.92); } }
+/* ---------- Empty states (Ihor Dec 21, retuned Dec 22): each one comes in once, when it shows up ----------
+   After Emil Kowalski's rules, with Ihor's note of Dec 22: straight to the point, but not abrupt, with a little spice.
+   You meet these rarely, so they may take a moment. What keeps them from feeling abrupt:
+     · two clocks per piece. Opacity comes up on a plain ease-out (show-es); the movement runs longer on the strong
+       ease-out, so it is most of the way there at once and then settles for a while.
+     · a little blur at the start, so a piece comes into focus instead of switching on.
+     · three small overshoots, each on something that lands: the ghost card, the "Example" tag, the dead end's tile.
+   Only transform, opacity and filter move. Keyframes, because the entrance is set in advance, runs off the main thread
+   and leaves `transition` free for hover and press. Nothing replays while the state stays up.
+   Order = reading order, one step apart (70ms on pages, 55ms in panels, 50ms on dead ends): --i is a piece's place,
+   --n its place in a list.
+     es-rise   title, text, action, starter card, prompt row: rise 10px into focus
+     es-card   the example: rises from a touch smaller
+     es-ghost  the card behind slides out from under the example, a little past its tilt, and settles
+     es-tag    the coral "Example" tag is stamped on last, so nobody takes the example for a real item
+     es-tile   the dead end's icon tile: grows a hair past its size and settles
+     es-quiet  a dead end, or a line you meet often: the same, with shorter moves
+     es-still  no entrance at all: the state took the place of one that looks the same (empty.tsx, useStill)
+     es-swap   a tab changed what the state says: only the changed piece comes back into focus, where it stands */
+@keyframes show-es { from { opacity: 0; } }
+@keyframes es-rise { from { transform: translateY(var(--es-y, 10px)); filter: blur(var(--es-blur, 3px)); } }
+@keyframes es-card { from { transform: translateY(16px) scale(0.955); filter: blur(5px); } }
+@keyframes es-ghost {
+  0% { transform: translate(var(--gx, -12px), var(--gy, 0px)) rotate(0deg); animation-timing-function: var(--ease-out); }
+  64% { transform: translate(1.5px, 0px) rotate(calc(var(--gr, 3deg) * 1.3)); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  100% { transform: translate(0px, 0px) rotate(var(--gr, 3deg)); }
+}
+@keyframes es-tag {
+  0% { transform: scale(1.45); rotate: -17deg; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  58% { transform: scale(0.94); rotate: -4.5deg; animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  100% { transform: scale(1); }
+}
+@keyframes es-tile {
+  0% { transform: scale(0.8); filter: blur(3px); animation-timing-function: var(--ease-out); }
+  60% { transform: scale(1.045); filter: blur(0px); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  100% { transform: scale(1); }
+}
+@keyframes swap-es { from { opacity: 0; filter: blur(3px); } }
 
 .es-in, .es-card, .es-ghost, .es-tag, .es-tile, .es-acts > :not([data-prompts]) {
-  --es-d: calc((var(--i, 0) + var(--n, 0)) * var(--es-step, 50ms));
-  animation: es-rise var(--es-dur, 240ms) var(--ease-out) var(--es-d) backwards;
+  --es-d: calc((var(--i, 0) + var(--n, 0)) * var(--es-step, 70ms));
+  animation: show-es var(--es-fade, 300ms) ease-out var(--es-d) backwards, es-rise var(--es-dur, 500ms) var(--ease-out) var(--es-d) backwards;
 }
-.es-card { animation-name: es-card; animation-duration: 260ms; }
-.es-ghost { transform: translate(0px, 0px) rotate(var(--gr, 3deg)); animation-name: es-ghost; animation-duration: 280ms; animation-delay: calc(var(--es-d) + 70ms); }
-.es-tag { animation-name: es-tag; animation-duration: 200ms; animation-delay: calc(var(--es-d) + 180ms); }
-.es-tile { animation-name: es-tile; animation-duration: 200ms; }
-.es-in[data-starter] { --es-y: 8px; --es-dur: 280ms; } /* a card is bigger than a line, so it comes a little further */
-.es-panel { --es-step: 40ms; }
-.es-quiet { --es-y: 0px; --es-step: 30ms; --es-dur: 180ms; }
+.es-card { animation-name: show-es, es-card; animation-duration: 320ms, 600ms; }
+.es-ghost { transform: translate(0px, 0px) rotate(var(--gr, 3deg)); animation-name: show-es, es-ghost; animation-duration: 280ms, 620ms; animation-timing-function: ease-out, linear; animation-delay: calc(var(--es-d) + 130ms); }
+.es-tag { animation-name: show-es, es-tag; animation-duration: 140ms, 400ms; animation-timing-function: ease-out, linear; animation-delay: calc(var(--es-d) + 340ms); }
+.es-tile { animation-name: show-es, es-tile; animation-duration: 240ms, 460ms; animation-timing-function: ease-out, linear; }
+.es-in[data-starter] { --es-y: 16px; --es-blur: 4px; --es-dur: 580ms; } /* a card is bigger than a line, so it comes a little further */
+.es-panel { --es-step: 55ms; --es-y: 8px; --es-dur: 460ms; }
+.es-quiet { --es-y: 5px; --es-blur: 2px; --es-step: 50ms; --es-dur: 400ms; --es-fade: 260ms; }
 /* it took the place of a state that looks the same (Library → Private files): nothing new on screen, nothing moves */
-.es-still :is(.es-in, .es-card, .es-ghost, .es-tag, .es-tile), .es-still .es-acts > * { animation: none; }
+.es-still :is(.es-in, .es-card, .es-ghost, .es-tag, .es-tile, .sp-dot, .sp-arrow, .sp-line, .sp-caret), .es-still .es-acts > * { animation: none; }
+/* a tab swapped the words or the example in place: the new one comes into focus where it stands, nothing travels */
+.es-in.es-swap, .es-swapped :is(.es-card, .es-ghost, .es-tag) { animation: swap-es 240ms ease-out backwards; }
 
-/* Starter cards answer the pointer with the thing they start: the record dot swells, the arrow lifts, the line writes on */
-.sp-dot, .sp-arrow, .sp-line, .sp-caret { transform-box: fill-box; transform-origin: center; transition: transform 220ms var(--ease-out); }
+/* Starter cards answer the pointer with the thing they start: the record dot swells, the arrow lifts, the line writes on.
+   Each does it once on arrival too, just after its card lands (sp-in-*), so the three cards read as three actions. */
+.sp-dot, .sp-arrow, .sp-line, .sp-caret { transform-box: fill-box; transform-origin: center; transition: transform 340ms cubic-bezier(0.34, 1.4, 0.64, 1); }
+.sp-line, .sp-caret { transition: transform 380ms var(--ease-out); }
 .sp-line { transform-origin: left center; }
+@keyframes sp-in-dot { 0% { transform: scale(0.55); animation-timing-function: var(--ease-out); } 58% { transform: scale(1.16); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); } 100% { transform: scale(1); } }
+@keyframes sp-in-arrow { 0% { transform: translateY(6px); opacity: 0; animation-timing-function: var(--ease-out); } 58% { transform: translateY(-1.5px); opacity: 1; animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); } 100% { transform: translateY(0px); } }
+@keyframes sp-in-line { from { transform: scaleX(0.2); } }
+@keyframes sp-in-caret { from { transform: translateX(-17.6px); } } /* the caret starts where the short line ends */
+.es-in[data-starter] :is(.sp-dot, .sp-arrow, .sp-line, .sp-caret) { animation: sp-in-dot 440ms linear calc(var(--es-d) + 260ms) backwards; }
+.es-in[data-starter] .sp-arrow { animation-name: sp-in-arrow; }
+.es-in[data-starter] .sp-line { animation-name: sp-in-line; animation-timing-function: var(--ease-out); }
+.es-in[data-starter] .sp-caret { animation-name: sp-in-caret; animation-timing-function: var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
   [data-starter]:hover .sp-dot { transform: scale(1.2); }
   [data-starter]:hover .sp-arrow { transform: translateY(-3px); }
   [data-starter]:hover .sp-line { transform: scaleX(1.6); }
   [data-starter]:hover .sp-caret { transform: translateX(13.2px); }
 }
-/* Reduced motion keeps the fades and drops the movement */
+/* Reduced motion keeps the fades and drops the movement, the blur and the hover answers */
 @media (prefers-reduced-motion: reduce) {
-  .es-in, .es-card, .es-ghost, .es-tag, .es-tile, .es-acts > :not([data-prompts]) { animation-name: es-fade; }
-  .sp-dot, .sp-arrow, .sp-line, .sp-caret { transition: none; transform: none !important; }
+  .es-in, .es-card, .es-ghost, .es-tag, .es-tile, .es-acts > :not([data-prompts]) { animation: show-es 300ms ease-out var(--es-d) backwards; }
+  .es-in.es-swap, .es-swapped :is(.es-card, .es-ghost, .es-tag) { animation: show-es 200ms ease-out backwards; }
+  .sp-dot, .sp-arrow, .sp-line, .sp-caret { animation: none !important; transition: none; transform: none !important; }
 }

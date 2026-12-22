@@ -26,7 +26,7 @@ Updated Dec 16, 2026 · main `9ff62dc`
   - [ ] Simulate: camera blocked, no mic, offline, viewer, signed out, new account (empty), loading, fast clock
 - [ ] Main demo path: record → video page → Find chapters → Make a guide → move to a space → find both in the space and in Library
 - [ ] `?tour` = Dec 18 review tour: Review panel lists doc items S1–S20, G1–G12 + Share with jumps and embedded Figma ideas; bottom bar steps through ( [ and ] keys). Data in `src/tour.tsx`.
-- [ ] `?motion` = click-through of every empty-state animation on the real screens (Ihor Dec 22). 28 steps in 4 groups: Start here, Example, Dead ends, Stays still. Bottom bar: Next / Previous ( ] and [ keys), Replay ( R ), slow motion 0.5× / 0.25× / 0.1×, a list of all steps. `?motion=<step id>` opens on one step. Test tool, not product UI; it adds no animation of its own. Steps in `src/motionTour.tsx`.
+- [ ] `?motion` = click-through of every empty-state animation on the real screens (Ihor Dec 22). 28 steps in 4 groups: Start here, Example, Dead ends, In place. Bottom bar: Next / Previous ( ] and [ keys), Replay ( R ), slow motion 0.5× / 0.25× / 0.1×, a list of all steps. `?motion=<step id>` opens on one step. Test tool, not product UI; it adds no animation of its own. Steps in `src/motionTour.tsx`.
 - [ ] Dev flags (ignore for product): `?vpanel`, `?vpanel=guide`, `?classic` (old watch page), `?w03`, `?tilehover`, `?transcript`
 - [ ] Run locally: `npm ci` · `npm run dev` · `npm run build`. Push to `main` deploys to GitHub Pages (cached about 10 min, hard refresh).
 
@@ -185,16 +185,18 @@ Updated Dec 16, 2026 · main `9ff62dc`
   - [ ] Examples can't be clicked and are hidden from screen readers.
 - [ ] **Icon tile** for dead ends, where an example would mislead: no search results, no filter match, Nothing unread, No transcript (the owner gets Try again), settings lists with no match.
 - [ ] Copy: title says what is missing, one line says when it fills up, at most one button. Library drops sort, filters and the grid/list toggle when a page has nothing at all.
-- [ ] **Motion** (Ihor Dec 21, minimal; keyframes `es-*` in `src/index.css`, classes set in `src/empty.tsx`). Each state comes in once, when it shows up, in reading order. Transform and opacity only, ease-out `cubic-bezier(0.23, 1, 0.32, 1)`, every piece under 300 ms.
-  - [ ] Example (D8): the card fades up 8 px from 97% (260 ms). The ghost card slides out from under it to its tilt (280 ms, starts 70 ms later). The coral "Example" tag lands last, from 120% (200 ms, starts 180 ms later). Title, text and button follow, fade + 6 px rise (240 ms), one step apart.
-  - [ ] Start here (D9): title, text, then the three cards one after another (fade + 8 px rise, 280 ms). Prompt rows the same way after their title and text (fade + 6 px rise, 240 ms).
-  - [ ] Step between pieces: 50 ms on pages, 40 ms in panels, 30 ms on dead ends.
-  - [ ] Dead ends (icon tile) only fade: tile from 92% (200 ms), lines 180 ms, no movement. A search that finds nothing comes up while typing, so it stays quiet. Same for Home's "You're all caught up" line.
-  - [ ] Nothing replays while a state stays up: not while typing, not while the video time in a prompt ticks, not when a tab swaps one example for another in place.
+- [ ] **Motion** (Ihor Dec 21, retuned Dec 22: "straight to the point, but not abrupt", with a little spice; keyframes `es-*` in `src/index.css`, classes set in `src/empty.tsx`). Each state comes in once, when it shows up, in reading order.
+  - [ ] Two clocks per piece, so nothing switches on: opacity 300 ms on a plain ease-out, movement about 500 ms on `cubic-bezier(0.23, 1, 0.32, 1)` (most of the way at once, then a long settle). Each piece starts with a little blur (3 px lines, 5 px cards) and comes into focus. Only transform, opacity and filter.
+  - [ ] Example (D8): the card rises 16 px from 95.5% (600 ms). The ghost card slides out from under it, 30% past its tilt, and settles (620 ms, starts 130 ms later). The coral "Example" tag is stamped on last: from 145%, down to 94%, then 100% (400 ms, starts 340 ms later). Title, text and button follow the card, rising 10 px, one step apart.
+  - [ ] Start here (D9): title, text, then the three cards one after another (rise 16 px, 580 ms). As each card lands, its art makes its small move once: the record dot pops to 116% and settles, the upload arrow rises in, the document's last line writes on with its caret (440 ms, 260 ms after the card starts). Prompt rows come after their title and text (rise 8 px, 460 ms).
+  - [ ] Step between pieces: 70 ms on pages, 55 ms in panels, 50 ms on dead ends. A whole state is in within about 0.8 s and readable after about 0.3 s.
+  - [ ] Dead ends (icon tile) are quieter, not silent: the tile grows from 80% to 104.5% and settles (460 ms), the lines rise 5 px (400 ms). A search that finds nothing shows this once and does not replay while typing. Home's "You're all caught up" line only fades (you can meet it many times a day).
+  - [ ] Nothing replays while a state stays up: not while typing, not while the video time in a prompt ticks.
+  - [ ] A tab that changes what a state says (Inbox, Drafts, All spaces): only the piece that changed comes back into focus where it stands (fade + 3 px blur, 240 ms). No travel, no stagger, and the entrance does not play again.
   - [ ] Moving between Library places keeps the no-blink rule: an empty state that replaces one with the same look (Library → Private files, Shared → Favourites) does not come in again. A different look (Library → Shared → Trash) does.
-  - [ ] Starter cards answer the pointer (hover-capable devices only, 220 ms): the record dot grows to 120%, the upload arrow lifts 2.5 px, the document's last line writes on and the caret moves with it.
+  - [ ] Starter cards answer the pointer (hover-capable devices only): the record dot grows to 120% and the upload arrow lifts 3 px on a soft spring (340 ms, `cubic-bezier(0.34, 1.4, 0.64, 1)`); the document's last line writes on and the caret moves with it (380 ms).
   - [ ] Find chapters: icon and spinner cross-fade with the shared `Swap` (blur 2 px, 160 ms); the rows don't move.
-  - [ ] Reduced motion: the fades stay, all movement and scaling is dropped, the hover answers are off.
+  - [ ] Reduced motion: the fades stay; movement, blur, overshoot and the hover answers are dropped.
   - [ ] No exit animation: what replaces an empty state just replaces it.
 - [ ] Left as they were: search palette "nothing found", the Linked line, sidebar sections, Guide "No article yet" / "No slides yet".
 
@@ -336,7 +338,7 @@ Tokens in `src/ui.tsx`:
 - [ ] Toast: enter 280 ms, exit 140 ms
 - [ ] Respect reduced motion
 - [ ] No page fades, no folder-to-folder animation (see Navigation rules)
-- [ ] Empty states come in once, in reading order, 30–50 ms apart, and stay still when one replaces another that looks the same (section 4, Empty states › Motion). CSS keyframes, not JS: the entrance is set in advance and keeps `transition` free for hover and press.
+- [ ] Empty states come in once, in reading order, 50–70 ms apart, and stay still when one replaces another that looks the same (section 4, Empty states › Motion). CSS keyframes, not JS: the entrance is set in advance and keeps `transition` free for hover and press.
 - [ ] See them all one by one, with Replay and slow motion: `?motion` (section 1).
 
 ## 10. Branches

@@ -9,7 +9,7 @@
    · Slow motion slows those same animations, and the starter cards' hover answers, through their playback rate.
      Page fades, sheets and the Find chapters spinner swap stay at full speed.
    · A step that lands on a state already on screen (same page, nothing re-made) restarts it, so every step shows
-     its entrance. Steps in "Stays still" then ask you to move around by hand, which is where nothing replays. */
+     its entrance. Steps in "In place" then ask you to move around by hand: the same look replays nothing, a tab brings only what changed into focus. */
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, ArrowRight, List, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
@@ -44,10 +44,13 @@ function type(input: HTMLInputElement, value: string) {
 /* ---------- the empty states' own animations ---------- */
 const PIECES = '.es-in, .es-card, .es-ghost, .es-tag, .es-tile, .es-acts > :not([data-prompts])'
 const HOVER = '.sp-dot, .sp-arrow, .sp-line, .sp-caret'
+/* A piece runs two animations: its movement (es-*) and its opacity (show-es). The movement is the one counted. The
+   starter cards' art makes a small move of its own (sp-in-*), and a tab swap has its own short one (swap-es). */
 const entrance = (a: Animation): a is CSSAnimation => a instanceof CSSAnimation && a.animationName.startsWith('es-')
 const entrances = () => document.getAnimations().filter(entrance)
 function ours(a: Animation) {
   if (entrance(a)) return true
+  if (a instanceof CSSAnimation && /^(show-es|swap-es|sp-in-)/.test(a.animationName)) return true
   const target = a instanceof CSSTransition ? (a.effect as KeyframeEffect | null)?.target : null
   return !!target && target.matches(HOVER)
 }
@@ -71,8 +74,9 @@ function setRate(rate: number) { mset({ rate }); cancelAnimationFrame(raf); keep
 
 /* Play the entrance of what is on screen again, from the start */
 function restart() {
-  const els = all(PIECES)
+  const els = all(`${PIECES}, [data-starter] :is(${HOVER})`)
   all('.es-still').forEach((el) => el.classList.remove('es-still'))
+  all('.es-swap, .es-swapped').forEach((el) => el.classList.remove('es-swap', 'es-swapped'))
   for (const el of els) el.style.animation = 'none'
   void document.body.offsetWidth
   for (const el of els) el.style.animation = ''
@@ -164,7 +168,7 @@ const filterRow = () => (!q('.skeleton') && btn('Expiring')) || null
 const clearFilters = () => [...(btn('Expiring')?.parentElement?.querySelectorAll('button') ?? [])].find((b) => b.textContent?.trim() === 'Clear')?.click()
 
 /* ---------- the steps ---------- */
-const GROUPS = ['Start here', 'Example', 'Dead ends', 'Stays still'] as const
+const GROUPS = ['Start here', 'Example', 'Dead ends', 'In place'] as const
 type Step = {
   id: string; group: (typeof GROUPS)[number]; title: string
   note: string            // what moves
@@ -182,9 +186,9 @@ const state = (kind: string) => () => q(`[data-empty="${kind}"]`)
 const STEPS: Step[] = [
   /* D9 · Start here: starter cards on pages, prompts in panels */
   { id: 'home', group: 'Start here', title: 'Home · first time', see: starter, run: () => fresh({ name: 'home' }),
-    note: 'The three cards rise one after another. Each panel below then brings in its example row and its line.' },
+    note: 'The three cards rise into focus one after another, and each card’s art makes its small move as it lands. The panels below follow.' },
   { id: 'library', group: 'Start here', title: 'Library', see: starter, run: () => fresh({ name: 'library' }),
-    note: 'The title, the line, then the three cards, 50ms apart. All of it is done in under half a second.' },
+    note: 'The title, the line, then the three cards, 70ms apart. Each is most of the way in at once and settles for half a second. The dot, the arrow and the line move last.' },
   { id: 'hover', group: 'Start here', title: 'Cards on hover', see: starter, run: () => fresh({ name: 'library' }), on: 'library',
     note: 'Each preview answers the pointer: the record dot swells, the arrow lifts, the last line grows.',
     try: 'Move the pointer over each card.' },
@@ -195,7 +199,7 @@ const STEPS: Step[] = [
     note: 'The same entrance again. What you start from these cards is saved in the folder.' },
   { id: 'chapters', group: 'Start here', title: 'Video · Chapters', see: () => prompt('Find chapters'),
     run: async (c) => { video(); await panel(c, 'Chapters') },
-    note: 'The title and the line fade up, then the two prompts follow, 40ms apart.' },
+    note: 'The title and the line rise into focus, then the two prompts follow, 55ms apart.' },
   { id: 'finding', group: 'Start here', title: 'Find chapters at work', see: () => { const b = prompt('Find chapters'); return b && !(b as HTMLButtonElement).disabled ? b : null },
     run: async (c) => { video(); await panel(c, 'Chapters') }, on: 'chapters', again: true,
     note: 'The icon turns into a spinner through a soft blur. The rows stay where they are, so nothing jumps.',
@@ -217,7 +221,7 @@ const STEPS: Step[] = [
 
   /* D8 · Example preview */
   { id: 'shared', group: 'Example', title: 'Shared with me', see: state('shared'), run: () => fresh({ name: 'library', view: 'shared' }),
-    note: 'The card rises, its ghost slides out from behind it, and the Example tag lands last. Then the text and the button.' },
+    note: 'The card rises into focus, its ghost slides out a little past its tilt and settles, and the Example tag is stamped on last. The text and the button follow the card.' },
   { id: 'expiring', group: 'Example', title: 'Nothing expiring', see: state('expiring'),
     run: async (c) => {
       base(false); set((s) => ({ items: s.items.map((i) => ({ ...i, expiresIn: undefined })) })); go({ name: 'library' })
@@ -230,7 +234,7 @@ const STEPS: Step[] = [
   { id: 'readonly', group: 'Example', title: 'Read-only space', see: state('video'), run: () => withNewSpaces({ name: 'library', space: 'n-read' }),
     note: 'The same card in a space you can only look at. No button, so the text is the last thing in.' },
   { id: 'trash', group: 'Example', title: 'Trash', see: state('trash'), run: () => fresh({ name: 'library', view: 'trash' }),
-    note: 'A row instead of a card: the same order, with shorter moves.' },
+    note: 'A row instead of a card, in the same order.' },
   { id: 'drafts', group: 'Example', title: 'Drafts', see: state('draft'), run: () => fresh({ name: 'drafts' }),
     note: 'A draft row, then the title and the line.' },
   { id: 'spaces', group: 'Example', title: 'All spaces', see: state('space'),
@@ -245,7 +249,7 @@ const STEPS: Step[] = [
     note: 'A folder row, then the title, the line and New folder.' },
   { id: 'groups', group: 'Example', title: 'Settings · Groups', see: state('group'),
     run: () => { base(false); set({ groups: [] }); go({ name: 'settings', tab: 'groups' }) },
-    note: 'The same example inside a settings page, at the tighter panel timing (40ms apart).' },
+    note: 'The same example inside a settings page.' },
   { id: 'inbox', group: 'Example', title: 'Inbox', see: () => q('[data-empty="mention"]', inbox() ?? undefined),
     run: async (c) => { fresh({ name: 'settings', tab: 'profile' }); await openInbox(c) }, // Settings has no empty state of its own to play behind the sheet
     note: 'The sheet slides in and the example comes in with it: card, ghost, tag, then the text.' },
@@ -273,7 +277,7 @@ const STEPS: Step[] = [
       await c.wait(500)
       for (const ch of 'payslip') { type(field, field.value + ch); await c.wait(120) } // nothing is left from the fourth letter on
     },
-    note: 'No movement here, only a short fade. It shows up once and doesn’t replay while the typing goes on.',
+    note: 'A dead end is quieter: the tile grows a hair past its size and settles, the lines rise 5px. It shows up once and doesn’t replay while the typing goes on.',
     try: 'Click into the search and keep typing.' },
   { id: 'filters', group: 'Dead ends', title: 'Filters match nothing', see: state('none'),
     run: async (c) => {
@@ -290,7 +294,7 @@ const STEPS: Step[] = [
       const chip = btn('Expiring')
       if (chip && chip.getAttribute('aria-pressed') !== 'true') chip.click()
     },
-    note: 'The same short fade when two filters leave nothing.' },
+    note: 'The same quiet entrance when two filters leave nothing.' },
   { id: 'unread', group: 'Dead ends', title: 'Inbox · Nothing unread', see: () => q('[data-empty="note"]', inbox() ?? undefined),
     run: async (c) => {
       full({ name: 'home' })
@@ -300,18 +304,18 @@ const STEPS: Step[] = [
       await c.wait(650)
       if (sw.getAttribute('aria-checked') !== 'true') sw.click()
     },
-    note: 'Unread only is switched on with everything read: the small tile and its text fade in.' },
+    note: 'Unread only is switched on with everything read: the small tile and its text come in.' },
   { id: 'transcript', group: 'Dead ends', title: 'Video · No transcript', see: () => all('[data-empty="note"].es-panel').find((el) => el.textContent?.includes('No transcript')),
     run: async (c) => { video(); await panel(c, 'Transcript') },
-    note: 'The same fade in a panel.' },
+    note: 'The same quiet entrance in a panel.' },
 
   /* Where it stays still on purpose */
-  { id: 'same', group: 'Stays still', title: 'Same look, no replay', see: starter, run: () => fresh({ name: 'library' }),
+  { id: 'same', group: 'In place', title: 'Same look, no replay', see: starter, run: () => fresh({ name: 'library' }),
     note: 'Library and Private files show the same three cards, so going between them replays nothing (no blinking).',
     try: 'Click All private files, then Library, in the sidebar.' },
-  { id: 'tabs', group: 'Stays still', title: 'Tabs swap in place', see: () => q('[data-empty="mention"]', inbox() ?? undefined),
+  { id: 'tabs', group: 'In place', title: 'Tabs swap in place', see: () => q('[data-empty="mention"]', inbox() ?? undefined),
     run: async (c) => { fresh({ name: 'settings', tab: 'profile' }); await openInbox(c) }, // Settings has no empty state of its own to play behind the sheet
-    note: 'A tab changes the example where it stands. Drafts and All spaces do the same.',
+    note: 'A tab changes the example and the words where they stand: only what changed comes back into focus, nothing travels. Drafts and All spaces do the same.',
     try: 'Switch between All, Mentions and Requests.' },
 ]
 

@@ -16,7 +16,8 @@
 
    Motion (Ihor Dec 21, Emil Kowalski's rules; the keyframes are in index.css under "Empty states"): each state comes in
    once when it shows up, in reading order, and nothing replays while it stays up. --i is a piece's place in that order.
-   Dead ends only fade, because a search that finds nothing comes up while you type. */
+   Retuned Dec 22 (Ihor: "straight to the point, but not abrupt"): longer settle, a little blur, small overshoots, and a
+   tab that changes what a state says brings only the changed piece back into focus (useSwapped). */
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { FileText, Folder, Pin, RotateCcw, Users } from 'lucide-react'
@@ -180,13 +181,29 @@ function exampleBody(kind: ExampleKind, meta?: string): { w: number; h: number; 
   }
 }
 
+/* A tab can change what a state says while it stays up (Inbox, Drafts, All spaces). True from the first such change:
+   the piece is built anew under a new key and comes into focus where it stands (es-swap), instead of switching. */
+function useSwapped(what: string | undefined) {
+  const [prev, setPrev] = useState(what)
+  const [swapped, setSwapped] = useState(false)
+  if (prev !== what) { setPrev(what); setSwapped(true) }
+  return swapped
+}
+/* a line of an empty state; when its words are plain text they are also its key */
+function Line({ children, className, style }: { children: ReactNode; className: string; style: CSSProperties }) {
+  const words = typeof children === 'string' ? children : undefined
+  const swapped = useSwapped(words)
+  return <div key={words} className={cx('es-in', swapped && 'es-swap', className)} style={style}>{children}</div>
+}
+
 /* The box is the front card, so the card (not its ghost or the tag) is what gets centred; the margins hold the overhang.
    meta swaps the grey line for the cards and rows that quote a setting (Trash days). */
 export function Example({ kind, meta, className }: { kind: ExampleKind; meta?: string; className?: string }) {
   const { w, h, node } = exampleBody(kind, meta)
   const tall = h > 120
+  const swapped = useSwapped(kind + (meta ?? ''))
   return (
-    <div aria-hidden data-example={kind} className={cx('relative shrink-0 mt-3 mb-3.5 mx-7 select-none pointer-events-none', className)} style={{ width: w, height: h }}>
+    <div key={kind + (meta ?? '')} aria-hidden data-example={kind} className={cx('relative shrink-0 mt-3 mb-3.5 mx-7 select-none pointer-events-none', swapped && 'es-swapped', className)} style={{ width: w, height: h }}>
       {/* the ghost of the next one: it starts centred under the card (--gx, --gy) and slides out to its tilt (--gr) */}
       <div className="es-ghost absolute bg-subtle border border-divider rounded-[12px]" style={(tall
         ? { left: 16, top: 6, width: w, height: h - 12, '--gr': '4deg', '--gx': '-16px', '--gy': '0px' }
@@ -211,8 +228,8 @@ export function EmptyState({ example, meta, icon, title, text, children, classNa
   return (
     <div data-empty={example ?? 'none'} className={cx('flex flex-col items-center text-center', !example && 'es-quiet', still && 'es-still', className)}>
       {example ? <Example kind={example} meta={meta} /> : icon && <Tile icon={icon} />}
-      <div className={cx('es-in text-[18px] font-semibold', example ? 'mt-5' : icon && 'mt-4')} style={at(a)}>{title}</div>
-      {text && <div className="es-in text-[14px] leading-[21px] text-secondary mt-1.5 max-w-[400px]" style={at(a + 1)}>{text}</div>}
+      <Line className={cx('text-[18px] font-semibold', example ? 'mt-5' : icon && 'mt-4')} style={at(a)}>{title}</Line>
+      {text && <Line className="text-[14px] leading-[21px] text-secondary mt-1.5 max-w-[400px]" style={at(a + 1)}>{text}</Line>}
       {children && <div className="es-acts flex gap-2 mt-5" style={at(a + (text ? 2 : 1))}>{children}</div>}
     </div>
   )
@@ -224,8 +241,8 @@ export function EmptyNote({ example, meta, icon, title, text, children, classNam
   return (
     <div data-empty={example ?? 'note'} className={cx('es-panel flex flex-col items-center text-center px-6', icon && !example && 'es-quiet', className)}>
       {example ? <Example kind={example} meta={meta} /> : icon && <Tile icon={icon} small />}
-      <div className={cx('es-in text-[15px] leading-[20px] font-semibold', example ? 'mt-3.5' : icon && 'mt-3')} style={at(a)}>{title}</div>
-      {text && <div className="es-in text-[13px] leading-[19px] text-secondary mt-1 max-w-[280px]" style={at(a + 1)}>{text}</div>}
+      <Line className={cx('text-[15px] leading-[20px] font-semibold', example ? 'mt-3.5' : icon && 'mt-3')} style={at(a)}>{title}</Line>
+      {text && <Line className="text-[13px] leading-[19px] text-secondary mt-1 max-w-[280px]" style={at(a + 1)}>{text}</Line>}
       {children && <div className="es-acts mt-4 flex justify-center" style={at(a + (text ? 2 : 1))}>{children}</div>}
     </div>
   )

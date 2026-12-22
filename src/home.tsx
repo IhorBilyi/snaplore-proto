@@ -152,9 +152,9 @@ const ExampleRow = ({ title, sub }: { title: React.ReactNode; sub: string }) => 
 )
 
 /* Panel empty state: two lines where the rows would be, and at most one action. tight = it sits under an example row.
-   You can land on "all caught up" many times a day, so it only fades in (es-quiet); under an example row it follows the row. */
+   You can land on "all caught up" many times a day, so it only fades in (es-quiet, with no rise and no blur); under an example row it follows the row. */
 const PanelEmpty = ({ title, text, action, tight }: { title: string; text: string; action?: React.ReactNode; tight?: boolean }) => (
-  <div data-empty="note" className={cx('es-in px-4 flex items-center gap-4', tight ? 'py-4' : 'es-quiet min-h-[120px] py-5')} style={{ '--i': tight ? 1 : 0 } as React.CSSProperties}>
+  <div data-empty="note" className={cx('es-in px-4 flex items-center gap-4', tight ? 'py-4' : 'es-quiet min-h-[120px] py-5')} style={{ '--i': tight ? 1 : 0, ...(tight ? null : { '--es-y': '0px', '--es-blur': '0px' }) } as React.CSSProperties}>
     <div className="flex-1 min-w-0">
       <div className="text-[14px] font-medium">{title}</div>
       <div className="mt-0.5 text-[13px] leading-[19px] text-secondary max-w-[380px]">{text}</div>
