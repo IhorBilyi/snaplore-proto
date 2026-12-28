@@ -79,7 +79,7 @@ Updated Dec 22, 2026 · covers main up to `8b6d196`
 - [ ] Top bar order: ···, Language, Trim, Share.
 - [ ] Guide format switch: centred pill with full labels (Video / Article / Slides, plus Skill for the owner). No format switch on a plain Video.
 - [ ] No counters anywhere in the side panel.
-- [ ] Side panel tabs (Chapters / Transcript / Comments) fill the panel's width, with 24 px on both sides (Ihor Dec 22).
+- [ ] Side panel header (Chapters / Transcript / Comments): a large heading (18/23 semibold) names the open tab on the left, icon-only tabs with tooltips on the right, 24 px on both sides (Ihor Dec 28; replaces the labelled full-width tabs).
 - [ ] Video with no chapters opens the side panel on Transcript.
 - [ ] Make a guide: the video stays untouched, a new Guide is created next to it and opens. Guide chapters are found from scratch, never copied from the video.
 - [ ] The video keeps saying "Make a guide" even when a guide exists. No "Open guide". Each press makes another guide.

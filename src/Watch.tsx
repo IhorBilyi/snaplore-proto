@@ -1471,20 +1471,15 @@ const VTABS: { id: VTab; label: string; icon: (on: boolean) => React.ReactNode }
   /* Agent skill (doc G5, S1): only for the guide's owner */
   { id: 'skill', label: 'Skill', icon: () => <Ic icon={SkillIcon} size={16} /> },
 ]
-/* 02 VB-b (Ihor Dec 15): every segment carries its name next to the icon, like Make a guide; the panel heading is gone */
-/* Ihor Dec 22: fills the panel's width, 24 px on both sides, so the tabs share it equally */
-/* With the owner's 4th tab (Skill, doc G5) there isn't room for four labels: only the open tab keeps its name, the rest are icons with a tooltip */
+/* S2a (Figma 1117:6215), back since Dec 28 (Ihor): a large heading names the open tab, the tabs are icons with a tooltip */
 function IconSwitch({ value, onChange, skill }: { value: VTab; onChange: (v: VTab) => void; skill?: boolean }) {
-  const tabs = VTABS.filter((x) => x.id !== 'skill' || skill)
-  const compact = tabs.length > 3
   return (
-    <div className="w-full h-10 p-[3px] rounded-full bg-muted flex gap-0.5" role="tablist" aria-label="Panel">
-      {tabs.map((x) => (
-        <button key={x.id} role="tab" aria-selected={value === x.id} onClick={() => onChange(x.id)} aria-label={x.label}
-          className={cx('h-[34px] relative rounded-full flex items-center justify-center gap-1.5 text-[13px] font-medium transition-colors', compact && value !== x.id ? 'w-10' : 'flex-1 pl-3 pr-3.5', value === x.id ? 'text-ink' : 'text-secondary hover:text-ink')}>
+    <div className="shrink-0 h-10 p-[3px] rounded-full bg-muted flex gap-0.5" role="tablist" aria-label="Panel">
+      {VTABS.filter((x) => x.id !== 'skill' || skill).map((x) => (
+        <button key={x.id} role="tab" aria-selected={value === x.id} aria-label={x.label} onClick={() => onChange(x.id)}
+          className={cx('w-10 h-[34px] relative rounded-full flex items-center justify-center transition-colors', value === x.id ? 'text-ink' : 'text-secondary hover:text-ink')}>
           {value === x.id && <motion.span layoutId="vp-pill" transition={T.ui} className="absolute inset-0 rounded-full bg-white shadow-segment" />}
           <span className="relative flex">{x.icon(value === x.id)}</span>
-          {(!compact || value === x.id) && <span className="relative">{x.label}</span>}
         </button>
       ))}
     </div>
@@ -1521,7 +1516,8 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
   </>)
   // Ihor Dec 8: no counters anywhere on the side panel
   return (<>
-    <div className="shrink-0 px-6 pt-3 pb-1">
+    <div className="shrink-0 px-6 pt-3 pb-1 flex items-center justify-between">
+      <h2 className="text-[18px] leading-[23px] font-semibold">{VTABS.find((x) => x.id === tab)!.label}</h2>
       <IconSwitch value={tab} onChange={setTab} skill={skillTab} />
     </div>
     {tab === 'chapters' && it.guideGen?.phase === 'chapters' ? (
@@ -1755,7 +1751,7 @@ function CommentsDrawer({ it, signedOut, mode, t = 0, seek = () => {}, onClose }
       inert={!here} className="shrink-0 min-h-0 overflow-hidden bg-white" aria-label="Comments">
       <div className="w-[400px] h-full border-l border-divider flex flex-col min-h-0">
         <div className="h-12 shrink-0 pl-6 pr-3 flex items-center gap-2">
-          <span className="flex-1 text-[15px] font-semibold">Comments</span>
+          <h2 className="flex-1 text-[18px] leading-[23px] font-semibold">Comments</h2>
           <IconBtn icon={X} label="Close comments" onClick={onClose} />
         </div>
         <PanelComments it={it} t={t} seek={seek} signedOut={signedOut} mode={mode} />
