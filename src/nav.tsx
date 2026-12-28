@@ -251,7 +251,7 @@ function Sidebar({ active, filter, setFilter, pop, setPop, onCreate, onMenu, men
         </div>}
       </div>
       {!c && <UsageLine />}
-      <span className="h-px bg-divider my-2 shrink-0" />
+      <span className="nav-open-rule h-px bg-divider my-2 shrink-0" />
       <button onClick={() => setPop(pop === 'account' ? null : 'account')} title={c ? me.name : undefined}
         className={cx('nav-account h-10 w-full px-2 rounded-[10px] flex items-center gap-2.5 text-left shrink-0 transition-colors', pop === 'account' ? 'bg-muted' : 'hover:bg-subtle')}>
         <AccountAvatar />
@@ -491,10 +491,9 @@ function SpacesBrowser({ mode, active, filter, setFilter, onCreate, onMenu, menu
   }
   return (
     <>
-      {/* Same height in both widths: the heading fades to a short divider on the rail (Ihor Dec 22) */}
+      {/* Same height in both widths: the heading fades to empty space on the rail, no dividers there (Ihor Dec 28) */}
       {!flyout && (
         <div className="relative h-5 mb-1 pl-[10px] flex items-center text-[12px] font-medium text-secondary shrink-0">
-          <span className="nav-rule absolute left-2 w-5 h-px bg-divider" />
           <Lbl className="flex-1 min-w-0"><button onClick={() => go({ name: 'spaces' })} tabIndex={c ? -1 : undefined} aria-hidden={c || undefined} title="All spaces" className="hover:text-ink">Spaces</button></Lbl>
           <button onClick={onCreate} tabIndex={c ? -1 : undefined} aria-hidden={c || undefined} title="Create a space" aria-label="Create a space" className="nav-label size-6 rounded-[6px] flex items-center justify-center hover:bg-muted hover:text-ink"><Ic icon={Plus} size={14} /></button>
         </div>
