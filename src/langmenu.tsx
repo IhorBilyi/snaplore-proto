@@ -79,8 +79,11 @@ export function OwnerLanguagesMenu({ it, lang, langList, onPick, onClose, onScri
       <div className="px-2.5 pt-2 pb-0.5 text-[13px] font-semibold">Languages</div>
       <Label>Watch in</Label>
       <LangItem code={sourceOf(it)} name={sourceOf(it)} sub="Original" on={lang === langList[0]} onClick={() => onPick(langList[0])} />
-      {langs.map((l) => (
-        <LangItem key={l.name} code={l.name} name={l.name} on={lang === l.name} disabled={l.state === 'translating'} onClick={() => onPick(l.name)}
+      {/* A language's row opens and closes in height, so the menu grows and shrinks instead of jumping */}
+      <AnimatePresence initial={false}>{langs.map((l) => (
+        <motion.div key={l.name} initial={{ height: 0, opacity: 0, overflow: 'hidden' }} animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }}
+          exit={{ height: 0, opacity: 0, overflow: 'hidden' }} transition={T.ui}>
+        <LangItem code={l.name} name={l.name} on={lang === l.name} disabled={l.state === 'translating'} onClick={() => onPick(l.name)}
           sub={l.state === 'translating'
             ? <><Spinner size={12} />Translating · {l.done ?? 0} of {Math.max(1, it.chapters.length)}</>
             : <><Ic icon={Check} size={12} className="text-success" />Ready</>}
@@ -97,7 +100,8 @@ export function OwnerLanguagesMenu({ it, lang, langList, onPick, onClose, onScri
               ]} />}</AnimatePresence>
             </div>
           )} />
-      ))}
+        </motion.div>
+      ))}</AnimatePresence>
       <div className="relative">
         <button onClick={add} className="w-full h-10 pl-2 pr-2.5 rounded-[8px] flex items-center gap-2.5 hover:bg-subtle text-left">
           <span className="size-7 rounded-[7px] border border-line-strong flex items-center justify-center text-secondary"><Ic icon={Plus} size={14} /></span>
