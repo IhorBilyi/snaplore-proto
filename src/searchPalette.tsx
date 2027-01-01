@@ -1,5 +1,5 @@
 import { Archive, ArrowLeft, Clock, CornerDownLeft, Folder, MessageSquare, Play, Plus, Settings, UserPlus, Video, X } from 'lucide-react'
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { people, type Item, type Person } from './data'
 import { Avatar, Btn, ChaptersIcon, Ic, KIND_BG, KindIc, cx, fmt, useOutside, useToast } from './ui'
@@ -108,6 +108,15 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
 
   const close = onClose
   const cardRef = useRef<HTMLDivElement>(null)
+  /* Height of the list's content plus its bottom padding; undefined until it is measured */
+  const listIn = useRef<HTMLDivElement>(null)
+  const [listH, setListH] = useState<number>()
+  useLayoutEffect(() => {
+    const el = listIn.current; if (!el) return
+    const read = () => setListH(el.offsetHeight + 8)
+    const ro = new ResizeObserver(read); ro.observe(el); read()
+    return () => ro.disconnect()
+  }, [])
   useOutside(cardRef, () => { if (inline) close() })
   const open = (id: string, t?: number, format?: 'article') => { close(); go({ name: 'watch', id, t, format } as never) }
   const record = (topic?: string) => { close(); gateRecording(() => startRecord()); toast({ text: topic ? `Start recording “${topic}” from the extension` : 'Start recording from the extension' }) }
@@ -138,7 +147,8 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
     const out: Section[] = []
     const v = q.trim()
     const askRow = (text: string, label?: string): Row => ({ key: 'ask:' + text, kind: 'ask', title: label ?? text, meta: scope ? 'Answer from this video' : 'Answer from your videos, guides and documents', act: () => ask(text) })
-    if (!v) {
+    /* One letter that finds nothing keeps the start list: “Nothing about H yet” would flash on the way to a word */
+    if (!v || (v.length < 2 && result.total === 0 && result.intent !== 'question' && result.intent !== 'action' && !companiesFor(v).length)) {
       const sugg = scope ? videoSuggest(scope) : GLOBAL_SUGGEST
       if (history.length && !scope) out.push({ label: 'Recent', rows: history.slice(0, 3).map((h) => ({ key: 'r:' + h, kind: 'recent', title: h, act: () => (/\?$|^(who|what|how|why|when|where|which|can|do|does|is)\b/i.test(h) ? ask(h) : setQ(h)) })) })
       out.push({ label: scope ? 'Ask about this video' : 'Suggested questions', rows: sugg.filter((s) => !history.slice(0, 3).includes(s)).slice(0, 3).map((s) => ({ key: 's:' + s, kind: 'ask', title: s, act: () => ask(s) })) })
@@ -185,7 +195,7 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
   }, [q, result, scope, history, words, showArch, archHits])
 
   const rows = mode === 'search' ? sections.flatMap((s) => s.rows) : []
-  const empty = mode === 'search' && q.trim() !== '' && !(showArch && archHits.length) && result.total === 0 && result.intent !== 'question' && result.intent !== 'action' && !sections.some((x) => x.label === 'Companies')
+  const empty = mode === 'search' && q.trim().length > 1 && !(showArch && archHits.length) && result.total === 0 && result.intent !== 'question' && result.intent !== 'action' && !sections.some((x) => x.label === 'Companies')
   useEffect(() => setSel(0), [q, mode])
   useEffect(() => { list.current?.querySelectorAll('[data-row]')[sel]?.scrollIntoView({ block: 'nearest' }) }, [sel])
 
@@ -245,7 +255,9 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
             : <span className="h-[22px] px-1.5 rounded-[6px] border border-line flex items-center text-[11px] font-medium text-secondary">esc</span>}
         </div>
 
-        <div ref={list} className="flex-1 min-h-0 overflow-y-auto thin-scroll px-2 pb-2">
+        {/* The list takes its height from its content and glides to it, so the panel doesn't jump with every letter */}
+        <div ref={list} className="shrink min-h-0 overflow-y-auto thin-scroll px-2 pb-2 transition-[height] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]" style={{ height: listH }}>
+        <div ref={listIn}>
           {mode === 'answer' ? (
             <AnswerView q={asked} res={res} video={scope} owner={res?.owner ?? owner}
               open={open} ask={ask} record={record}
@@ -270,6 +282,7 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
               {s.rows.map((r) => { idx++; const i = idx; return <RowView key={s.label + r.key} r={r} sel={sel === i} onHover={() => setSel(i)} /> })}
             </div>
           ))}
+        </div>
         </div>
 
         {mode === 'search' && archHits.length > 0 && !showArch && (

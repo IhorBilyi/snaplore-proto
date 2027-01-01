@@ -1447,8 +1447,9 @@ function FormatIcons({ value, onChange, gen, fresh, only, skill }: { value: Form
             className={cx('h-[34px] pl-3 pr-3.5 relative rounded-full flex items-center gap-1.5 text-[14px] font-medium transition-colors', on ? 'text-ink' : 'text-secondary hover:text-ink')}>
             {on && <motion.span layoutId="fmt-icon-pill" transition={T.ui} className="absolute inset-0 rounded-full bg-white shadow-segment" />}
             {/* Ihor Dec 9: ready but not opened yet = check in place of the icon (same 16px, the segment never changes width) */}
-            <span className="relative flex">{genState(x.f, gen) ? <StepIcon s={genState(x.f, gen)!} /> : fresh?.includes(x.f as 'article') ? <span aria-label="New" className="flex"><StepIcon s="done" /></span> : <Ic icon={x.icon} size={16} />}</span>
-            <span className={cx('relative', genState(x.f, gen) && !on && 'text-secondary')}>{x.label}</span>
+            {/* z-[1]: the pill slides from one button to the next, and would cover the label it passes */}
+            <span className="relative z-[1] flex">{genState(x.f, gen) ? <StepIcon s={genState(x.f, gen)!} /> : fresh?.includes(x.f as 'article') ? <span aria-label="New" className="flex"><StepIcon s="done" /></span> : <Ic icon={x.icon} size={16} />}</span>
+            <span className={cx('relative z-[1]', genState(x.f, gen) && !on && 'text-secondary')}>{x.label}</span>
           </button>
         )
       })}

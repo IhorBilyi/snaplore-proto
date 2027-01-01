@@ -266,7 +266,7 @@ function VoiceMenu({ value, original, onPick, onClose }: { value: string; origin
   useOutside(ref, onClose)
   const opts: [string, string][] = original ? [[ORIGINAL_VOICE, 'Your recorded voice'], ...VOICES] : VOICES
   return (
-    <motion.div ref={ref} initial={{ opacity: 0, y: -4, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, transition: T.exit }} transition={T.pop}
+    <motion.div ref={ref} data-submenu initial={{ opacity: 0, y: -4, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, transition: T.exit }} transition={T.pop}
       className="absolute right-0 top-9 z-50 w-[260px] bg-white rounded-[12px] shadow-menu border border-line p-1">
       {opts.map(([v, d]) => (
         <div key={v} className="h-11 pl-2 pr-1 rounded-[8px] flex items-center gap-2 hover:bg-subtle cursor-pointer" onClick={() => onPick(v)}>
@@ -290,7 +290,7 @@ export function AddLangMenu({ taken, onPick, onClose, className }: { taken: stri
   useOutside(ref, onClose)
   const list = useMemo(() => ALL_LANGS.filter((l) => !taken.includes(l) && l.toLowerCase().includes(q.trim().toLowerCase())), [q, taken])
   return (
-    <motion.div ref={ref} initial={{ opacity: 0, y: -4, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, transition: T.exit }} transition={T.pop}
+    <motion.div ref={ref} data-submenu initial={{ opacity: 0, y: -4, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, transition: T.exit }} transition={T.pop}
       className={cx('absolute z-50 w-[260px] bg-white rounded-[12px] shadow-menu border border-line p-1', className ?? 'left-0 bottom-10')}>
       <div className="h-9 px-2 flex items-center gap-2 border-b border-divider mb-1">
         <Ic icon={Search} size={15} className="text-secondary" />

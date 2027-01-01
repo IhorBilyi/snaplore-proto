@@ -23,7 +23,7 @@ function Pop({ children, onClose, width }: { children: React.ReactNode; onClose:
   useOutside(ref, onClose)
   return (
     <motion.div ref={ref} initial={{ opacity: 0, y: -4, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -2, scale: 0.98, transition: T.exit }} transition={T.pop}
-      className="absolute right-0 top-11 z-50 bg-white rounded-[12px] shadow-menu border border-line p-1.5 max-h-[calc(100vh-80px)] overflow-y-auto thin-scroll"
+      className="absolute right-0 top-11 z-50 bg-white rounded-[12px] shadow-menu border border-line p-1.5 max-h-[calc(100vh-80px)] overflow-y-auto thin-scroll has-[[data-submenu]]:overflow-visible"
       style={{ width, transformOrigin: 'top right' }} onClick={(e) => e.stopPropagation()}>
       {children}
     </motion.div>

@@ -345,7 +345,8 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
                       {k0 - l > 6 && <div className="absolute top-1/2 -translate-y-1/2 h-2.5 rounded-full bg-n200" style={{ left: l, width: k0 - l - 4 }} />}
                       <div className="absolute top-0 h-full rounded-[8px] bg-subtle border border-line overflow-hidden" style={{ left: k0, width: Math.max(2, k1 - k0) }}>
                         {played > 0 && <div className="absolute inset-y-0 left-0 bg-n150" style={{ width: px(played) }} />}
-                        <Wave seg={{ ...s, src0: s.t0, src1: s.t1 }} w={Math.max(2, k1 - k0)} />
+                        {/* The wave is drawn once for the whole chapter and the trimmed box only crops it, so its bars keep their place while a handle moves */}
+                        <div className="absolute inset-y-0" style={{ left: l - k0, width: end - l }}><Wave seg={{ ...s, t0: s.src0, t1: s.src1 }} w={end - l} /></div>
                       </div>
                       {end - k1 > 6 && <div className="absolute top-1/2 -translate-y-1/2 h-2.5 rounded-full bg-n200" style={{ left: k1 + 4, width: end - k1 - 4 }} />}
                     </div>
