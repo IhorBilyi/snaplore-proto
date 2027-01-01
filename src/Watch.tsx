@@ -1143,10 +1143,11 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
                 </div>
               )
               if (!bare) return row
-              /* 02 VB-b (Ihor Dec 15, from Version B): the number sits in its own mono column left of the row, coral while playing */
+              /* 02 VB-b (Ihor Dec 15, from Version B): the number sits in its own mono column left of the row, coral while playing.
+                 No leading zero; h-20 = 64px preview + 8px above and below, so it centres on the preview (Ihor Jan 1) */
               return (
                 <div key={c.id} className={cx('flex items-start gap-1', gap)}>
-                  <span className={cx('w-5 shrink-0 pt-[24px] font-mono text-[12px] leading-4 tnum', on ? 'text-rec' : 'text-secondary')}>{String(i + 1).padStart(2, '0')}</span>
+                  <span className={cx('w-5 h-20 shrink-0 flex items-center font-mono text-[12px] leading-4 tnum', on ? 'text-rec' : 'text-secondary')}>{i + 1}</span>
                   {row}
                 </div>
               )
