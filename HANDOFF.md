@@ -85,6 +85,15 @@ Updated Dec 22, 2026 · covers main up to `8b6d196`
 - [ ] The video keeps saying "Make a guide" even when a guide exists. No "Open guide". Each press makes another guide.
 - [ ] No toasts for guide creation. Coral checks on the format switch are the only "ready" signal.
 - [ ] Ask lives in the nav ("Search or ask", ⌘K) and answers in a dropdown. No Ask tab in the side panel.
+- [ ] Search or ask palette (`src/searchPalette.tsx`, look refined Jan 1), one grid for ⌘K, Home's inline card and the video scope:
+  - [ ] 32px lead column 16px from the card edge, text column 12px after it. The field's icon sits in the lead column, so the query lines up with result titles. Trailing tag / shortcut / time end 16px from the right edge.
+  - [ ] Results: 52px rows, 32px tile. Video, guide, document = kind glyph on its kind tint. Chapter, said, document section, folder, actions = grey tile. People = round avatar, spaces = letter tile.
+  - [ ] Recent and suggested questions: 40px rows, bare 16px icon, no tile.
+  - [ ] Highlighted row: faint kind wash for video / guide / document, `bg-subtle` for the rest (same as Library list). No per-row ↵ hint; the footer says what Enter does (Open or Ask).
+  - [ ] Kind tag (Guide, Document) only where a group mixes kinds; none inside "Documents". Time = coral mono chip.
+  - [ ] One key chip style (esc, ⌃1, footer keys). Header 56px in ⌘K (16px text), 47px inline on Home (14px text, icon and text stay exactly where the closed field has them). Footer 40px.
+  - [ ] Answer: no inner card and no repeated question. Ask mark in the lead column, 15/24 text in the text column, then source chips, Play the moment + Ask a follow-up, follow-up chips under a divider, Related rows. "Asking" pill shows while typing a question and while it thinks, not after.
+  - [ ] Nothing found: grey icon tile + title + what was searched, then "Try instead" rows.
 - [ ] Breadcrumbs never end with a chevron.
 - [ ] Detect text (doc S10, src/detectText.tsx): player control (scan icon, T) pauses and lays the frame's recognised text over it as line boxes. Click a line, drag to select several (Shift/⌘ adds), ⌘A, ⌘C or Copy; "All text" opens the frame's text as plain selectable text. Play, another frame or Esc closes it. Prototype boxes come from a one-off OCR of public/img (src/ocrData.ts); the real app runs OCR on the paused frame. Awaiting Ihor's review.
 
@@ -218,7 +227,7 @@ Updated Dec 22, 2026 · covers main up to `8b6d196`
   - [ ] Find chapters: icon and spinner cross-fade with the shared `Swap` (blur 2 px, 160 ms); the rows don't move.
   - [ ] Reduced motion: the fades stay; movement, blur, overshoot and the hover answers are dropped.
   - [ ] No exit animation: what replaces an empty state just replaces it.
-- [ ] Left as they were: search palette "nothing found", the Linked line, sidebar sections, Guide "No article yet" / "No slides yet".
+- [ ] Left as they were: the Linked line, sidebar sections, Guide "No article yet" / "No slides yet".
 
 ## 5. Plans and gating
 Table copied from the parallel prototype ("Version B"). Numbers are not confirmed pricing, see section 11.

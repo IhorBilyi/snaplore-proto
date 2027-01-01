@@ -71,8 +71,9 @@ export function HomePage() {
         <div className="relative mt-3 h-12">
           {searching ? <SearchPalette inline onClose={() => setSearching(false)} /> : (
             <button onClick={() => setSearching(true)} aria-label="Search or ask Snaplore"
-              className="h-12 w-full pl-4 pr-3 rounded-[12px] border border-line-strong flex items-center gap-3 text-left text-[14px] text-secondary hover:bg-subtle hover:text-ink transition-colors">
-              <span className="flex shrink-0"><SearchAiIcon size={18} /></span>
+              className="h-12 w-full px-4 rounded-[12px] border border-line-strong flex items-center gap-3 text-left text-[14px] text-secondary hover:bg-subtle hover:text-ink transition-colors">
+              {/* the icon stands in the results' 32px lead column, so nothing moves when the field opens into the results */}
+              <span className="size-8 flex items-center justify-center shrink-0"><SearchAiIcon size={18} /></span>
               <span className="flex-1 truncate">Search or ask about anything in <CurrentCompanyName /></span>
               <Kbd>⌘K</Kbd>
             </button>
