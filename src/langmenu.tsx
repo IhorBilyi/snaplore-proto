@@ -135,12 +135,9 @@ export function OwnerLanguagesMenu({ it, lang, langList, onPick, onClose, onScri
         </button>
       )}
       <Sep />
-      <div className="px-2.5 pt-1.5 pb-2 flex items-start gap-2.5">
+      <div className="px-2.5 py-2 flex items-center gap-2.5">
         <Toggle on={it.langAuto !== false} onChange={(v) => updateItem(it.id, { langAuto: v })} />
-        <div className="text-[13px] leading-[17px]">
-          <div className="font-medium">Open in reader’s language</div>
-          <div className="text-[12px] text-secondary">Based on their browser</div>
-        </div>
+        <div className="text-[13px] leading-[17px] font-medium">Open in reader’s language</div>
       </div>
     </Pop>
   )

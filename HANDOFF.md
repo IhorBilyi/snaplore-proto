@@ -174,7 +174,7 @@ Updated Dec 22, 2026 · covers main up to `8b6d196`
 - [ ] Narration in <language>: source = Original recording · Redub with an AI voice · Provide a script · No narration. Redub/Script show a voice picker + preview; a translation shows its own voice.
 - [ ] Redub = an AI voice says the words from the transcript ("Edit what is said"). Provide a script = one script per chapter ("Edit scripts"). Both open in the side panel with Done; an edit is re-voiced and re-translated on its own.
 - [ ] No narration = silent in every language; captions, article and slides stay; readers get no Narration choice; Article has no Listen.
-- [ ] Switch "Open in reader's language · Based on their browser" (default on).
+- [ ] Switch "Open in reader's language" (default on).
 - [ ] Everything updates on its own: statuses are only Translating and Ready.
 - [ ] Reader menu: Language list (not still translating) + Narration = <voice> · AI voice or Original recording (greyed "English only" in a translation). Player ⚙ › Narration stays as a shortcut.
 - [ ] Limit: Free/Pro original only (→ Team), Team 3 per guide not counting the original (→ Enterprise), Enterprise all.

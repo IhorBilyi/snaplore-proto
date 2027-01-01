@@ -389,7 +389,7 @@ function LinkLanguage({ item, onManage }: { item: Item; onManage: () => void }) 
   const none = langs.length === 0
   const on = !none && item.langAuto !== false
   const list = [...langs, sourceOf(item)]
-  const sub = none ? 'No translations yet.' : on ? `${list.slice(0, -1).join(', ')} or ${list[list.length - 1]}, from their browser` : `Everyone gets ${sourceOf(item)}`
+  const sub = none ? 'No translations yet.' : on ? `${list.slice(0, -1).join(', ')} or ${list[list.length - 1]}` : `Everyone gets ${sourceOf(item)}`
   return (
     <div className="flex items-center gap-3">
       <span className="size-8 rounded-full bg-muted flex items-center justify-center shrink-0"><Ic icon={Languages} /></span>

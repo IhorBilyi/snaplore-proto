@@ -143,7 +143,7 @@ export function LanguagesDialog({ it, open, onClose, onPreview }: { it: Item; op
           <Toggle on={it.langAuto !== false} onChange={(v) => updateItem(it.id, { langAuto: v })} />
           <div className="flex-1 min-w-0 text-[13px] leading-[18px]">
             <div className="font-medium">Open shared links in the reader’s language</div>
-            <div className="text-secondary">Based on their browser. Everyone else gets {sourceOf(it)}.</div>
+            <div className="text-secondary">Everyone else gets {sourceOf(it)}.</div>
           </div>
           <Btn kind="primary" size="sm" onClick={onClose}>Done</Btn>
         </div>
