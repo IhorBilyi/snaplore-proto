@@ -432,14 +432,17 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
 }
 
 function Wave({ seg, w }: { seg: Seg; w: number }) {
-  const n = Math.max(4, Math.floor((w - 12) / 4))
+  /* Bars run from edge to edge, 3.5 px from each, so the last one sits close to the trim handle and none touches it.
+     The pixel or two left over is spread across all the gaps with a transform, because layout would round it into one. */
+  const n = Math.max(4, Math.round((w - 5) / 4))
+  const shift = Math.max(-0.5, (w - 9) / (n - 1) - 4)
   const len = seg.src1 - seg.src0
   return (
-    <div className="absolute inset-0 px-1.5 flex items-center gap-[2px]">
+    <div className="absolute inset-y-0 -left-px px-[3.5px] flex items-center gap-[2px]" style={{ width: w }}>
       {Array.from({ length: n }, (_, k) => {
         const t = seg.src0 + (k / n) * len
         const kept = t >= seg.t0 && t <= seg.t1
-        return <span key={k} className={cx('w-[2px] rounded-full shrink-0', kept ? 'bg-ink' : 'bg-n300')} style={{ height: `${Math.round(amp(t) * 70)}%` }} />
+        return <span key={k} className={cx('w-[2px] rounded-full shrink-0', kept ? 'bg-ink' : 'bg-n300')} style={{ height: `${Math.round(amp(t) * 70)}%`, transform: `translateX(${k * shift}px)` }} />
       })}
     </div>
   )
