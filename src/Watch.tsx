@@ -1104,12 +1104,12 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
               const card = on && hasD
               const outlined = on && (u2 || !hasD)
               const gap = card ? 'mt-2 first:mt-0 mb-2' : '-my-1'
-              const row = (
+              return (
                 <div key={c.id} ref={on ? activeRef : undefined} data-fit={card ? 'fill' : undefined}
                   style={{ '--ink': TILE_INK[i % 4] } as React.CSSProperties}
-                  className={cx('ch-item relative -mx-1 rounded-[12px]', u2 ? 'border p-[3px]' : 'border-2 p-0.5', !bare && gap,
+                  className={cx('ch-item relative -mx-1 rounded-[12px]', u2 ? 'border p-[3px]' : 'border-2 p-0.5', gap,
                     /* data-fit="fill": the playing card's hover wash grows out to its stroke, no gap (Ihor Dec 3) */
-                    card ? cx('bg-white', u2 ? 'border-line' : 'border-rec') : 'border-transparent', bare && 'flex-1 min-w-0')}>
+                    card ? cx('bg-white', u2 ? 'border-line' : 'border-rec') : 'border-transparent')}>
                   <button onClick={(e) => { if (!on) anchor.current = { el: e.currentTarget, top: e.currentTarget.getBoundingClientRect().top }; seek(c.start) }}
                     className="ch-row w-full flex items-center gap-[14px] p-1 text-left rounded-[var(--r)]" aria-current={on ? 'true' : undefined} title={on ? (pl.playing ? 'Playing' : 'Paused') : undefined}
                     style={{ '--tint': TILE_TINT[i % 4], '--r': card ? '8px' : '12px' } as React.CSSProperties}>
@@ -1117,7 +1117,7 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
                     <span className="ch-wash" aria-hidden="true">{!outlined && <span className="ch-bleed"><img src={c.img} alt="" className={SHOT} /></span>}</span>
                     <Thumb it={it} c={c} i={i} done={done.includes(i)} playing={outlined} />
                     <div className={cx('min-w-0', owner && 'pr-9')}>
-                      <ChapterTitle it={it} c={c} i={i} q={q} active={on} noNum={bare} />
+                      <ChapterTitle it={it} c={c} i={i} q={q} active={on} />
                       <Time it={it} c={c} i={i} swap extra={guide && owner ? <AgentMark c={c} /> : undefined} />
                     </div>
                   </button>
@@ -1140,15 +1140,6 @@ function Panel({ it, pl, ci, done, seek, finished, onRestart, hasArticle, toArti
                       </div>
                     ))}
                   </div></div></div>}
-                </div>
-              )
-              if (!bare) return row
-              /* 02 VB-b (Ihor Dec 15, from Version B): the number sits in its own mono column left of the row, coral while playing.
-                 No leading zero; h-20 = 64px preview + 8px above and below, so it centres on the preview (Ihor Jan 1) */
-              return (
-                <div key={c.id} className={cx('flex items-start gap-1', gap)}>
-                  <span className={cx('w-5 h-20 shrink-0 flex items-center font-mono text-[12px] leading-4 tnum', on ? 'text-rec' : 'text-secondary')}>{i + 1}</span>
-                  {row}
                 </div>
               )
             })}
@@ -1241,10 +1232,10 @@ function NamingLine({ it, className }: { it: Item; className?: string }) {
   )
 }
 
-function ChapterTitle({ it, c, i, q = '', active, noNum }: { it: Item; c: Chapter; i: number; q?: string; active?: boolean; noNum?: boolean }) {
+function ChapterTitle({ it, c, i, q = '', active }: { it: Item; c: Chapter; i: number; q?: string; active?: boolean }) {
   return (
     <div className={cx('text-[14px] line-clamp-2', active ? 'font-semibold' : 'font-medium', c.unnamed && 'text-secondary')}>
-      {!noNum && <><span className="tnum">{i + 1}.</span> </>}<Hl text={c.title} q={q} />{c.unnamed && it.naming && <Ring className="inline-block ml-1.5 -mt-0.5 align-middle" />}
+      <span className="tnum">{i + 1}.</span> <Hl text={c.title} q={q} />{c.unnamed && it.naming && <Ring className="inline-block ml-1.5 -mt-0.5 align-middle" />}
     </div>
   )
 }
