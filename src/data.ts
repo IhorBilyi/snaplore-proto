@@ -32,9 +32,9 @@ const cycle = [IMG.stripeReporting, IMG.stripeFull, IMG.stripeInvoicing, IMG.str
 /* Chapter content blocks (Ihor Dec 9, R1 editor): copy fields people copy in one click, and callouts (tip / heads up).
    Older chapters only have copy/copy2; blocksOf() reads either. */
 export type Block = { id: string; kind: 'copy'; label: string; value: string } | { id: string; kind: 'callout'; tone: 'tip' | 'warning'; text: string }
-/* Agent permission per chapter (doc G6, from Version B "Agent: auto / alone / ask first / never"): what an AI agent may do
+/* Agent permission per chapter (doc G6, from Version B "Agent: auto / alone / ask first / never"; Ihor Jan 2: no "alone"): what an AI agent may do
    when it follows a guide over MCP. acts = what the chapter does that can't be taken back; such chapters always ask first. */
-export type AgentMode = 'auto' | 'alone' | 'ask' | 'never'
+export type AgentMode = 'auto' | 'ask' | 'never'
 export type ChapterAct = 'delete' | 'pay' | 'send' | 'submit'
 export type Chapter = { id: string; title: string; start: number; img: string; desc?: string; copy?: { label: string; value: string }; copy2?: { label: string; value: string }; blocks?: Block[]; unnamed?: boolean; fresh?: boolean; agent?: AgentMode; acts?: ChapterAct }
 export const blocksOf = (c: Chapter): Block[] => c.blocks ?? [c.copy, c.copy2].flatMap((cp, k) => (cp ? [{ id: `${c.id}-copy${k}`, kind: 'copy' as const, ...cp }] : []))
@@ -202,8 +202,6 @@ exportChapters[1].copy = { label: 'Paste this into the search field to filter th
 /* The guide made from it: its own copy of the chapters, with agent permissions set (doc G6). The last chapter also emails
    the file to Finance, so it sends something and agents always ask first there. */
 const guideExportChapters: Chapter[] = exportChapters.map((c) => ({ ...c }))
-guideExportChapters[1].agent = 'alone'
-guideExportChapters[2].agent = 'auto'
 guideExportChapters[3] = { ...guideExportChapters[3], desc: 'Click Export, then Download CSV. The file lands in Downloads as report-2026-10.csv. Then click Email to send it to Finance.', acts: 'send', agent: 'ask' }
 const agentStripeChapters: Chapter[] = guideExportChapters.map((c) => ({ ...c, id: c.id + 'a' }))
 const agentKeyChapters: Chapter[] = mkChapters([
