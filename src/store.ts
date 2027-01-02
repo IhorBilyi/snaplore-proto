@@ -7,11 +7,11 @@ import { GROUPS, ITEM_GROUPS, USERS, seedSpaceGroups, type GroupAccess, type Use
 
 export type Phase = 'idle' | 'starting' | 'picker' | 'countdown' | 'recording' | 'paused' | 'saving'
 /* recent / favourites / later are the smart views in the Library panel (Figma P11) */
-export type LibView = 'trash' | 'shared' | 'recent' | 'favourites' | 'later'
+export type LibView = 'trash' | 'recent' | 'favourites' | 'later'
 export type SettingsTab = 'profile' | 'preferences' | 'notifications' | 'sessions' | 'ai-clients' | 'general' | 'members' | 'spaces' | 'plan' | 'integrations' | 'retention' | 'groups' | 'security'
 /* Review panel opens a nav popover or dialog directly */
 export type NavDemo = null | 'account' | 'notifs' | 'create' | 'space-menu' | 'space-settings' | 'flyout' | 'filter' | 'overlay' | 'ask'
-export type NavItemId = 'home' | 'library' | 'drafts' | 'shared' | 'ask' | 'trash'
+export type NavItemId = 'home' | 'library' | 'drafts' | 'ask' | 'trash'
 export type Route =
   | { name: 'library'; folder?: string; view?: LibView; space?: string; sfolder?: string }
   | { name: 'settings'; tab?: SettingsTab }

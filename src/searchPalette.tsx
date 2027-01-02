@@ -1,8 +1,8 @@
-import { Archive, ArrowLeft, Clock, CornerDownLeft, Folder, MessageSquare, Play, Plus, Settings, UserPlus, Video, X } from 'lucide-react'
+import { Archive, ArrowLeft, Clock, Folder, MessageSquare, Play, Plus, SearchX, Settings, Text, UserPlus, Video, X } from 'lucide-react'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { people, type Item, type Person } from './data'
-import { Avatar, Btn, ChaptersIcon, Ic, KIND_BG, KindIc, cx, fmt, useOutside, useToast } from './ui'
+import { Avatar, Badge, Btn, ChaptersIcon, Ic, KIND_BG, KIND_HOVER, KIND_TINT, KindIc, cx, fmt, useOutside, useToast, type KindKey } from './ui'
 import { get, go, set, startRecord, useStore } from './store'
 import { gateRecording, has, openUpgrade } from './plans'
 import { SearchAiIcon } from './nav'
@@ -47,49 +47,73 @@ function Hl({ text, words }: { text: string; words: string[] }) {
   })}</>
 }
 
+/* ---------- One grid (Jan 1) ----------
+   Everything hangs on the same two lines: a 32px lead column that starts 16px from the card's edge, and the text
+   column 12px after it. The field's icon sits in the lead column, so what you type lines up with the result titles.
+   Trailing things (kind tag, shortcut, time) end 16px from the right edge, like the field's esc / clear.
+     · a result (two lines)          52px row, 32px tile: kind tint for videos, guides and documents, grey for the rest
+     · a query (recent, suggestion)  40px row, bare 16px icon, so a list of questions doesn't read as a list of files
+   The highlighted row uses the Library list's washes: faint kind wash, or bg-subtle for everything else. */
+const LEAD = 'size-8 flex items-center justify-center shrink-0'
+const kindOfRow = (k: Row['kind']): KindKey | undefined => (k === 'video' ? 'video' : k === 'guide' ? 'guide' : k === 'document' ? 'doc' : undefined)
+const compact = (r: Row) => r.kind === 'recent' || (r.kind === 'ask' && !r.meta)
+
 function Lead({ r }: { r: Row }) {
-  const tile = (c: ReactNode, cls = 'bg-muted') => <span className={cx('size-8 rounded-[8px] flex items-center justify-center shrink-0', cls)}>{c}</span>
+  const tile = (c: ReactNode, cls = 'bg-muted') => <span className={cx(LEAD, 'rounded-[8px]', cls)}>{c}</span>
+  const grey = 'text-secondary'
   switch (r.kind) {
-    case 'video': case 'guide':
-      /* K2 (Ihor Dec 15): coloured kind glyph on a faint kind wash instead of the thumbnail */
-      return <span className="w-[52px] flex justify-start shrink-0">{tile(<KindIc it={{ entity: r.kind === 'guide' ? 'guide' : 'video' }} />, r.kind === 'guide' ? 'bg-kind-guide-hover' : 'bg-kind-video-hover')}</span>
-    case 'document': case 'section': return <span className="w-[52px] flex justify-start shrink-0">{tile(<KindIc it={{ kind: 'article' }} />, 'bg-kind-doc-hover')}</span>
-    case 'chapter': return <span className="w-[52px] shrink-0">{tile(<ChaptersIcon color="#6b6868" />)}</span>
-    case 'said': return <span className="w-[52px] shrink-0">{tile(<Ic icon={MessageSquare} className="text-secondary" />)}</span>
-    case 'space': return <span className="w-[52px] shrink-0"><Avatar person={{ initials: r.letter ?? '', color: r.color ?? 'grey' }} size={32} /></span>
-    case 'folder': return <span className="w-[52px] shrink-0">{tile(<Ic icon={Folder} className="text-secondary" />)}</span>
-    case 'person': case 'person-ask': return <span className="w-[52px] shrink-0"><Avatar person={r.person!} size={32} className="!rounded-full" /></span>
-    case 'ask': return <span className="w-[52px] shrink-0">{tile(<SearchAiIcon size={16} />, 'bg-rec-subtle')}</span>
-    case 'recent': return <span className="w-[52px] shrink-0">{tile(<Ic icon={Clock} className="text-secondary" />, 'bg-subtle')}</span>
-    case 'record': return <span className="w-[52px] shrink-0">{tile(<Ic icon={Video} className="text-rec" />, 'bg-rec-subtle')}</span>
-    case 'invite': return <span className="w-[52px] shrink-0">{tile(<Ic icon={UserPlus} className="text-secondary" />)}</span>
-    case 'settings': return <span className="w-[52px] shrink-0">{tile(<Ic icon={Settings} className="text-secondary" />)}</span>
-    case 'company': return <span className="w-[52px] shrink-0"><CompanyTile c={r.company!} size={32} /></span>
-    case 'company-new': return <span className="w-[52px] shrink-0">{tile(<Ic icon={Plus} className="text-secondary" />)}</span>
+    /* K2 (Ihor Dec 15): coloured kind glyph on its kind tint instead of the thumbnail */
+    case 'video': return tile(<KindIc it={{ entity: 'video' }} />, KIND_TINT.video)
+    case 'guide': return tile(<KindIc it={{ entity: 'guide' }} />, KIND_TINT.guide)
+    case 'document': return tile(<KindIc it={{ kind: 'article' }} />, KIND_TINT.doc)
+    /* moments inside something (a chapter, a line said, a document section) are grey, so they never pass for the thing itself */
+    case 'chapter': return tile(<ChaptersIcon color="#6b6868" />)
+    case 'said': return tile(<Ic icon={MessageSquare} className={grey} />)
+    case 'section': return tile(<Ic icon={Text} className={grey} />)
+    case 'space': return <Avatar person={{ initials: r.letter ?? '', color: r.color ?? 'grey' }} size={32} />
+    case 'folder': return tile(<Ic icon={Folder} className={grey} />)
+    case 'person': case 'person-ask': return <Avatar person={r.person!} size={32} className="!rounded-full" />
+    case 'ask': return compact(r) ? <span className={LEAD}><SearchAiIcon size={16} /></span> : tile(<SearchAiIcon size={16} />, 'bg-rec-subtle')
+    case 'recent': return <span className={LEAD}><Ic icon={Clock} className={grey} /></span>
+    case 'record': return tile(<Ic icon={Video} className="text-rec" />, 'bg-rec-subtle')
+    case 'invite': return tile(<Ic icon={UserPlus} className={grey} />)
+    case 'settings': return tile(<Ic icon={Settings} className={grey} />)
+    case 'company': return <CompanyTile c={r.company!} size={32} />
+    case 'company-new': return tile(<Ic icon={Plus} className={grey} />)
   }
 }
 
-function RowView({ r, sel, onHover }: { r: Row; sel: boolean; onHover: () => void }) {
+/* A key: the same chip in the field (esc), on a row (⌃1) and in the footer */
+const K = ({ children }: { children: ReactNode }) => <span className="h-5 min-w-5 px-1 rounded-[5px] bg-white border border-line text-[11px] leading-none font-medium text-secondary inline-flex items-center justify-center shrink-0">{children}</span>
+const TimeChip = ({ t }: { t: number }) => <span className="h-5 px-1.5 rounded-[4px] bg-rec-subtle text-rec font-mono text-[12px] leading-none tnum inline-flex items-center shrink-0">{fmt(t)}</span>
+
+/* sel = the row the arrow keys are on. Rows outside the keyboard list (Related, Closest) pass hover instead. */
+function RowView({ r, sel, onHover, hover }: { r: Row; sel?: boolean; onHover?: () => void; hover?: boolean }) {
+  const k = kindOfRow(r.kind)
   return (
-    <button data-row onMouseMove={onHover} onMouseDown={(e) => e.preventDefault()} onClick={r.act}
-      className={cx('w-full h-12 flex items-center gap-1 px-2 rounded-[8px] text-left', sel && (r.kind === 'video' ? KIND_BG.video : r.kind === 'guide' ? KIND_BG.guide : r.kind === 'document' ? KIND_BG.doc : 'bg-muted'))}>
+    <button data-row={hover ? undefined : ''} onMouseMove={onHover} onMouseDown={(e) => e.preventDefault()} onClick={r.act}
+      className={cx('w-full flex items-center gap-3 px-2 rounded-[8px] text-left', compact(r) ? 'h-10' : 'h-[52px]',
+        sel && (k ? KIND_BG[k] : 'bg-subtle'), hover && (k ? KIND_HOVER[k] : 'hover:bg-subtle'))}>
       <Lead r={r} />
       <span className="flex-1 min-w-0">
-        <span data-tip={r.title} className={cx('block truncate text-[14px] leading-5', (r.kind === 'ask' || r.kind === 'record') && 'font-medium')}>{r.title}</span>
+        <span data-tip={r.title} className={cx('block truncate text-[14px] leading-5', (r.kind === 'ask' || r.kind === 'record') && r.meta && 'font-medium')}>{r.title}</span>
         {r.meta && <span className="block truncate text-[12px] leading-4 text-secondary">{r.meta}</span>}
       </span>
-      {r.tag && <span className="h-5 px-1.5 rounded-[5px] bg-muted text-[11px] font-medium text-secondary flex items-center shrink-0 ml-2">{r.tag}</span>}
-      {r.kbd && <span className="h-5 px-1.5 rounded-[5px] border border-line text-[11px] font-medium text-secondary flex items-center shrink-0 ml-2">{r.kbd}</span>}
-      {r.t != null && <span className="font-mono text-[12px] leading-4 px-[5px] py-px rounded-[4px] bg-rec-subtle text-rec shrink-0 ml-2">{fmt(r.t)}</span>}
-      <span className={cx('w-5 flex justify-center shrink-0 ml-1 text-secondary', !sel && 'invisible')}><Ic icon={CornerDownLeft} size={14} /></span>
+      {(r.tag || r.kbd || r.t != null) && (
+        <span className="flex items-center gap-2 shrink-0 pl-1">
+          {r.tag && <Badge>{r.tag}</Badge>}
+          {r.kbd && <K>{r.kbd}</K>}
+          {r.t != null && <TimeChip t={r.t} />}
+        </span>
+      )}
     </button>
   )
 }
 
+/* Section label: 28px tall, 8px of air above it, so a group starts 14px under the last row or the field */
 const Label = ({ children, right }: { children: ReactNode; right?: ReactNode }) => (
-  <div className="px-2 pt-3 pb-1 flex items-center text-[12px] leading-4 font-medium text-secondary"><span className="flex-1">{children}</span>{right}</div>
+  <div className="mt-2 h-7 px-2 flex items-center text-[12px] leading-4 font-medium text-secondary"><span className="flex-1">{children}</span>{right}</div>
 )
-const K = ({ children }: { children: ReactNode }) => <span className="h-[18px] min-w-[18px] px-1 rounded-[4px] bg-white border border-line text-[11px] font-medium text-ink flex items-center justify-center">{children}</span>
 
 /* inline (Ihor Dec 15): Home's search field expands in place into the results card, no modal or scrim. */
 export function SearchPalette({ video, onClose, inline }: { video?: Item; onClose: () => void; inline?: boolean }) {
@@ -172,7 +196,8 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
     const suggested = (scope ? videoSuggest(scope) : GLOBAL_SUGGEST).filter((s) => {
       const t = tokens(v); return t.length > 0 && t.every((w) => s.toLowerCase().includes(w))
     }).slice(0, 2)
-    if (intent === 'question') out.push({ label: 'Ask Snaplore', rows: [askRow(v), ...suggested.filter((s) => s.toLowerCase() !== v.toLowerCase()).slice(0, 1).map((s) => askRow(s))] })
+    const same = (a: string, b: string) => a.toLowerCase().replace(/[\s?.!]+$/, '') === b.toLowerCase().replace(/[\s?.!]+$/, '')
+    if (intent === 'question') out.push({ label: 'Ask Snaplore', rows: [askRow(v), ...suggested.filter((s) => !same(s, v)).slice(0, 1).map((s) => askRow(s))] })
     if (intent === 'action') {
       const a: Row[] = []
       if (/^(record|new|create|make|upload)/i.test(v)) a.push({ key: 'act:rec', kind: 'record', title: 'Record a video', meta: 'Opens the Snaplore extension', act: () => record() })
@@ -185,7 +210,8 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
       const comp = companiesFor(v)
       if (comp.length) out.unshift({ label: 'Companies', rows: comp.map(({ c, i, current }): Row => ({ key: 'co:' + c.id, kind: 'company', company: c, title: <Hl text={c.name} words={words} />, meta: `${c.role} · ${c.members} ${c.members === 1 ? 'member' : 'members'}`, tag: current ? 'Current' : undefined, kbd: i < 9 ? `⌃${i + 1}` : undefined, act: () => { close(); switchCompany(c.id) } })).concat(/^(switch|compan|create|new)/i.test(v) ? [{ key: 'co:new', kind: 'company-new', title: 'Create company', meta: 'You’ll be the owner', act: () => { close(); openCreateCompany() } }] : []) })
     }
-    for (const g of result.groups) out.push({ label: g.label, rows: g.hits.map(toRow) })
+    /* the kind tag only helps where a group mixes kinds: "Documents" holds nothing but documents */
+    for (const g of result.groups) out.push({ label: g.label, rows: g.hits.map(toRow).map((r) => (g.label === 'Documents' ? { ...r, tag: undefined } : r)) })
     if (intent !== 'question' && result.total > 0) {
       const tail: Row[] = [askRow(v, `Ask Snaplore about “${v}”`)]
       out.push({ label: 'Ask', rows: [...suggested.map((s) => askRow(s)), ...tail].slice(0, 2) })
@@ -224,50 +250,55 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
     }
   }
 
-  const asking = mode === 'answer' || result.intent === 'question'
   const lib = get().items.filter((i) => i.kind !== 'folder' && !i.trashed && !i.archived && i.folder !== '_states')
   const nVid = lib.filter((i) => i.kind === 'recording').length, nDoc = lib.filter((i) => i.kind === 'article').length
   const owner = result.named[0] ?? result.owners[0] ?? people.daniel
   let idx = -1
 
+  /* "Asking" says what Enter will do, and that it is working on it; once the answer is there it has done its job */
+  const pill = q.trim() !== '' && (mode === 'answer' ? !res : result.intent === 'question')
   const card = (
       <div role="dialog" aria-label="Search or ask" ref={cardRef} className={inline
         ? 'absolute left-0 right-0 top-0 z-40 max-h-[min(640px,calc(100vh-180px))] flex flex-col bg-white rounded-[12px] border border-line-strong shadow-popup overflow-hidden'
-        : 'relative w-[640px] max-w-[calc(100%-48px)] h-fit max-h-[min(640px,calc(100vh-14vh-32px))] flex flex-col bg-white rounded-[14px] border border-line shadow-popup overflow-hidden'}>
-        {/* Field */}
-        <div className={cx(inline ? 'h-[46px] pl-4 pr-3 gap-3' : 'h-14 px-4 gap-2.5', 'flex items-center border-b border-line shrink-0')}>
+        : 'relative w-[640px] max-w-[calc(100%-48px)] h-fit max-h-[min(640px,calc(100vh-14vh-32px))] flex flex-col bg-white rounded-[16px] border border-line shadow-popup overflow-hidden'}>
+        {/* Field: the icon stands in the rows' lead column, the text starts where the titles start */}
+        <div className={cx(inline ? 'h-[47px]' : 'h-14', 'px-4 gap-3 flex items-center border-b border-divider shrink-0')}>
           {mode === 'answer'
-            ? <button onClick={backToResults} aria-label="Back to results" className="size-[18px] flex items-center justify-center text-secondary hover:text-ink"><Ic icon={ArrowLeft} size={18} /></button>
-            : <SearchAiIcon size={18} />}
+            ? <button onClick={backToResults} aria-label="Back to results" className="press size-8 rounded-[8px] flex items-center justify-center shrink-0 text-secondary hover:bg-muted hover:text-ink"><Ic icon={ArrowLeft} size={18} /></button>
+            : <span className={LEAD}><SearchAiIcon size={18} /></span>}
           {scope && (
-            <span className="h-[26px] pl-2 pr-1 rounded-[7px] bg-muted flex items-center gap-1 text-[12px] font-medium shrink-0">
+            <span className="h-[26px] pl-2 pr-1 rounded-[7px] bg-muted flex items-center gap-1.5 text-[12px] font-medium shrink-0">
               <Ic icon={Video} size={14} />This video
-              <button onClick={() => { setScoped(false); input.current?.focus() }} aria-label="Search everything" className="text-secondary hover:text-ink"><Ic icon={X} size={14} /></button>
+              <button onClick={() => { setScoped(false); input.current?.focus() }} aria-label="Search everything" className="size-[18px] rounded-[4px] flex items-center justify-center text-secondary hover:bg-muted-hover hover:text-ink"><Ic icon={X} size={14} /></button>
             </span>
           )}
           <input id="ask-field" ref={input} value={q} autoFocus autoComplete="off" spellCheck={false}
             onChange={(e) => { setQ(e.target.value); if (mode === 'answer') { setMode('search'); setRes(null); run.current++ } }}
             onKeyDown={onKey}
             placeholder={scope ? 'Search or ask about this video' : 'Search or ask Snaplore'}
-            className={cx('flex-1 min-w-0 outline-none placeholder:text-secondary bg-transparent', inline ? 'text-[14px]' : 'text-[16px]')} />
-          {q.trim() && asking && <span className="h-6 px-2 rounded-full bg-rec-subtle text-rec text-[12px] font-medium flex items-center gap-1 shrink-0">Asking</span>}
-          {q ? <button onClick={() => { setQ(''); setMode('search'); setRes(null); input.current?.focus() }} className="size-7 -mr-1.5 flex items-center justify-center text-secondary hover:text-ink" aria-label="Clear"><Ic icon={X} size={16} /></button>
-            : <span className="h-[22px] px-1.5 rounded-[6px] border border-line flex items-center text-[11px] font-medium text-secondary">esc</span>}
+            className={cx('flex-1 min-w-0 h-8 outline-none placeholder:text-secondary bg-transparent', inline ? 'text-[14px]' : 'text-[16px]')} />
+          {pill && <span className="h-6 px-2 rounded-full bg-rec-subtle text-rec text-[12px] font-medium flex items-center shrink-0">Asking</span>}
+          {q ? <button onClick={() => { setQ(''); setMode('search'); setRes(null); input.current?.focus() }} className="size-7 -mr-1.5 rounded-[6px] flex items-center justify-center shrink-0 text-secondary hover:bg-muted hover:text-ink" aria-label="Clear"><Ic icon={X} size={16} /></button>
+            : <K>esc</K>}
         </div>
 
         {/* The list takes its height from its content and glides to it, so the panel doesn't jump with every letter */}
-        <div ref={list} className="shrink min-h-0 overflow-y-auto thin-scroll px-2 pb-2 transition-[height] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]" style={{ height: listH }}>
+        <div ref={list} className="shrink min-h-0 overflow-y-auto thin-scroll scroll-py-2 px-2 pb-2 transition-[height] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]" style={{ height: listH }}>
         <div ref={listIn}>
           {mode === 'answer' ? (
-            <AnswerView q={asked} res={res} video={scope} owner={res?.owner ?? owner}
+            <AnswerView q={asked} res={res} video={scope} owner={res?.owner ?? owner} wide={inline}
               open={open} ask={ask} record={record}
               followUp={() => { setQ(''); setMode('search'); setRes(null); input.current?.focus() }}
               related={search(asked).groups.flatMap((g) => g.hits).filter((h) => h.kind === 'video' || h.kind === 'guide' || h.kind === 'document').slice(0, 3)} />
           ) : empty ? (
             <div>
-              <div className="px-2 pt-6 pb-4 text-center">
-                <div className="text-[14px] font-medium">Nothing about “{q.trim()}” yet</div>
-                <div className="text-[12px] text-secondary mt-1">Searched {nVid} videos, {nDoc} documents and their transcripts, chapters, spaces and people</div>
+              {/* Nothing found (a dead end = icon tile, Ihor Dec 21): said on the rows' own two columns, then what to do about it */}
+              <div className="mt-2 px-2 h-[52px] flex items-center gap-3">
+                <span className={cx(LEAD, 'rounded-[8px] bg-muted')}><Ic icon={SearchX} className="text-secondary" /></span>
+                <span className="flex-1 min-w-0">
+                  <span className="block truncate text-[14px] leading-5 font-medium">Nothing about “{q.trim()}” yet</span>
+                  <span className="block truncate text-[12px] leading-4 text-secondary">Searched {nVid} videos, {nDoc} documents and their transcripts, chapters, spaces and people</span>
+                </span>
               </div>
               <Label>Try instead</Label>
               {([
@@ -278,7 +309,7 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
             </div>
           ) : sections.map((s) => (
             <div key={s.label}>
-              <Label right={s.label === 'Archived' ? <button onClick={() => setShowArch(false)} className="text-[11px] font-normal hover:text-ink">Hide</button> : undefined}>{s.label}</Label>
+              <Label right={s.label === 'Archived' ? <button onClick={() => setShowArch(false)} className="font-normal hover:text-ink">Hide</button> : undefined}>{s.label}</Label>
               {s.rows.map((r) => { idx++; const i = idx; return <RowView key={s.label + r.key} r={r} sel={sel === i} onHover={() => setSel(i)} /> })}
             </div>
           ))}
@@ -286,14 +317,15 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
         </div>
 
         {mode === 'search' && archHits.length > 0 && !showArch && (
-          <div className="h-9 px-4 border-t border-line flex items-center gap-1.5 text-[12px] text-secondary shrink-0">
-            <Ic icon={Archive} size={14} />{archHits.length} archived {archHits.length === 1 ? 'item also matches' : 'items also match'} ·
+          <div className="h-10 px-4 border-t border-divider flex items-center gap-3 text-[12px] text-secondary shrink-0">
+            <span className={LEAD}><Ic icon={Archive} /></span>
+            <span className="flex-1 min-w-0 truncate">{archHits.length} archived {archHits.length === 1 ? 'item also matches' : 'items also match'}</span>
             <button onMouseDown={(e) => e.preventDefault()} onClick={() => setShowArch(true)} className="text-link font-medium hover:underline">Show</button>
           </div>
         )}
-        <div className="h-9 px-4 border-t border-line bg-subtle flex items-center gap-4 text-[12px] text-secondary shrink-0">
+        <div className="h-10 px-4 border-t border-divider bg-subtle flex items-center gap-4 text-[12px] text-secondary shrink-0">
           {mode === 'answer' ? <span className="flex items-center gap-1.5"><K>esc</K>Back to results</span> : (<>
-            <span className="flex items-center gap-1.5"><K>↵</K>{asking && sel === 0 ? 'Ask' : 'Open'}</span>
+            <span className="flex items-center gap-1.5"><K>↵</K>{rows[sel]?.kind === 'ask' || empty ? 'Ask' : 'Open'}</span>
             <span className="flex items-center gap-1.5"><K>↑↓</K>Move</span>
           </>)}
           <span className="flex-1" />
@@ -309,41 +341,47 @@ export function SearchPalette({ video, onClose, inline }: { video?: Item; onClos
     </div>, document.getElementById('app-root') ?? document.body)
 }
 
-function AnswerView({ q, res, video, owner, open, ask, record, followUp, related }: {
-  q: string; res: (Answer & { owner?: Person }) | null; video?: Item; owner: Person
+/* The answer stands on the palette itself, on the same lines as the results: no card inside the card, and no second copy
+   of the question (the field already holds it). wide = Home's inline card, where a full-width line would be too long to read. */
+function AnswerView({ q, res, video, owner, open, ask, record, followUp, related, wide }: {
+  q: string; res: (Answer & { owner?: Person }) | null; video?: Item; owner: Person; wide?: boolean
   open: (id: string, t?: number) => void; ask: (q: string) => void; record: (topic?: string) => void; followUp: () => void; related: Hit[]
 }) {
   const toast = useToast()
   const play = res?.clip ? { id: res.clip.id, t: res.clip.t } : res?.sources[0]
+  const n = res?.sources.length ?? 0
+  const more = res?.followups.filter((f) => f !== 'Ask all videos') ?? []
+  const text = 'text-[15px] leading-6'
   return (
     <div>
-      <Label right={res && !res.none ? <span className="text-[11px] font-normal">From {res.sources.length || 1} source{res.sources.length === 1 ? '' : 's'}</span> : null}>Answer</Label>
-      <div className="mx-2 mt-1 p-4 rounded-[12px] border border-line flex flex-col gap-3">
-        <div className="text-[14px] font-medium leading-5 flex items-start gap-2"><SearchAiIcon size={16} /><span className="-mt-px">{q}</span></div>
+      <Label right={res && !res.none ? <span className="font-normal">{video ? 'From this video' : `From ${n || 1} ${n > 1 ? 'sources' : 'source'}`}</span> : null}>Answer</Label>
+      {/* the answer is the reply to the field above it: Ask's mark in the lead column, the words in the text column */}
+      <div className="px-2 pt-1 pb-2 flex gap-3">
+        <span className={cx(LEAD, 'rounded-[8px] bg-rec-subtle')}><SearchAiIcon size={16} /></span>
+        <div className={cx('flex-1 min-w-0 pt-1', wide && 'max-w-[680px]')}>
         {!res ? <Thinking steps={video ? ['Read the transcript', 'Finding the moments'] : answer(q).steps} /> : res.none ? (<>
-          <p className="text-[14px] leading-[21px] text-secondary"><Rich text={res.text} /></p>
-          <div className="flex flex-wrap gap-2">
+          <p className={text}><Rich text={res.text} /></p>
+          <div className="flex flex-wrap gap-2 mt-4">
             <Btn size="sm" onClick={() => { toast({ text: `Question sent to ${first(owner)}` }) }}>Ask {first(owner)}</Btn>
             <Btn size="sm" onClick={() => record(q)}>Record a video about it</Btn>
           </div>
         </>) : (<>
-          <p className="text-[14px] leading-[22px]"><Rich text={res.text} onTime={(t) => open(video?.id ?? res.sources[0]?.id ?? '', t)} /></p>
-          {res.sources.length > 0 && <div className="flex flex-wrap gap-1.5">{res.sources.map((s, i) => <SourceChip key={i} n={i + 1} s={s} onOpen={(id, t) => open(id, t)} />)}</div>}
-          <div className="flex items-center gap-2 pt-1">
+          <p className={text}><Rich text={res.text} onTime={(t) => open(video?.id ?? res.sources[0]?.id ?? '', t)} /></p>
+          {n > 0 && <div className="flex flex-wrap gap-1.5 mt-3">{res.sources.map((s, i) => <SourceChip key={i} n={i + 1} s={s} onOpen={(id, t) => open(id, t)} />)}</div>}
+          <div className="flex items-center gap-2 mt-4">
             {play && <Btn size="sm" kind="primary" icon={Play} onClick={() => open(play.id, play.t)}>Play the moment</Btn>}
             <Btn size="sm" onClick={followUp}>Ask a follow-up</Btn>
           </div>
-          {res.followups.filter((f) => f !== 'Ask all videos').length > 0 && (
-            <div className="flex flex-wrap gap-1.5 pt-1 border-t border-divider mt-1 pt-3">{res.followups.filter((f) => f !== 'Ask all videos').map((f) => <Suggestion key={f} label={f} onClick={() => ask(f)} />)}</div>
-          )}
+          {more.length > 0 && <div className="flex flex-wrap gap-1.5 mt-4 pt-4 border-t border-divider">{more.map((f) => <Suggestion key={f} label={f} onClick={() => ask(f)} />)}</div>}
         </>)}
+        </div>
       </div>
       {res && (res.none ? (res.closest?.length ?? 0) > 0 : related.length > 0) && !video && (<>
         <Label>{res.none ? 'Closest' : 'Related'}</Label>
         {(res.none ? res.closest!.map((i) => ({ id: i.id, title: i.title, img: i.img, kind: i.kind === 'article' ? 'document' : i.entity === 'guide' ? 'guide' : 'video' })) : related.map((h) => ({ id: h.id!, title: h.title, img: h.img, kind: h.kind })))
           .map((r) => {
             const it = byId(r.id)
-            return <RowView key={r.id} sel={false} onHover={() => {}} r={{ key: r.id, kind: r.kind as Row['kind'], title: r.title, img: r.img, tag: r.kind === 'guide' ? 'Guide' : r.kind === 'document' ? 'Document' : undefined, meta: it ? `${people[it.owner]?.name ?? ''} · ${it.date}` : undefined, act: () => open(r.id) }} />
+            return <RowView key={r.id} hover r={{ key: r.id, kind: r.kind as Row['kind'], title: r.title, img: r.img, tag: r.kind === 'guide' ? 'Guide' : r.kind === 'document' ? 'Document' : undefined, meta: it ? `${people[it.owner]?.name ?? ''} · ${it.date}` : undefined, act: () => open(r.id) }} />
           })}
       </>)}
     </div>

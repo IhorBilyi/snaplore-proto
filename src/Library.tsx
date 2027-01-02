@@ -115,16 +115,14 @@ function LibraryView() {
 
   const folder = route.folder ? items.find((i) => i.kind === 'folder' && i.slug === route.folder) : undefined
   const trash = route.view === 'trash'
-  const shared = route.view === 'shared'
 
   let list = items.filter((i) => (trash ? i.trashed : !i.trashed && !i.archived))
   if (!trash) list = list.filter((i) => (route.folder ? i.folder === route.folder : !i.folder))
   // Library (Ihor Dec 9): just every video and article from all of your spaces, no folders, no spaces list
   const allVideos = !route.folder && !route.view && !route.space
-  // F1b byline: space in Library, smart views and Trash; author inside a space and in Shared; nothing in Private
-  const cardBy: 'space' | 'author' | 'none' = shared ? 'author' : route.space === 'me' ? 'none' : route.space ? 'author' : 'space'
+  // F1b byline: space in Library, smart views and Trash; author inside a space; nothing in Private
+  const cardBy: 'space' | 'author' | 'none' = route.space === 'me' ? 'none' : route.space ? 'author' : 'space'
   if (allVideos) list = items.filter((i) => !i.trashed && !i.archived && i.kind !== 'folder' && i.folder !== '_states')
-  if (shared) list = items.filter((i) => !i.trashed && !i.archived && i.owner !== 'marta' && i.kind !== 'folder')
   // Smart views from the Library panel look across folders
   const smart = route.view === 'recent' || route.view === 'favourites' || route.view === 'later' ? route.view : undefined
   if (smart) list = items.filter((i) => !i.trashed && !i.archived && i.kind !== 'folder' && i.folder !== '_states' && (smart === 'recent' || (smart === 'favourites' ? favourites : watchLater).includes(i.id)))
@@ -172,7 +170,7 @@ function LibraryView() {
   }
 
   // Library (Ihor Dec 8): with one space it lays out every video; with more, it's the list of your spaces
-  const title = trash ? 'Trash' : shared ? 'Shared with me' : smart ? { recent: 'Recent', favourites: 'Favourites', later: 'Watch later' }[smart] : sfolder ? sfolder.name /* Ihor Dec 15: the private space's page is "Private files" (sidebar "All private files") */
+  const title = trash ? 'Trash' : smart ? { recent: 'Recent', favourites: 'Favourites', later: 'Watch later' }[smart] : sfolder ? sfolder.name /* Ihor Dec 15: the private space's page is "Private files" (sidebar "All private files") */
     : space ? (space.id === 'me' ? 'Private files' : space.name) : folder ? folder.title : 'Library'
 
   return (
@@ -257,7 +255,7 @@ function LibraryView() {
           <div className="mt-5">
             {loading ? <Skeleton view={view} /> :
               trash ? <TrashList list={list} /> :
-                list.length === 0 ? (bare ? <Empty where={shared ? 'shared' : smart ?? (sfolder || folder ? 'folder' : space ? (space.id === 'me' ? 'private' : 'space') : 'library')} space={space} at={{ folder: route.folder, sfolder: route.sfolder }} />
+                list.length === 0 ? (bare ? <Empty where={smart ?? (sfolder || folder ? 'folder' : space ? (space.id === 'me' ? 'private' : 'space') : 'library')} space={space} at={{ folder: route.folder, sfolder: route.sfolder }} />
                   : filter.Expiring && !q && Object.values(filter).filter(Boolean).length === 1 ? <NothingExpiring clear={() => setFilter({})} /> : <NoResults q={search} clear={() => { setSearch(''); setFilter({}) }} />) :
                   view === 'grid' ? (
                     <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))' }}>
@@ -612,7 +610,7 @@ function Skeleton({ view }: { view: 'grid' | 'list' }) {
 /* Each place says what belongs there and gives the way in. You can only add where you may edit.
    Ihor Dec 21 (Figma 1634:165150): where you can add, the page becomes the three ways to start (D9 starter cards);
    where you can't, it shows an example of what will be there (D8). Search and filters that find nothing get an icon tile. */
-type Where = 'library' | 'private' | 'shared' | 'space' | 'folder' | 'recent' | 'favourites' | 'later'
+type Where = 'library' | 'private' | 'space' | 'folder' | 'recent' | 'favourites' | 'later'
 function Empty({ where, space, at }: { where: Where; space?: Space; at?: { folder?: string; sfolder?: string } }) {
   const toast = useToast()
   const team = useTeam()
@@ -620,11 +618,6 @@ function Empty({ where, space, at }: { where: Where; space?: Space; at?: { folde
   const readOnly = !!space && space.id !== 'me' && (!!space.archived || space.access !== 'joined' || space.role === 'view')
   /* what you start here is saved where you are: this space and this folder, or Private from the Library */
   const cards = starterCards({ record: () => record(undefined, at), upload: () => gateRecording(upload), doc: () => createDocument(space?.id ?? 'me', at) })
-  if (where === 'shared') return (
-    <EmptyState example="shared" title="Nothing shared with you yet" text="Videos, guides and documents your teammates share with you show up here.">
-      <Btn onClick={() => go({ name: 'spaces' })}>Browse spaces</Btn>
-    </EmptyState>
-  )
   if (where === 'favourites' || where === 'later' || where === 'recent') return (
     <EmptyState example="video" title={where === 'favourites' ? 'No favourites yet' : where === 'later' ? 'Nothing saved for later' : 'Nothing opened yet'}
       text={where === 'favourites' ? 'Add a video to favourites from its ··· menu to keep it close.' : where === 'later' ? 'Save a video to watch later from its ··· menu.' : 'Videos, guides and documents you open show up here.'}>

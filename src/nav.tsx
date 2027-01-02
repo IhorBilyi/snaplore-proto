@@ -49,7 +49,7 @@ export const focusAsk = () => (document.getElementById('ask-field') as HTMLInput
    C · Peek       — B's rail, and resting the pointer on it peeks the full sidebar over the page (no layout shift).
    Motion (Ihor Dec 9, from the playground): width 160ms ease-out strong, labels 160 in after 70 / 100 out, 6px slide; peek 50ms / grace 150ms; logo⇄toggle 400ms.
    ⌘\ toggles instantly: keyboard actions never animate. Video pages keep the rail; expanding opens the sidebar over the page. */
-export type NavActive = { item: 'home' | 'private' | 'library' | 'drafts' | 'shared' | 'ask' | 'trash' | 'spaces' | 'settings' | null; space?: string; sfolder?: string }
+export type NavActive = { item: 'home' | 'private' | 'library' | 'drafts' | 'ask' | 'trash' | 'spaces' | 'settings' | null; space?: string; sfolder?: string }
 export type NavStyle = 'a' | 'b' | 'c'
 
 // Private shows your own avatar (Ihor Dec 15), not a glyph
@@ -812,7 +812,6 @@ const NAV_ITEMS: { id: NavItemId; label: string; icon?: LucideIcon; go: () => vo
   { id: 'library', label: 'Library', icon: Folder, go: () => go({ name: 'library' }) },
   /* Drafts (Ihor Dec 18, doc S4): all unpublished documents in one place */
   { id: 'drafts', label: 'Drafts', icon: FilePen, go: () => go({ name: 'drafts' }) },
-  { id: 'shared', label: 'Shared', icon: Users, go: () => go({ name: 'library', view: 'shared' }) },
   { id: 'trash', label: 'Trash', icon: Trash2, go: () => go({ name: 'library', view: 'trash' }) },
 ]
 /* ---------- Search or ask palette (⌘K). No open/close animation: it is a keyboard surface used many times a day ---------- */

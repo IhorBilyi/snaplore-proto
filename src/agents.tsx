@@ -1,5 +1,5 @@
 import { AnimatePresence } from 'motion/react'
-import { Ban, Bot, ChevronDown, Hand, Lock, Zap, type LucideIcon } from 'lucide-react'
+import { Ban, Bot, ChevronDown, Hand, Lock, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { AgentMode, Chapter, ChapterAct, Item } from './data'
 import { Btn, Dialog, Ic, Menu, cx, useToast } from './ui'
@@ -7,16 +7,16 @@ import { updateItem } from './store'
 
 /* Agent permission per chapter (doc G6, Version B "Agent: auto / alone / ask first / never").
    When an AI agent follows a guide (over MCP, see Settings › AI clients), each chapter says how far it may go on its own.
-   Chapters that delete, pay, send or submit something always ask first: Auto and On its own are locked for them.
+   Chapters that delete, pay, send or submit something always ask first: Auto is locked for them.
+   Ihor Jan 2: "On its own" (Version B "alone") removed; three options remain.
    Only the guide's owner sees and sets this; readers never do. */
 
 export const AGENT_MODES: Record<AgentMode, { label: string; short: string; sub: string; icon: LucideIcon }> = {
   auto: { label: 'Auto', short: 'Auto', sub: 'The agent decides and asks when it isn’t sure', icon: Bot },
-  alone: { label: 'On its own', short: 'On its own', sub: 'The agent does it without checking with you', icon: Zap },
   ask: { label: 'Ask first', short: 'Asks first', sub: 'The agent stops and asks before doing it', icon: Hand },
   never: { label: 'Never', short: 'Never', sub: 'The agent leaves it to a person', icon: Ban },
 }
-const ORDER: AgentMode[] = ['auto', 'alone', 'ask', 'never']
+const ORDER: AgentMode[] = ['auto', 'ask', 'never']
 
 const ACT_WORD: Record<ChapterAct, string> = { delete: 'deletes something', pay: 'makes a payment', send: 'sends something', submit: 'submits something' }
 /* What the chapter does that can't be taken back. Set by Snaplore from the recording (acts); for chapters people add or
@@ -30,14 +30,14 @@ export function actOf(c: Pick<Chapter, 'acts' | 'title' | 'desc'>): ChapterAct |
   const text = `${c.title} ${c.desc ?? ''}`
   return ACT_RE.find(([, re]) => re.test(text))?.[0]
 }
-/* The mode an agent actually uses: a risky chapter set to Auto or On its own still asks first */
-export const agentOf = (c: Chapter, mode: AgentMode = c.agent ?? 'auto'): AgentMode => (actOf(c) && (mode === 'auto' || mode === 'alone') ? 'ask' : mode)
+/* The mode an agent actually uses: a risky chapter set to Auto still asks first */
+export const agentOf = (c: Chapter, mode: AgentMode = c.agent ?? 'auto'): AgentMode => (actOf(c) && mode === 'auto' ? 'ask' : mode)
 export const lockNote = (act: ChapterAct) => `This chapter ${ACT_WORD[act]}, so agents always ask first.`
 
-/* Dropdown: current mode + chevron. Risky chapters can't pick Auto or On its own. */
+/* Dropdown: current mode + chevron. Risky chapters can't pick Auto. */
 export function AgentSelect({ value, act, onChange, align = 'right', up }: { value: AgentMode; act?: ChapterAct; onChange: (m: AgentMode) => void; align?: 'left' | 'right'; up?: boolean }) {
   const [open, setOpen] = useState(false)
-  const shown = act && (value === 'auto' || value === 'alone') ? 'ask' : value
+  const shown = act && value === 'auto' ? 'ask' : value
   const M = AGENT_MODES[shown]
   return (
     <div className="relative shrink-0">
@@ -50,7 +50,7 @@ export function AgentSelect({ value, act, onChange, align = 'right', up }: { val
       <AnimatePresence>
         {open && <Menu className={cx(align === 'right' ? 'right-0' : 'left-0', up ? 'bottom-10' : 'top-10')} width={280} onClose={() => setOpen(false)}
           items={ORDER.map((k) => {
-            const locked = !!act && (k === 'auto' || k === 'alone')
+            const locked = !!act && k === 'auto'
             return { label: AGENT_MODES[k].label, icon: AGENT_MODES[k].icon, checked: shown === k, disabled: locked, onClick: () => onChange(k) }
           })} />}
       </AnimatePresence>

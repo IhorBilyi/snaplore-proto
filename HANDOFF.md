@@ -61,7 +61,7 @@ Updated Dec 22, 2026 · covers main up to `8b6d196`
 - [ ] **Spaces**: shared areas (the old app's "workspaces"). Visibility: Private / Everyone in Acme / Public. Roles: Admin / Can edit / Can view.
 - [ ] **Private**: the user's own area (was "Personal", then "My drafts"). Code id `me`.
 - [ ] **Notifications** (Ihor Dec 22, reverses the Dec 15 rename to Inbox): the name for the nav item, its sheet and the Home panel, with a bell icon. Same word as Settings › Notifications.
-- [ ] **Library**, **Shared**, **Trash**: top nav. Trash stays in the top nav, not at the sidebar bottom.
+- [ ] **Library**, **Trash**: top nav. Trash stays in the top nav, not at the sidebar bottom. There is no Shared item or "Shared with me" page (Ihor, Jan 2): what teammates share is in Library.
 - [ ] Kind colours: Video coral, Guide teal, Document blue (`--color-kind-*` in `src/index.css`). Grid cards show the kind icon on a 20 px tinted kind tile; "Add document" in the Linked list uses the same blue Document tile (Ihor Dec 22).
 
 ## 4. Product rules (decided by Ihor)
@@ -85,6 +85,15 @@ Updated Dec 22, 2026 · covers main up to `8b6d196`
 - [ ] The video keeps saying "Make a guide" even when a guide exists. No "Open guide". Each press makes another guide.
 - [ ] No toasts for guide creation. Coral checks on the format switch are the only "ready" signal.
 - [ ] Ask lives in the nav ("Search or ask", ⌘K) and answers in a dropdown. No Ask tab in the side panel.
+- [ ] Search or ask palette (`src/searchPalette.tsx`, look refined Jan 1), one grid for ⌘K, Home's inline card and the video scope:
+  - [ ] 32px lead column 16px from the card edge, text column 12px after it. The field's icon sits in the lead column, so the query lines up with result titles. Trailing tag / shortcut / time end 16px from the right edge.
+  - [ ] Results: 52px rows, 32px tile. Video, guide, document = kind glyph on its kind tint. Chapter, said, document section, folder, actions = grey tile. People = round avatar, spaces = letter tile.
+  - [ ] Recent and suggested questions: 40px rows, bare 16px icon, no tile.
+  - [ ] Highlighted row: faint kind wash for video / guide / document, `bg-subtle` for the rest (same as Library list). No per-row ↵ hint; the footer says what Enter does (Open or Ask).
+  - [ ] Kind tag (Guide, Document) only where a group mixes kinds; none inside "Documents". Time = coral mono chip.
+  - [ ] One key chip style (esc, ⌃1, footer keys). Header 56px in ⌘K (16px text), 47px inline on Home (14px text, icon and text stay exactly where the closed field has them). Footer 40px.
+  - [ ] Answer: no inner card and no repeated question. Ask mark in the lead column, 15/24 text in the text column, then source chips, Play the moment + Ask a follow-up, follow-up chips under a divider, Related rows. "Asking" pill shows while typing a question and while it thinks, not after.
+  - [ ] Nothing found: grey icon tile + title + what was searched, then "Try instead" rows.
 - [ ] Breadcrumbs never end with a chevron.
 - [ ] Detect text (doc S10, src/detectText.tsx): player control (scan icon, T) pauses and lays the frame's recognised text over it as line boxes. Click a line, drag to select several (Shift/⌘ adds), ⌘A, ⌘C or Copy; "All text" opens the frame's text as plain selectable text. Play, another frame or Esc closes it. Prototype boxes come from a one-off OCR of public/img (src/ocrData.ts); the real app runs OCR on the paused frame. Awaiting Ihor's review.
 
@@ -201,7 +210,7 @@ Updated Dec 22, 2026 · covers main up to `8b6d196`
   - [ ] Gap between a heading and the cards or prompts it introduces (Ihor Dec 22, each 4 px tighter): Home section heading 8 px, page starter text to cards 20 px, panel text to prompts 12 px, the line to the prompts under a document 6 px.
   - [ ] Panels: prompt rows (`Prompts`). Chapters, owner: Find chapters (Snaplore marks and names them) + Add a chapter at m:ss. Comments: Ask a question / Leave a note at m:ss (Suggest a change on documents and articles) / Mention a teammate; each one focuses the comment field. Signed out: Sign up to comment.
 - [ ] **Example (D8)** where nothing is here yet and there is no first action to promote: one finished item exactly as it will look, tagged "Example", on a ghost of the next one (`Example`, 16 kinds).
-  - [ ] Shared with me, Trash, Notifications (sheet + Home panels), Drafts (both tabs), All spaces (none / joined / pinned / archived), Space folders, read-only space or folder, Nothing expiring, No views, Groups, chapters and comments for people who can only view.
+  - [ ] Trash, Notifications (sheet + Home panels), Drafts (both tabs), All spaces (none / joined / pinned / archived), Space folders, read-only space or folder, Nothing expiring, No views, Groups, chapters and comments for people who can only view.
   - [ ] Examples can't be clicked and are hidden from screen readers.
 - [ ] **Icon tile** for dead ends, where an example would mislead: no search results, no filter match, Nothing unread, No transcript (the owner gets Try again), settings lists with no match.
 - [ ] Copy: title says what is missing, one line says when it fills up, at most one button. Library drops sort, filters and the grid/list toggle when a page has nothing at all.
@@ -213,12 +222,12 @@ Updated Dec 22, 2026 · covers main up to `8b6d196`
   - [ ] Dead ends (icon tile) are quieter, not silent: the tile grows from 80% to 104.5% and settles (460 ms), the lines rise 5 px (400 ms). A search that finds nothing shows this once and does not replay while typing. Home's "You're all caught up" line only fades (you can meet it many times a day).
   - [ ] Nothing replays while a state stays up: not while typing, not while the video time in a prompt ticks.
   - [ ] A tab that changes what a state says (Notifications, Drafts, All spaces): only the piece that changed comes back into focus where it stands (fade + 3 px blur, 240 ms). No travel, no stagger, and the entrance does not play again.
-  - [ ] Moving between Library places keeps the no-blink rule: an empty state that replaces one with the same look (Library → Private files, Shared → Favourites) does not come in again. A different look (Library → Shared → Trash) does.
+  - [ ] Moving between Library places keeps the no-blink rule: an empty state that replaces one with the same look (Library → Private files) does not come in again. A different look (Library → Trash) does.
   - [ ] Starter cards answer the pointer (hover-capable devices only): the record dot grows to 120% and the upload arrow lifts 3 px on a soft spring (340 ms, `cubic-bezier(0.34, 1.4, 0.64, 1)`); the document's last line writes on and the caret moves with it (380 ms).
   - [ ] Find chapters: icon and spinner cross-fade with the shared `Swap` (blur 2 px, 160 ms); the rows don't move.
   - [ ] Reduced motion: the fades stay; movement, blur, overshoot and the hover answers are dropped.
   - [ ] No exit animation: what replaces an empty state just replaces it.
-- [ ] Left as they were: search palette "nothing found", the Linked line, sidebar sections, Guide "No article yet" / "No slides yet".
+- [ ] Left as they were: the Linked line, sidebar sections, Guide "No article yet" / "No slides yet".
 
 ## 5. Plans and gating
 Table copied from the parallel prototype ("Version B"). Numbers are not confirmed pricing, see section 11.
@@ -309,7 +318,7 @@ Table copied from the parallel prototype ("Version B"). Numbers are not confirme
 - [ ] Retention
 - [ ] Context menu actions (rename, duplicate, reader view, regenerate screenshots)
 - [ ] Record on your phone (QR dialog)
-- [ ] Agent permission per chapter on Guides (doc G6, `src/agents.tsx`): Auto / On its own / Ask first / Never in the chapter editor, a quiet mark on non-Auto rows, ··· › Agent permissions… for all chapters. Chapters that delete, pay, send or submit always ask first (`acts` on the chapter, keyword fallback). Owner only. Awaiting Ihor's review
+- [ ] Agent permission per chapter on Guides (doc G6, `src/agents.tsx`): Auto / Ask first / Never in the chapter editor (Ihor Jan 2: no "On its own"), a quiet mark on non-Auto rows, ··· › Agent permissions… for all chapters. Chapters that delete, pay, send or submit always ask first (`acts` on the chapter, keyword fallback). Owner only. Awaiting Ihor's review
 - [ ] Agent skill file on Guides (doc G5, Ihor picked S1, `src/skill.tsx`, `Item.skill`): 4th item of the top format switch, Video · Article · Slides · Skill, owner only (Ihor Dec 21; was a side-panel tab). States: not made → making (Stop) → Draft → Approved; it follows chapter edits on its own (Ihor Dec 21, no Out of date state). Sections Description, How an agent uses it (On screen / Walk-through), Before you start, Steps (= chapters), Check it worked, Never do; click a line to edit, editing an approved skill puts it back to Draft. View file / Copy / Download SKILL.md, ··· Regenerate, Back to draft, Remove (confirm + Undo). Also ··· › Agent skill on the guide. Seed: g-export has a draft
 - [ ] Guides recorded by AI agents over MCP (rest of doc G5, `src/agentrec.tsx`, `Item.agentRec`): land in Private as "Needs approval" (Library badge), skill off. Approval bar above the player (Discard / Review skill / Approve), Drafts › From agents tab (also listed in All drafts), Notifications entry with Approve / Review. Approve opens a check (chapters named, skill drafted, chapters that always ask first, personal data blurred) + Publish to space (suggested by the agent) → moved to that space, skill approved, Undo. Discard → Trash with Undo. Seeds g-agent-stripe (Claude Code, Finance) and g-agent-apikey (Claude Desktop, Engineering)
 
