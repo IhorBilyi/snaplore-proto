@@ -61,7 +61,7 @@ Updated Dec 22, 2026 · covers main up to `8b6d196`
 - [ ] **Spaces**: shared areas (the old app's "workspaces"). Visibility: Private / Everyone in Acme / Public. Roles: Admin / Can edit / Can view.
 - [ ] **Private**: the user's own area (was "Personal", then "My drafts"). Code id `me`.
 - [ ] **Notifications** (Ihor Dec 22, reverses the Dec 15 rename to Inbox): the name for the nav item, its sheet and the Home panel, with a bell icon. Same word as Settings › Notifications.
-- [ ] **Library**, **Shared**, **Trash**: top nav. Trash stays in the top nav, not at the sidebar bottom.
+- [ ] **Library**, **Trash**: top nav. Trash stays in the top nav, not at the sidebar bottom. There is no Shared item or "Shared with me" page (Ihor, Jan 2): what teammates share is in Library.
 - [ ] Kind colours: Video coral, Guide teal, Document blue (`--color-kind-*` in `src/index.css`). Grid cards show the kind icon on a 20 px tinted kind tile; "Add document" in the Linked list uses the same blue Document tile (Ihor Dec 22).
 
 ## 4. Product rules (decided by Ihor)
@@ -210,7 +210,7 @@ Updated Dec 22, 2026 · covers main up to `8b6d196`
   - [ ] Gap between a heading and the cards or prompts it introduces (Ihor Dec 22, each 4 px tighter): Home section heading 8 px, page starter text to cards 20 px, panel text to prompts 12 px, the line to the prompts under a document 6 px.
   - [ ] Panels: prompt rows (`Prompts`). Chapters, owner: Find chapters (Snaplore marks and names them) + Add a chapter at m:ss. Comments: Ask a question / Leave a note at m:ss (Suggest a change on documents and articles) / Mention a teammate; each one focuses the comment field. Signed out: Sign up to comment.
 - [ ] **Example (D8)** where nothing is here yet and there is no first action to promote: one finished item exactly as it will look, tagged "Example", on a ghost of the next one (`Example`, 16 kinds).
-  - [ ] Shared with me, Trash, Notifications (sheet + Home panels), Drafts (both tabs), All spaces (none / joined / pinned / archived), Space folders, read-only space or folder, Nothing expiring, No views, Groups, chapters and comments for people who can only view.
+  - [ ] Trash, Notifications (sheet + Home panels), Drafts (both tabs), All spaces (none / joined / pinned / archived), Space folders, read-only space or folder, Nothing expiring, No views, Groups, chapters and comments for people who can only view.
   - [ ] Examples can't be clicked and are hidden from screen readers.
 - [ ] **Icon tile** for dead ends, where an example would mislead: no search results, no filter match, Nothing unread, No transcript (the owner gets Try again), settings lists with no match.
 - [ ] Copy: title says what is missing, one line says when it fills up, at most one button. Library drops sort, filters and the grid/list toggle when a page has nothing at all.
@@ -222,7 +222,7 @@ Updated Dec 22, 2026 · covers main up to `8b6d196`
   - [ ] Dead ends (icon tile) are quieter, not silent: the tile grows from 80% to 104.5% and settles (460 ms), the lines rise 5 px (400 ms). A search that finds nothing shows this once and does not replay while typing. Home's "You're all caught up" line only fades (you can meet it many times a day).
   - [ ] Nothing replays while a state stays up: not while typing, not while the video time in a prompt ticks.
   - [ ] A tab that changes what a state says (Notifications, Drafts, All spaces): only the piece that changed comes back into focus where it stands (fade + 3 px blur, 240 ms). No travel, no stagger, and the entrance does not play again.
-  - [ ] Moving between Library places keeps the no-blink rule: an empty state that replaces one with the same look (Library → Private files, Shared → Favourites) does not come in again. A different look (Library → Shared → Trash) does.
+  - [ ] Moving between Library places keeps the no-blink rule: an empty state that replaces one with the same look (Library → Private files) does not come in again. A different look (Library → Trash) does.
   - [ ] Starter cards answer the pointer (hover-capable devices only): the record dot grows to 120% and the upload arrow lifts 3 px on a soft spring (340 ms, `cubic-bezier(0.34, 1.4, 0.64, 1)`); the document's last line writes on and the caret moves with it (380 ms).
   - [ ] Find chapters: icon and spinner cross-fade with the shared `Swap` (blur 2 px, 160 ms); the rows don't move.
   - [ ] Reduced motion: the fades stay; movement, blur, overshoot and the hover answers are dropped.

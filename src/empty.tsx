@@ -46,7 +46,7 @@ function useStill(look: string) {
 
 /* ---------- D8 · Example preview ---------- */
 export type ExampleKind =
-  | 'video' | 'shared' | 'expiring'                                   // a Library card
+  | 'video' | 'expiring'                                   // a Library card
   | 'trash' | 'space' | 'pinned' | 'archived' | 'folder' | 'draft' | 'agent' | 'group' | 'viewer' | 'chapter' // a list row
   | 'mention' | 'request' | 'comment'                                 // something a teammate wrote
 
@@ -96,7 +96,7 @@ const TimeChip = ({ children }: { children: ReactNode }) => <span className="h-[
 
 function exampleBody(kind: ExampleKind, meta?: string): { w: number; h: number; node: ReactNode } {
   switch (kind) {
-    case 'video': case 'shared': case 'expiring':
+    case 'video': case 'expiring':
       return {
         w: 236, h: 180, node: (<>
           <div className="absolute left-2 top-2 w-[220px] h-[118px] rounded-[8px] overflow-hidden">
@@ -106,7 +106,7 @@ function exampleBody(kind: ExampleKind, meta?: string): { w: number; h: number; 
           </div>
           <div className="absolute left-3 right-3 top-[132px] text-left">
             <div className="text-[13px] leading-[18px] font-medium text-ink truncate">Onboarding walkthrough</div>
-            <div className="mt-0.5 text-[12px] leading-4 text-secondary truncate">{meta ?? (kind === 'shared' ? 'Shared by Maya K. · 2 days ago' : 'Video · 4 chapters · 2 min')}</div>
+            <div className="mt-0.5 text-[12px] leading-4 text-secondary truncate">{meta ?? 'Video · 4 chapters · 2 min'}</div>
           </div>
         </>),
       }
@@ -224,7 +224,7 @@ type Art = { example?: ExampleKind; meta?: string; icon?: LucideIcon }
 /* Main-screen empty state: example (or icon tile), title, one or two lines, actions (primary first) */
 export function EmptyState({ example, meta, icon, title, text, children, className = 'pt-16' }: Art & { title: ReactNode; text?: ReactNode; children?: ReactNode; className?: string }) {
   const a = example || icon ? 1 : 0 // the art comes first
-  const still = useStill(example ? (example === 'shared' || example === 'expiring' ? 'video' : example) : 'icon') // the three Library cards look alike
+  const still = useStill(example ? (example === 'expiring' ? 'video' : example) : 'icon') // the two Library cards look alike
   return (
     <div data-empty={example ?? 'none'} className={cx('flex flex-col items-center text-center', !example && 'es-quiet', still && 'es-still', className)}>
       {example ? <Example kind={example} meta={meta} /> : icon && <Tile icon={icon} />}

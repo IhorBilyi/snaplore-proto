@@ -120,7 +120,7 @@ function AppTab() {
       : route.name === 'spaces' ? { item: 'spaces' } : route.name === 'space-folders' ? { item: null, space: route.space, sfolder: '*' }
         : lib.space ? { item: lib.space === 'me' ? 'private' : null, space: lib.space, sfolder: lib.sfolder }
           : lib.folder ? { item: 'private', space: 'me', sfolder: lib.folder }
-          : { item: lib.view === 'trash' ? 'trash' : lib.view === 'shared' ? 'shared' : 'library' }
+          : { item: lib.view === 'trash' ? 'trash' : 'library' }
   const key = route.name === 'watch' ? 'watch-' + route.id : route.name === 'library' ? 'library' : route.name
   return (
     <div className="absolute inset-0 flex flex-col bg-white">
@@ -230,7 +230,6 @@ const jumps: { group: string; items: [string, () => void][] }[] = [
       ['Home · first time', () => emptyAt({ name: 'home' })],
       ['Library', () => emptyAt({ name: 'library' })],
       ['Private files', () => emptyAt({ name: 'library', space: 'me' })],
-      ['Shared with me', () => emptyAt({ name: 'library', view: 'shared' })],
       ['Trash', () => emptyAt({ name: 'library', view: 'trash' })],
       ['Notifications', () => { emptyAt({ name: 'home' }); set({ review: false }); navDemo('notifs') }],
       ['All spaces', () => emptyAt({ name: 'spaces' })],

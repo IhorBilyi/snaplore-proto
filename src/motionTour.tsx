@@ -220,8 +220,6 @@ const STEPS: Step[] = [
     note: 'Under a document the line and its three prompts come in once, when the page opens.' },
 
   /* D8 · Example preview */
-  { id: 'shared', group: 'Example', title: 'Shared with me', see: state('shared'), run: () => fresh({ name: 'library', view: 'shared' }),
-    note: 'The card rises into focus, its ghost slides out a little past its tilt and settles, and the Example tag is stamped on last. The text and the button follow the card.' },
   { id: 'expiring', group: 'Example', title: 'Nothing expiring', see: state('expiring'),
     run: async (c) => {
       base(false); set((s) => ({ items: s.items.map((i) => ({ ...i, expiresIn: undefined })) })); go({ name: 'library' })
@@ -230,7 +228,7 @@ const STEPS: Step[] = [
       await c.wait(400)
       if (chip.getAttribute('aria-pressed') !== 'true') chip.click()
     },
-    note: 'The same card, arriving when the Expiring filter leaves nothing to show.' },
+    note: 'Shown when the Expiring filter leaves nothing. The card rises into focus, its ghost slides out a little past its tilt and settles, and the Example tag is stamped on last. The text and the button follow the card.' },
   { id: 'readonly', group: 'Example', title: 'Read-only space', see: state('video'), run: () => withNewSpaces({ name: 'library', space: 'n-read' }),
     note: 'The same card in a space you can only look at. No button, so the text is the last thing in.' },
   { id: 'trash', group: 'Example', title: 'Trash', see: state('trash'), run: () => fresh({ name: 'library', view: 'trash' }),
