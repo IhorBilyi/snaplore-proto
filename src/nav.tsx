@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowUp, ChevronsUpDown, Bell, House, LayoutGrid, Check, CheckCheck, ChevronDown, FileText, ChevronRight, Command, Folder, HelpCircle, Link2, Lock, LogOut, MoreHorizontal, PanelLeft, Pin, PinOff,
   ArrowDown, FilePlus2, FileStack, Group, Merge, Pencil, Ungroup,
-  FilePen, Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, X, EyeOff, Archive, FolderPlus, CreditCard, Blocks, Smartphone, Plug, type LucideIcon,
+  PencilRuler, Plus, Settings, Sparkles, Trash2, Upload, UserPlus, Users, X, EyeOff, Archive, FolderPlus, CreditCard, Blocks, Smartphone, Plug, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -811,7 +811,7 @@ const NAV_ITEMS: { id: NavItemId; label: string; icon?: LucideIcon; go: () => vo
   { id: 'home', label: 'Home', icon: House, go: () => go({ name: 'home' }) },
   { id: 'library', label: 'Library', icon: Folder, go: () => go({ name: 'library' }) },
   /* Drafts (Ihor Dec 18, doc S4): all unpublished documents in one place */
-  { id: 'drafts', label: 'Drafts', icon: FilePen, go: () => go({ name: 'drafts' }) },
+  { id: 'drafts', label: 'Drafts', icon: PencilRuler, go: () => go({ name: 'drafts' }) },
   { id: 'trash', label: 'Trash', icon: Trash2, go: () => go({ name: 'library', view: 'trash' }) },
 ]
 /* ---------- Search or ask palette (⌘K). No open/close animation: it is a keyboard surface used many times a day ---------- */
