@@ -345,7 +345,8 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
                       {k0 - l > 6 && <div className="absolute top-1/2 -translate-y-1/2 h-2.5 rounded-full bg-n200" style={{ left: l, width: k0 - l - 4 }} />}
                       <div className="absolute top-0 h-full rounded-[8px] bg-subtle border border-line overflow-hidden" style={{ left: k0, width: Math.max(2, k1 - k0) }}>
                         {played > 0 && <div className="absolute inset-y-0 left-0 bg-n150" style={{ width: px(played) }} />}
-                        <Wave seg={{ ...s, src0: s.t0, src1: s.t1 }} w={Math.max(2, k1 - k0)} />
+                        {/* The wave is drawn once for the whole chapter and the trimmed box only crops it, so its bars keep their place while a handle moves */}
+                        <div className="absolute inset-y-0" style={{ left: l - k0, width: end - l }}><Wave seg={{ ...s, t0: s.src0, t1: s.src1 }} w={end - l} /></div>
                       </div>
                       {end - k1 > 6 && <div className="absolute top-1/2 -translate-y-1/2 h-2.5 rounded-full bg-n200" style={{ left: k1 + 4, width: end - k1 - 4 }} />}
                     </div>
@@ -431,14 +432,17 @@ export function ChapterManager({ title, duration, chapters, images, onClose, onS
 }
 
 function Wave({ seg, w }: { seg: Seg; w: number }) {
-  const n = Math.max(4, Math.floor((w - 12) / 4))
+  /* Bars run from edge to edge, 3.5 px from each, so the last one sits close to the trim handle and none touches it.
+     The pixel or two left over is spread across all the gaps with a transform, because layout would round it into one. */
+  const n = Math.max(4, Math.round((w - 5) / 4))
+  const shift = Math.max(-0.5, (w - 9) / (n - 1) - 4)
   const len = seg.src1 - seg.src0
   return (
-    <div className="absolute inset-0 px-1.5 flex items-center gap-[2px]">
+    <div className="absolute inset-y-0 -left-px px-[3.5px] flex items-center gap-[2px]" style={{ width: w }}>
       {Array.from({ length: n }, (_, k) => {
         const t = seg.src0 + (k / n) * len
         const kept = t >= seg.t0 && t <= seg.t1
-        return <span key={k} className={cx('w-[2px] rounded-full shrink-0', kept ? 'bg-ink' : 'bg-n300')} style={{ height: `${Math.round(amp(t) * 70)}%` }} />
+        return <span key={k} className={cx('w-[2px] rounded-full shrink-0', kept ? 'bg-ink' : 'bg-n300')} style={{ height: `${Math.round(amp(t) * 70)}%`, transform: `translateX(${k * shift}px)` }} />
       })}
     </div>
   )
