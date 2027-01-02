@@ -221,7 +221,7 @@ export function SourceChip({ n, s, onOpen }: { n: number; s: Source; onOpen: (id
 }
 export function Suggestion({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button onMouseDown={(e) => e.preventDefault()} onClick={onClick} className="h-[26px] px-2.5 rounded-full border border-line bg-white hover:bg-subtle flex items-center gap-1.5 text-[12px] font-medium text-left">
+    <button onMouseDown={(e) => e.preventDefault()} onClick={onClick} className="h-[26px] px-2.5 rounded-full border border-line bg-white hover:bg-kind-video-hover hover:border-[#f8d5cf] transition-colors flex items-center gap-1.5 text-[12px] font-medium text-left">
       <SearchAiIcon size={14} /><span className="truncate">{label}</span>
     </button>
   )

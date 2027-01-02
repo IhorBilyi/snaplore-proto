@@ -1,8 +1,8 @@
 import { Archive, ArrowLeft, Clock, Folder, MessageSquare, Play, Plus, SearchX, Settings, Text, UserPlus, Video, X } from 'lucide-react'
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, isValidElement, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { people, type Item, type Person } from './data'
-import { Avatar, Badge, Btn, ChaptersIcon, Ic, KIND_BG, KIND_HOVER, KIND_TINT, KindIc, cx, fmt, useOutside, useToast, type KindKey } from './ui'
+import { Avatar, Badge, Btn, ChaptersIcon, Ic, KIND_TINT, KindIc, cx, fmt, spaceTint, useOutside, useToast, type KindKey } from './ui'
 import { get, go, set, startRecord, useStore } from './store'
 import { gateRecording, has, openUpgrade } from './plans'
 import { SearchAiIcon } from './nav'
@@ -53,10 +53,22 @@ function Hl({ text, words }: { text: string; words: string[] }) {
    Trailing things (kind tag, shortcut, time) end 16px from the right edge, like the field's esc / clear.
      · a result (two lines)          52px row, 32px tile: kind tint for videos, guides and documents, grey for the rest
      · a query (recent, suggestion)  40px row, bare 16px icon, so a list of questions doesn't read as a list of files
-   The highlighted row uses the Library list's washes: faint kind wash, or bg-subtle for everything else. */
+   Colour (Ihor's rule, Jan 2): a hover on something coloured is coloured too, never grey under a tinted tile or chip.
+   So every row has a hue, taken from what it opens, and its tile, wash and chips all come from that hue:
+     · video, chapter, line said   coral     · guide   teal     · document, document section   blue
+     · Ask, Record                 coral     · space, person, company   their own colour (5% wash, 10% chip)
+     · folder, recent search, settings, invite, new company   no hue: grey tile, bg-subtle wash */
 const LEAD = 'size-8 flex items-center justify-center shrink-0'
-const kindOfRow = (k: Row['kind']): KindKey | undefined => (k === 'video' ? 'video' : k === 'guide' ? 'guide' : k === 'document' ? 'doc' : undefined)
 const compact = (r: Row) => r.kind === 'recent' || (r.kind === 'ask' && !r.meta)
+const HUE: Partial<Record<Row['kind'], KindKey>> = { video: 'video', chapter: 'video', said: 'video', ask: 'video', record: 'video', guide: 'guide', document: 'doc', section: 'doc' }
+const GLYPH: Record<KindKey, string> = { video: 'text-kind-video', guide: 'text-kind-guide', doc: 'text-kind-doc' }
+/* --wash = the highlighted row, --chip = a grey chip standing on that wash */
+function hueVars(r: Row): CSSProperties {
+  const k = HUE[r.kind]
+  const own = r.kind === 'space' ? r.color : r.kind === 'person' || r.kind === 'person-ask' ? r.person?.color : r.kind === 'company' && !r.company?.logo && r.company?.color !== 'ink' ? r.company?.color : undefined
+  const v = k ? [`var(--color-kind-${k}-hover)`, `var(--color-kind-${k}-tint)`] : own ? [spaceTint(own), spaceTint(own, 10)] : ['var(--color-subtle)', 'var(--color-muted)']
+  return { '--wash': v[0], '--chip': v[1] } as CSSProperties
+}
 
 function Lead({ r }: { r: Row }) {
   const tile = (c: ReactNode, cls = 'bg-muted') => <span className={cx(LEAD, 'rounded-[8px]', cls)}>{c}</span>
@@ -66,10 +78,10 @@ function Lead({ r }: { r: Row }) {
     case 'video': return tile(<KindIc it={{ entity: 'video' }} />, KIND_TINT.video)
     case 'guide': return tile(<KindIc it={{ entity: 'guide' }} />, KIND_TINT.guide)
     case 'document': return tile(<KindIc it={{ kind: 'article' }} />, KIND_TINT.doc)
-    /* moments inside something (a chapter, a line said, a document section) are grey, so they never pass for the thing itself */
-    case 'chapter': return tile(<ChaptersIcon color="#6b6868" />)
-    case 'said': return tile(<Ic icon={MessageSquare} className={grey} />)
-    case 'section': return tile(<Ic icon={Text} className={grey} />)
+    /* a moment inside something takes that thing's colour and keeps its own glyph: it opens the video at a time, or the document at a section */
+    case 'chapter': return tile(<ChaptersIcon color="var(--color-kind-video)" />, KIND_TINT.video)
+    case 'said': return tile(<Ic icon={MessageSquare} className={GLYPH.video} />, KIND_TINT.video)
+    case 'section': return tile(<Ic icon={Text} className={GLYPH.doc} />, KIND_TINT.doc)
     case 'space': return <Avatar person={{ initials: r.letter ?? '', color: r.color ?? 'grey' }} size={32} />
     case 'folder': return tile(<Ic icon={Folder} className={grey} />)
     case 'person': case 'person-ask': return <Avatar person={r.person!} size={32} className="!rounded-full" />
@@ -87,21 +99,31 @@ function Lead({ r }: { r: Row }) {
 const K = ({ children }: { children: ReactNode }) => <span className="h-5 min-w-5 px-1 rounded-[5px] bg-white border border-line text-[11px] leading-none font-medium text-secondary inline-flex items-center justify-center shrink-0">{children}</span>
 const TimeChip = ({ t }: { t: number }) => <span className="h-5 px-1.5 rounded-[4px] bg-rec-subtle text-rec font-mono text-[12px] leading-none tnum inline-flex items-center shrink-0">{fmt(t)}</span>
 
+/* Kind tags wear their kind's colour. A status tag (Current, Archived) is grey, and takes the row's own tint once the row lights up. */
+const TAG = 'inline-flex items-center h-5 px-1.5 rounded-[4px] text-[12px] font-medium leading-none whitespace-nowrap'
+function Tag({ label, lit }: { label: string; lit?: boolean }) {
+  if (label === 'Guide') return <Badge tone="guide">{label}</Badge>
+  if (label === 'Document') return <span className={cx(TAG, 'bg-kind-doc-tint text-kind-doc')}>{label}</span>
+  return <span className={cx(TAG, 'text-[#4d4a4a]', lit ? 'bg-[var(--chip)]' : 'bg-muted group-hover/row:bg-[var(--chip)]')}>{label}</span>
+}
+
+/* the tooltip of a cut-off title needs its words, and a highlighted title is an element, not a string */
+const plain = (n: ReactNode) => (typeof n === 'string' ? n : isValidElement<{ text?: string }>(n) ? n.props.text : undefined)
+
 /* sel = the row the arrow keys are on. Rows outside the keyboard list (Related, Closest) pass hover instead. */
 function RowView({ r, sel, onHover, hover }: { r: Row; sel?: boolean; onHover?: () => void; hover?: boolean }) {
-  const k = kindOfRow(r.kind)
   return (
-    <button data-row={hover ? undefined : ''} onMouseMove={onHover} onMouseDown={(e) => e.preventDefault()} onClick={r.act}
+    <button data-row={hover ? undefined : ''} onMouseMove={onHover} onMouseDown={(e) => e.preventDefault()} onClick={r.act} style={hueVars(r)}
       className={cx('w-full flex items-center gap-3 px-2 rounded-[8px] text-left', compact(r) ? 'h-10' : 'h-[52px]',
-        sel && (k ? KIND_BG[k] : 'bg-subtle'), hover && (k ? KIND_HOVER[k] : 'hover:bg-subtle'))}>
+        sel && 'bg-[var(--wash)]', hover && 'group/row hover:bg-[var(--wash)]')}>
       <Lead r={r} />
       <span className="flex-1 min-w-0">
-        <span data-tip={r.title} className={cx('block truncate text-[14px] leading-5', (r.kind === 'ask' || r.kind === 'record') && r.meta && 'font-medium')}>{r.title}</span>
+        <span data-tip={plain(r.title)} className={cx('block truncate text-[14px] leading-5', (r.kind === 'ask' || r.kind === 'record') && r.meta && 'font-medium')}>{r.title}</span>
         {r.meta && <span className="block truncate text-[12px] leading-4 text-secondary">{r.meta}</span>}
       </span>
       {(r.tag || r.kbd || r.t != null) && (
         <span className="flex items-center gap-2 shrink-0 pl-1">
-          {r.tag && <Badge>{r.tag}</Badge>}
+          {r.tag && <Tag label={r.tag} lit={sel} />}
           {r.kbd && <K>{r.kbd}</K>}
           {r.t != null && <TimeChip t={r.t} />}
         </span>

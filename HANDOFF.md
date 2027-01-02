@@ -85,12 +85,17 @@ Updated Dec 22, 2026 · covers main up to `8b6d196`
 - [ ] The video keeps saying "Make a guide" even when a guide exists. No "Open guide". Each press makes another guide.
 - [ ] No toasts for guide creation. Coral checks on the format switch are the only "ready" signal.
 - [ ] Ask lives in the nav ("Search or ask", ⌘K) and answers in a dropdown. No Ask tab in the side panel.
-- [ ] Search or ask palette (`src/searchPalette.tsx`, look refined Jan 1), one grid for ⌘K, Home's inline card and the video scope:
+- [ ] Search or ask palette (`src/searchPalette.tsx`, look refined Jan 1, hover colours Jan 2), one grid for ⌘K, Home's inline card and the video scope:
   - [ ] 32px lead column 16px from the card edge, text column 12px after it. The field's icon sits in the lead column, so the query lines up with result titles. Trailing tag / shortcut / time end 16px from the right edge.
-  - [ ] Results: 52px rows, 32px tile. Video, guide, document = kind glyph on its kind tint. Chapter, said, document section, folder, actions = grey tile. People = round avatar, spaces = letter tile.
+  - [ ] Results: 52px rows, 32px tile. Video, guide, document = kind glyph on its kind tint. Chapter and line said = their own glyph on the video (coral) tint, document section = its glyph on the document (blue) tint. Folder, settings, invite, new company = grey tile. People = round avatar, spaces = letter tile.
   - [ ] Recent and suggested questions: 40px rows, bare 16px icon, no tile.
-  - [ ] Highlighted row: faint kind wash for video / guide / document, `bg-subtle` for the rest (same as Library list). No per-row ↵ hint; the footer says what Enter does (Open or Ask).
-  - [ ] Kind tag (Guide, Document) only where a group mixes kinds; none inside "Documents". Time = coral mono chip.
+  - [ ] Highlighted row (hover and arrow keys) is never grey under something coloured (Ihor Jan 2). Each row takes one hue from what it opens:
+    - [ ] Video, chapter, line said, Ask, Record: coral wash `kind-video-hover`. Guide: teal wash. Document, document section: blue wash.
+    - [ ] Space, person, company: 5% of their own colour on white (`spaceTint`). Ink company tile stays neutral.
+    - [ ] Folder, recent search, settings, invite, new company: `bg-subtle`.
+    - [ ] Follow-up and suggestion chips (Ask mark) hover coral too, palette and Ask page.
+  - [ ] No per-row ↵ hint; the footer says what Enter does (Open or Ask).
+  - [ ] Kind tag only where a group mixes kinds; none inside "Documents". Guide tag = teal, Document tag = blue, never grey. Status tag (Current, Archived) = grey, and takes the row's tint (kind tint, or 10% of the row colour) when the row is highlighted. Time = coral mono chip.
   - [ ] One key chip style (esc, ⌃1, footer keys). Header 56px in ⌘K (16px text), 47px inline on Home (14px text, icon and text stay exactly where the closed field has them). Footer 40px.
   - [ ] Answer: no inner card and no repeated question. Ask mark in the lead column, 15/24 text in the text column, then source chips, Play the moment + Ask a follow-up, follow-up chips under a divider, Related rows. "Asking" pill shows while typing a question and while it thinks, not after.
   - [ ] Nothing found: grey icon tile + title + what was searched, then "Try instead" rows.
