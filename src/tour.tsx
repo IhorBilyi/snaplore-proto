@@ -164,7 +164,7 @@ const ALL: Entry[] = [
     { code: 'O5', label: 'Readers report it', node: '1569:6170', mark: 'rec' },
   ] },
   { id: 'G5', title: 'Agent skill file', status: 'Built · S1 + S5', open: 'D (approval rule per AI client in Settings) not built', screens: [
-    { label: 'Guide › Skill tab (draft)', run: () => watch('g-export', 'skill'), tip: 'Click a line to edit, Approve, View file, ··· › Regenerate.' },
+    { label: 'Guide › Skill tab (draft)', run: () => watch('g-export', 'skill'), tip: 'Click a line to edit, set what the agent may do per step, Approve. Edit again to see Changed. Preview | SKILL.md shows the file.' },
     { label: 'Guide recorded by an agent · needs approval', run: () => watch('g-agent-stripe'), tip: 'Approve opens the check with Publish to space.' },
     { label: 'Drafts › From agents', run: () => at({ name: 'drafts', tab: 'agents' }) },
   ], ideas: [
@@ -278,7 +278,7 @@ const CHANGES: Entry[] = [
   { id: 'C12', title: 'Mark as out of date', status: 'Dec 21', screens: [
     { label: 'Guide flagged out of date', run: () => watch('g-sso') },
   ] },
-  { id: 'C13', title: 'Agent skill', status: 'Dec 21 · a tab in the top switch', screens: [
+  { id: 'C13', title: 'Agent skill', status: 'Jan 2 · reworked as a page', screens: [
     { label: 'Guide › Skill', run: () => watch('g-export', 'skill') },
   ] },
   { id: 'C14', title: 'Agent-recorded guide approval', status: 'Dec 21', screens: [

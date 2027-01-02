@@ -72,7 +72,7 @@ export function AgentApproveHost() {
     if (!it || !sk) return
     const before = { space: it.space, skill: it.skill, agentRec: it.agentRec }
     if (space !== (it.space ?? 'me')) moveToSpace(it.id, space)
-    updateItem(it.id, { agentRec: { ...it.agentRec!, approved: true }, skill: { ...sk, state: 'approved', changed: false, approvedAt: 'today' } })
+    updateItem(it.id, { agentRec: { ...it.agentRec!, approved: true }, skill: { ...sk, state: 'approved', live: undefined, approvedAt: 'today' } })
     notifDone(it.id, 'approved')
     close()
     toast({ text: space === 'me' ? 'Guide approved. It stays in Private.' : `Guide approved and published to ${sp?.name}`, icon: Check, action: { label: 'Undo', onClick: () => { updateItem(it.id, before); set((s) => ({ notifs: s.notifs.map((n) => (n.to === it.id ? { ...n, state: 'pending' } : n)) })) } } })

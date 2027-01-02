@@ -243,7 +243,7 @@ function staleLangs(was: Item, now0: Item): Item {
 function staleSkill(was: Item, now: Item): Item {
   if (!now.skill || now.skill.state === 'making' || was.chapters === now.chapters) return now
   const same = was.chapters.length === now.chapters.length && now.chapters.every((c, i) => { const o = was.chapters[i]; return o.id === c.id && o.title === c.title && o.desc === c.desc && o.agent === c.agent })
-  return same ? now : { ...now, skill: { ...now.skill, changed: false, at: 'just now' } }
+  return same ? now : { ...now, skill: { ...now.skill, at: 'just now' } }
 }
 
 /* Chapters from markers made while recording. No markers = no chapters. */
