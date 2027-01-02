@@ -1,4 +1,4 @@
-import { SkillIcon, SkillPanel } from './skill'
+import { SkillIcon, SkillPage } from './skill'
 import { AgentApprovalBar } from './agentrec'
 import { ancestorsIn } from './tree'
 import { ArchivedBanner, openArchive, unarchiveItem } from './archive'
@@ -454,9 +454,7 @@ export function Watch() {
       ) : view === 'skill' ? (
         <div className="flex-1 min-h-0 flex">
           <div className="flex-1 min-w-0 overflow-y-auto thin-scroll">
-            <div className="max-w-[720px] mx-auto px-6 pt-6 pb-16">
-              <SkillPanel it={it} toChapters={() => { setFormat('guide'); setTimeout(() => window.dispatchEvent(new Event('snaplore:show-chapters')), 50) }} />
-            </div>
+            <SkillPage it={it} toClip={toVideo} toChapters={() => { setFormat('guide'); setTimeout(() => window.dispatchEvent(new Event('snaplore:show-chapters')), 50) }} />
           </div>
           {cmtPanel}
         </div>
@@ -1456,19 +1454,17 @@ function FormatIcons({ value, onChange, gen, fresh, only, skill }: { value: Form
     </div>
   )
 }
-type VTab = 'chapters' | 'transcript' | 'comments' | 'skill'
+type VTab = 'chapters' | 'transcript' | 'comments'
 const VTABS: { id: VTab; label: string; icon: (on: boolean) => React.ReactNode }[] = [
   { id: 'chapters', label: 'Chapters', icon: (on) => <ChaptersIcon color={on ? '#191818' : '#6B6868'} /> },
   { id: 'transcript', label: 'Transcript', icon: () => <Ic icon={FileText} size={16} /> },
   { id: 'comments', label: 'Comments', icon: () => <Ic icon={MessageSquare} size={16} /> },
-  /* Agent skill (doc G5, S1): only for the guide's owner */
-  { id: 'skill', label: 'Skill', icon: () => <Ic icon={SkillIcon} size={16} /> },
 ]
 /* S2a (Figma 1117:6215), back since Dec 28 (Ihor): a large heading names the open tab, the tabs are icons with a tooltip */
-function IconSwitch({ value, onChange, skill }: { value: VTab; onChange: (v: VTab) => void; skill?: boolean }) {
+function IconSwitch({ value, onChange }: { value: VTab; onChange: (v: VTab) => void }) {
   return (
     <div className="shrink-0 h-10 p-[3px] rounded-full bg-muted flex gap-0.5" role="tablist" aria-label="Panel">
-      {VTABS.filter((x) => x.id !== 'skill' || skill).map((x) => (
+      {VTABS.map((x) => (
         <button key={x.id} role="tab" aria-selected={value === x.id} aria-label={x.label} onClick={() => onChange(x.id)}
           className={cx('w-10 h-[34px] relative rounded-full flex items-center justify-center transition-colors', value === x.id ? 'text-ink' : 'text-secondary hover:text-ink')}>
           {value === x.id && <motion.span layoutId="vp-pill" transition={T.ui} className="absolute inset-0 rounded-full bg-white shadow-segment" />}
@@ -1486,8 +1482,6 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
   const narration = guide && owner && !signedOut && it.chapters.length > 0
   useEffect(() => { const h = () => setScripts(true); window.addEventListener('snaplore:scripts', h); return () => window.removeEventListener('snaplore:scripts', h) }, [])
   const [tab, setTab] = useState<VTab>(it.chapters.length ? 'chapters' : 'transcript') // Ihor Dec 8: no chapters → Transcript first
-  const skillTab = false // Ihor Dec 21: Skill moved to the top format switch
-  useEffect(() => { if (!skillTab && tab === 'skill') setTab('chapters') }, [skillTab, tab])
   /* ··· → Find chapters brings the Chapters tab forward so you see them load */
   useEffect(() => { const h = () => setTab('chapters'); window.addEventListener('snaplore:show-chapters', h); return () => window.removeEventListener('snaplore:show-chapters', h) }, [])
   const finding = it.guideGen?.phase === 'chapters'
@@ -1511,7 +1505,7 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
   return (<>
     <div className="shrink-0 px-6 pt-3 pb-1 flex items-center justify-between">
       <h2 className="text-[18px] leading-[23px] font-semibold">{VTABS.find((x) => x.id === tab)!.label}</h2>
-      <IconSwitch value={tab} onChange={setTab} skill={skillTab} />
+      <IconSwitch value={tab} onChange={setTab} />
     </div>
     {tab === 'chapters' && it.guideGen?.phase === 'chapters' ? (
       /* P08: no chapters yet → rows load first, the article and slides are made from them */
@@ -1528,8 +1522,6 @@ function VideoSidePanel({ guide, it, pl, ci, done, seek, signedOut, owner, onAdd
       <div className="flex-1 min-h-0 overflow-y-auto thin-scroll flex flex-col">
         <Panel it={it} pl={pl} ci={ci} done={done} seek={seek} finished={false} onRestart={() => {}} hasArticle={false} toArticle={() => {}} onAdd={onAdd} owner={owner} bare details guide={guide} />
       </div>
-    ) : tab === 'skill' && skillTab ? (
-      <SkillPanel it={it} toChapters={() => setTab('chapters')} />
     ) : tab === 'transcript' ? (
       <PanelTranscript it={it} t={pl.t} seek={(t) => seek(t, pl.playing)} />
     ) : (

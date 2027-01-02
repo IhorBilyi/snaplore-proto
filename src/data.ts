@@ -168,8 +168,10 @@ export type Item = {
      by = person id, at = date, newer = item readers are sent to, with = archived together with this parent (sub-documents). */
   archived?: { by: string; at: string; newer?: string; with?: string }
 }
-/* name = file slug; mode: screen = the agent acts in the browser, walk = it guides a person. changed = chapters edited after approval (out of date). */
-export type SkillFile = { state: 'making' | 'draft' | 'approved'; name: string; desc: string; mode: 'screen' | 'walk'; before: string[]; checks: string[]; never: string[]; at: string; approvedAt?: string; changed?: boolean; uses?: number }
+/* name = file slug; mode: screen = the agent acts in the browser, walk = it guides a person.
+   live = the approved version agents keep following while newer edits wait for approval (state is 'draft' then). */
+export type SkillBody = { name: string; desc: string; mode: 'screen' | 'walk'; before: string[]; checks: string[]; never: string[] }
+export type SkillFile = SkillBody & { state: 'making' | 'draft' | 'approved'; at: string; approvedAt?: string; uses?: number; live?: SkillBody }
 export type GuideLang = { name: string; voice: string; state: 'translating' | 'ready' | 'outdated'; done?: number; changed?: string[]; muted?: string[]; at?: string }
 export type DocState = 'waiting' | 'published' | 'approved'
 

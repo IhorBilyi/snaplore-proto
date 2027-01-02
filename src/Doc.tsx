@@ -3,7 +3,7 @@
    See docs.ts for the model and the flow. */
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Archive, ArchiveRestore, Bell, BellOff, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Eye, FilePen, FileSpreadsheet, FilePlus2, FileText, Globe, Merge, GripVertical, History, Lightbulb, Loader2, Lock, RotateCcw, Undo2, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, ImagePlus, PenLine, Link2, List, ListOrdered, ListTodo, MessageSquare, MoreHorizontal, Paperclip, Pencil, Search, SeparatorHorizontal, Smile, Sparkles, SquareCode, Table, TextQuote, Trash2, Upload, Video, X,
+  Archive, ArchiveRestore, Bell, BellOff, Check, ChevronDown, ChevronRight, Copy, CopyPlus, Eye, PencilRuler, FileSpreadsheet, FilePlus2, FileText, Globe, Merge, GripVertical, History, Lightbulb, Loader2, Lock, RotateCcw, Undo2, Plus, Share, Download, FileDown, FolderInput, Heading, Image as ImageIcon, ImagePlus, PenLine, Link2, List, ListOrdered, ListTodo, MessageSquare, MoreHorizontal, Paperclip, Pencil, Search, SeparatorHorizontal, Smile, Sparkles, SquareCode, Table, TextQuote, Trash2, Upload, Video, X,
 } from 'lucide-react'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
@@ -245,7 +245,7 @@ const bumpDiscard = (id: string) => discards.set(id, (discards.get(id) ?? 0) + 1
 function PublishSplit({ approvals, publishing, onPublish, onDraft }: { approvals: boolean; publishing: boolean; onPublish: (notify: boolean) => void; onDraft: () => void }) {
   const [open, setOpen] = useState(false)
   const pill = 'press h-full bg-rec inline-flex items-center justify-center text-[13px] font-medium hover:bg-rec-hover active:bg-rec-pressed disabled:bg-[#e9a497]'
-  const draft = { label: 'Save as draft', icon: FilePen, onClick: onDraft }
+  const draft = { label: 'Save as draft', icon: PencilRuler, onClick: onDraft }
   return (
     <div className="relative">
       <div className="h-8 inline-flex gap-0.5 text-white">
@@ -280,7 +280,7 @@ function PublishStatus({ shared, changes, publishing, waiting, at, quiet, told, 
         ? <><Ic icon={Check} size={16} className="text-success" />Published just now · {quiet || !told ? 'no one notified' : `${told} ${told === 1 ? 'person' : 'people'} notified`}</>
         : <><Ic icon={Globe} size={16} />Published {when(at)}</>)}
       {k === 'changes' && <><span className="size-4 flex items-center justify-center"><span className="size-2 rounded-full bg-[#e385e8]" /></span><span className="font-medium text-ink">Unpublished changes</span>· Saved</>}
-      {k === 'draft' && <><Ic icon={FilePen} size={16} /><span className="font-medium text-ink">Draft</span>· Saved {when(draft!)}</>}
+      {k === 'draft' && <><Ic icon={PencilRuler} size={16} /><span className="font-medium text-ink">Draft</span>· Saved {when(draft!)}</>}
       {k === 'waiting' && <><span className="size-4 flex items-center justify-center"><span className="size-2 rounded-full bg-[#ef9900]" /></span><span className="font-medium text-ink">Waiting for review</span></>}
       {k === 'publishing' && <>Publishing…</>}
     </div>
